@@ -43,11 +43,13 @@ bool validModuleName(const char* name, const size_t length)
 enum class Read
 {
     Ok,
+    Clamped, ///< usable: a number outside its range was moved into it, reason says so (for the log)
     Dropped
 };
 
 /// Reads the Lua value at index into number (and text) as the spec says. A wrong Lua type raises a Lua error; a value
-/// that is not usable (not finite, not whole, out of range, too long) returns Dropped with the reason. Only plain
+/// that is not usable (not finite, not whole, out of range, too long) returns Dropped with the reason; a number outside
+/// its range is clamped and returns Clamped with a reason for the log. Only plain
 /// arrays are alive here, because luaL_error leaves by longjmp.
 Read readValue(lua_State* state, const int index, const ValueSpec& spec, const char* command, double& number,
                char* text, char* reason, const size_t reasonSize)
@@ -100,6 +102,12 @@ Read readValue(lua_State* state, const int index, const ValueSpec& spec, const c
     if (spec.kind == ValueKind::Number)
     {
         number = std::min(std::max(value, spec.minimum), spec.maximum);
+        if (number != value)
+        {
+            std::snprintf(reason, reasonSize, "%s: '%s' = %g is outside %g..%g, clamped to %g", command, spec.name,
+                          value, spec.minimum, spec.maximum, number);
+            return Read::Clamped;
+        }
         return Read::Ok;
     }
     if (value != std::floor(value))
@@ -565,8 +573,13 @@ int Runtime::runCommand(lua_State* state, const size_t index)
     for (size_t i = 0; i < spec.argCount && !dropped; ++i)
     {
         call.given[i] = true;
-        dropped = readValue(state, static_cast<int>(i) + 1, spec.args[i], spec.name, call.number[i],
-                            call.text[i].data(), reason, sizeof(reason)) == Read::Dropped;
+        const Read read = readValue(state, static_cast<int>(i) + 1, spec.args[i], spec.name, call.number[i],
+                                    call.text[i].data(), reason, sizeof(reason));
+        dropped = read == Read::Dropped;
+        if (read == Read::Clamped)
+        {
+            warn(state, reason);
+        }
     }
     for (size_t k = 0; k < spec.fieldCount && !dropped; ++k)
     {
@@ -581,8 +594,13 @@ int Runtime::runCommand(lua_State* state, const size_t index)
         if (!lua_isnil(state, -1))
         {
             call.given[i] = true;
-            dropped = readValue(state, -1, field, spec.name, call.number[i], call.text[i].data(), reason,
-                                sizeof(reason)) == Read::Dropped;
+            const Read read =
+                readValue(state, -1, field, spec.name, call.number[i], call.text[i].data(), reason, sizeof(reason));
+            dropped = read == Read::Dropped;
+            if (read == Read::Clamped)
+            {
+                warn(state, reason);
+            }
         }
         lua_pop(state, 1);
     }

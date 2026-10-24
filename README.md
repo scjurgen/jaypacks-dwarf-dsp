@@ -45,6 +45,22 @@ Page: `docs/plugins/shipahoy.md`
 
 <br clear="left">
 
+### Dissanova
+
+<a href="docs/plugins/dissanova.md"><img src="docs/plugins/images/dissanova.png" width="131" alt="dissanova in mod-ui" align="left" hspace="12"></a>
+
+A ring modulator whose carrier a Lua script steers: frequency, shape (sine to square, saw,
+pulse widths, noise) and an offset that turns the ring into a gate (stutter, tremolo). The
+carrier can follow the note you play at a ratio of its pitch (intervals), and two lowpasses
+around the product tame or shape the sidebands. Same face as Ship Ahoy: Mix, Tempo, Script,
+and X and Y, whose meaning each script decides.
+
+Page: `docs/plugins/dissanova.md`, charts: `documentation/Dissanova/`
+
+**Status:** Mac tests pass; the Dwarf build, device test and performance are open (`docs/roadmap.md`, Dissanova).
+
+<br clear="left">
+
 ### Eigenghost
 
 <a href="docs/plugins/eigenghost.md"><img src="docs/plugins/images/eigenghost.png" width="131" alt="eigenghost in mod-ui" align="left" hspace="12"></a>
@@ -62,7 +78,7 @@ Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 <a href="docs/plugins/jaystwin.md"><img src="docs/plugins/images/jaystwin.png" width="156" alt="jaystwin in mod-ui" align="left" hspace="12"></a>
 
 A simple Fender Twin Reverb amp and 2x12 cabinet from biquads, for guitar: the real AB763
-tone stack, bright switch, atan drive (the gain goes up to eleven), and a cabinet fitted to
+tone stack, bright switch, atan drive (the gain goes up to eleven, so it is really loud), and a cabinet fitted to
 the Jensen C12K datasheet.
 
 Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
@@ -115,6 +131,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 <!-- perf:begin -->
 | Plugin | Version | CPU, highest setting | Memory | Binary |
 |---|---|---|---|---|
+| `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.1 | 7 % (preset Small room) | 1648 kB | 58 kB |
 | `jaystwin` | 0.1.0 | 1 % (defaults) | 0.9 kB | 22 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
@@ -182,14 +199,14 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `eigenghost`, `jaystwin`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `jaystwin`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |
 | `third_party/lv2/` | Vendored LV2 headers (ISC) |
 | `third_party/lua/` | Lua 5.4.8 as released (MIT) |
 | `tests/unit/` | GoogleTest unit tests (one `unit_tests` executable), in the folders of `dsp/` plus `Plugins/` (pedals), `Lv2/` and `Scripting/` |
-| `tests/host/` | Minimal LV2 host, generic tests for every built bundle and integration tests per plugin (`host_tests`), modgui check, `shipahoy_expected`, `eigenghost_expected` |
+| `tests/host/` | Minimal LV2 host, generic tests for every built bundle and integration tests per plugin (`host_tests`), modgui check, `shipahoy_expected`, `eigenghost_expected` (the integration tests of `dissanova` and the others are in the same folder) |
 | `tools/` | `jp.py`: generate, build on the Mac and the Dwarf, install, deploy, test-device; `modui.py`: device client; `device_tests/`: tests on the Dwarf |
 | `docker/` | Dockerfile of the cross build image (moddwarf-new, GCC 9.4) |
 | `dev-scripts/` | One-step wrappers for configure, build, test, warnings, explore, venv, charts |

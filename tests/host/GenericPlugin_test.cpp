@@ -256,6 +256,15 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // dissanova's clock controls (tempo, sync, step, the board's tempo and transport) act only on a script that
+        // uses the clock, which the default script (Classic) does not: tests/host/Dissanova_test.cpp checks that they
+        // change nothing for it, tests/unit/Plugins/DissanovaPedal_test.cpp that they act on a script with steps
+        if (m_bundle.uri.find("/dissanova") != std::string::npos &&
+            (port.symbol == "tempo" || port.symbol == "sync" || port.symbol == "step" || port.symbol == "transport" ||
+             port.symbol == "hostTempo"))
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {

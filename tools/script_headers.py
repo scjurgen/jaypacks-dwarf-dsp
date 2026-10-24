@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """What X and Y do in each factory script of a plugin, taken from the scripts' header comments.
 
-Ship Ahoy has two knobs without a meaning of their own, X and Y; the running script decides what they do and says so
-in its header comment, in two lines:
+Ship Ahoy and Dissanova have two knobs without a meaning of their own, X and Y; the running script decides what they do
+and says so in its header comment, in two lines:
 
   -- X: what X does
   -- Y: what Y does          (or "-- X, Y: not used")
 
-The table in docs/plugins/shipahoy.md between <!-- xy:begin --> and <!-- xy:end --> is generated from
-plugins/shipahoy/scripts/*.lua in the order of the Script port (plugins/shipahoy/shipahoy.json); tools/test_script_headers.py
+The table in docs/plugins/<plugin>.md between <!-- xy:begin --> and <!-- xy:end --> is generated from
+plugins/<plugin>/scripts/*.lua in the order of the Script port (plugins/<plugin>/<plugin>.json); tools/test_script_headers.py
 fails when a script lacks the lines or the table differs, so they cannot go stale.
 
 As a script:
-  script_headers.py update     rewrite the table from the scripts
-  script_headers.py check      exit 1 if a script lacks the lines or the table is out of date
+  script_headers.py update [plugin]   rewrite the table from the scripts (default: every plugin that has one)
+  script_headers.py check [plugin]    exit 1 if a script lacks the lines or the table is out of date
 
 Standard library only.
 """
@@ -26,9 +26,16 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 BEGIN = "<!-- xy:begin -->"
 END = "<!-- xy:end -->"
-PAGE = REPO_DIR / "docs" / "plugins" / "shipahoy.md"
-SCRIPTS = REPO_DIR / "plugins" / "shipahoy" / "scripts"
-BLUEPRINT = REPO_DIR / "plugins" / "shipahoy" / "shipahoy.json"
+PLUGINS = ("shipahoy", "dissanova")
+
+
+def paths(plugin):
+    """(page, scripts folder, blueprint) of a plugin."""
+    return (REPO_DIR / "docs" / "plugins" / f"{plugin}.md", REPO_DIR / "plugins" / plugin / "scripts",
+            REPO_DIR / "plugins" / plugin / f"{plugin}.json")
+
+
+PAGE, SCRIPTS, BLUEPRINT = paths("shipahoy")
 LINE = re.compile(r"^--\s*(X|Y|X, Y):\s*(.+?)\s*$", re.M)
 
 
@@ -82,22 +89,26 @@ def updated(page_text, new_table):
 
 
 def main(argv):
-    if len(argv) != 2 or argv[1] not in ("update", "check"):
+    if len(argv) not in (2, 3) or argv[1] not in ("update", "check") or (len(argv) == 3 and argv[2] not in PLUGINS):
         print(__doc__)
         return 2
-    problems = missing()
-    if problems:
-        print("\n".join(problems))
-        return 1
-    text = PAGE.read_text(encoding="ascii")
-    fresh = updated(text, table())
-    if argv[1] == "check":
-        if fresh != text:
-            print(f"{PAGE.relative_to(REPO_DIR)}: the X and Y table is out of date (script_headers.py update)")
-            return 1
-        return 0
-    PAGE.write_text(fresh, encoding="ascii")
-    return 0
+    status = 0
+    for plugin in (argv[2],) if len(argv) == 3 else PLUGINS:
+        page, scripts, blueprint = paths(plugin)
+        problems = missing(scripts, blueprint)
+        if problems:
+            print("\n".join(problems))
+            status = 1
+            continue
+        text = page.read_text(encoding="ascii")
+        fresh = updated(text, table(scripts, blueprint))
+        if argv[1] == "check":
+            if fresh != text:
+                print(f"{page.relative_to(REPO_DIR)}: the X and Y table is out of date (script_headers.py update {plugin})")
+                status = 1
+        else:
+            page.write_text(fresh, encoding="ascii")
+    return status
 
 
 if __name__ == "__main__":

@@ -7,6 +7,9 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 
 | Header | Used by | CMake target |
 |---|---|---|
+| `dsp/Filters/ChebyshevBiquad.h` (with `RampedBiquad.h`, `Biquad.h`) | `Filters/Chebyshev/ChebyshevExplore.cpp` | `ChebyshevExplore` |
+| `dsp/Generators/DissanovaCarrier.h`, `RingModulator.h`, `PulseCarrierSource.h`, `CarrierPhase.h`, `dsp/Wavetables/BankCarrierSource.h`, `WaveTableBank.h`, `WaveTableOscillator.h`, `dsp/Filters/ChebyshevBiquad.h` (through the chain) | `Dissanova/DissanovaExplore.cpp` | `DissanovaExplore` |
+| `dsp/Filters/PinkFilter.h` | `Filters/PinkFilter/PinkFilterExplore.cpp` | `PinkFilterExplore` |
 | `dsp/Filters/OnePoleLowpass.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Analysis/AnalysisExplore.cpp` | `PoleMixingExplore`, `AnalysisExplore` |
 | `dsp/Analysis/GoertzelBand.h`, `ToneFit.h`, `ZeroCrossingFrequency.h` | `Analysis/AnalysisExplore.cpp` | `AnalysisExplore` |
 | `dsp/Generators/OrnsteinUhlenbeck.h` | `OrnsteinUhlenbeck/OrnsteinUhlenbeckExplore.cpp` | `OrnsteinUhlenbeckExplore` |

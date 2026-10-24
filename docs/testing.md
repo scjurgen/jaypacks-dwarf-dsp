@@ -105,6 +105,12 @@ so the theory exists once. `tools/jp.py test-device eigenghost` does the same fo
 reverb with two meters (left against the input, right against left); its expected wet
 levels come from `eigenghost_expected`, which runs the pedal itself.
 
+`tools/jp.py test-device dissanova` runs `tools/device_tests/test_dissanova.py` (162 checks): the lines of a sine times a
+carrier of every family, the knobs of the first script, the played-note scripts and the gate are compared with the Mac's
+`dissanova_expected` (the engine measured with the meter's blocks: the RMS and the level of the fitted sine at each line),
+the CPU is reported and not judged. A carrier that follows a detected pitch is measured with the meter's bands (2.9 Hz wide),
+not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a line a few tenths of a hertz off.
+
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device).
 

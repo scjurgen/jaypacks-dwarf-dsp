@@ -103,7 +103,8 @@ void writeShapes(std::ofstream& out, const jp::WaveTableBank& bank)
 {
     for (const auto& [wave, name] :
          {std::pair{jp::BasicWave::Triangle, "Triangle"}, std::pair{jp::BasicWave::SharkFin, "SharkFin"},
-          std::pair{jp::BasicWave::Saw, "Saw"}, std::pair{jp::BasicWave::Square, "Square"}})
+          std::pair{jp::BasicWave::Saw, "Saw"}, std::pair{jp::BasicWave::RoundedSaw, "RoundedSaw"},
+          std::pair{jp::BasicWave::Square, "Square"}})
     {
         const auto& table = bank.find(wave)->tables[0];
         out << "@New plot: title=\"" << name << ", level 0 (1024 harmonics)\" miny=-1.1 maxy=1.1\n#one cycle\n";
@@ -230,10 +231,10 @@ void writePwm(std::ofstream& out, const jp::WaveTableBank& bank)
 int main(const int argc, const char* const* argv)
 {
     const std::string dir = argc > 1 ? argv[1] : ".";
-    const jp::WaveTableBank bank(
-        {jp::BasicWave::Triangle, jp::BasicWave::SharkFin, jp::BasicWave::Saw, jp::BasicWave::Square});
+    const jp::WaveTableBank bank({jp::BasicWave::Triangle, jp::BasicWave::SharkFin, jp::BasicWave::Saw,
+                                  jp::BasicWave::RoundedSaw, jp::BasicWave::Square});
     std::ofstream summary(dir + "/summary.txt");
-    summary << "bank of 4 waveforms: " << bank.memoryBytes() << " bytes\n";
+    summary << "bank of 5 waveforms: " << bank.memoryBytes() << " bytes\n";
     {
         std::ofstream out(dir + "/wt_shapes.txt");
         writeShapes(out, bank);

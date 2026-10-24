@@ -99,8 +99,10 @@ generator or its templates, modgui):
 
 When the change can affect CPU or memory (DSP, process loop, adapter, scripting):
 - `tools/jp.py perf <name>` rerun, `plugins/<name>/performance.json` and the
-  performance tables updated (`tools/performance.py update`); a regression
-  against the previous numbers is explained or fixed.
+  performance tables updated (`tools/performance.py update`). Performance is
+  statistics only (the author, 2026-10-24): tests have no CPU ceilings, a high
+  or regressed number is reported, and nothing is optimised unless the author
+  says it is really needed.
 
 When the change touches a blueprint, the generator, templates or graphics:
 - Generator tests and graphics tests green (`.venv`), snapshots regenerated,

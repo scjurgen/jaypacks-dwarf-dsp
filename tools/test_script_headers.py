@@ -1,5 +1,5 @@
-"""Unit tests for tools/script_headers.py, and the check that every factory script of Ship Ahoy says what X and Y do
-and that the table in the plugin page matches (run by ctest as tools.unittest)."""
+"""Unit tests for tools/script_headers.py, and the check that every factory script of Ship Ahoy and of Dissanova says
+what X and Y do and that the table in the plugin page matches (run by ctest as tools.unittest)."""
 
 import sys
 import tempfile
@@ -42,6 +42,19 @@ class ShipAhoyTest(unittest.TestCase):
         text = script_headers.PAGE.read_text(encoding="ascii")
         self.assertEqual(script_headers.updated(text, script_headers.table()), text,
                          "run tools/script_headers.py update")
+
+
+class DissanovaTest(unittest.TestCase):
+    def test_every_factory_script_says_what_x_and_y_do(self):
+        page, scripts, blueprint = script_headers.paths("dissanova")
+        self.assertEqual(script_headers.missing(scripts, blueprint), [])
+        self.assertEqual(len(script_headers.factory_scripts(blueprint)), 9)
+
+    def test_the_table_in_the_plugin_page_is_current(self):
+        page, scripts, blueprint = script_headers.paths("dissanova")
+        text = page.read_text(encoding="ascii")
+        self.assertEqual(script_headers.updated(text, script_headers.table(scripts, blueprint)), text,
+                         "run tools/script_headers.py update dissanova")
 
 
 if __name__ == "__main__":

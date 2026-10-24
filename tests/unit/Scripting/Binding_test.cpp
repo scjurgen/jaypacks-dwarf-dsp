@@ -94,6 +94,20 @@ TEST(Binding, NumbersAreClampedWholeNumbersAreRangeChecked)
     EXPECT_FLOAT_EQ(rig.sink.calls[2].real(2), -12.0f);
 }
 
+TEST(Binding, AClampedNumberIsSaidInTheLogAndTheCallGoesOn)
+{
+    Rig rig;
+    ASSERT_EQ(rig.load("SetGain(100)\nSetGain(5)\nSetVoice(0, {level = 7, detune = -99})"), Status::Ok);
+    ASSERT_EQ(rig.sink.calls.size(), 3u) << "a clamped call is applied, not dropped";
+    EXPECT_FLOAT_EQ(rig.sink.calls[0].real(0), 12.0f);
+    ASSERT_EQ(rig.runtime.log().size(), 3u) << "SetGain(5) is inside its range and says nothing";
+    EXPECT_NE(rig.runtime.log()[0].find("test:1:"), std::string::npos) << "the line of the script";
+    EXPECT_TRUE(rig.logged("SetGain: 'db' = 100 is outside -60..12, clamped to 12"));
+    EXPECT_TRUE(rig.logged("SetVoice: 'level' = 7 is outside"));
+    EXPECT_TRUE(rig.logged("SetVoice: 'detune' = -99 is outside"));
+    EXPECT_FALSE(rig.logged("call ignored"));
+}
+
 TEST(Binding, AnUnusableValueDropsTheCallAndSaysWhy)
 {
     Rig rig;

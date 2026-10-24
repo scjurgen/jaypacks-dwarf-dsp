@@ -139,6 +139,13 @@ and against theory computed by the same C++ code:
   directly while mod-ui runs.
 - Test graphs: `/reset`, `/effect/add`, `/effect/connect`; siggen as source, the plugin under
   test, the meter with the source also on its reference input; nothing to the audio outputs.
+- After many test runs in a row mod-ui's readback can go silent (every `measure` times out, `output_set` messages stop;
+  mod-host logs `Failed to get data: Cannot assign requested address` in the journal of `mod-host`). It recovers by itself
+  after a few minutes, or at once by a reboot of the device, which the author allows (`ssh root@<host> reboot`, about 30 s,
+  check with `tools/modui.py status` and the uptime). Do not conclude that the plugin is broken from an all-timeout run:
+  `tools/device_tests/test_plugins_check.py` shows whether the readback itself works.
+- CPU and memory are statistics, not requirements: device tests report them as information and never fail on a ceiling, and
+  nothing is optimised unless the author says it is needed (`tools/jp.py perf`, `tools/device_tests/perf_dissanova_extra.py`).
 - Readback: control outputs listed in `modgui:monitoredOutputs`, echo every `data_ready`,
   `OutputReader` keeps the latest `output_set` values.
 - Measure protocol: set ports, settle, send a new `measure` value, wait for `resultId`,

@@ -4,7 +4,7 @@ The core that lets a plugin run Lua 5.4 scripts that users and LLM sessions writ
 without recompiling. It is plugin independent (`scripting/`); a plugin supplies only its bindings. The decisions and
 the measurements behind it are in `docs/outlook-lua.md` and `docs/device.md`; the plan and its status in
 `docs/roadmap.md` ("Lua scripting"). This page describes what exists (steps 1 to 8); the first plugin that uses it
-(Morphexsynth) has its bindings in `plugins/morphexsynth/MorphexScript.h` (step 4); it runs scripts in steps 5 and 6. MIDI Script and Ship Ahoy (`plugins/shipahoy/ShipAhoyScript.h`, an audio filter whose steps come from the tempo clock, 96 ticks per quarter note) use the timed pieces. Besides commands (script to plugin) and hooks (plugin to script) a binding set can declare getters (`GetterSpec`, at most eight): functions without arguments that return a number the plugin keeps for the script (`ScriptHost::setValue`, any thread, never waits), as Ship Ahoy does for the knobs X and Y (`GetX()`, `GetY()`); the generated API description lists them in a section of their own.
+(Morphexsynth) has its bindings in `plugins/morphexsynth/MorphexScript.h` (step 4); it runs scripts in steps 5 and 6. MIDI Script, Ship Ahoy (`plugins/shipahoy/ShipAhoyScript.h`, an audio filter whose steps come from the tempo clock, 96 ticks per quarter note) and Dissanova (`plugins/dissanova/DissanovaScript.h`, a ring modulator on the same clock and the same pitch hooks) use the timed pieces. Besides commands (script to plugin) and hooks (plugin to script) a binding set can declare getters (`GetterSpec`, at most eight): functions without arguments that return a number the plugin keeps for the script (`ScriptHost::setValue`, any thread, never waits), as Ship Ahoy does for the knobs X and Y (`GetX()`, `GetY()`) and Dissanova also for the step rate (`GetStepRate()`); the generated API description lists them in a section of their own.
 
 ## The pieces
 
@@ -61,7 +61,8 @@ against the `CommandSpec` before the plugin sees it:
 
 - a wrong Lua type, too few or too many arguments, or a table that is not a table is an **error** that stops the script
   (the message names the command and the argument, `patch:12: SetGain: 'db' must be a number, not string`);
-- a **number** outside its range is clamped; a **whole number** that is outside its range, not whole, a non-finite number or
+- a **number** outside its range is clamped and a line in the script log says so (`patch:12: SetGain: 'db' = 40 is
+  outside -60..12, clamped to 12`); a **whole number** that is outside its range, not whole, a non-finite number or
   a text that is too long **drops the call** with a line in the script log (`patch:12: SetVoice: 'index' = 7 is outside
   0..2, call ignored`), the previous setting stays;
 - a table field the command does not know is reported and ignored (a misspelled field would silently keep its default);

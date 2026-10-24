@@ -44,6 +44,10 @@ endif()
 add_executable(shipahoy_expected ${CMAKE_CURRENT_SOURCE_DIR}/ShipAhoyExpected.cpp)
 target_include_directories(shipahoy_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
+# expected values for the dissanova device test (tools/device_tests/test_dissanova.py)
+add_executable(dissanova_expected ${CMAKE_CURRENT_SOURCE_DIR}/DissanovaExpected.cpp)
+target_include_directories(dissanova_expected PRIVATE ${PROJECT_SOURCE_DIR})
+
 # expected values for the eigenghost device test (tools/device_tests/test_eigenghost.py)
 add_executable(eigenghost_expected ${CMAKE_CURRENT_SOURCE_DIR}/EigenghostExpected.cpp)
 target_include_directories(eigenghost_expected PRIVATE ${PROJECT_SOURCE_DIR})

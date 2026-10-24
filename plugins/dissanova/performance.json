@@ -1,0 +1,76 @@
+{
+  "plugin": "dissanova",
+  "version": "0.1.0",
+  "date": "2026-10-24",
+  "commit": "bf09a03+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 3.05,
+      "min": 2.92,
+      "max": 3.15
+    },
+    {
+      "settings": "preset Pentatonic Hop",
+      "median": 3.15,
+      "min": 2.9,
+      "max": 3.3
+    },
+    {
+      "settings": "preset Interval fifth",
+      "median": 3.87,
+      "min": 3.44,
+      "max": 3.92
+    },
+    {
+      "settings": "preset Pentatonic Follow",
+      "median": 5.1,
+      "min": 4.87,
+      "max": 5.4
+    },
+    {
+      "settings": "preset Noise Breath",
+      "median": 3.43,
+      "min": 3.25,
+      "max": 3.53
+    },
+    {
+      "settings": "preset Texture",
+      "median": 4.12,
+      "min": 3.8,
+      "max": 5.38
+    },
+    {
+      "settings": "preset Siren",
+      "median": 4.78,
+      "min": 4.3,
+      "max": 5.48
+    },
+    {
+      "settings": "preset Dive",
+      "median": 3.72,
+      "min": 3.67,
+      "max": 3.9
+    },
+    {
+      "settings": "preset Gate",
+      "median": 3.32,
+      "min": 3.05,
+      "max": 3.33
+    }
+  ],
+  "memory_kb": {
+    "allocated": 772.1,
+    "peak": 995.6,
+    "counted": "2026-10-24",
+    "binary": 415
+  },
+  "xruns": 0
+}

@@ -13,11 +13,12 @@ namespace jp::test
 namespace
 {
 constexpr size_t c_harmonics[]{1024, 683, 455, 303, 202, 135, 90, 60, 40, 27, 18, 12, 8, 5, 3, 2};
-constexpr BasicWave c_tonal[]{BasicWave::Sine,     BasicWave::Triangle,      BasicWave::Saw,
-                              BasicWave::SharkFin, BasicWave::Square,        BasicWave::Pulse,
-                              BasicWave::Pulse1,   BasicWave::RectifiedSine, BasicWave::RectifiedTriangle};
+constexpr BasicWave c_tonal[]{BasicWave::Sine,      BasicWave::Triangle,      BasicWave::Saw,
+                              BasicWave::SharkFin,  BasicWave::Square,        BasicWave::Pulse,
+                              BasicWave::Pulse1,    BasicWave::RectifiedSine, BasicWave::RectifiedTriangle,
+                              BasicWave::RoundedSaw};
 
-// all eleven waveforms are built once for the whole suite
+// every waveform is built once for the whole suite
 const WaveTableBank& allWaves()
 {
     static const WaveTableBank bank;
@@ -116,7 +117,8 @@ TEST(WaveTableBank, TonalFirstLevelsHaveRmsHalfAndNoDc)
 
 TEST(WaveTableBank, EveryLevelKeepsExactlyItsHarmonicsAndTheGainOfTheFirst)
 {
-    for (const BasicWave wave : {BasicWave::Saw, BasicWave::Square, BasicWave::SharkFin, BasicWave::Pulse1})
+    for (const BasicWave wave :
+         {BasicWave::Saw, BasicWave::Square, BasicWave::SharkFin, BasicWave::Pulse1, BasicWave::RoundedSaw})
     {
         const WaveTableSet& set = *allWaves().find(wave);
         const WaveTable& first = set.tables[0];
@@ -156,6 +158,47 @@ TEST(WaveTableBank, TheShapesKeepTheirDirection)
     const WaveTable& fin = allWaves().find(BasicWave::SharkFin)->tables[0];
     EXPECT_GT(fin.data[80], fin.data[10]) << "the fast rise comes first";
     EXPECT_GT(fin.data[80], fin.data[1000]);
+}
+
+TEST(WaveTableBank, RoundedSawRisesOverEightyPercentAndFallsOverTwenty)
+{
+    const WaveTable& saw = allWaves().find(BasicWave::RoundedSaw)->tables[0];
+    size_t peak = 0;
+    size_t trough = 0;
+    for (size_t n = 0; n < c_waveTableSize; ++n)
+    {
+        if (saw.data[n] > saw.data[peak])
+        {
+            peak = n;
+        }
+        if (saw.data[n] < saw.data[trough])
+        {
+            trough = n;
+        }
+    }
+    // band-limiting rounds the corners, so the extremes lie within a few samples of 0.8 and 0 of the cycle
+    EXPECT_NEAR(static_cast<double>(peak), 0.8 * static_cast<double>(c_waveTableSize), 40.0);
+    EXPECT_TRUE(trough < 40 || trough > c_waveTableSize - 40) << trough;
+    EXPECT_LT(saw.data[200], saw.data[800]) << "rising";
+    EXPECT_LT(saw.data[800], saw.data[1400]);
+    EXPECT_GT(saw.data[1700], saw.data[1900]) << "falling over the last 20 %";
+    EXPECT_GT(saw.data[1700], saw.data[1999 / 2]);
+}
+
+TEST(WaveTableBank, RoundedSawHarmonicsFallWithTheOrder)
+{
+    const WaveTable& saw = allWaves().find(BasicWave::RoundedSaw)->tables[0];
+    const WaveTable& plain = allWaves().find(BasicWave::Saw)->tables[0];
+    // asymmetric triangle: harmonic k falls with 1 / k^2 (a saw with 1 / k), apart from the zeros at multiples of 5
+    double previous = harmonicAmplitude(saw, 1);
+    for (const size_t k : {size_t{2}, size_t{3}, size_t{4}, size_t{6}, size_t{8}, size_t{16}, size_t{32}})
+    {
+        const double amplitude = harmonicAmplitude(saw, k);
+        EXPECT_LT(amplitude, previous) << k;
+        previous = amplitude;
+    }
+    EXPECT_LT(harmonicAmplitude(saw, 32), 0.1 * harmonicAmplitude(plain, 32)) << "softer than the saw it is made from";
+    EXPECT_LT(harmonicAmplitude(saw, 5), 1e-6) << "the fifth harmonic is a zero of the 20 % fall";
 }
 
 TEST(WaveTableBank, ASineIsTheSameInEveryLevel)
@@ -201,9 +244,10 @@ TEST(WaveTableBank, OnlyTheListedWaveformsAreBuilt)
     const WaveTableBank everything;
     const double milliseconds =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    EXPECT_EQ(everything.memoryBytes(), 11u * std::size(c_harmonics) * sizeof(WaveTable));
+    EXPECT_EQ(everything.memoryBytes(),
+              static_cast<size_t>(BasicWave::Last) * std::size(c_harmonics) * sizeof(WaveTable));
     std::cout << "[ memory   ] " << bank.memoryBytes() / 2 << " bytes per waveform, " << everything.memoryBytes()
-              << " bytes for all eleven, built in " << milliseconds << " ms\n";
+              << " bytes for all waveforms, built in " << milliseconds << " ms\n";
 }
 
 }

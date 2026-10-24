@@ -17,7 +17,7 @@ inline constexpr size_t c_maxTextLength{31};
 /// How a script value is read and checked.
 enum class ValueKind : uint8_t
 {
-    Number,  ///< a finite number, clamped to [minimum, maximum]
+    Number,  ///< a finite number, clamped to [minimum, maximum] (a line in the script log says so)
     Integer, ///< a whole number inside [minimum, maximum]; a value outside drops the call
     Flag,    ///< true or false, stored as 1 or 0
     Text     ///< a string of at most c_maxTextLength characters

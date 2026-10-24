@@ -1,0 +1,60 @@
+{
+  "name": "dissanova",
+  "displayname": "Dissanova",
+  "status": "alpha",
+  "plugintype": "ModulatorPlugin",
+  "color": "Ringmod",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Ring modulator whose carrier a Lua script steers: metallic sidebands, intervals that follow what you play, stutter and tremolo from the same engine",
+  "worker": true,
+  "description": [
+    "A ring modulator named Dissanova, a blend of Bossa Nova and Dissonance. The input is multiplied by a carrier whose frequency, shape and family a Lua script decides: the output holds the sum and the difference of the frequencies of the two, metallic and inharmonic, or harmonic when the carrier follows the note you play. The default script (Classic) is a free ring modulator: X is the carrier frequency from 20 Hz to 5 kHz, Y the shape of the carrier (sine, triangle, square).",
+    "The face has five knobs: Mix, Tempo, Script (which script plays), and X and Y, two knobs without a meaning of their own. What X and Y do is decided by the script and written at its top.",
+    "The carrier has four families, each a row of three anchors that one shape value moves along: Odd (sine, triangle, square), Full (sine, rounded saw, saw), Pulse (duty 50 %, 20 %, 5 %) and Noise (sine, pink noise, white noise). An offset takes the carrier from bipolar (ring modulation) to unipolar (a gate of 0 to 1: stutter and tremolo at low frequencies). Two lowpasses of 24 dB per octave around the product, one before it (limits the aliasing) and one after it (a tone control), are settable from the script.",
+    "Steps per second = tempo / 60 x steps per beat (Step setting, 1/16 by default: 4 per beat). The Tempo knob is the tempo when Sync is Free run; with Sync = Transport the board's tempo is used and the script's steps run only while the transport rolls.",
+    "Chords and intervals come from running several instances in parallel on the pedalboard, each script following the played note at its own ratio.",
+    "Scripts can listen to what is played (Interval, Pentatonic Follow, Dive), move the drift and set timers; see scripts/API.md in the bundle. Your own scripts go to user slots 1 to 8."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Mix", "symbol": "mix", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Tempo", "symbol": "tempo", "default": 105, "minimum": 20, "maximum": 300, "unit": "bpm"},
+    {"hasUI": 1, "display": "Script", "symbol": "script", "default": 0, "property": "enumeration",
+      "listitems": ["Classic", "Pentatonic Hop", "Interval", "Pentatonic Follow", "Noise Breath", "Texture", "Siren", "Dive", "Gate", "User 1", "User 2", "User 3", "User 4", "User 5", "User 6", "User 7", "User 8"]},
+    {"hasUI": 1, "display": "X", "symbol": "x", "default": 56, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Y", "symbol": "y", "default": 0, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Sync", "symbol": "sync", "default": 0, "property": "enumeration",
+      "listitems": ["Free run", "Transport"]},
+    {"hasUI": 0, "display": "Step", "symbol": "step", "default": 7, "property": "enumeration",
+      "listitems": ["8/1", "4/1", "2/1", "1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64"]},
+    {"hasUI": 0, "display": "Board tempo", "symbol": "hostTempo", "default": 120, "minimum": 20, "maximum": 300, "unit": "bpm", "designation": "beatsPerMinute"},
+    {"hasUI": 0, "display": "Transport", "symbol": "transport", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled", "designation": "speed"}
+  ],
+  "ports-control-out": [
+    {"display": "Script status", "symbol": "scriptStatus", "minimum": 0, "maximum": 6, "property": "integer"},
+    {"display": "Late", "symbol": "late", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "Dropped", "symbol": "dropped", "minimum": 0, "maximum": 16777216, "property": "integer"}
+  ],
+  "presets": [
+    {"name": "Classic", "values": {"mix": 100, "tempo": 105, "script": 0, "x": 56, "y": 0}},
+    {"name": "Pentatonic Hop", "values": {"mix": 100, "tempo": 105, "script": 1, "x": 5, "y": 50}},
+    {"name": "Interval fifth", "values": {"mix": 100, "tempo": 105, "script": 2, "x": 31, "y": 100}},
+    {"name": "Pentatonic Follow", "values": {"mix": 100, "tempo": 105, "script": 3, "x": 70, "y": 40}},
+    {"name": "Noise Breath", "values": {"mix": 100, "tempo": 105, "script": 4, "x": 50, "y": 60}},
+    {"name": "Texture", "values": {"mix": 100, "tempo": 90, "script": 5, "x": 60, "y": 50}},
+    {"name": "Siren", "values": {"mix": 100, "tempo": 60, "script": 6, "x": 100, "y": 60}},
+    {"name": "Dive", "values": {"mix": 100, "tempo": 105, "script": 7, "x": 40, "y": 33}},
+    {"name": "Gate", "values": {"mix": 100, "tempo": 105, "script": 8, "x": 55, "y": 30}}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::DissanovaPedal",
+    "INCLUDE": "plugins/dissanova/DissanovaPedal.h"
+  }
+}

@@ -19,10 +19,13 @@ in `generated/`, rendering in `plots.sh`).
 
 ## The shapes
 
-![One cycle of triangle, shark fin, saw and square, first mipmap level](wt_shapes.png)
+![One cycle of triangle, shark fin, saw, rounded saw and square, first mipmap level](wt_shapes.png)
 
 The first level of each waveform: 1024 harmonics, scaled to an RMS of 0.5, DC removed (so
-the square lies at +-0.5 and the saw's peaks at +-0.87).
+the square lies at +-0.5 and the saw's peaks at +-0.87). The rounded saw rises over 80 % of the cycle and falls over the
+rest: a saw whose vertical edge is softened into a ramp, the middle anchor of Dissanova's Full family (sine, rounded
+saw, saw). Its harmonics fall with 1/k^2 (the fifth is a zero of the 20 % fall), the unit tests check the shape, the
+level and the band-limiting per mipmap level.
 
 ## Harmonics per level
 

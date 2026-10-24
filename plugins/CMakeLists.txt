@@ -13,10 +13,11 @@ set(JP_PLUGINS
     jaystwin
     morphexsynth
     midiscript
+    dissanova
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
-set(JP_SCRIPTED_PLUGINS morphexsynth midiscript shipahoy)
+set(JP_SCRIPTED_PLUGINS morphexsynth midiscript shipahoy dissanova)
 
 find_package(Python3 3.6 REQUIRED COMPONENTS Interpreter)
 

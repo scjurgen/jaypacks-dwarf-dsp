@@ -27,6 +27,7 @@ enum class BasicWave
     White,
     RectifiedSine,
     RectifiedTriangle,
+    RoundedSaw,
     Last
 };
 
@@ -74,11 +75,15 @@ struct WaveTableSet
  * double. DC and the Nyquist bin are removed from every level. Tonal waveforms are scaled so that the first level has
  * an RMS of 0.5, with the same gain for all levels (the level is equal across waveforms and pitch); the noise tables
  * are scaled to a peak of 1e-5 (the oscillator adds the noise itself) and come from a seeded generator, identical on
- * every platform. The shapes keep their direction (a saw rises).
+ * every platform. The shapes keep their direction (a saw rises). RoundedSaw is a saw whose vertical edge is softened
+ * into a ramp: it rises over 80 % of the cycle and falls over the remaining 20 % (SharkFin, the other way round, falls
+ * slowly after a 4 % rise); the 20 % is a starting point for the ear and sits between the sine and the saw in a row
+ * that morphs from one to the other.
  *
  * Building allocates and takes an FFT per waveform and level: do it when the plugin is created, never in the audio
- * callback. All eleven waveforms build in 2.6 ms on an Apple M-series core. Memory: 8200 bytes per level, 131200
- * per waveform, 1443200 for all eleven. The tables are shared by any number of oscillators, which keep a pointer.
+ * callback. All eleven waveforms (before RoundedSaw) build in 2.6 ms on an Apple M-series core. Memory: 8200 bytes
+ * per level, 131200 per waveform, 1443200 for all eleven, 1574400 for all twelve. The tables are shared by any number
+ * of oscillators, which keep a pointer.
  * @see https://www.earlevel.com/main/2012/05/04/a-wavetable-oscillator-part-1/
  */
 class WaveTableBank
@@ -88,11 +93,11 @@ class WaveTableBank
     static constexpr float c_tonalRms{0.5f};
     static constexpr float c_noisePeak{1e-5f};
 
-    /// Builds every waveform.
+    /// Builds every waveform (twelve with RoundedSaw).
     WaveTableBank()
         : WaveTableBank({BasicWave::Sine, BasicWave::Triangle, BasicWave::Saw, BasicWave::SharkFin, BasicWave::Square,
                          BasicWave::Pulse, BasicWave::Pulse1, BasicWave::NoiseFloor, BasicWave::White,
-                         BasicWave::RectifiedSine, BasicWave::RectifiedTriangle})
+                         BasicWave::RectifiedSine, BasicWave::RectifiedTriangle, BasicWave::RoundedSaw})
     {
     }
 
@@ -139,6 +144,7 @@ class WaveTableBank
 
   private:
     static constexpr uint64_t c_noiseSeed{0x57415645ULL};
+    static constexpr double c_roundedSawRise{0.8}; ///< share of the cycle the RoundedSaw rises; it falls over the rest
 
     [[nodiscard]] static std::vector<double> shape(const BasicWave wave)
     {
@@ -168,6 +174,11 @@ class WaveTableBank
                     break;
                 case BasicWave::SharkFin:
                     value = phase < 0.04 ? -1.0 + 2.0 * (phase / 0.04) : 1.0 - 2.0 * ((phase - 0.04) / 0.96);
+                    break;
+                case BasicWave::RoundedSaw:
+                    value = phase < c_roundedSawRise
+                                ? -1.0 + 2.0 * (phase / c_roundedSawRise)
+                                : 1.0 - 2.0 * ((phase - c_roundedSawRise) / (1.0 - c_roundedSawRise));
                     break;
                 case BasicWave::Square:
                     value = n < c_waveTableSize / 2 ? 1.0 : -1.0;

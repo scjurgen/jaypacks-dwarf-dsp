@@ -151,4 +151,67 @@ template <typename Processor>
     return 10.0 * std::log10(std::max(high, 1e-300) / std::max(total, 1e-300));
 }
 
+struct SlopeDeviation
+{
+    double worstDb;
+    double atHz;
+};
+
+/// How far the spectrum of the signal that next() produces lies from -3 dB per octave (pink noise), in third-octave
+/// bands from 50 Hz to 10 kHz: the mean power density per band (Hann blocks of 16384 samples, averaged over `blocks`),
+/// compared with the line 10 log10(1 / f) whose level is free (the mean distance is removed), the largest distance.
+template <typename Next>
+[[nodiscard]] inline SlopeDeviation pinkSlopeDeviation(Next next, const size_t blocks,
+                                                       const double sampleRate = 48000.0)
+{
+    constexpr size_t c_block{16384};
+    std::vector<double> power(c_block / 2 + 1, 0.0);
+    std::vector<float> block(c_block);
+    for (size_t b = 0; b < blocks; ++b)
+    {
+        for (auto& x : block)
+        {
+            x = next();
+        }
+        const auto spectrum = hannMagnitudeSpectrum(block);
+        for (size_t k = 0; k < spectrum.size(); ++k)
+        {
+            power[k] += spectrum[k] * spectrum[k];
+        }
+    }
+    std::vector<std::pair<double, double>> bands; // centre, dB of the density plus 10 log10(centre)
+    for (double centre = 50.0; centre < 10100.0; centre *= std::pow(2.0, 1.0 / 3.0))
+    {
+        const double low = centre / std::pow(2.0, 1.0 / 6.0);
+        const double high = centre * std::pow(2.0, 1.0 / 6.0);
+        double sum = 0.0;
+        size_t count = 0;
+        for (size_t k = 0; k < power.size(); ++k)
+        {
+            const double f = static_cast<double>(k) * sampleRate / static_cast<double>(c_block);
+            if (f >= low && f < high)
+            {
+                sum += power[k];
+                ++count;
+            }
+        }
+        bands.emplace_back(centre, 10.0 * std::log10(sum / static_cast<double>(count)) + 10.0 * std::log10(centre));
+    }
+    double offset = 0.0;
+    for (const auto& band : bands)
+    {
+        offset += band.second;
+    }
+    offset /= static_cast<double>(bands.size());
+    SlopeDeviation worst{0.0, 0.0};
+    for (const auto& [centre, level] : bands)
+    {
+        if (std::abs(level - offset) > worst.worstDb)
+        {
+            worst = {std::abs(level - offset), centre};
+        }
+    }
+    return worst;
+}
+
 }
