@@ -824,7 +824,7 @@ the original; the line write is clamped to [-1, 1]); Input level and a constant-
 | 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets; the stereo spread of the defaults and the Filter make-up in `documentation/Chronochroma/` | done (presets proposed, for the author to adjust) |
 | 4 | Face (generated), snapshot, plugin page, README section | done |
 | 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | done |
-| 6 | Definition of done; the author's listening test on the Dwarf | open |
+| 6 | Definition of done (done, 2026-11-24), the author's listening test on the Dwarf (the presets, the defaults, the Comb Amount curve, the Filter make-up) and a look at the face in the web UI | open: the listening test and the look |
 
 Measured in step 1: `NoteValue` (4 tests) orders the 23 values by length, each length follows from its label, a value at a
 tempo rounds to the nearest sample (1/4 at 120 bpm is 24000 samples at 48 kHz, 4/1 at 40 bpm 1152000, a line of 24 s);
