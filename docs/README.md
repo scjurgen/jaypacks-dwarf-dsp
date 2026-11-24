@@ -11,6 +11,7 @@
 | `plugin-json.md` | Reference of the plugin JSON format, what the generator writes, adding a plugin |
 | `plugins/shipahoy.md` | shipahoy: background, how it works, techniques, controls, the "Ship Ahoy" sound, performance |
 | `plugins/eigenghost.md` | eigenghost: how the reverb works, techniques, controls, using it, performance |
+| `plugins/chronochroma.md` | chronochroma: background, how the tempo delay and its colour modules work, note values, techniques, controls, presets, using it |
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
 | `plugins/images/` | Pedal face snapshots (`tools/jp.py snapshot`) |

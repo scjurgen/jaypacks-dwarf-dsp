@@ -73,6 +73,21 @@ Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 
 <br clear="left">
 
+### Chronochroma
+
+<a href="docs/plugins/chronochroma.md"><img src="docs/plugins/images/chronochroma.png" width="131" alt="chronochroma in mod-ui" align="left" hspace="12"></a>
+
+A tempo delay with four taps at note values of the board tempo (dotted and triplets
+included), each coloured by its own module tuned to a note: a resonant lowpass, a ring
+modulator morphing from sine to square, or a comb that rings at the note (or at its odd
+harmonics only). Mono in, stereo out, a pan per tap. Four knobs: Input, Fb Time, Feedback, Mix.
+
+Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
+
+**Status:** Mac tests pass; the Dwarf build, device test and performance are open (`docs/roadmap.md`, Chronochroma).
+
+<br clear="left">
+
 ### Jays Twin
 
 <a href="docs/plugins/jaystwin.md"><img src="docs/plugins/images/jaystwin.png" width="156" alt="jaystwin in mod-ui" align="left" hspace="12"></a>
@@ -199,7 +214,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `jaystwin`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

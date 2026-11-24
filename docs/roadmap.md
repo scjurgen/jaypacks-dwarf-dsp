@@ -822,7 +822,7 @@ the original; the line write is clamped to [-1, 1]); Input level and a constant-
 | 1 | This section; DSP blocks with unit tests: `Numbers/NoteValue.h`, `Delays/MultiTapDelay.h`, `Filters/TunedComb.h` (moved to AbacDsp with the negative mode, ported back) | done |
 | 2 | `documentation/Chronochroma/`: explore program, charts, README; rows in `documentation/README.md` and `DSP_MODULES_USED.md` (the stereo spread of the defaults moves to step 3, with the pedal) | done |
 | 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets; the stereo spread of the defaults and the Filter make-up in `documentation/Chronochroma/` | done (presets proposed, for the author to adjust) |
-| 4 | Face (generated), snapshot, plugin page, README section | open |
+| 4 | Face (generated), snapshot, plugin page, README section | done |
 | 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | open |
 | 6 | Definition of done; the author's listening test on the Dwarf | open |
 
@@ -862,6 +862,11 @@ plain tap; the resonance peak rises by the same (+30.6 dB at 95 %). Comb Amount 
 scale (1 s at 50 %). Defaults: levels 80, 65, 50, 50 %, pans -50, +50, -25, +25 %. Five factory presets (Dotted
 ladder, Ring cascade, Comb chord, Triplet wash, Odd bells) set every control but the tempo and play noise at 0.8 to
 3 dB below its level on the left output.
+
+Step 4: the generated face (four knobs: Input, Fb Time, Feedback, Mix; colour Delay) in `docs/plugins/images/chronochroma.png`,
+the page `docs/plugins/chronochroma.md`, the README section and the layout rows. Memory probe: 5018 kB per instance at
+48 kHz (the line 4500 kB), nothing in `run()`; the Mac binary is 75 kB. `build-mac` reports no snapshot of chronochroma
+out of date.
 
 ## References
 
