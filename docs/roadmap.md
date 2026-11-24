@@ -820,7 +820,7 @@ the original; the line write is clamped to [-1, 1]); Input level and a constant-
 | Step | Content | Status |
 |---|---|---|
 | 1 | This section; DSP blocks with unit tests: `Numbers/NoteValue.h`, `Delays/MultiTapDelay.h`, `Filters/TunedComb.h` (moved to AbacDsp with the negative mode, ported back) | done |
-| 2 | `documentation/Chronochroma/`: explore program, charts, README; rows in `documentation/README.md` and `DSP_MODULES_USED.md` | open |
+| 2 | `documentation/Chronochroma/`: explore program, charts, README; rows in `documentation/README.md` and `DSP_MODULES_USED.md` (the stereo spread of the defaults moves to step 3, with the pedal) | done |
 | 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets | open |
 | 4 | Face (generated), snapshot, plugin page, README section | open |
 | 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | open |
@@ -838,6 +838,16 @@ within 0.1 cent of the pitch from C1 to C8 in both modes, the T60 within 0.74 % 
 the 22 new tests clean. The plan's check for no allocation by counting `operator new` in the unit tests is not possible
 (`tests/unit/Generators/DissanovaCarrier_test.cpp` already replaces it in the same executable); the host memory probe
 checks the pedal's `run()` in step 3.
+
+Measured in step 2 (`documentation/Chronochroma/`, built from the blocks as the plan describes the chain): a tempo change
+from 120 to 126 bpm steps by 0.0147 at most with the crossfade against 0.513 with a jump; the linear fade dips by -2.98 dB
+at its middle on material that differs between the two positions (64 noise signals, theory -3.01 dB) and on a sine by
+|cos(phase / 2)| of the two reads (-2.68 dB in the example, a cancellation at a phase of pi). Comb and Comb Odd at 110 Hz
+match their closed form within 0.0023 dB. The LP24 with its peak on the note is 12.5 dB down at the note without
+resonance, and resonance lowers the passband by 5.7 dB (Amount 50 %) to 7.2 dB (95 %), as in Ship Ahoy. The ring carrier
+holds an RMS of 0.7071 across the morph (fundamental -0.90 dB, third harmonic -10.44 dB at 100 %). Feedback loses
+20 log10(f) per pass exactly; at 100 % with input the line reaches the clamp within a few passes and clips hard. Decided by the
+author (2026-11-24): the linear time fade stays; the Filter gets a level make-up (step 3).
 
 ## References
 
