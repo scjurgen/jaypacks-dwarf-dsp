@@ -21,7 +21,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `plugins/eigenghost/EigenghostPedal.h`, `dsp/BlockProcessors/BlockProcVibrato.h`, `dsp/Analysis/ZeroCrossingFrequency.h` | `Eigenghost/EigenghostExplore.cpp` | `EigenghostExplore` |
 | `dsp/Filters/FenderToneStack.h`, `VolumeBright.h`, `BiquadCascade.h`, `TwinCabinet.h` (with `Biquad.h`, `BilinearTransform.h`), `dsp/NonLinear/AtanDrive.h` | `JaysTwin/JaysTwinExplore.cpp` | `JaysTwinExplore` |
 | `dsp/Wavetables/WaveTableBank.h`, `WaveTableOscillator.h` | `Wavetables/WavetablesExplore.cpp` | `WavetablesExplore` |
-| `dsp/Delays/MultiTapDelay.h`, `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, `dsp/Wavetables/BankCarrierSource.h` and `WaveTableBank.h` (also in the Dissanova and Wavetables rows) | `Chronochroma/ChronochromaExplore.cpp` | `ChronochromaExplore` |
+| `dsp/Delays/MultiTapDelay.h`, `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, `dsp/Wavetables/BankCarrierSource.h` and `WaveTableBank.h` (also in the Dissanova and Wavetables rows), `plugins/chronochroma/ChronochromaPedal.h` | `Chronochroma/ChronochromaExplore.cpp` | `ChronochromaExplore` |
 | `tests/unit/TestHelpers.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Eigenghost/EigenghostExplore.cpp`, `Wavetables/WavetablesExplore.cpp`, `Chronochroma/ChronochromaExplore.cpp` | `PoleMixingExplore`, `EigenghostExplore`, `WavetablesExplore`, `ChronochromaExplore` |
 
 `dsp/Analysis/SignalStats.h` has no chart (its results are exact sums, covered by

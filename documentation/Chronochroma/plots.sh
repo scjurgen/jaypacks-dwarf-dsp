@@ -22,4 +22,8 @@ DATA="$HERE/generated"
     --width 900 --height 900 --cols 1
 "$PYTHON" "$PLOT" -f "$DATA/cc_feedback.txt" -o "$HERE/cc_feedback.png" \
     --width 900 --height 520 --cols 1
+"$PYTHON" "$PLOT" -f "$DATA/cc_stereo.txt" -o "$HERE/cc_stereo.png" \
+    --width 900 --height 320 --cols 1
+"$PYTHON" "$PLOT" -f "$DATA/cc_makeup.txt" -o "$HERE/cc_makeup.png" \
+    --width 900 --height 320 --cols 1 --legendpos "lower left"
 cat "$DATA/summary.txt"

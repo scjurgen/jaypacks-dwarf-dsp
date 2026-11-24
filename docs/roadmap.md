@@ -821,7 +821,7 @@ the original; the line write is clamped to [-1, 1]); Input level and a constant-
 |---|---|---|
 | 1 | This section; DSP blocks with unit tests: `Numbers/NoteValue.h`, `Delays/MultiTapDelay.h`, `Filters/TunedComb.h` (moved to AbacDsp with the negative mode, ported back) | done |
 | 2 | `documentation/Chronochroma/`: explore program, charts, README; rows in `documentation/README.md` and `DSP_MODULES_USED.md` (the stereo spread of the defaults moves to step 3, with the pedal) | done |
-| 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets | open |
+| 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets; the stereo spread of the defaults and the Filter make-up in `documentation/Chronochroma/` | done (presets proposed, for the author to adjust) |
 | 4 | Face (generated), snapshot, plugin page, README section | open |
 | 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | open |
 | 6 | Definition of done; the author's listening test on the Dwarf | open |
@@ -848,6 +848,20 @@ resonance, and resonance lowers the passband by 5.7 dB (Amount 50 %) to 7.2 dB (
 holds an RMS of 0.7071 across the morph (fundamental -0.90 dB, third harmonic -10.44 dB at 100 %). Feedback loses
 20 log10(f) per pass exactly; at 100 % with input the line reaches the clamp within a few passes and clips hard. Decided by the
 author (2026-11-24): the linear time fade stays; the Filter gets a level make-up (step 3).
+
+Measured in step 3: `plugins/chronochroma/ChronochromaPedal.h` (37 ports, `chronochroma.json`) passes the generic host
+tests and the memory probe (no allocation in `run()`), with the module controls of every tap and the controls of tap 4
+(Off by default) exempted there and checked in `tests/host/Chronochroma_test.cpp` (7 tests) with their tap and module on;
+`tests/unit/Plugins/ChronochromaPedal_test.cpp` (10 tests). Mix 0 is the input bit for bit; Input 0 is silent and Feedback
+0 ends after the longest tap; every tap lands on its exact sample at 40, 120 and 300 bpm; at 100 % a repeat stays equal for
+40 passes and the clamp holds the output of a centred tap at 0.707107; the pan is constant power per tap; Note and Octave
+give the ring carrier its frequency (within 0.1 %, also through the binary), the comb its pitch (capped at C8); Color 0 is
+the plain tap for every module; a module change makes no step beyond the steady one (crossfade 10 ms). The Filter
+make-up (1 + r a) / (1 + r g) is +5.67, +6.98, +7.24 dB at Amount 50, 85, 95 % and holds 20 Hz within 0.04 dB of the
+plain tap; the resonance peak rises by the same (+30.6 dB at 95 %). Comb Amount is the T60 from 0.1 s to 10 s on a log
+scale (1 s at 50 %). Defaults: levels 80, 65, 50, 50 %, pans -50, +50, -25, +25 %. Five factory presets (Dotted
+ladder, Ring cascade, Comb chord, Triplet wash, Odd bells) set every control but the tempo and play noise at 0.8 to
+3 dB below its level on the left output.
 
 ## References
 

@@ -22,6 +22,7 @@
 #include "dsp/Numbers/Random.h"
 #include "dsp/Wavetables/BankCarrierSource.h"
 #include "dsp/Wavetables/WaveTableBank.h"
+#include "plugins/chronochroma/ChronochromaPedal.h"
 #include "tests/unit/TestHelpers.h"
 
 namespace
@@ -566,6 +567,82 @@ void feedbackCharts(const std::string& dir, std::ofstream& summary)
 }
 }
 
+namespace
+{
+// ---- The pedal: stereo spread of the defaults, Filter with make-up ----
+
+void stereoCharts(const std::string& dir, std::ofstream& summary)
+{
+    auto out = open(dir, "cc_stereo.txt");
+    auto pedal = std::make_unique<jp::ChronochromaPedal>();
+    pedal->setMix(100.0f);
+    pedal->reset();
+    const auto length = static_cast<size_t>(2.5 * c_fs);
+    std::vector<float> input(length, 0.0f);
+    input[0] = 1.0f;
+    std::vector<float> left(length);
+    std::vector<float> right(length);
+    for (size_t pos = 0; pos < length; pos += 128)
+    {
+        const size_t n = std::min<size_t>(128, length - pos);
+        const float* in[1] = {input.data() + pos};
+        float* outs[2] = {left.data() + pos, right.data() + pos};
+        pedal->process(in, outs, n);
+    }
+    // the dry part of Mix 100 % is cos(pi / 2) in float: drop it
+    left[0] = 0.0f;
+    right[0] = 0.0f;
+    out << "@New plot: title=\"Defaults at 120 bpm (Mix 100 %): an impulse, left up, right down\" labelx=\"time (s)\" "
+           "labely=\"amplitude\" miny=-1 maxy=1\n#left\n";
+    writeStems(out, left);
+    std::vector<float> negated(right.size());
+    std::transform(right.begin(), right.end(), negated.begin(), [](const float y) { return -y; });
+    out << "#right\n";
+    writeStems(out, negated);
+    summary << "defaults at 120 bpm, Mix 100 %, an impulse of 1:";
+    for (size_t t = 0; t < 3; ++t)
+    {
+        const size_t at = pedal->headDelay(t);
+        summary << " tap " << t + 1 << " at " << static_cast<double>(at) / c_fs << " s L " << left[at] << " R "
+                << right[at] << ";";
+    }
+    summary << "\n";
+}
+
+void makeUpCharts(const std::string& dir, std::ofstream& summary)
+{
+    auto out = open(dir, "cc_makeup.txt");
+    const size_t index = jp::findPoleMixingPreset("4 pole lp");
+    const jp::PoleMixingPreset& preset = jp::c_poleMixingPresets[index];
+    const jp::PoleMixingTuning tuning = jp::poleMixingTuningForPeak(440.0f, c_sampleRate);
+    out << "@New plot: title=\"Filter tap at A4 with the make-up of the pedal\" labelx=\"frequency (Hz)\" "
+           "labely=\"magnitude (dB)\" logx=true hzticks=true miny=-60 maxy=36\n";
+    for (const float amount : {0.0f, 50.0f, 85.0f, 95.0f})
+    {
+        auto pedal = std::make_unique<jp::ChronochromaPedal>();
+        pedal->setT1Module(static_cast<float>(jp::ChronochromaPedal::Module::Filter));
+        pedal->setT1Amount(amount);
+        pedal->reset();
+        const double makeUp = static_cast<double>(pedal->filterMakeUp(0));
+        const double resonance =
+            static_cast<double>(amount / 100.0f * tuning.oscillationThreshold / preset.resonanceFeedback);
+        out << "#Amount " << amount << " %\n";
+        double highest = -1e9;
+        for (double hz = 20.0; hz <= 20000.0; hz *= 1.01)
+        {
+            const double level = toDb(makeUp * std::abs(jp::poleMixingResponse(preset, static_cast<double>(tuning.pole),
+                                                                               resonance, hz, c_fs)));
+            out << hz << " " << level << "\n";
+            highest = std::max(highest, level);
+        }
+        const double at20 = toDb(
+            makeUp * std::abs(jp::poleMixingResponse(preset, static_cast<double>(tuning.pole), resonance, 20.0, c_fs)));
+        summary << "Filter with make-up, Amount " << amount << " %: make-up " << toDb(makeUp) << " dB, 20 Hz " << at20
+                << " dB, largest " << highest << " dB\n";
+    }
+}
+}
+
 int main(const int argc, char* argv[])
 {
     if (argc < 2)
@@ -581,5 +658,7 @@ int main(const int argc, char* argv[])
     lp24Charts(dir, summary);
     ringCharts(dir, summary);
     feedbackCharts(dir, summary);
+    stereoCharts(dir, summary);
+    makeUpCharts(dir, summary);
     return 0;
 }

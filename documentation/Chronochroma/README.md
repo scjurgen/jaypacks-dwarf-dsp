@@ -5,8 +5,9 @@ built as the plugin will use them: one line (`dsp/Delays/MultiTapDelay.h`) with 
 and a feedback head at note values of the tempo (`dsp/Numbers/NoteValue.h`), the write
 clamped to [-1, 1]; the comb (`dsp/Filters/TunedComb.h`), the LP24 of the pole-mixing
 filter (`dsp/Filters/PoleMixingFilter.h`) and the ring carrier (`dsp/Wavetables/BankCarrierSource.h`
-on a sine and a square). The pedal itself comes in step 3; the chart of the stereo spread
-of its defaults comes with it.
+on a sine and a square). The last two charts run the pedal itself
+(`plugins/chronochroma/ChronochromaPedal.h`): the stereo spread of its defaults and its Filter
+with the level make-up.
 
 `ChronochromaExplore.cpp` writes the data and `summary.txt`; all numbers here are from that
 summary (48 kHz). Regenerate with `dev-scripts/dev-docs-plots.sh Chronochroma`.
@@ -69,7 +70,7 @@ as in Ship Ahoy; the closed form `poleMixingResponse()`.
 
 The note is where the resonance peaks, not the cutoff: without resonance the filter is
 12.5 dB down at the note (darker than the note suggests), and the resonance lowers the
-passband by about 6 to 7 dB.
+passband by about 6 to 7 dB. The pedal makes that up (last chart).
 
 ## Ring
 
@@ -93,3 +94,25 @@ Top: an impulse through the feedback head (1/4 at 120 bpm). Every pass loses
 measured; at 100 % pass 200 equals pass 1 exactly. Bottom: at 100 % with a sine of 0.3
 coming in (a whole number of periods per beat, so the passes add up), the line grows by 0.3
 per beat and reaches the clamp at 1 in beat 4; from there it is clipped hard.
+
+## Stereo spread of the defaults
+
+![The defaults on the left and right outputs](cc_stereo.png)
+
+The pedal at its defaults (120 bpm, taps 1/8, 1/4, 1/4 D at levels 80, 65, 50 % and pans
+-50, +50, -25 %, feedback 1/4 at 35 %), Mix 100 %, for an impulse of 1. Each tap lands on
+both sides by the constant-power pan law: tap 2 alone at 0.5 s is 0.249 left and 0.601 right
+(0.65 times cos and sin of 3 pi / 8). From 0.75 s on the taps also read the feedback repeats,
+so tap 3 at 0.75 s adds tap 1's first repeat: 0.674 left, 0.385 right. The repeats wander
+between the sides because every tap re-reads each repeat at its own pan.
+
+## Filter with the make-up
+
+![The Filter tap with the make-up](cc_makeup.png)
+
+The pedal multiplies the Filter by (1 + r a) / (1 + r g), a and g the resonance feedback (1.7)
+and input gain (0.5) of the 4 pole lowpass: the closed form at DC is (1 + r g) / (1 + r a), so
+the passband returns to 0 dB. The make-up is 0, +5.67, +6.98 and +7.24 dB at Amount 0, 50,
+85 and 95 %; the passband at 20 Hz is then within 0.04 dB (also measured through the pedal,
+`tests/unit/Plugins/ChronochromaPedal_test.cpp`), and the resonance peak rises by the same
+amount: +7.9, +20.7 and +30.6 dB at 50, 85 and 95 %.

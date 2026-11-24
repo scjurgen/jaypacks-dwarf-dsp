@@ -265,6 +265,17 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // chronochroma's module controls (Note, Octave, Color, Amount) act only on a tap with a module, which no tap
+        // has by default, and tap 4 is Off by default (its Time to the longest note arrives after this test's second):
+        // tests/host/Chronochroma_test.cpp switches the taps and modules on and checks every one of them
+        if (m_bundle.uri.find("/chronochroma") != std::string::npos && port.symbol.size() > 2 &&
+            port.symbol[0] == 't' &&
+            (port.symbol.find("Note") != std::string::npos || port.symbol.find("Octave") != std::string::npos ||
+             port.symbol.find("Mix") != std::string::npos || port.symbol.find("Amount") != std::string::npos ||
+             port.symbol.rfind("t4", 0) == 0))
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {
