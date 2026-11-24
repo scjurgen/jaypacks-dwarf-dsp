@@ -84,7 +84,7 @@ harmonics only). Mono in, stereo out, a pan per tap. Four knobs: Input, Fb Time,
 
 Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
 
-**Status:** Mac tests pass; the Dwarf build, device test and performance are open (`docs/roadmap.md`, Chronochroma).
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device chronochroma`: exact taps at the board tempo, module levels against the Mac); the author's listening test is open (`docs/roadmap.md`, Chronochroma).
 
 <br clear="left">
 
@@ -146,6 +146,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 <!-- perf:begin -->
 | Plugin | Version | CPU, highest setting | Memory | Binary |
 |---|---|---|---|---|
+| `chronochroma` | 0.1.0 | 8 % (preset Ring cascade) | 5018 kB | 58 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.1 | 7 % (preset Small room) | 1648 kB | 58 kB |
 | `jaystwin` | 0.1.0 | 1 % (defaults) | 0.9 kB | 22 kB |

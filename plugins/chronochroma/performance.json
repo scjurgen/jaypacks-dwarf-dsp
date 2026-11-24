@@ -1,0 +1,58 @@
+{
+  "plugin": "chronochroma",
+  "version": "0.1.0",
+  "date": "2026-11-24",
+  "commit": "63eaf59+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 256 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 2.82,
+      "min": 2.65,
+      "max": 2.9
+    },
+    {
+      "settings": "preset Dotted ladder",
+      "median": 4.33,
+      "min": 4.13,
+      "max": 4.4
+    },
+    {
+      "settings": "preset Ring cascade",
+      "median": 7.22,
+      "min": 6.98,
+      "max": 7.22
+    },
+    {
+      "settings": "preset Comb chord",
+      "median": 4.43,
+      "min": 4.32,
+      "max": 4.5
+    },
+    {
+      "settings": "preset Triplet wash",
+      "median": 4.33,
+      "min": 4.18,
+      "max": 4.35
+    },
+    {
+      "settings": "preset Odd bells",
+      "median": 3.75,
+      "min": 3.55,
+      "max": 3.75
+    }
+  ],
+  "memory_kb": {
+    "allocated": 5018.3,
+    "peak": 5018.3,
+    "counted": "2026-11-24",
+    "binary": 58
+  },
+  "xruns": 0
+}

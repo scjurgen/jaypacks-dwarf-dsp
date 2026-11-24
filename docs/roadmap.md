@@ -823,7 +823,7 @@ the original; the line write is clamped to [-1, 1]); Input level and a constant-
 | 2 | `documentation/Chronochroma/`: explore program, charts, README; rows in `documentation/README.md` and `DSP_MODULES_USED.md` (the stereo spread of the defaults moves to step 3, with the pedal) | done |
 | 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets; the stereo spread of the defaults and the Filter make-up in `documentation/Chronochroma/` | done (presets proposed, for the author to adjust) |
 | 4 | Face (generated), snapshot, plugin page, README section | done |
-| 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | open |
+| 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | done |
 | 6 | Definition of done; the author's listening test on the Dwarf | open |
 
 Measured in step 1: `NoteValue` (4 tests) orders the 23 values by length, each length follows from its label, a value at a
@@ -867,6 +867,13 @@ Step 4: the generated face (four knobs: Input, Fb Time, Feedback, Mix; colour De
 the page `docs/plugins/chronochroma.md`, the README section and the layout rows. Memory probe: 5018 kB per instance at
 48 kHz (the line 4500 kB), nothing in `run()`; the Mac binary is 75 kB. `build-mac` reports no snapshot of chronochroma
 out of date.
+
+Step 5: `tools/jp.py build-dwarf chronochroma` passes (GCC 9.4 without warnings, exports and symbol versions, modgui).
+`tools/jp.py test-device chronochroma` passes every check: Mix 0 and bypass exact, tap 1/4 on its exact sample at the
+board tempo (120 and 90 bpm through mod-ui's `transport-bpm`; difference to the input -150.5 dB), the five module levels
+against `chronochroma_expected` within 0.12 dB, no bad samples at the extremes, addressing, no xruns. `tools/jp.py perf`:
+2.8 points at the defaults, 3.8 to 7.2 with the presets (Ring cascade the highest: four carriers), 5018 kB, binary 58 kB,
+measured at 256 frames (the earlier plugins at 128). The sanitizer build passes the whole suite (1214 tests).
 
 ## References
 

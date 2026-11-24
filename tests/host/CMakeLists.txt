@@ -61,3 +61,7 @@ add_executable(morphexsynth_expected ${CMAKE_CURRENT_SOURCE_DIR}/MorphexsynthExp
 target_include_directories(morphexsynth_expected PRIVATE ${PROJECT_SOURCE_DIR})
 target_link_libraries(morphexsynth_expected PRIVATE jp_scripting)
 target_compile_definitions(morphexsynth_expected PRIVATE JP_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+
+# expected values for the chronochroma device test (tools/device_tests/test_chronochroma.py)
+add_executable(chronochroma_expected ${CMAKE_CURRENT_SOURCE_DIR}/ChronochromaExpected.cpp)
+target_include_directories(chronochroma_expected PRIVATE ${PROJECT_SOURCE_DIR})

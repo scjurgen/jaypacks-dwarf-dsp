@@ -161,7 +161,20 @@ Suggestions, not measurements:
 
 ## Performance on the Dwarf
 
-Not measured yet (`docs/roadmap.md`, Chronochroma step 5). On the Mac the binary is 75 kB.
+<!-- perf:begin -->
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 2.8 | 2.6 to 2.9 |
+| preset Dotted ladder | 4.3 | 4.1 to 4.4 |
+| preset Ring cascade | 7.2 | 7.0 to 7.2 |
+| preset Comb chord | 4.4 | 4.3 to 4.5 |
+| preset Triplet wash | 4.3 | 4.2 to 4.3 |
+| preset Odd bells | 3.8 | 3.5 to 3.8 |
+
+Memory: the plugin allocates 5018 kB when it is created (at 48 kHz, peak 5018 kB, nothing while it runs; counted by its memory probe on 2026-11-24); the binary is 58 kB. Xruns while processing: 0.
+
+Measured 2026-11-24 with tools/jp.py perf: plugin 0.1.0, commit 63eaf59+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+<!-- perf:end -->
 
 ## Tests
 
@@ -173,7 +186,15 @@ crossfade), the unit tests of the blocks (`tests/unit/Numbers/NoteValue_test.cpp
 `tests/host/Chronochroma_test.cpp` (through the binary: TTL against the pedal, Mix 0, every
 control that the generic tests exempt acting with its tap and module on, every module, the
 board tempo, a note entry, the presets). The generic host tests and the memory probe run on
-the bundle as on every plugin.
+the bundle as on every plugin. On the device, `tools/jp.py test-device chronochroma`
+(`tools/device_tests/test_chronochroma.py`, expected levels from `chronochroma_expected`): Mix 0
+and bypass exact; tap 1/4 on its exact sample at the board tempo set through mod-ui (120 and
+90 bpm, two sines whose periods divide the delay leave a difference of -150.5 dB, and a tempo
+the tap did not follow leaves -3 dB); the level of noise through each module at A4 against the
+Mac within 0.12 dB (Off -0.002, Filter -12.63, Ring -3.02, Comb -19.45, Comb Odd -22.86 dB);
+module changes every 100 ms, every control at its extremes, every module at Amount 100 % with
+feedback 100 % and silence after noise without a non-finite or denormal sample; addressing of
+knob 1, knob 2 and footswitch B; no xruns while processing.
 
 ## Sources
 
