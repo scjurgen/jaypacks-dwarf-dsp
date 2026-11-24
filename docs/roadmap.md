@@ -76,6 +76,7 @@ The Eigenghost items of the author's `TODO.md` (plan of 2026-10-16): line bulge 
 | 1 | `dsp/BlockProcessors/BlockProcVibrato.h` (port, sine LFO, allpass interpolation), callback latency in `FdnTank`, unit tests | done |
 | 2 | The pedal and JSON (bulge 0.6, pre-delay, diffuser in metres, modulation on lines 4 and 5, version 0.1.1), pedal and host tests, charts (new: modulation), docs | done |
 | 3 | Dwarf build (version script for the exports), `perf`, device test (modulation check), presets Plate and Small room, fractional pitch; the author's listening test (also of the presets with the new defaults) | done, listening open |
+| 4 | Wet default -30 dB (was -6), preset Wet levels lowered by 24 dB to keep their balance (Hall -30, Shimmer -28, Dark octave down -29, Plate -32, Small room -34), snapshot | done |
 
 Measured in step 1: the vibrato's pitch deviation equals the set cents within 1 % (4, 10, 20
 cents at 0.5 Hz); a depth-0 vibrato with its latency registered leaves the loop length exact

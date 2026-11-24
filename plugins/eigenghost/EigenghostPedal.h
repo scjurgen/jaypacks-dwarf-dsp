@@ -82,7 +82,7 @@ class EigenghostPedal
     /// Port defaults (eigenghost.json).
     static constexpr float c_defaultDecay{3.0f};
     static constexpr float c_defaultDry{0.0f};
-    static constexpr float c_defaultWet{-6.0f};
+    static constexpr float c_defaultWet{-30.0f};
     static constexpr float c_defaultSize{12.0f};
     static constexpr float c_defaultPitch1{12.0f};
     static constexpr float c_defaultPitch2{-12.0f};

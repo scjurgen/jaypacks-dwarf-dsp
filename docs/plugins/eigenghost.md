@@ -107,7 +107,7 @@ I/O in `run()`.
 |---|---|---|---|
 | Decay | 0.2 to 30 s | 3 | On the pedal face; time to fall by 60 dB |
 | Dry | -60 to +6 dB | 0 | On the pedal face; -60 mutes |
-| Wet | -60 to +6 dB | -6 | On the pedal face; -60 mutes |
+| Wet | -60 to +6 dB | -30 | On the pedal face; -60 mutes |
 | Size | 1 to 40 m | 12 | On the pedal face; the shortest line |
 | Pre-delay | 0 to 200 ms | 20 | Delay of the reverb against the dry signal |
 | Pitch 1, Pitch 2 | -24 to +24 semitones | +12, -12 | Intervals of the two pitch lines; fractional (0.1 semitone = 10 cents, e.g. 0.05 for a slow chorus-like drift) |
@@ -130,13 +130,13 @@ nothing is left over from the preset before.
 
 - **Plate:** dense from the start and bright, thin in the bass: diffusion 100 %, diffuser
   0.5 m, size 3.5 m (spread 2.5, bulge 0.2), pre-delay 8 ms, decay 3 s, damping 16 kHz, low
-  cut 120 Hz, mod depth 6 cents, width 120 %, wet -8 dB. Measured on an impulse: the echo
+  cut 120 Hz, mod depth 6 cents, width 120 %, wet -32 dB. Measured on an impulse: the echo
   density reaches 0.9 after 30 ms (defaults: 140 ms), the broadband decay fits 2.56 s and
   the band above 4 kHz 2.08 s (the short lines, 17 ms on average, pass the damping lines 57 times a
   second, so even 16 kHz takes some treble).
 - **Small room:** a short, close ambience: decay 0.8 s, size 4 m (spread 2.5, bulge 0.6),
   pre-delay 4 ms, diffusion 70 %, diffuser 0.8 m, damping 5 kHz, low cut 40 Hz, mod depth
-  3 cents, wet -10 dB. Measured: first wet sample after 12.7 ms, dense after 40 ms, decay
+  3 cents, wet -34 dB. Measured: first wet sample after 12.7 ms, dense after 40 ms, decay
   0.66 s broadband and 0.57 s above 4 kHz.
 
 ## Using it
