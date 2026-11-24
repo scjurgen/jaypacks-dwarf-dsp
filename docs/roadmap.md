@@ -825,6 +825,7 @@ the original; the line write is clamped to [-1, 1]); Input level and a constant-
 | 4 | Face (generated), snapshot, plugin page, README section | done |
 | 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | done |
 | 6 | Definition of done (done, 2026-11-24), the author's listening test on the Dwarf (the presets, the defaults, the Comb Amount curve, the Filter make-up) and a look at the face in the web UI | open: the listening test and the look |
+| 7 | Module levels by Amount after the listening test (the combs were much quieter than the other modules): level curves for Comb, Comb Odd and Filter fitted to BS.1770 loudness on two guitar recordings, a soft limiter after the combs | done |
 
 Measured in step 1: `NoteValue` (4 tests) orders the 23 values by length, each length follows from its label, a value at a
 tempo rounds to the nearest sample (1/4 at 120 bpm is 24000 samples at 48 kHz, 4/1 at 40 bpm 1152000, a line of 24 s);
@@ -852,7 +853,7 @@ author (2026-11-24): the linear time fade stays; the Filter gets a level make-up
 Measured in step 3: `plugins/chronochroma/ChronochromaPedal.h` (37 ports, `chronochroma.json`) passes the generic host
 tests and the memory probe (no allocation in `run()`), with the module controls of every tap and the controls of tap 4
 (Off by default) exempted there and checked in `tests/host/Chronochroma_test.cpp` (7 tests) with their tap and module on;
-`tests/unit/Plugins/ChronochromaPedal_test.cpp` (10 tests). Mix 0 is the input bit for bit; Input 0 is silent and Feedback
+`tests/unit/Plugins/ChronochromaPedal_test.cpp` (10 tests in step 3, 13 since step 7). Mix 0 is the input bit for bit; Input 0 is silent and Feedback
 0 ends after the longest tap; every tap lands on its exact sample at 40, 120 and 300 bpm; at 100 % a repeat stays equal for
 40 passes and the clamp holds the output of a centred tap at 0.707107; the pan is constant power per tap; Note and Octave
 give the ring carrier its frequency (within 0.1 %, also through the binary), the comb its pitch (capped at C8); Color 0 is
@@ -871,9 +872,21 @@ out of date.
 Step 5: `tools/jp.py build-dwarf chronochroma` passes (GCC 9.4 without warnings, exports and symbol versions, modgui).
 `tools/jp.py test-device chronochroma` passes every check: Mix 0 and bypass exact, tap 1/4 on its exact sample at the
 board tempo (120 and 90 bpm through mod-ui's `transport-bpm`; difference to the input -150.5 dB), the five module levels
-against `chronochroma_expected` within 0.12 dB, no bad samples at the extremes, addressing, no xruns. `tools/jp.py perf`:
-2.8 points at the defaults, 3.8 to 7.2 with the presets (Ring cascade the highest: four carriers), 5018 kB, binary 58 kB,
+against `chronochroma_expected` within 0.19 dB, no bad samples at the extremes, addressing, no xruns. `tools/jp.py perf`:
+3.1 points at the defaults, 3.9 to 7.8 with the presets (Ring cascade the highest: four carriers), 5018 kB, binary 58 kB,
 measured at 256 frames (the earlier plugins at 128). The sanitizer build passes the whole suite (1214 tests).
+
+Step 7 (after the author's listening test: the combs sounded much quieter than the other modules): neither AbacDsp nor
+this project had a loudness meter (AbacDsp's `LevelMeter` is peak and RMS), so `documentation/Chronochroma/` measures
+ITU-R BS.1770-4 integrated loudness (calibration -3.004 LUFS against the standard's -3.01). Pink noise averages away
+what a comb does (it rings on the notes it is tuned to and attenuates the rest), so the levels are measured on two guitar
+recordings added to `documentation/Chronochroma/samples/` (C major scale, palm-muted A minor pentatonic; the author's,
+MIT), with the module note in key. Without curves the in-key Comb fell from -2.9 LU to -14.2 LU over Amount and the
+in-key Filter climbed to +14.0 LU at 100 %. Decided with the author: Comb `3 + 11 max(0, (a - 0.3) / 0.7)^1.5` dB, Comb
+Odd 2 dB more, both followed by a soft limiter (unchanged up to 0.5, tanh knee towards 1); Filter `-13 max(0,
+(a - 0.3) / 0.7)^2` dB on top of the make-up. With them a tap in key lies at -0.2 to +0.5 LU (Comb), +0.1 to +2.9 LU
+(Comb Odd) and -1.1 to +0.9 LU (Filter, from 40 % up) against the plain tap. Unit tests for the curves, the limiter and
+the comb tap against the bare comb (13 pedal tests); device test and perf rerun (all checks pass).
 
 ## References
 

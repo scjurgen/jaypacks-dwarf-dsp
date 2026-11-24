@@ -5,9 +5,10 @@ built as the plugin will use them: one line (`dsp/Delays/MultiTapDelay.h`) with 
 and a feedback head at note values of the tempo (`dsp/Numbers/NoteValue.h`), the write
 clamped to [-1, 1]; the comb (`dsp/Filters/TunedComb.h`), the LP24 of the pole-mixing
 filter (`dsp/Filters/PoleMixingFilter.h`) and the ring carrier (`dsp/Wavetables/BankCarrierSource.h`
-on a sine and a square). The last two charts run the pedal itself
-(`plugins/chronochroma/ChronochromaPedal.h`): the stereo spread of its defaults and its Filter
-with the level make-up.
+on a sine and a square). The last three charts run the pedal itself
+(`plugins/chronochroma/ChronochromaPedal.h`): the stereo spread of its defaults, its Filter with
+its gain, and the loudness of a tap per module on two guitar recordings, which the pedal's
+level curves are fitted to.
 
 `ChronochromaExplore.cpp` writes the data and `summary.txt`; all numbers here are from that
 summary (48 kHz). Regenerate with `dev-scripts/dev-docs-plots.sh Chronochroma`.
@@ -106,13 +107,47 @@ both sides by the constant-power pan law: tap 2 alone at 0.5 s is 0.249 left and
 so tap 3 at 0.75 s adds tap 1's first repeat: 0.674 left, 0.385 right. The repeats wander
 between the sides because every tap re-reads each repeat at its own pan.
 
-## Filter with the make-up
+## Filter with its gain
 
-![The Filter tap with the make-up](cc_makeup.png)
+![The Filter tap with its gain](cc_makeup.png)
 
-The pedal multiplies the Filter by (1 + r a) / (1 + r g), a and g the resonance feedback (1.7)
-and input gain (0.5) of the 4 pole lowpass: the closed form at DC is (1 + r g) / (1 + r a), so
-the passband returns to 0 dB. The make-up is 0, +5.67, +6.98 and +7.24 dB at Amount 0, 50,
-85 and 95 %; the passband at 20 Hz is then within 0.04 dB (also measured through the pedal,
-`tests/unit/Plugins/ChronochromaPedal_test.cpp`), and the resonance peak rises by the same
-amount: +7.9, +20.7 and +30.6 dB at 50, 85 and 95 %.
+The pedal multiplies the Filter by a make-up (1 + r a) / (1 + r g), a and g the resonance
+feedback (1.7) and input gain (0.5) of the 4 pole lowpass: the closed form at DC is
+(1 + r g) / (1 + r a), so the make-up alone returns the passband to 0 dB (+5.67, +6.98, +7.24 dB
+at Amount 50, 85, 95 %). On top of it the level curve of the next section lowers the Filter
+above 30 %, so the gain is +4.61, -1.04 and -3.97 dB at 50, 85 and 95 %; the passband at 20 Hz
+then lies at the curve (-1.04, -8.01, -11.19 dB, also measured through the pedal,
+`tests/unit/Plugins/ChronochromaPedal_test.cpp`) and the resonance peak at +6.9, +12.7 and
++19.4 dB.
+
+## Module levels
+
+![Loudness of a tap per module against Amount](cc_levels.png)
+
+A comb is a selective resonator: a played note on its harmonics rings, anything else is
+attenuated, and a long ring time passes less of a short note (the comb needs about its ring
+time to build up). Pink noise averages that away, so the levels are measured on music: two
+guitar recordings in `samples/` (a C major scale C3 to C5 and a palm-muted A minor pentatonic,
+the author's own, MIT like the code; 16-bit mono 48 kHz). Tap 1 alone (1/8, level 100 %,
+centre, wet only) with the module note on each of the 12 pitch classes in octaves 3 and 4;
+integrated loudness after ITU-R BS.1770-4 (K-weighting, 400 ms blocks at 75 % overlap, gates
+at -70 LUFS and -10 LU; a full-scale 1 kHz sine in one channel reads -3.004 LUFS, the
+standard's -3.01), against the plain tap; the median over the notes of the scale ("in key").
+
+Without a level curve the in-key Comb fell from -2.9 LU (Amount 0 %) to -14.2 LU (100 %),
+averaged over the two recordings, and the in-key Filter climbed from -1.8 (30 %) to +14.0 LU
+(100 %). The pedal's curves (bottom chart; a = Amount 0 .. 1):
+
+- Comb: `3 + 11 max(0, (a - 0.3) / 0.7)^1.5` dB, Comb Odd 2 dB more (the author's choice;
+  pink noise had it 1.5 to 2 dB below the Comb), both followed by a soft limiter that leaves
+  the signal unchanged up to 0.5 and bends it towards 1 above (0.5 + 0.5 tanh((|x| - 0.5) / 0.5)).
+- Filter: `-13 max(0, (a - 0.3) / 0.7)^2` dB on top of the make-up.
+
+With them, the average of the two recordings in key lies at -0.2 to +0.5 LU for the Comb at
+every Amount, at +0.1 to +2.9 LU for Comb Odd (in key the two combs measured alike, so the
+extra 2 dB shows), and at -1.1 to +0.9 LU for the Filter from 40 % up (below, the Filter is
+darker rather than quieter: -10.6 LU at 0 %, a peak on the note with the passband below it).
+Out of key the Comb lies at -3.4 to -15.8 LU: the selectivity of the comb, which the curve
+leaves in place. The two recordings differ: the sustained scale passes the comb better than
+the short palm-muted notes (about 8 LU at 50 % without the curve), so the curves sit between
+them.

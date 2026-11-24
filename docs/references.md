@@ -117,6 +117,7 @@ All links answered HTTP 200 on 2026-10-14 (the step 14 and Jays Twin additions o
 | Karplus-Strong algorithm: a lowpass in the loop damps the harmonics (J. O. Smith, Physical Audio Signal Processing; `dsp/Filters/TunedComb.h`). Checked HTTP 200 on 2026-11-24 | https://ccrma.stanford.edu/~jos/pasp/Karplus_Strong_Algorithm.html |
 | Dotted notes (3/2 of the straight value) and tuplets (a triplet is three in the time of two): the note values of `dsp/Numbers/NoteValue.h` (Wikipedia). Checked HTTP 200 on 2026-11-24 | https://en.wikipedia.org/wiki/Dotted_note, https://en.wikipedia.org/wiki/Tuplet |
 | Scientific pitch notation: octaves change at C, C4 is MIDI note 60, A4 is 440 Hz (`pitchToMidiNote()` in `dsp/Numbers/NoteValue.h`; Wikipedia). Checked HTTP 200 on 2026-11-24 | https://en.wikipedia.org/wiki/Scientific_pitch_notation |
+| Loudness: ITU-R BS.1770-4 (10/2015), "Algorithms to measure audio programme loudness and true-peak audio level": K-weighting filter coefficients at 48 kHz, 400 ms blocks at 75 % overlap, absolute gate -70 LKFS, relative gate -10 LU, the -0.691 offset (the loudness meter of `documentation/Chronochroma/ChronochromaExplore.cpp`, which Chronochroma's module level curves are fitted with). Checked HTTP 200 on 2026-11-24 | https://www.itu.int/rec/R-REC-BS.1770-4-201510-S/en |
 
 ## 3. Provenance of files ported from AbacDsp
 

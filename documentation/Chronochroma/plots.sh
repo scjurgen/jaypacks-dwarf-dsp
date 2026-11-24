@@ -8,7 +8,7 @@ PYTHON="$2"
 PLOT="$HERE/../Plot/PyConPlot.py"
 DATA="$HERE/generated"
 
-"$BUILD_DIR/documentation/ChronochromaExplore" "$DATA"
+"$BUILD_DIR/documentation/ChronochromaExplore" "$DATA" "$HERE/samples"
 
 "$PYTHON" "$PLOT" -f "$DATA/cc_taps.txt" -o "$HERE/cc_taps.png" \
     --width 900 --height 600 --cols 1
@@ -26,4 +26,6 @@ DATA="$HERE/generated"
     --width 900 --height 320 --cols 1
 "$PYTHON" "$PLOT" -f "$DATA/cc_makeup.txt" -o "$HERE/cc_makeup.png" \
     --width 900 --height 320 --cols 1 --legendpos "lower left"
+"$PYTHON" "$PLOT" -f "$DATA/cc_levels.txt" -o "$HERE/cc_levels.png" \
+    --width 900 --height 900 --cols 1
 cat "$DATA/summary.txt"

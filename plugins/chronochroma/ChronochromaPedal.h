@@ -34,12 +34,18 @@ namespace jp
  * Modules, their pitch from Note and Octave (scientific pitch notation, A4 = 440 Hz), Amount per module:
  * - Filter: the 4 pole lowpass of PoleMixingFilter with its resonance peak on the pitch (clamped to 10 Hz .. fs / 6),
  *   Amount the resonance in % of the self-oscillation threshold (as Ship Ahoy). A make-up gain (1 + r a) / (1 + r g)
- *   (a, g: the preset's resonance feedback and input gain) brings the passband back to 0 dB at every Amount; the
- *   resonance peak rises by the same factor.
+ *   (a, g: the preset's resonance feedback and input gain) brings the passband back to 0 dB at every Amount; on top
+ *   of it filterLevelDb() lowers the level above 30 %, where the resonance makes a tap in key louder than the plain
+ *   tap.
  * - Ring: the input times a carrier that morphs from sine (Amount 0) to square (100 %) on the wavetable bank, at the
  *   RMS of a sine of peak 1.
  * - Comb and Comb Odd: TunedComb, positive and negative (odd harmonics), the pitch capped at C8; Amount sets the T60
  *   from c_combShortestDecay to c_combLongestDecay on a log scale (1 s at 50 %), capped by the comb's longest decay.
+ *   combLevelDb() lifts the comb, more at long ring times (a long ring passes less of a played note), and softLimit()
+ *   keeps the notes that land on its peaks below full scale.
+ * The level curves are fitted to BS.1770 loudness of two guitar recordings (a C major scale, a palm-muted A minor
+ * pentatonic) through a tap with the module note in key, so that such a tap is about as loud as the plain tap
+ * (documentation/Chronochroma, "Module levels").
  * A module change crossfades from the old module to the new one (reset first) in c_moduleFadeMs.
  *
  * Smoothing: input, feedback, dry and wet, and per tap level, left and right gain and Color per sample (20 ms); the
@@ -68,6 +74,15 @@ class ChronochromaPedal
     static constexpr size_t c_combCapacity{8192};
     /// The carrier at the RMS of a sine of peak 1.
     static constexpr float c_ringGain{0.70710678f / BankCarrierSource::c_rms};
+    // level curves by Amount (combLevelDb(), filterLevelDb()) and the soft limiter after the comb
+    static constexpr float c_levelKnee{0.3f};
+    static constexpr float c_combLevelFlatDb{3.0f};
+    static constexpr float c_combOddExtraDb{2.0f};
+    static constexpr float c_combLevelRiseDb{11.0f};
+    static constexpr float c_combLevelExponent{1.5f};
+    static constexpr float c_filterLevelDropDb{13.0f};
+    static constexpr float c_filterLevelExponent{2.0f};
+    static constexpr float c_limiterThreshold{0.5f};
 
     enum class Module
     {
@@ -362,6 +377,33 @@ class ChronochromaPedal
         }
     }
 
+    /// Level of the comb by Amount (0 .. 1) in dB: flat to c_levelKnee, then rising; Comb Odd c_combOddExtraDb more.
+    [[nodiscard]] static float combLevelDb(const float amount, const bool odd) noexcept
+    {
+        const float above = std::max(0.0f, (amount - c_levelKnee) / (1.0f - c_levelKnee));
+        return c_combLevelFlatDb + (odd ? c_combOddExtraDb : 0.0f) +
+               c_combLevelRiseDb * std::pow(above, c_combLevelExponent);
+    }
+
+    /// Level of the filter by Amount (0 .. 1) in dB, on top of the passband make-up: 0 to c_levelKnee, then falling.
+    [[nodiscard]] static float filterLevelDb(const float amount) noexcept
+    {
+        const float above = std::max(0.0f, (amount - c_levelKnee) / (1.0f - c_levelKnee));
+        return -c_filterLevelDropDb * std::pow(above, c_filterLevelExponent);
+    }
+
+    /// Unchanged up to c_limiterThreshold, then a tanh knee towards 1: the output never reaches full scale.
+    [[nodiscard]] static float softLimit(const float x) noexcept
+    {
+        const float magnitude = std::abs(x);
+        if (magnitude <= c_limiterThreshold)
+        {
+            return x;
+        }
+        const float room = 1.0f - c_limiterThreshold;
+        return std::copysign(c_limiterThreshold + room * std::tanh((magnitude - c_limiterThreshold) / room), x);
+    }
+
     // ---- for tests and documentation ----
 
     [[nodiscard]] size_t headDelay(const size_t head) const noexcept
@@ -370,9 +412,22 @@ class ChronochromaPedal
         return noteValueSamples(index, static_cast<double>(m_tempo), static_cast<double>(m_sampleRate));
     }
 
+    /// The passband make-up of the Filter of a tap (without the level curve).
     [[nodiscard]] float filterMakeUp(const size_t t) const noexcept
     {
         return m_tap[t].makeUp;
+    }
+
+    /// The gain on the Filter output of a tap: the passband make-up times the level curve.
+    [[nodiscard]] float filterGain(const size_t t) const noexcept
+    {
+        return m_tap[t].filterGain;
+    }
+
+    /// The gain on the output of a tap's Comb (odd: Comb Odd), before the soft limiter.
+    [[nodiscard]] float combGain(const size_t t, const bool odd) const noexcept
+    {
+        return m_tap[t].combGain[odd ? 1 : 0];
     }
 
     [[nodiscard]] const TunedComb<c_combCapacity>& comb(const size_t t, const bool odd) const noexcept
@@ -405,7 +460,9 @@ class ChronochromaPedal
         float appliedAmount{-1.0f};
         PoleMixingFilter filter;
         float makeUp{1.0f};
+        float filterGain{1.0f};
         std::array<TunedComb<c_combCapacity>, 2> combs;
+        std::array<float, 2> combGain{1.0f, 1.0f};
         double phase{0.0};
         double increment{0.0};
     };
@@ -449,6 +506,11 @@ class ChronochromaPedal
         return tap.module == module || (tap.fadeLeft > 0 && tap.previous == module);
     }
 
+    [[nodiscard]] static float dbToGain(const float db) noexcept
+    {
+        return std::pow(10.0f, 0.05f * db);
+    }
+
     /// Coefficients of the modules in use from the current pitch and Amount.
     void updateModule(const size_t t) noexcept
     {
@@ -468,6 +530,7 @@ class ChronochromaPedal
             tap.filter.setPole(tuning.pole);
             tap.filter.setResonance(resonance);
             tap.makeUp = (1.0f + loopGain) / (1.0f + resonance * preset.resonanceInputGain);
+            tap.filterGain = tap.makeUp * dbToGain(filterLevelDb(amount));
         }
         if (uses(tap, Module::Ring))
         {
@@ -484,6 +547,7 @@ class ChronochromaPedal
             {
                 tap.combs[odd].setFrequency(combHz);
                 tap.combs[odd].setDecay(decay);
+                tap.combGain[odd] = dbToGain(combLevelDb(amount, odd == 1));
             }
         }
     }
@@ -509,13 +573,13 @@ class ChronochromaPedal
         switch (module)
         {
             case Module::Filter:
-                return tap.makeUp * tap.filter.process(x);
+                return tap.filterGain * tap.filter.process(x);
             case Module::Ring:
                 return x * c_ringGain * m_carriers[t].process(tap.phase).equalRms;
             case Module::Comb:
-                return tap.combs[0].process(x);
+                return softLimit(tap.combGain[0] * tap.combs[0].process(x));
             case Module::CombOdd:
-                return tap.combs[1].process(x);
+                return softLimit(tap.combGain[1] * tap.combs[1].process(x));
             case Module::Off:
                 break;
         }

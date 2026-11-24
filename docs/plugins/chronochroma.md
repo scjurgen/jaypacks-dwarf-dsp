@@ -54,8 +54,10 @@ flowchart LR
     resonance peak on the note (clamped to 10 Hz .. 8 kHz at 48 kHz). Amount is the resonance in
     % of the self-oscillation threshold. Without resonance the filter is 12.5 dB down at the note
     (it marks the peak, not the cutoff); resonance would lower the passband by 6 to 7 dB, which a
-    make-up gain restores, so the low end stays at 0 dB and the peak rises (+7.9, +20.7, +30.6 dB
-    at Amount 50, 85, 95 %).
+    make-up gain restores. Above 30 % a level curve lowers the Filter again
+    (`-13 max(0, (a - 0.3) / 0.7)^2` dB, a = Amount 0 .. 1), so that a note in key stays about as
+    loud as the plain tap; the resonance peak sits at +6.9, +12.7, +19.4 dB at Amount 50, 85,
+    95 %.
   - *Ring*: the tap times a carrier at the note that morphs from sine (Amount 0 %) to square
     (100 %), band-limited from the wavetable bank, at the RMS of a sine of peak 1: a sine input
     gives its sum and difference lines at -6 dB, the square adds the lines at 3, 5, 7 times the
@@ -63,10 +65,14 @@ flowchart LR
   - *Comb*: a feedback comb tuned to the note (within 0.1 cent from C1 to C8), ringing at the
     note and its harmonics; Amount is the ring time (T60) from 0.1 s to 10 s on a log scale
     (1 s at 50 %), up to the longest the comb reaches (1.1 s at C8). Pitches above C8 play C8.
+    A comb passes only what lands on its harmonics, and a long ring passes less of a short note,
+    so its level rises with Amount: `3 + 11 max(0, (a - 0.3) / 0.7)^1.5` dB (3 dB up to 30 %,
+    14 dB at 100 %), followed by a soft limiter (unchanged up to -6 dBFS, never reaching full
+    scale) for the notes that ring on its peaks.
   - *Comb Odd*: the same comb with negative feedback over half the loop: the same pitch with
     the odd harmonics only, hollow like a clarinet (a stopped pipe); the even harmonics fall
     into dips (31.6 dB below the fundamental at 220 Hz with a ring time of 0.3 s). Its longest ring time is half the
-    Comb's.
+    Comb's. Its level curve is the Comb's plus 2 dB.
 - **Color** mixes the module's output against the plain tap (0 %: the plain tap exactly).
 - **Level and pan.** Level is linear; the pan is constant power (cos and sin of
   (pan + 1) pi / 4), so a tap keeps its power wherever it sits.
@@ -89,8 +95,16 @@ back in time.
 
 The charts in `documentation/Chronochroma/` show the tap arrivals at three tempos, a tempo
 change, Comb and Comb Odd against their closed form, the Filter at four Amounts with and
-without make-up, the ring carrier and product across the morph, the feedback decay per percent
-with the clamp, and the stereo spread of the defaults.
+without its gain, the ring carrier and product across the morph, the feedback decay per percent
+with the clamp, the stereo spread of the defaults, and the loudness of each module against
+Amount on two guitar recordings with and without the level curves.
+
+**Module levels.** The curves are fitted to ITU-R BS.1770-4 loudness of a tap with the module
+note in key, on a C major scale and a palm-muted A minor pentatonic (the recordings are in
+`documentation/Chronochroma/samples/`). With them a tap in key is about as loud as the plain
+tap: the Comb within -0.2 to +0.5 LU at every Amount, Comb Odd +0.1 to +2.9 LU, the Filter
+-1.1 to +0.9 LU from 40 % up (averages of the two recordings). Out of key the Comb stays 3 to
+16 LU lower; that selectivity is the point of a comb.
 
 ## Techniques
 
@@ -164,24 +178,25 @@ Suggestions, not measurements:
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 2.8 | 2.6 to 2.9 |
-| preset Dotted ladder | 4.3 | 4.1 to 4.4 |
-| preset Ring cascade | 7.2 | 7.0 to 7.2 |
-| preset Comb chord | 4.4 | 4.3 to 4.5 |
-| preset Triplet wash | 4.3 | 4.2 to 4.3 |
-| preset Odd bells | 3.8 | 3.5 to 3.8 |
+| defaults | 3.1 | 2.9 to 3.1 |
+| preset Dotted ladder | 4.7 | 4.6 to 4.8 |
+| preset Ring cascade | 7.8 | 7.8 to 7.9 |
+| preset Comb chord | 5.0 | 4.9 to 5.0 |
+| preset Triplet wash | 4.7 | 4.6 to 4.8 |
+| preset Odd bells | 3.9 | 3.8 to 4.0 |
 
 Memory: the plugin allocates 5018 kB when it is created (at 48 kHz, peak 5018 kB, nothing while it runs; counted by its memory probe on 2026-11-24); the binary is 58 kB. Xruns while processing: 0.
 
-Measured 2026-11-24 with tools/jp.py perf: plugin 0.1.0, commit 63eaf59+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-11-24 with tools/jp.py perf: plugin 0.1.0, commit d414c05+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
 
 `tests/unit/Plugins/ChronochromaPedal_test.cpp` (pedal: Mix 0 bit for bit, silence with
 Input 0 and after the longest tap with Feedback 0, tap arrivals at 40, 120 and 300 bpm,
-feedback hold and clamp, pan law, ring and comb pitch, the Filter make-up, Color 0, module
-crossfade), the unit tests of the blocks (`tests/unit/Numbers/NoteValue_test.cpp`,
+feedback hold and clamp, pan law, ring and comb pitch, the Filter passband on its level curve,
+the shape of the level curves, the soft limiter, the comb tap against the bare comb times its
+level, Color 0, module crossfade), the unit tests of the blocks (`tests/unit/Numbers/NoteValue_test.cpp`,
 `tests/unit/Delays/MultiTapDelay_test.cpp`, `tests/unit/Filters/TunedComb_test.cpp`) and
 `tests/host/Chronochroma_test.cpp` (through the binary: TTL against the pedal, Mix 0, every
 control that the generic tests exempt acting with its tap and module on, every module, the
@@ -191,7 +206,7 @@ the bundle as on every plugin. On the device, `tools/jp.py test-device chronochr
 and bypass exact; tap 1/4 on its exact sample at the board tempo set through mod-ui (120 and
 90 bpm, two sines whose periods divide the delay leave a difference of -150.5 dB, and a tempo
 the tap did not follow leaves -3 dB); the level of noise through each module at A4 against the
-Mac within 0.12 dB (Off -0.002, Filter -12.63, Ring -3.02, Comb -19.45, Comb Odd -22.86 dB);
+Mac within 0.19 dB (Off -0.001, Filter -13.68, Ring -3.00, Comb -14.69, Comb Odd -16.08 dB);
 module changes every 100 ms, every control at its extremes, every module at Amount 100 % with
 feedback 100 % and silence after noise without a non-finite or denormal sample; addressing of
 knob 1, knob 2 and footswitch B; no xruns while processing.

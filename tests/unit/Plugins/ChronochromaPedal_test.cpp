@@ -276,21 +276,98 @@ TEST(ChronochromaPedal, ACombIsTunedToItsNoteAndCappedAtC8)
     EXPECT_TRUE(pedal->comb(0, true).negative());
 }
 
-TEST(ChronochromaPedal, TheFilterMakeUpKeepsThePassbandAtEveryAmount)
+TEST(ChronochromaPedal, TheFilterPassbandFollowsItsLevelCurve)
 {
-    // a 20 Hz sine through the Filter tuned to A4: the passband, against the plain tap
+    // a 20 Hz sine through the Filter tuned to A4: the make-up holds the passband at 0 dB, the level curve moves it
     const auto input = sine(96000, 20.0, 0.25f);
     auto plain = oneTap();
     const double reference = rms(run(*plain, input).left, 48000, 96000);
-    for (const float amount : {0.0f, 50.0f, 85.0f, 95.0f})
+    for (const float amount : {0.0f, 30.0f, 50.0f, 85.0f, 95.0f})
     {
         auto pedal = oneTap(Module::Filter);
         pedal->setT1Amount(amount);
         pedal->reset();
         const double level = toDb(rms(run(*pedal, input).left, 48000, 96000) / reference);
-        std::printf("[ make-up  ] Amount %3.0f %%: make-up %+.2f dB, 20 Hz against the plain tap %+.3f dB\n",
-                    static_cast<double>(amount), toDb(static_cast<double>(pedal->filterMakeUp(0))), level);
-        EXPECT_NEAR(level, 0.0, 0.15) << amount;
+        const double curve = static_cast<double>(Pedal::filterLevelDb(0.01f * amount));
+        std::printf(
+            "[ filter   ] Amount %3.0f %%: make-up %+.2f dB, curve %+.2f dB, 20 Hz against the plain tap %+.3f dB\n",
+            static_cast<double>(amount), toDb(static_cast<double>(pedal->filterMakeUp(0))), curve, level);
+        EXPECT_NEAR(level, curve, 0.15) << amount;
+        EXPECT_NEAR(toDb(static_cast<double>(pedal->filterGain(0) / pedal->filterMakeUp(0))), curve, 1e-4) << amount;
+    }
+}
+
+TEST(ChronochromaPedal, TheLevelCurvesHaveTheirShape)
+{
+    // flat to 30 %, then the power law; Comb Odd 2 dB above the Comb
+    EXPECT_FLOAT_EQ(Pedal::combLevelDb(0.0f, false), 3.0f);
+    EXPECT_FLOAT_EQ(Pedal::combLevelDb(0.3f, false), 3.0f);
+    EXPECT_NEAR(Pedal::combLevelDb(0.5f, false), 3.0f + 11.0f * std::pow(2.0f / 7.0f, 1.5f), 1e-5f);
+    EXPECT_FLOAT_EQ(Pedal::combLevelDb(1.0f, false), 14.0f);
+    EXPECT_FLOAT_EQ(Pedal::combLevelDb(1.0f, true), 16.0f);
+    EXPECT_FLOAT_EQ(Pedal::filterLevelDb(0.3f), 0.0f);
+    EXPECT_NEAR(Pedal::filterLevelDb(0.65f), -13.0f * 0.25f, 1e-5f);
+    EXPECT_FLOAT_EQ(Pedal::filterLevelDb(1.0f), -13.0f);
+    for (int a = 1; a <= 100; ++a)
+    {
+        const float amount = 0.01f * static_cast<float>(a);
+        EXPECT_GE(Pedal::combLevelDb(amount, false), Pedal::combLevelDb(amount - 0.01f, false));
+        EXPECT_LE(Pedal::filterLevelDb(amount), Pedal::filterLevelDb(amount - 0.01f));
+    }
+}
+
+TEST(ChronochromaPedal, TheSoftLimiterIsTransparentBelowItsThresholdAndNeverReachesFullScale)
+{
+    for (float x = -0.5f; x <= 0.5f; x += 0.01f)
+    {
+        ASSERT_EQ(Pedal::softLimit(x), x) << x;
+    }
+    float previous = Pedal::softLimit(0.5f);
+    for (float x = 0.501f; x < 100.0f; x *= 1.01f)
+    {
+        const float y = Pedal::softLimit(x);
+        ASSERT_GE(y, previous) << x;
+        ASSERT_LE(y, 1.0f) << x;
+        ASSERT_EQ(Pedal::softLimit(-x), -y) << x;
+        previous = y;
+    }
+    // the knee starts with slope 1 (no kink at the threshold)
+    EXPECT_NEAR((Pedal::softLimit(0.5001f) - Pedal::softLimit(0.5f)) / 0.0001f, 1.0f, 1e-2f);
+    EXPECT_NEAR(Pedal::softLimit(1.0f), 0.5f + 0.5f * std::tanh(1.0f), 1e-6f);
+}
+
+TEST(ChronochromaPedal, TheCombTapIsTheCombTimesItsLevelThroughTheLimiter)
+{
+    // tap 1 hard left (gain 1) reads the input 1/4 late; its output must be the bare comb with the pedal's settings,
+    // times the level curve, through the soft limiter
+    const auto input = noise(60000, 7, 0.3f);
+    for (const bool odd : {false, true})
+    {
+        for (const float amount : {0.0f, 50.0f, 100.0f})
+        {
+            auto pedal = oneTap(odd ? Module::CombOdd : Module::Comb);
+            pedal->setT1Pan(-100.0f);
+            pedal->setT1Note(9.0f);
+            pedal->setT1Octave(2.0f); // A3
+            pedal->setT1Amount(amount);
+            pedal->reset();
+            const float gain = pedal->combGain(0, odd);
+            EXPECT_NEAR(toDb(static_cast<double>(gain)), Pedal::combLevelDb(0.01f * amount, odd), 1e-4);
+            TunedComb<Pedal::c_combCapacity> comb(c_fs);
+            comb.setNegative(odd);
+            comb.setFrequency(220.0f);
+            comb.setDecay(Pedal::c_combShortestDecay *
+                          std::pow(Pedal::c_combLongestDecay / Pedal::c_combShortestDecay, 0.01f * amount));
+            const size_t delay = pedal->headDelay(0);
+            const auto out = run(*pedal, input);
+            float worst = 0.0f;
+            for (size_t n = 0; n < input.size(); ++n)
+            {
+                const float expected = Pedal::softLimit(gain * comb.process(n >= delay ? input[n - delay] : 0.0f));
+                worst = std::max(worst, std::abs(out.left[n] - expected));
+            }
+            EXPECT_LT(worst, 1e-5f) << "odd " << odd << ", Amount " << amount;
+        }
     }
 }
 

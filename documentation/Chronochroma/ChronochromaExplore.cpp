@@ -1,13 +1,18 @@
 // Views of the blocks of Chronochroma for documentation/Chronochroma: tap arrivals of the default taps at three tempos,
 // a tempo change (crossfade against a jump), the comb and the odd comb against their closed form, the LP24 at four
 // Amounts, the ring carrier and the ring product across the morph, and the feedback decay per percent with the clamp
-// of the line. The chain is built from the blocks as the plan describes it (the pedal comes in step 3). Writes
-// documentation/Plot/PyConPlot.py text files and summary.txt into the directory given as the only argument.
+// of the line; through the pedal: the stereo spread of the defaults, the Filter with its gain, and the BS.1770 loudness
+// of a tap per module and Amount on two guitar recordings (samples/), which the level curves are fitted to. The chain
+// is built from the blocks as the plan describes it (the pedal comes in step 3). Writes documentation/Plot/PyConPlot.py
+// text files and summary.txt into the directory given as the first argument; the second is the folder of the
+// recordings.
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <complex>
+#include <cstdint>
+#include <cstring>
 #include <cstdio>
 #include <fstream>
 #include <iostream>
@@ -615,7 +620,8 @@ void makeUpCharts(const std::string& dir, std::ofstream& summary)
     const size_t index = jp::findPoleMixingPreset("4 pole lp");
     const jp::PoleMixingPreset& preset = jp::c_poleMixingPresets[index];
     const jp::PoleMixingTuning tuning = jp::poleMixingTuningForPeak(440.0f, c_sampleRate);
-    out << "@New plot: title=\"Filter tap at A4 with the make-up of the pedal\" labelx=\"frequency (Hz)\" "
+    out << "@New plot: title=\"Filter tap at A4 with the gain of the pedal (make-up and level curve)\" "
+           "labelx=\"frequency (Hz)\" "
            "labely=\"magnitude (dB)\" logx=true hzticks=true miny=-60 maxy=36\n";
     for (const float amount : {0.0f, 50.0f, 85.0f, 95.0f})
     {
@@ -623,7 +629,7 @@ void makeUpCharts(const std::string& dir, std::ofstream& summary)
         pedal->setT1Module(static_cast<float>(jp::ChronochromaPedal::Module::Filter));
         pedal->setT1Amount(amount);
         pedal->reset();
-        const double makeUp = static_cast<double>(pedal->filterMakeUp(0));
+        const double makeUp = static_cast<double>(pedal->filterGain(0));
         const double resonance =
             static_cast<double>(amount / 100.0f * tuning.oscillationThreshold / preset.resonanceFeedback);
         out << "#Amount " << amount << " %\n";
@@ -637,17 +643,259 @@ void makeUpCharts(const std::string& dir, std::ofstream& summary)
         }
         const double at20 = toDb(
             makeUp * std::abs(jp::poleMixingResponse(preset, static_cast<double>(tuning.pole), resonance, 20.0, c_fs)));
-        summary << "Filter with make-up, Amount " << amount << " %: make-up " << toDb(makeUp) << " dB, 20 Hz " << at20
+        summary << "Filter with its gain, Amount " << amount << " %: gain " << toDb(makeUp) << " dB, 20 Hz " << at20
                 << " dB, largest " << highest << " dB\n";
+    }
+}
+}
+
+namespace
+{
+// ---- BS.1770-4 loudness of a tap per module on two guitar recordings ----
+
+struct Biquad
+{
+    double b0, b1, b2, a1, a2;
+    double z1{0.0};
+    double z2{0.0};
+    double process(const double x)
+    {
+        const double y = b0 * x + z1;
+        z1 = b1 * x - a1 * y + z2;
+        z2 = b2 * x - a2 * y;
+        return y;
+    }
+};
+
+/// Integrated loudness after ITU-R BS.1770-4 of a stereo signal (left and right weight 1): K-weighting with the
+/// standard's 48 kHz coefficients, 400 ms blocks at 75 % overlap, absolute gate -70 LUFS, relative gate -10 LU.
+double integratedLufs(const std::vector<float>& left, const std::vector<float>& right)
+{
+    std::vector<double> power(left.size(), 0.0);
+    for (const auto* channel : {&left, &right})
+    {
+        Biquad shelf{1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585};
+        Biquad highpass{1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621};
+        for (size_t n = 0; n < channel->size(); ++n)
+        {
+            const double z = highpass.process(shelf.process(static_cast<double>((*channel)[n])));
+            power[n] += z * z;
+        }
+    }
+    constexpr size_t block{19200};
+    constexpr size_t step{4800};
+    std::vector<double> blocks;
+    for (size_t start = 0; start + block <= power.size(); start += step)
+    {
+        double sum = 0.0;
+        for (size_t n = start; n < start + block; ++n)
+        {
+            sum += power[n];
+        }
+        blocks.push_back(sum / static_cast<double>(block));
+    }
+    const auto loudness = [](const double meanPower) { return -0.691 + 10.0 * std::log10(meanPower); };
+    const auto gatedMean = [&](const double gate)
+    {
+        double sum = 0.0;
+        size_t count = 0;
+        for (const double p : blocks)
+        {
+            if (loudness(p) > -70.0 && loudness(p) > gate)
+            {
+                sum += p;
+                ++count;
+            }
+        }
+        return count == 0 ? 0.0 : sum / static_cast<double>(count);
+    };
+    return loudness(gatedMean(loudness(gatedMean(-70.0)) - 10.0));
+}
+
+/// A mono 16-bit PCM WAV file as floats (the format of samples/).
+std::vector<float> readWav16Mono(const std::string& path)
+{
+    std::ifstream in(path, std::ios::binary);
+    const std::vector<char> data((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    for (size_t i = 12; i + 8 <= data.size();)
+    {
+        uint32_t size = 0;
+        std::memcpy(&size, &data[i + 4], 4);
+        if (std::strncmp(&data[i], "data", 4) == 0)
+        {
+            std::vector<float> out(size / 2);
+            for (size_t f = 0; f < out.size(); ++f)
+            {
+                int16_t sample = 0;
+                std::memcpy(&sample, &data[i + 8 + 2 * f], 2);
+                out[f] = static_cast<float>(sample) / 32767.0f;
+            }
+            return out;
+        }
+        i += 8 + size + (size & 1u);
+    }
+    std::cerr << "no audio in " << path << "\n";
+    std::exit(1);
+}
+
+/// Loudness of tap 1 alone (1/8, level 100 %, centre, wet only, no feedback) with a module, input then 1 s of silence.
+double tapLoudness(const std::vector<float>& input, const int module, const float amount, const float note,
+                   const float octave)
+{
+    auto pedal = std::make_unique<jp::ChronochromaPedal>();
+    pedal->setMix(100.0f);
+    pedal->setFeedback(0.0f);
+    pedal->setT1Time(8.0f);
+    pedal->setT1Level(100.0f);
+    pedal->setT1Pan(0.0f);
+    pedal->setT1Module(static_cast<float>(module));
+    pedal->setT1Amount(amount);
+    pedal->setT1Note(note);
+    pedal->setT1Octave(octave);
+    pedal->setT2Time(0.0f);
+    pedal->setT3Time(0.0f);
+    pedal->setT4Time(0.0f);
+    pedal->reset();
+    std::vector<float> x(input);
+    x.resize(input.size() + 48000, 0.0f);
+    std::vector<float> left(x.size());
+    std::vector<float> right(x.size());
+    for (size_t pos = 0; pos < x.size(); pos += 128)
+    {
+        const size_t n = std::min<size_t>(128, x.size() - pos);
+        const float* in[1] = {x.data() + pos};
+        float* outs[2] = {left.data() + pos, right.data() + pos};
+        pedal->process(in, outs, n);
+    }
+    return integratedLufs(left, right);
+}
+
+double median(std::vector<double> values)
+{
+    std::sort(values.begin(), values.end());
+    const size_t half = values.size() / 2;
+    return values.size() % 2 == 1 ? values[half] : 0.5 * (values[half - 1] + values[half]);
+}
+
+void levelCharts(const std::string& dir, const std::string& samples, std::ofstream& summary)
+{
+    {
+        std::vector<float> sine(10 * 48000);
+        for (size_t n = 0; n < sine.size(); ++n)
+        {
+            sine[n] = static_cast<float>(std::sin(2.0 * c_pi * 1000.0 * static_cast<double>(n) / c_fs));
+        }
+        summary << "loudness meter: a full-scale 1 kHz sine in one channel "
+                << integratedLufs(sine, std::vector<float>(sine.size(), 0.0f)) << " LUFS (BS.1770: -3.01)\n";
+    }
+    struct Material
+    {
+        const char* file;
+        const char* name;
+        std::array<bool, 12> inKey;
+    };
+    const std::array<Material, 2> materials{{
+        {"guitar-c-major-scale-c3-c5.wav",
+         "C major scale C3 to C5",
+         {true, false, true, false, true, true, false, true, false, true, false, true}},
+        {"guitar-a-minor-pentatonic-palm-muted.wav",
+         "A minor pentatonic, palm muted",
+         {true, false, true, false, true, false, false, true, false, true, false, false}},
+    }};
+    struct Module
+    {
+        int index;
+        const char* name;
+    };
+    const std::array<Module, 3> modules{{{3, "Comb"}, {4, "Comb Odd"}, {1, "Filter"}}};
+    // [module][material][amount step]: median over the notes in key (octaves 3 and 4); out of key for the summary
+    std::array<std::array<std::array<double, 11>, 2>, 3> inKey{};
+    std::array<std::array<std::array<double, 11>, 2>, 3> outOfKey{};
+    auto out = open(dir, "cc_levels.txt");
+    for (size_t m = 0; m < materials.size(); ++m)
+    {
+        const auto input = readWav16Mono(samples + "/" + materials[m].file);
+        const double plain = tapLoudness(input, 0, 50.0f, 9.0f, 3.0f);
+        for (size_t k = 0; k < modules.size(); ++k)
+        {
+            for (int step = 0; step <= 10; ++step)
+            {
+                std::vector<double> in;
+                std::vector<double> off;
+                for (int octave = 2; octave <= 3; ++octave)
+                {
+                    for (int note = 0; note < 12; ++note)
+                    {
+                        const double level = tapLoudness(input, modules[k].index, 10.0f * static_cast<float>(step),
+                                                         static_cast<float>(note), static_cast<float>(octave)) -
+                                             plain;
+                        (materials[m].inKey[static_cast<size_t>(note)] ? in : off).push_back(level);
+                    }
+                }
+                inKey[k][m][static_cast<size_t>(step)] = median(in);
+                outOfKey[k][m][static_cast<size_t>(step)] = median(off);
+            }
+        }
+        out << "@New plot: title=\"" << materials[m].name
+            << ": tap with the module note in key (median), against the plain tap\" labelx=\"Amount (%)\" "
+               "labely=\"loudness (LU)\" miny=-25 maxy=25\n";
+        for (size_t k = 0; k < modules.size(); ++k)
+        {
+            for (const bool withCurve : {true, false})
+            {
+                out << "#" << modules[k].name << (withCurve ? "" : " without its level curve") << "\n";
+                for (int step = 0; step <= 10; ++step)
+                {
+                    const float amount = 0.1f * static_cast<float>(step);
+                    const double curve =
+                        modules[k].index == 1
+                            ? static_cast<double>(jp::ChronochromaPedal::filterLevelDb(amount))
+                            : static_cast<double>(jp::ChronochromaPedal::combLevelDb(amount, modules[k].index == 4));
+                    out << 10 * step << " " << inKey[k][m][static_cast<size_t>(step)] - (withCurve ? 0.0 : curve)
+                        << "\n";
+                }
+            }
+        }
+    }
+    out << "@New plot: title=\"The level curves of the pedal\" labelx=\"Amount (%)\" labely=\"gain (dB)\"\n";
+    for (const auto& [name, odd, filter] : {std::tuple<const char*, bool, bool>{"Comb", false, false},
+                                            {"Comb Odd", true, false},
+                                            {"Filter", false, true}})
+    {
+        out << "#" << name << "\n";
+        for (int a = 0; a <= 100; ++a)
+        {
+            const float amount = 0.01f * static_cast<float>(a);
+            out << a << " "
+                << (filter ? jp::ChronochromaPedal::filterLevelDb(amount)
+                           : jp::ChronochromaPedal::combLevelDb(amount, odd))
+                << "\n";
+        }
+    }
+    for (size_t k = 0; k < modules.size(); ++k)
+    {
+        summary << modules[k].name
+                << ", note in key, average of the two recordings (LU against the plain tap), Amount 0 to 100 % in "
+                   "steps of 10:";
+        for (size_t step = 0; step <= 10; ++step)
+        {
+            summary << " " << std::round(5.0 * (inKey[k][0][step] + inKey[k][1][step])) / 10.0;
+        }
+        summary << "; out of key:";
+        for (size_t step = 0; step <= 10; ++step)
+        {
+            summary << " " << std::round(5.0 * (outOfKey[k][0][step] + outOfKey[k][1][step])) / 10.0;
+        }
+        summary << "\n";
     }
 }
 }
 
 int main(const int argc, char* argv[])
 {
-    if (argc < 2)
+    if (argc < 3)
     {
-        std::cerr << "usage: ChronochromaExplore <output directory>\n";
+        std::cerr << "usage: ChronochromaExplore <output directory> <samples directory>\n";
         return 1;
     }
     const std::string dir = argv[1];
@@ -660,5 +908,6 @@ int main(const int argc, char* argv[])
     feedbackCharts(dir, summary);
     stereoCharts(dir, summary);
     makeUpCharts(dir, summary);
+    levelCharts(dir, argv[2], summary);
     return 0;
 }
