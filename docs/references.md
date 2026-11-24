@@ -51,6 +51,10 @@ Paths are relative to the AbacDsp repository.
 | `examples/morphexsynth/` | The MPE synth: `src/impl/MorphexsynthImpl.h` (engine: MIDI dispatch, MPE zone, voice pool, effects bus), `MorphexsynthScriptEngine.h` (the settings structs and the Lua bindings), `base-scripts/`, `factory-patches/` (ten patches, each a Lua script), `README.md` (controls, routing matrix, scripting) |
 | `src/includes/Synthesizer/MorphexsynthVoice.h`, `ValueConnector.h`, `MpeCurveMap.h` | The voice (3 oscillators, filter, envelopes, LFO, distortion, 10 routing slots) and its modulation targets |
 | `src/includes/SynthHandling/SustainPedalHandler.h`, `Wavetables/`, `Generators/SynthLfo.h`, `AdsEnvelope.h`, `NonLinear/WaveShaperTables.h` | Sustain pedal; the wavetable oscillator and its storage; LFO and envelope; the distortion presets |
+| `src/includes/Filters/TunedComb.h`, `documentation/Filters/TunedComb/` | Feedback comb tuned to a pitch with a T60 and a negative (odd-harmonic) mode, and its analysis against `CombResonator` (ported as `dsp/Filters/TunedComb.h`) |
+| `src/includes/Filters/CombResonator.h` | Older feedback comb: linear interpolation, fixed damping, tanh limiter, decay as a time constant (T60 3.7 times the set value at A4), 35 cent flat at C8 (measured in `documentation/Filters/TunedComb/`). Not ported |
+| `examples/spectraltap/` | Lua-scripted multitap delay: up to 24 taps on one buffer, eight voice types per tap (SVF modes, formant, `CombResonator`, ring modulator), global feedback with its own time in beats (not crossfaded). A relative of Chronochroma; not ported |
+| `src/includes/Delays/MultiTapDelay.h` | Multitap line in whole samples without crossfade. Not ported: Chronochroma's `dsp/Delays/MultiTapDelay.h` is its own, with crossfaded time changes |
 | `test/` | Unit tests to port together with any algorithm |
 
 ### 1.2 Candidates for later ports
@@ -106,13 +110,17 @@ All links answered HTTP 200 on 2026-10-14 (the step 14 and Jays Twin additions o
 | Jensen C12K specification sheet (Thiele-Small parameters, response on an IEC baffle; target of the Jays Twin cabinet) | https://www.jensentone.com/vintage-ceramic/c12k |
 | Cabinet simulation with five untuned biquads (blog post by "Daniel" on redfelineninja.org.uk, part of the "tintamp" project; the idea behind the Jays Twin cabinet). The server's certificate names another host and plain requests get 403 (2026-10-16); read with the certificate check off | http://www.redfelineninja.org.uk/daniel/2012/08/cabinet-simulation-using-biquads-filters/ |
 | Soft clipping (J. O. Smith) | https://ccrma.stanford.edu/~jos/pasp/Soft_Clipping.html |
-| Vibrato by a modulated delay, first-order allpass interpolation (J. O. Smith) | https://ccrma.stanford.edu/~jos/pasp/Vibrato_Simulation.html, https://ccrma.stanford.edu/~jos/pasp/First_Order_Allpass_Interpolation.html |
+| Vibrato by a modulated delay, first-order allpass interpolation (J. O. Smith; the allpass also tunes the loop of `dsp/Filters/TunedComb.h`) | https://ccrma.stanford.edu/~jos/pasp/Vibrato_Simulation.html, https://ccrma.stanford.edu/~jos/pasp/First_Order_Allpass_Interpolation.html |
 | Allpass interpolation of the modulated lines of a reverb: J. Dattorro, "Effect Design, Part 1: Reverberator and Other Filters", JAES 45(9), 1997 | (journal article) |
 | YIN pitch estimation: A. de Cheveigne, H. Kawahara, "YIN, a fundamental frequency estimator for speech and music", JASA 111(4), 1917-1930, 2002 (steps 1 to 5: difference function, cumulative mean normalisation, absolute threshold, parabolic interpolation; `dsp/Analysis/YinPitchDetector.h`). The DOI redirects (HTTP 302) to the publisher, whose page answers 403 to scripts; title, journal, volume, issue and pages checked in the Crossref record 2026-10-22. Author's PDF, no longer on its server (404 2026-10-22), archive.org snapshot of 2026-04-26 (HTTP 200, application/pdf) | https://doi.org/10.1121/1.1458024, http://web.archive.org/web/20260426151005/http://audition.ens.fr/adc/pdf/2002_JASA_YIN.pdf |
+| Feedback comb filter (J. O. Smith, Physical Audio Signal Processing; the loop of `dsp/Filters/TunedComb.h`). Checked HTTP 200 on 2026-11-24 | https://ccrma.stanford.edu/~jos/pasp/Feedback_Comb_Filters.html |
+| Karplus-Strong algorithm: a lowpass in the loop damps the harmonics (J. O. Smith, Physical Audio Signal Processing; `dsp/Filters/TunedComb.h`). Checked HTTP 200 on 2026-11-24 | https://ccrma.stanford.edu/~jos/pasp/Karplus_Strong_Algorithm.html |
+| Dotted notes (3/2 of the straight value) and tuplets (a triplet is three in the time of two): the note values of `dsp/Numbers/NoteValue.h` (Wikipedia). Checked HTTP 200 on 2026-11-24 | https://en.wikipedia.org/wiki/Dotted_note, https://en.wikipedia.org/wiki/Tuplet |
+| Scientific pitch notation: octaves change at C, C4 is MIDI note 60, A4 is 440 Hz (`pitchToMidiNote()` in `dsp/Numbers/NoteValue.h`; Wikipedia). Checked HTTP 200 on 2026-11-24 | https://en.wikipedia.org/wiki/Scientific_pitch_notation |
 
 ## 3. Provenance of files ported from AbacDsp
 
-One row per file that was copied or ported from AbacDsp @ `17dfc3b` (`abac`).
+One row per file that was copied or ported from AbacDsp @ `17dfc3b` (`abac`), unless the row names another commit.
 
 | File here | Source | Changes |
 |---|---|---|
@@ -199,3 +207,5 @@ One row per file that was copied or ported from AbacDsp @ `17dfc3b` (`abac`).
 | `documentation/YinPitch/` | abac: none (new) | Explore program, charts, README and the device benchmark of the detector (the verbatim AbacDsp detector is part of the benchmark program as the baseline) |
 | `plugins/shipahoy/scripts/notes.lua`, `follow.lua`, `answer.lua`, `echo.lua` | none (new; the layout of a library and its header follows `plugins/midiscript/scripts/scales.lua`) | The last five played notes, the window of notes to build from with a fallback scale, pitch classes and intervals; three factory scripts that use them. Tested inside Lua (`ShipAhoyNotes`) and against computed oracles (`ShipAhoyPedalFactory`) |
 | `plugins/shipahoy/scripts/hop.lua`, `toggle-trill.lua`, `slow-drift.lua`, `tests/unit/ShipAhoyClockedEngine.h` | the hopper that `plugins/shipahoy/ShipAhoyEngine.h` had until 0.3.0 (white, toggle and brown random types, centre and range; the Ornstein-Uhlenbeck walk of the brown type is `dsp/Generators/OrnsteinUhlenbeck.h` from abac `src/includes/Generators/OrnsteinUhlenbeckProcess.h`) | The three algorithms written in Lua with the centre and the range fixed (1 kHz and 3 octaves, 800 Hz and 4 octaves for the walk); the hopper itself kept as the reference implementation for the charts of `documentation/ShipAhoy/` and its tests. The sound is that of Frank Zappa's "Ship Ahoy" (`docs/plugins/shipahoy.md`, Background). Checked once at the move: 20 hops, the same frequencies as the old engine path within 0.2 % |
+| `dsp/Filters/TunedComb.h` | abac `src/includes/Filters/TunedComb.h` @ `83b579e` (written here first for Chronochroma, moved to AbacDsp with the negative mode added, ported back) | C++17 (`std::numbers` -> a constant), namespace `jp`, `c_` constants, `step()` named `process()`, no Doxygen group, the measured numbers in the brief |
+| `tests/unit/Filters/TunedComb_test.cpp` | abac `test/Filters/TunedComb_test.cpp` @ `83b579e` | The 11 tests, on `tests/unit/TestHelpers.h` instead of local helpers |

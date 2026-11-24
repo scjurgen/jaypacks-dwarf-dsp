@@ -806,6 +806,39 @@ readback went silent after many runs in a row (mod-host: `Failed to get data: Ca
 device, which the author allows (2026-10-24), cleared it at once. The sanitizer build over everything (`cmake --build build-mac-asan`, all 1161 tests including the host
 tests on the Dissanova bundle and its memory probe) is green.
 
+## Chronochroma
+
+A tempo delay with a colour module per tap (plan of 2026-11-24): mono in, stereo out, one line written per sample and
+four taps whose times are note values (23 values from 1/32 T to 4/1, dotted and triplets) at the board tempo (40 to
+300 bpm, `designation: beatsPerMinute`). Each tap has a level, a pan and a module: Off, Filter (the LP24 of the pole-mixing
+multimode, Amount as resonance), Ring (sine to square morph, Amount as shape), Comb or Comb Odd (`TunedComb`, positive or
+negative mode, Amount as decay), with the module pitch from two drop-downs (note C to B, octave 1 to 9) and a Color mix. A
+feedback tap with its own note value reads the line (not the processed taps) and feeds it back with a level in % (100 % is
+the original; the line write is clamped to [-1, 1]); Input level and a constant-power Mix. Time changes crossfade. 37 ports
+(5 global, 8 per tap), sparse defaults (taps 1/8, 1/4, 1/4 D, Off; no module). More taps come from a second instance.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | This section; DSP blocks with unit tests: `Numbers/NoteValue.h`, `Delays/MultiTapDelay.h`, `Filters/TunedComb.h` (moved to AbacDsp with the negative mode, ported back) | done |
+| 2 | `documentation/Chronochroma/`: explore program, charts, README; rows in `documentation/README.md` and `DSP_MODULES_USED.md` | open |
+| 3 | The pedal, the blueprint, CMake, host tests (with the exemptions of the tap controls in the generic test and a Chronochroma test that switches them on), factory presets | open |
+| 4 | Face (generated), snapshot, plugin page, README section | open |
+| 5 | Dwarf: build-dwarf, device test, perf, sanitizer build | open |
+| 6 | Definition of done; the author's listening test on the Dwarf | open |
+
+Measured in step 1: `NoteValue` (4 tests) orders the 23 values by length, each length follows from its label, a value at a
+tempo rounds to the nearest sample (1/4 at 120 bpm is 24000 samples at 48 kHz, 4/1 at 40 bpm 1152000, a line of 24 s);
+`pitchToMidiNote()` follows scientific pitch notation (C4 = 60, so C1 is 32.70 Hz, B9 15804 Hz). `MultiTapDelay` (7 tests)
+reads an impulse after exactly its delay on every head, a head that feeds the write makes a loop of exactly its delay, a
+time change crossfades linearly over 1440 samples (30 ms at 48 kHz), and a request during a fade is held (only the last one is
+applied after it). On a sine the largest step during a fade is 0.03114 against 0.03102 when steady (bound 0.03241), a
+jump makes 0.58118. `TunedComb` (11 tests; analysis in AbacDsp `documentation/Filters/TunedComb/`): the fundamental lies
+within 0.1 cent of the pitch from C1 to C8 in both modes, the T60 within 0.74 % of the set one, the longest T60 at C8 is
+1.10 s (Comb Odd 0.55 s); in Comb Odd the second harmonic lies 31.6 dB below the fundamental. The sanitizer build runs
+the 22 new tests clean. The plan's check for no allocation by counting `operator new` in the unit tests is not possible
+(`tests/unit/Generators/DissanovaCarrier_test.cpp` already replaces it in the same executable); the host memory probe
+checks the pedal's `run()` in step 3.
+
 ## References
 
 Bring `docs/references.md` section 2 and the header briefs up to the rules of `CLAUDE.md` ("References"): durable sources,
