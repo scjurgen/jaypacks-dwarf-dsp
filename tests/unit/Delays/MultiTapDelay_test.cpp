@@ -198,4 +198,37 @@ TEST(MultiTapDelay, ResetClearsTheLineAndEndsAFade)
     }
 }
 
+TEST(MultiTapDelay, ClearEmptiesTheLineAndTheNewSignalArrivesAfterEachDelay)
+{
+    // a line full of 1, cleared: every head reads 0 until the first sample written after the clear reaches it
+    MultiTapDelay<3> sut(1000);
+    sut.jumpDelay(0, 1);
+    sut.jumpDelay(1, 300);
+    sut.jumpDelay(2, 1000);
+    for (size_t n = 0; n < 2500; ++n)
+    {
+        sut.write(1.0f);
+    }
+    sut.setFadeSamples(10);
+    sut.setDelay(2, 999); // a fade that runs through the clear
+    sut.clear();
+    EXPECT_EQ(sut.delay(1), 300u);
+    for (size_t n = 0; n < 1100; ++n)
+    {
+        // the sample written n calls after the clear is n + 2 (never 0 or 1, so a stale value shows)
+        for (size_t h = 0; h < 2; ++h)
+        {
+            const size_t delay = sut.delay(h);
+            const float expected = n >= delay ? static_cast<float>(n - delay + 2) : 0.0f;
+            ASSERT_EQ(sut.read(h), expected) << "head " << h << ", sample " << n;
+        }
+        if (n < 999)
+        {
+            ASSERT_EQ(sut.read(2), 0.0f) << n;
+        }
+        sut.write(static_cast<float>(n + 2));
+    }
+    EXPECT_EQ(sut.read(2), static_cast<float>(1100 - 999 + 2));
+}
+
 }

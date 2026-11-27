@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Device integration test of chronochroma on the Dwarf (roadmap, Chronochroma step 5).
+"""Device integration test of chronochroma on the Dwarf (roadmap, Chronochroma step 5; MIDI: Chronochroma MIDI step 6).
 
 Needs siggen, meter and chronochroma installed (tools/jp.py test-device chronochroma deploys them)
 and the Mac test build for the expected module levels (build-tests, target chronochroma_expected).
 Empties the graph and builds
   siggen/out -> chronochroma/in, chronochroma/outL -> meter/signal, siggen/out -> meter/reference
   chronochroma/outR -> meterR/signal, chronochroma/outL -> meterR/reference
-(nothing goes to the audio outputs), then checks with the meters' readings:
+  mod-ui's MIDI input (mod-midi-merger) -> chronochroma/midiIn
+(nothing goes to the audio outputs; MIDI is played into the Dwarf through the ALSA sequencer,
+tools/device_tests/alsa_midi_send.py), then checks with the meters' readings:
   - CPU: mod-ui's CPU with chronochroma at its defaults against the same graph before it was added (reported, no
     ceiling: tools/jp.py perf measures the plugin alone),
   - Mix 0 gives exactly the input; bypass on gives exactly the input, off does not,
@@ -19,6 +21,13 @@ Empties the graph and builds
     against the pedal on the Mac (chronochroma_expected),
   - every control at its minimum and at its maximum, every module at Amount 100 % with feedback 100 % on the default
     tap times, module changes every 100 ms and silence after noise give no non-finite and no denormal samples,
+  - MIDI, with a constant input through tap 1 on Ring at Amount 0 (the left output is then the carrier, at the tap's
+    pitch): a note-on alone leaves the tap at A4, its note-off tunes it (E4) and sets its level by the velocity
+    (64 against 127: -5.95 dB); a chord of two puts its second note on tap 2 (tap 2 hard left, tap 1 hard right);
+    CC 17 (Amount) turns the carrier from sine to square (crest factor 3.01 to 1.50 dB, the band-limited square of
+    the wavetable at A4, measured on the Mac), CC 19 (Pan) moves tap 1 off the
+    left output and the port takes over again once its value changes; CC 120 (All Sound Off) ends feedback repeats
+    at once; whether a bypass clears them too (mod-host sends CC 120 to a bypassed plugin's MIDI input) is reported,
   - knob 1 -> feedback, knob 2 -> mix and footswitch B -> bypass addressed, confirmed by mod-ui's hw_map messages,
   - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard). Raw messages go
@@ -52,8 +61,14 @@ LEVEL_SETTLE = 2.0
 LEVEL_WINDOW = 6.0
 # the level of noise over 6 s scatters between noise sequences; a comb passes narrow bands, so it scatters more
 LEVEL_TOLERANCE_DB = {"Off": 0.05, "Filter": 0.3, "Ring": 0.3, "Comb": 0.5, "Comb Odd": 0.5}
-TIME_QUARTER = 11  # 1/4 on a tap's Time (0 is Off)
-TIME_EIGHTH = 8
+TIME_QUARTER = 10  # 1/4 on a tap's Time (an index into the note values, 0 is 1/32 T)
+TIME_EIGHTH = 7
+TIME_SIXTEENTH = 4
+STEP = 7.0  # siggen: 0 for one period of its frequency, then the level (a constant input)
+NOTE_ON, NOTE_OFF, CONTROL_CHANGE = 0x90, 0x80, 0xB0
+E4, C4, G4 = 64, 60, 67
+FREQUENCY_TOLERANCE = 0.005  # relative, the meter's zero-crossing count over its window
+VELOCITY_DB = 20.0 * __import__("math").log10(64.0 / 127.0)
 # (board tempo, sines whose periods divide the 1/4 delay at that tempo)
 ARRIVALS = [(120, (100.0, 202.0)), (90, (150.0, 151.5))]
 EXACT_LIMIT_DB = -90.0
@@ -78,9 +93,10 @@ def chronochroma_controls():
 
 
 def tap1_alone(defaults, time_value, **extra):
-    """Tap 1 alone, level 100 %, hard left (the left output is the tap), feedback 0, wet only."""
-    values = dict(defaults, mix=100, feedback=0, t1Time=time_value, t1Level=100, t1Pan=-100, t2Time=0, t3Time=0,
-                  t4Time=0)
+    """Tap 1 alone (the others at level 0), level 100 %, hard left (the left output is the tap), feedback 0, wet
+    only."""
+    values = dict(defaults, mix=100, feedback=0, t1Time=time_value, t1Level=100, t1Pan=-100, t2Level=0, t3Level=0,
+                  t4Level=0)
     values.update(extra)
     return values
 
@@ -176,9 +192,9 @@ def check_changes_and_extremes(graph, check, ranges, defaults):
         no_bad_samples(check, graph, f"every control at its {side}")
         check.below(f"every control at its {side}: peak dB", graph.out("meter", "peak"), 20.0)
         check.info(f"every control at its {side}: peak {graph.out('meter', 'peak')} dB")
-    # at their maximum the taps sit at 4/1 (8 s at 120 bpm) and nothing arrives in the window: the modules at their
-    # extremes again, on the default tap times, with feedback 100 % into the clamp
-    graph.set("chronochroma", dict(defaults, feedback=100, t4Time=TIME_EIGHTH + 1, t1Module=1, t2Module=2, t3Module=3,
+    # at their maximum every pan is hard right, so the left output (the meter) carries no tap: the modules at their
+    # extremes again, on the default tap times and pans (tap 4 switched on), with feedback 100 % into the clamp
+    graph.set("chronochroma", dict(defaults, feedback=100, t4Level=50, t1Module=1, t2Module=2, t3Module=3,
                                    t4Module=4, t1Amount=100, t2Amount=100, t3Amount=100, t4Amount=100, t1Octave=8,
                                    t2Octave=8, t3Octave=8, t4Octave=0, t1Note=11, t2Note=11, t3Note=11, t4Note=0))
     graph.reader.poll(2.0)
@@ -196,6 +212,89 @@ def check_changes_and_extremes(graph, check, ranges, defaults):
     graph.set("chronochroma", defaults)
 
 
+def measure_left(graph, window, settle):
+    graph.reader.poll(settle)
+    graph.measure(window)
+    return graph.out("meter", "frequency"), graph.out("meter", "rms")
+
+
+def check_midi(graph, check, defaults):
+    """Notes, control changes and All Sound Off through mod-ui's MIDI input (the ALSA sequencer, about 1 ms timing)."""
+    window = 1.0
+    graph.set("meter", {"window": window})
+    graph.set("siggen", {"waveform": STEP, "frequency": 1000, "level": -6})
+    ring = tap1_alone(defaults, TIME_SIXTEENTH, t1Module=2, t1Amount=0)
+    graph.set("chronochroma", ring)
+    frequency, _ = measure_left(graph, window, 1.0)
+    check.near("ring at the default A4: frequency Hz", frequency, 440.0, 440.0 * FREQUENCY_TOLERANCE)
+    modui.midi_send([(5, [NOTE_ON | 1, E4, 127])])
+    frequency, _ = measure_left(graph, window, 0.3)
+    check.near("note-on E4 alone (channel 2): the tap stays at A4, Hz", frequency, 440.0,
+               440.0 * FREQUENCY_TOLERANCE)
+    modui.midi_send([(5, [NOTE_OFF | 1, E4, 0])])
+    frequency, loud = measure_left(graph, window, 0.3)
+    check.near("note-off E4: the tap at E4, Hz", frequency, 329.628, 329.628 * FREQUENCY_TOLERANCE)
+    modui.midi_send([(5, [NOTE_ON, E4, 64]), (30, [NOTE_OFF, E4, 0])])
+    _, soft = measure_left(graph, window, 0.3)
+    level = None if loud is None or soft is None else soft - loud
+    check.near(f"velocity 64 against 127: level dB (theory {VELOCITY_DB:.2f})", level, VELOCITY_DB, 0.05)
+
+    # a chord of two: C4 then G4, released; tap 2 (hard left) gets the second note, tap 1 (hard right) the first
+    graph.set("chronochroma", dict(ring, t1Pan=100, t2Level=100, t2Pan=-100, t2Time=TIME_SIXTEENTH, t2Module=2,
+                                   t2Amount=0))
+    modui.midi_send([(5, [NOTE_ON, C4, 127]), (30, [NOTE_ON, G4, 127]), (300, [NOTE_OFF, C4, 0]),
+                     (330, [NOTE_OFF, G4, 0])])
+    frequency, _ = measure_left(graph, window, 0.3)
+    check.near("chord C4, G4 released: tap 2 at the second note G4, Hz", frequency, 391.995,
+               391.995 * FREQUENCY_TOLERANCE)
+
+    # control changes on tap 1 (any channel)
+    graph.set("chronochroma", ring)
+    graph.reader.poll(0.5)
+    graph.measure(window)
+    sine_crest = graph.out("meter", "crest")
+    modui.midi_send([(5, [CONTROL_CHANGE | 5, 17, 127])])
+    graph.reader.poll(0.3)
+    graph.measure(window)
+    square_crest = graph.out("meter", "crest")
+    check.near("ring at Amount 0 (sine): crest dB", sine_crest, 3.01, 0.1)
+    check.near("CC 17 = 127 (Amount 100 %, band-limited square): crest dB (Mac 1.50)", square_crest, 1.50, 0.2)
+    modui.midi_send([(5, [CONTROL_CHANGE | 9, 19, 127])])
+    _, right = measure_left(graph, window, 0.3)
+    check.below("CC 19 = 127 (tap 1 hard right): left output dB", right, -90.0)
+    graph.set("chronochroma", {"t1Pan": -99})
+    _, back = measure_left(graph, window, 0.3)
+    check.above("t1Pan port moved to -99: the tap is back on the left, dB", back, -20.0)
+
+    # All Sound Off ends the feedback repeats at once
+    graph.set("chronochroma", tap1_alone(defaults, TIME_EIGHTH, feedback=90, fbTime=TIME_QUARTER))
+    graph.set("siggen", {"waveform": WHITE_NOISE, "level": -12})
+    graph.reader.poll(1.0)
+    graph.set("siggen", {"waveform": SILENCE})
+    graph.reader.poll(0.2)
+    graph.measure(window)
+    check.above("feedback 90 % after the input stops: repeats, peak dB", graph.out("meter", "peak"), -40.0)
+    modui.midi_send([(5, [CONTROL_CHANGE, 120, 0])])
+    graph.reader.poll(0.2)
+    graph.measure(window)
+    check.near("CC 120 (All Sound Off): silent, peak dB", graph.out("meter", "peak"), FLOOR_DB, 0.0)
+
+    # a bypass: mod-host sends all sound off to the MIDI input of a bypassed plugin (docs/device.md); reported only
+    graph.set("siggen", {"waveform": WHITE_NOISE, "level": -12})
+    graph.reader.poll(1.0)
+    graph.set("siggen", {"waveform": SILENCE})
+    graph.reader.poll(0.2)
+    graph.bypass("chronochroma", True)
+    graph.reader.poll(0.3)
+    graph.bypass("chronochroma", False)
+    graph.reader.poll(0.2)
+    graph.measure(window)
+    peak = graph.out("meter", "peak")
+    check.info(f"bypass on and off during feedback repeats: peak {peak} dB afterwards "
+               f"({'cleared' if peak is not None and peak <= FLOOR_DB else 'the repeats go on'})")
+    graph.set("chronochroma", defaults)
+
+
 def check_cpu(graph, check, baseline_window, defaults):
     """Mean CPU before and after chronochroma joins the graph (siggen and the meters run in both). Returns the time
     from which the graph only processes (no more plugins added)."""
@@ -208,6 +307,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     modui.connect("chronochroma/outL", "meter/signal")
     modui.connect("chronochroma/outR", "meterR/signal")
     modui.connect("chronochroma/outL", "meterR/reference")
+    modui.connect("midi_merger_out", "chronochroma/midiIn")
     graph.set("chronochroma", defaults)
     graph.reader.poll(1.0)
     start = time.monotonic()
@@ -268,6 +368,7 @@ def run(restore):
                 ("tap arrivals at the board tempo", lambda: check_arrivals(graph, check, defaults)),
                 ("module levels", lambda: check_module_levels(graph, check, defaults, expected)),
                 ("changes and extremes", lambda: check_changes_and_extremes(graph, check, ranges, defaults)),
+                ("MIDI", lambda: check_midi(graph, check, defaults)),
                 ("addressing", lambda: check_addressing(check)),
             ]
             for name, step in steps:

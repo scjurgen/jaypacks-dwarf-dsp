@@ -1,14 +1,15 @@
 # Chronochroma
 
-Charts of the blocks of Chronochroma (plan in `docs/roadmap.md`, section "Chronochroma"),
-built as the plugin will use them: one line (`dsp/Delays/MultiTapDelay.h`) with four taps
-and a feedback head at note values of the tempo (`dsp/Numbers/NoteValue.h`), the write
-clamped to [-1, 1]; the comb (`dsp/Filters/TunedComb.h`), the LP24 of the pole-mixing
-filter (`dsp/Filters/PoleMixingFilter.h`) and the ring carrier (`dsp/Wavetables/BankCarrierSource.h`
-on a sine and a square). The last three charts run the pedal itself
-(`plugins/chronochroma/ChronochromaPedal.h`): the stereo spread of its defaults, its Filter with
-its gain, and the loudness of a tap per module on two guitar recordings, which the pedal's
-level curves are fitted to.
+Charts of Chronochroma (plans in `docs/roadmap.md`, sections "Chronochroma" and "Chronochroma
+MIDI"). The tap charts run the pedal itself (`plugins/chronochroma/ChronochromaPedal.h`): its
+tap times are consecutive, each counted from the tap before it. The blocks are shown as the
+pedal uses them: one line (`dsp/Delays/MultiTapDelay.h`) with a feedback head at note values of
+the tempo (`dsp/Numbers/NoteValue.h`), the write clamped to [-1, 1]; the comb
+(`dsp/Filters/TunedComb.h`), the LP24 of the pole-mixing filter (`dsp/Filters/PoleMixingFilter.h`)
+and the ring carrier (`dsp/Wavetables/BankCarrierSource.h` on a sine and a square). The pedal
+again: the stereo spread of its defaults, its Filter with its gain, the loudness of a tap per
+module on two guitar recordings, which the pedal's level curves are fitted to, and All Sound
+Off (MIDI CC 120).
 
 `ChronochromaExplore.cpp` writes the data and `summary.txt`; all numbers here are from that
 summary (48 kHz). Regenerate with `dev-scripts/dev-docs-plots.sh Chronochroma`.
@@ -17,12 +18,25 @@ summary (48 kHz). Regenerate with `dev-scripts/dev-docs-plots.sh Chronochroma`.
 
 ![Default taps at three tempos](cc_taps.png)
 
-The default taps (1/8, 1/4, 1/4 D, levels 1 here) and the feedback head (1/4 at 35 %) for an
-impulse at 60, 120 and 180 bpm. The taps read the line, which holds the input and its
-feedback repeats, so every tap repeats at the feedback time too: the 1/4 D tap and the 1/8
-tap reading the first feedback repeat land on the same sample (1 + 0.35). Every one of the
-23 note values at 40, 120 and 300 bpm arrives on its exact sample (69 of 69). The line for
-4/1 at 40 bpm is 1152000 samples, 4.6 MB of floats.
+The default taps through the pedal (1/8 each, after the one before: at 1/8, 1/4 and 1/4 D;
+levels 1 and hard left here, tap 4 at its default Level 0) and the feedback head (1/4 at 35 %)
+for an impulse at 60, 120 and 180 bpm. The taps read the line, which holds the input and its
+feedback repeats, so every tap repeats at the feedback time too: tap 3 at 1/4 D and tap 1
+reading the first feedback repeat land on the same sample (1 + 0.35).
+
+![A chain with a silent tap, and with a shorter first tap](cc_chain.png)
+
+Times 1/4, 1/8 T, 1/16, 1/8 D at 120 bpm with tap 2 at Level 0 (up): the taps sound at 0.5,
+0.7917 and 1.1667 s; the silent tap 2 is not heard but its 1/8 T (0.1667 s) still counts, so
+tap 3 comes 1/8 T + 1/16 after tap 1. With T1 1/8 (down) every tap after it moves 0.25 s
+earlier with it, at 0.25, 0.5417 and 0.9167 s; the spacing of the others stays.
+
+The pedal sums a tap's times in beats and rounds to the sample once. Through the pedal, four
+equal values of each of the 17 tap times and 20 random chains, at 40, 120 and 300 bpm, put 444
+impulses on their exact sample (0 off). Four times 1/1 at 40 bpm end at 1152000 samples,
+exactly the line, which is built for the longest feedback time (4/1 at 40 bpm, 4.6 MB of
+floats); the feedback head's 23 note values at the three tempos arrive on their exact sample
+on the line itself (69 of 69).
 
 ## Tempo change
 
@@ -151,3 +165,16 @@ Out of key the Comb lies at -3.4 to -15.8 LU: the selectivity of the comb, which
 leaves in place. The two recordings differ: the sustained scale passes the comb better than
 the short palm-muted notes (about 8 LU at 50 % without the curve), so the curves sit between
 them.
+
+## All Sound Off
+
+![A ringing comb without and with All Sound Off](cc_soundoff.png)
+
+MIDI CC 120 fades the taps out in 5 ms, then empties the line (`MultiTapDelay::clear()`, in
+constant time: reads further back than the samples written since return 0, so the 4.6 MB
+buffer is not touched inside `run()`), which ends the feedback, and resets the modules. Here
+tap 1 runs a Comb on A3 at Amount 100 % (ring time 10 s) with feedback 80 % on a 220 Hz sine
+of 0.05 for 0.5 s; the CC comes at 1.5 s, in the middle of a block. Without it the tap would
+ring on at -9.3 dB RMS; with it the last non-zero sample is 4.96 ms after the CC, and the
+output is exactly 0 from there on. The linear fade adds no step: the largest step in it is
+0.0095, against 0.0127 in the 0.1 s before (the ring's own slope).

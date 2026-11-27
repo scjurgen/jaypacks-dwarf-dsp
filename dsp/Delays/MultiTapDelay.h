@@ -25,7 +25,10 @@ namespace jp
  * output comb-filters briefly (the sum of two delays), which is the price of a fade against the click of a jump.
  *
  * reset() clears the line and puts every head at its delay without a fade; it touches the whole buffer and belongs
- * outside the audio callback. read(), write() and setDelay() are real-time safe.
+ * outside the audio callback. clear() empties the line in constant time instead, for the audio callback: it does not
+ * touch the buffer but counts the samples written since, and a read further back than that count returns 0 (the
+ * buffer is overwritten as the line runs on); the heads keep their delays and fades. read(), write(), setDelay() and
+ * clear() are real-time safe.
  */
 template <size_t Heads>
 class MultiTapDelay
@@ -114,6 +117,7 @@ class MultiTapDelay
     {
         m_buffer[m_write] = sample;
         m_write = m_write + 1 < m_buffer.size() ? m_write + 1 : 0;
+        m_written = std::min(m_written + 1, m_buffer.size());
         for (auto& h : m_heads)
         {
             if (!h.fading)
@@ -133,10 +137,17 @@ class MultiTapDelay
         }
     }
 
+    /// Empties the line in constant time: every read is 0 until the head's delay has been written again.
+    void clear() noexcept
+    {
+        m_written = 0;
+    }
+
     void reset() noexcept
     {
         std::fill(m_buffer.begin(), m_buffer.end(), 0.0f);
         m_write = 0;
+        m_written = m_buffer.size();
         for (auto& h : m_heads)
         {
             h.delay = h.fading ? h.pending : h.delay;
@@ -168,6 +179,10 @@ class MultiTapDelay
 
     [[nodiscard]] float at(const size_t delay) const noexcept
     {
+        if (delay > m_written)
+        {
+            return 0.0f;
+        }
         const size_t index = m_write >= delay ? m_write - delay : m_write + m_buffer.size() - delay;
         return m_buffer[index];
     }
@@ -175,6 +190,8 @@ class MultiTapDelay
     size_t m_maxDelay;
     std::vector<float> m_buffer;
     size_t m_write{0};
+    /// Samples written since clear(), at most the buffer size (a full line); reads further back return 0.
+    size_t m_written{m_buffer.size()};
     size_t m_fadeSamples{c_defaultFadeSamples};
     float m_fadeStep{1.0f / static_cast<float>(c_defaultFadeSamples)};
     std::array<Head, Heads> m_heads{};

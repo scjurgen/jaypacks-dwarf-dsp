@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 
 #include "dsp/Delays/MultiTapDelay.h"
@@ -21,15 +22,21 @@ namespace jp
 
 /**
  * @brief Tempo delay with a colour module per tap: one line, four taps at note values of the tempo, each with a level,
- * a pan and a module (Filter, Ring, Comb, Comb Odd); mono in, stereo out.
+ * a pan and a module (Filter, Ring, Comb, Comb Odd), played and tuned over MIDI; mono in, stereo out.
  *
  * Signal path: the line holds input level x in + feedback x the feedback head, clamped to [-1, 1] (a hard clamp: at
  * feedback 100 % with input the line clips instead of growing). The feedback head reads the line itself, so the
- * modules never feed back; at 100 % a repeat returns unchanged. Each tap reads the line at its note value (Off: the
- * tap fades out and is skipped), runs its module, mixes module and plain tap by Color, and adds to the wet sum with
- * its level and a constant-power pan. Mix is a constant-power law between the input and the wet sum; at 0 the output
- * is the input bit for bit. A change of a note value or of the tempo crossfades the head in 30 ms (linear; a request
- * during a fade waits, the newest wins), so the pitch never bends.
+ * modules never feed back; at 100 % a repeat returns unchanged. Each tap runs its module on what it reads, mixes
+ * module and plain tap by Color, and adds to the wet sum with its level and a constant-power pan (a tap whose level
+ * has settled at 0 is skipped). Mix is a constant-power law between the input and the wet sum; at 0 the output is the
+ * input bit for bit.
+ *
+ * Times: the tap times are consecutive, each counts from the tap before it (tap 1 from the input), so the taps are
+ * always in order; the sum is rounded to the sample once, so a tap lands on the exact sample of its total. A silent
+ * tap (level 0) keeps its time, so the taps after it never move. The tap values end at 1/1 (c_tapTimeCount): four of
+ * them at the slowest tempo fill the line exactly, which holds the longest feedback time, 4/1 at 40 bpm. The feedback
+ * time counts from the input. A change of a time or of the tempo crossfades every head that moves in 30 ms (linear; a
+ * request during a fade waits, the newest wins), so the pitch never bends.
  *
  * Modules, their pitch from Note and Octave (scientific pitch notation, A4 = 440 Hz), Amount per module:
  * - Filter: the 4 pole lowpass of PoleMixingFilter with its resonance peak on the pitch (clamped to 10 Hz .. fs / 6),
@@ -48,11 +55,27 @@ namespace jp
  * (documentation/Chronochroma, "Module levels").
  * A module change crossfades from the old module to the new one (reset first) in c_moduleFadeMs.
  *
+ * MIDI (midi(), any channel): notes set a tap's module pitch and level, never a time. A chord lasts from its first
+ * note-on until all its notes are released; each note-on takes the next position (tap 1 to 4) in the order the notes
+ * arrive, which is the order of their timestamps (the host delivers the events in time order, each at its frame), and a
+ * fifth note is ignored with its note-off. Notes are told apart by channel and number, so an MPE controller can hold
+ * the same note on several channels. Nothing changes at a note-on: at the note-off of a chord note, its tap gets the
+ * note's pitch (below C1 raised by octaves; C4 = 60) and the velocity of its note-on as the level (linear, 127 is
+ * 100 %), so an arpeggio released note by note tunes the taps one by one. At the first note-off of a chord the taps
+ * without a note in it get level 0. Control changes CC 16 + 4 (tap - 1) + k act on Color (k = 0), Amount (1), Time
+ * (2, c_tapTimeCount equal bins) and Pan (3, 64 the centre); a MIDI value holds until the port's setter is called
+ * again, which the adapter does only when the port value changes. CC 120 (All Sound Off) fades the taps out in
+ * c_soundOffFadeMs, then empties the line (MultiTapDelay::clear(), constant time) with the feedback in it, resets the
+ * module states and forgets the chord; the settings stay. CC 123 (All Notes Off) is not used: the taps hold their
+ * notes, there is nothing to release.
+ * @see https://midi.org/summary-of-midi-1-0-messages (MIDI 1.0: note-on and note-off, control change, CC 120 and 123)
+ * @see https://en.wikipedia.org/wiki/MIDI#MIDI_Polyphonic_Expression (MPE: each note on its own channel)
+ *
  * Smoothing: input, feedback, dry and wet, and per tap level, left and right gain and Color per sample (20 ms); the
  * pitch (in semitones, a glide) and Amount every c_controlInterval samples (20 ms), the module coefficients
  * follow them only while they move. The control grid is the pedal's own sample count, so the output does not depend
  * on the host's block size. The constructor and setSampleRate() allocate (the line holds 4/1 at 40 bpm, 4.6 MB at
- * 48 kHz); process() and the setters are real-time safe. Setters take the plugin port values.
+ * 48 kHz); process(), midi() and the setters are real-time safe. Setters take the plugin port values.
  */
 class ChronochromaPedal
 {
@@ -63,6 +86,15 @@ class ChronochromaPedal
     static constexpr float c_smoothingMs{20.0f};
     static constexpr float c_timeFadeMs{30.0f};
     static constexpr float c_moduleFadeMs{10.0f};
+    static constexpr float c_soundOffFadeMs{5.0f};
+    /// Tap time values: c_noteValues up to 1/1.
+    static constexpr size_t c_tapTimeCount{17};
+    static_assert(c_noteValues[c_tapTimeCount - 1].beats == 4.0, "the tap times end at 1/1");
+    static_assert(c_taps * c_noteValues[c_tapTimeCount - 1].beats == c_longestNoteBeats,
+                  "four of the longest tap times fill the line, which holds the longest feedback time");
+    static constexpr uint8_t c_ccFirstTap{16};
+    static constexpr uint8_t c_ccAllSoundOff{120};
+    static constexpr int c_lowestNote{24}; // C1
     static constexpr float c_minTempo{40.0f};
     static constexpr float c_maxTempo{300.0f};
     static constexpr float c_filterMinHz{10.0f};
@@ -99,8 +131,8 @@ class ChronochromaPedal
     static constexpr float c_defaultFeedback{35.0f};
     static constexpr float c_defaultMix{50.0f};
     static constexpr float c_defaultTempo{120.0f};
-    static constexpr std::array<float, c_taps> c_defaultTime{8.0f, 11.0f, 13.0f, 0.0f}; // 1/8, 1/4, 1/4 D, Off
-    static constexpr std::array<float, c_taps> c_defaultLevel{80.0f, 65.0f, 50.0f, 50.0f};
+    static constexpr std::array<float, c_taps> c_defaultTime{7.0f, 7.0f, 7.0f, 7.0f}; // 1/8 each, at 1/8 .. 1/2
+    static constexpr std::array<float, c_taps> c_defaultLevel{80.0f, 65.0f, 50.0f, 0.0f};
     static constexpr std::array<float, c_taps> c_defaultPan{-50.0f, 50.0f, -25.0f, 25.0f};
     static constexpr float c_defaultModule{0.0f};
     static constexpr float c_defaultNote{9.0f};   // A
@@ -157,6 +189,7 @@ class ChronochromaPedal
         }
         m_line->setFadeSamples(std::max<size_t>(1, static_cast<size_t>(c_timeFadeMs * 0.001f * sampleRate + 0.5f)));
         m_moduleFadeSamples = std::max<size_t>(1, static_cast<size_t>(c_moduleFadeMs * 0.001f * sampleRate + 0.5f));
+        m_soundOffSamples = std::max<size_t>(1, static_cast<size_t>(c_soundOffFadeMs * 0.001f * sampleRate + 0.5f));
         for (auto* smoother : {&m_input, &m_feedback, &m_dry, &m_wet})
         {
             smoother->setSampleRate(sampleRate);
@@ -218,24 +251,26 @@ class ChronochromaPedal
 
     // ---- per tap (the blueprint's tN... setters below call these) ----
 
-    /// 0 is Off, k the note value k - 1.
-    void setTapTime(const size_t t, const float value) noexcept
+    /// Index into c_noteValues, up to c_tapTimeCount - 1 (1/1); the time after the tap before (tap 1: the input).
+    void setTapTime(const size_t t, const float index) noexcept
     {
-        m_tap[t].time = std::min(static_cast<size_t>(std::max(value, 0.0f) + 0.5f), c_noteValueCount);
-        updateHead(t);
-        updateLevel(t);
+        m_tap[t].time = std::min(static_cast<size_t>(std::max(index, 0.0f) + 0.5f), c_tapTimeCount - 1);
+        for (size_t head = t; head < c_taps; ++head)
+        {
+            updateHead(head);
+        }
     }
 
     void setTapLevel(const size_t t, const float percent) noexcept
     {
-        m_tap[t].levelValue = std::clamp(percent, 0.0f, 100.0f) * 0.01f;
-        updateLevel(t);
+        m_tap[t].level.setTarget(std::clamp(percent, 0.0f, 100.0f) * 0.01f);
     }
 
     void setTapPan(const size_t t, const float percent) noexcept
     {
         // the constant-power law of a mix: -1 all left, +1 all right
-        const DryWet gains = constantPowerMix(std::clamp(percent, -100.0f, 100.0f) * 0.01f);
+        m_tap[t].pan = std::clamp(percent, -100.0f, 100.0f) * 0.01f;
+        const DryWet gains = constantPowerMix(m_tap[t].pan);
         m_tap[t].left.setTarget(gains.dry);
         m_tap[t].right.setTarget(gains.wet);
     }
@@ -267,6 +302,18 @@ class ChronochromaPedal
     {
         m_tap[t].octave = std::min(static_cast<int>(std::max(value, 0.0f) + 0.5f), 8) + 1;
         m_tap[t].pitch.setTarget(static_cast<float>(pitchToMidiNote(m_tap[t].note, m_tap[t].octave)));
+    }
+
+    /// Note and Octave from a MIDI note number; below C1 raised by octaves (MIDI's 127 is G9, within octave 9).
+    void setTapMidiNote(const size_t t, int midiNote) noexcept
+    {
+        while (midiNote < c_lowestNote)
+        {
+            midiNote += 12;
+        }
+        m_tap[t].note = midiNote % 12;
+        m_tap[t].octave = midiNote / 12 - 1;
+        m_tap[t].pitch.setTarget(static_cast<float>(midiNote));
     }
 
     void setTapColor(const size_t t, const float percent) noexcept
@@ -314,9 +361,44 @@ class ChronochromaPedal
     void setT4Amount(const float v) noexcept { setTapAmount(3, v); }
     // clang-format on
 
+    /// A MIDI message from the host at its frame (msg has 3 readable bytes); see the class comment.
+    void midi(const uint8_t* msg, const uint32_t size) noexcept
+    {
+        if (size < 3)
+        {
+            return;
+        }
+        const auto channel = static_cast<uint8_t>(msg[0] & 0x0Fu);
+        const auto data1 = static_cast<uint8_t>(msg[1] & 0x7Fu);
+        const auto data2 = static_cast<uint8_t>(msg[2] & 0x7Fu);
+        switch (msg[0] & 0xF0u)
+        {
+            case 0x90u:
+                if (data2 > 0)
+                {
+                    noteOn(channel, data1, data2);
+                }
+                else
+                {
+                    noteOff(channel, data1);
+                }
+                break;
+            case 0x80u:
+                noteOff(channel, data1);
+                break;
+            case 0xB0u:
+                controlChange(data1, data2);
+                break;
+            default:
+                break;
+        }
+    }
+
     /// Clears the line and the modules, snaps every smoother to its target and the heads to their delays.
     void reset() noexcept
     {
+        m_soundOffLeft = 0;
+        forgetChord();
         m_line->reset();
         for (size_t head = 0; head <= c_feedbackHead; ++head)
         {
@@ -351,13 +433,22 @@ class ChronochromaPedal
                 m_controlCountdown = c_controlInterval;
             }
             --m_controlCountdown;
+            float soundOff = 1.0f;
+            if (m_soundOffLeft > 0)
+            {
+                soundOff = static_cast<float>(--m_soundOffLeft) / static_cast<float>(m_soundOffSamples);
+                if (m_soundOffLeft == 0)
+                {
+                    clearSound();
+                }
+            }
             const float x = in[0][i];
             float wetLeft = 0.0f;
             float wetRight = 0.0f;
             for (size_t t = 0; t < c_taps; ++t)
             {
                 Tap& tap = m_tap[t];
-                if (tap.time == 0 && tap.level.isSettled() && tap.level.getCurrent() == 0.0f)
+                if (tap.level.isSettled() && tap.level.getCurrent() == 0.0f)
                 {
                     continue;
                 }
@@ -371,7 +462,7 @@ class ChronochromaPedal
             const float fed = m_feedback.next() * m_line->read(c_feedbackHead);
             m_line->write(std::clamp(m_input.next() * x + fed, -1.0f, 1.0f));
             const float dry = m_dry.next();
-            const float wet = m_wet.next();
+            const float wet = m_wet.next() * soundOff;
             out[0][i] = dry * x + wet * wetLeft;
             out[1][i] = dry * x + wet * wetRight;
         }
@@ -406,10 +497,43 @@ class ChronochromaPedal
 
     // ---- for tests and documentation ----
 
+    /// Delay of a head from the input: a tap's is the sum of its time and those of the taps before it.
     [[nodiscard]] size_t headDelay(const size_t head) const noexcept
     {
-        const size_t index = head == c_feedbackHead ? m_fbTime : (m_tap[head].time == 0 ? 0 : m_tap[head].time - 1);
-        return noteValueSamples(index, static_cast<double>(m_tempo), static_cast<double>(m_sampleRate));
+        if (head == c_feedbackHead)
+        {
+            return noteValueSamples(m_fbTime, static_cast<double>(m_tempo), static_cast<double>(m_sampleRate));
+        }
+        double beats = 0.0;
+        for (size_t t = 0; t <= head; ++t)
+        {
+            beats += c_noteValues[m_tap[t].time].beats;
+        }
+        return static_cast<size_t>(beats * 60.0 / static_cast<double>(m_tempo) * static_cast<double>(m_sampleRate) +
+                                   0.5);
+    }
+
+    /// A tap's settings as the pedal holds them: level, Color and Amount 0 .. 1, pan -1 .. 1, the pitch as a MIDI
+    /// note (the targets, before smoothing).
+    struct TapState
+    {
+        size_t time;
+        float level;
+        float pan;
+        int midiNote;
+        float color;
+        float amount;
+    };
+
+    [[nodiscard]] TapState tapState(const size_t t) const noexcept
+    {
+        const Tap& tap = m_tap[t];
+        return {tap.time,
+                tap.level.getTarget(),
+                tap.pan,
+                pitchToMidiNote(tap.note, tap.octave),
+                tap.color.getTarget(),
+                tap.amount.getTarget()};
     }
 
     /// The passband make-up of the Filter of a tap (without the level curve).
@@ -444,7 +568,7 @@ class ChronochromaPedal
     struct Tap
     {
         size_t time{0};
-        float levelValue{0.0f};
+        float pan{0.0f};
         int note{9};
         int octave{4};
         Module module{Module::Off};
@@ -467,18 +591,118 @@ class ChronochromaPedal
         double increment{0.0};
     };
 
+    /// A note of the chord: which key (channel and number), its note-on velocity, whether it is still held.
+    struct ChordNote
+    {
+        uint8_t channel{0};
+        uint8_t note{0};
+        uint8_t velocity{0};
+        bool held{false};
+    };
+
     void updateHead(const size_t head) noexcept
     {
-        if (!m_line || (head < c_taps && m_tap[head].time == 0))
+        if (!m_line)
         {
             return;
         }
         m_line->setDelay(head, headDelay(head));
     }
 
-    void updateLevel(const size_t t) noexcept
+    void noteOn(const uint8_t channel, const uint8_t note, const uint8_t velocity) noexcept
     {
-        m_tap[t].level.setTarget(m_tap[t].time == 0 ? 0.0f : m_tap[t].levelValue);
+        if (m_chordSize == c_taps)
+        {
+            return;
+        }
+        m_chord[m_chordSize++] = {channel, note, velocity, true};
+        ++m_chordHeld;
+    }
+
+    /// Tunes the tap of a held chord note (the earliest one if the key is held twice); ends the chord with its last.
+    void noteOff(const uint8_t channel, const uint8_t note) noexcept
+    {
+        for (size_t t = 0; t < m_chordSize; ++t)
+        {
+            ChordNote& held = m_chord[t];
+            if (!held.held || held.channel != channel || held.note != note)
+            {
+                continue;
+            }
+            held.held = false;
+            setTapMidiNote(t, note);
+            setTapLevel(t, static_cast<float>(held.velocity) * (100.0f / 127.0f));
+            if (!m_chordReleased)
+            {
+                m_chordReleased = true;
+                for (size_t silent = m_chordSize; silent < c_taps; ++silent)
+                {
+                    setTapLevel(silent, 0.0f);
+                }
+            }
+            if (--m_chordHeld == 0)
+            {
+                forgetChord();
+            }
+            return;
+        }
+    }
+
+    void forgetChord() noexcept
+    {
+        m_chordSize = 0;
+        m_chordHeld = 0;
+        m_chordReleased = false;
+    }
+
+    void controlChange(const uint8_t cc, const uint8_t value) noexcept
+    {
+        if (cc == c_ccAllSoundOff)
+        {
+            forgetChord();
+            if (m_soundOffLeft == 0)
+            {
+                m_soundOffLeft = m_soundOffSamples;
+            }
+            return;
+        }
+        if (cc < c_ccFirstTap || cc >= c_ccFirstTap + 4 * c_taps)
+        {
+            return;
+        }
+        const size_t t = static_cast<size_t>(cc - c_ccFirstTap) / 4;
+        const float v = static_cast<float>(value);
+        switch ((cc - c_ccFirstTap) % 4)
+        {
+            case 0:
+                setTapColor(t, v * (100.0f / 127.0f));
+                break;
+            case 1:
+                setTapAmount(t, v * (100.0f / 127.0f));
+                break;
+            case 2:
+                setTapTime(t, static_cast<float>(static_cast<size_t>(value) * c_tapTimeCount / 128));
+                break;
+            default:
+                // 0 is all left, 64 the centre, 127 all right
+                setTapPan(t, v < 64.0f ? (v - 64.0f) * (100.0f / 64.0f) : (v - 64.0f) * (100.0f / 63.0f));
+                break;
+        }
+    }
+
+    /// The end of All Sound Off: the line (and the feedback in it) and every module state cleared.
+    void clearSound() noexcept
+    {
+        m_line->clear();
+        for (auto& tap : m_tap)
+        {
+            tap.filter.reset();
+            for (auto& comb : tap.combs)
+            {
+                comb.reset();
+            }
+            tap.phase = 0.0;
+        }
     }
 
     void resetModule(const size_t t, const Module module) noexcept
@@ -622,6 +846,12 @@ class ChronochromaPedal
     size_t m_fbTime{10};
     size_t m_moduleFadeSamples{480};
     size_t m_controlCountdown{0};
+    size_t m_soundOffSamples{240};
+    size_t m_soundOffLeft{0};
+    std::array<ChordNote, c_taps> m_chord{};
+    size_t m_chordSize{0};
+    size_t m_chordHeld{0};
+    bool m_chordReleased{false};
 };
 
 }

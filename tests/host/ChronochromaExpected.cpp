@@ -23,16 +23,16 @@ double moduleLevelDb(const float sampleRate, const double settle, const double w
     pedal->setSampleRate(sampleRate);
     pedal->setMix(100.0f);
     pedal->setFeedback(0.0f);
-    pedal->setT1Time(8.0f); // 1/8
+    pedal->setT1Time(7.0f); // 1/8
     pedal->setT1Level(100.0f);
     pedal->setT1Pan(-100.0f);
     pedal->setT1Module(static_cast<float>(module));
     pedal->setT1Note(note);
     pedal->setT1Octave(octave);
     pedal->setT1Amount(amount);
-    pedal->setT2Time(0.0f);
-    pedal->setT3Time(0.0f);
-    pedal->setT4Time(0.0f);
+    pedal->setT2Level(0.0f);
+    pedal->setT3Level(0.0f);
+    pedal->setT4Level(0.0f);
     pedal->reset();
     jp::Random random(5);
     const auto settleSamples = static_cast<size_t>(settle * sampleRate);

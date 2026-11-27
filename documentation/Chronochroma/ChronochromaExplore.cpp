@@ -1,11 +1,11 @@
-// Views of the blocks of Chronochroma for documentation/Chronochroma: tap arrivals of the default taps at three tempos,
-// a tempo change (crossfade against a jump), the comb and the odd comb against their closed form, the LP24 at four
-// Amounts, the ring carrier and the ring product across the morph, and the feedback decay per percent with the clamp
-// of the line; through the pedal: the stereo spread of the defaults, the Filter with its gain, and the BS.1770 loudness
-// of a tap per module and Amount on two guitar recordings (samples/), which the level curves are fitted to. The chain
-// is built from the blocks as the plan describes it (the pedal comes in step 3). Writes documentation/Plot/PyConPlot.py
-// text files and summary.txt into the directory given as the first argument; the second is the folder of the
-// recordings.
+// Views of Chronochroma for documentation/Chronochroma. Through the pedal: the consecutive tap times (the defaults at
+// three tempos, a chain with a silent tap and with a shorter first tap, arrivals of many chains on their exact sample),
+// the stereo spread of the defaults, the Filter with its gain, the BS.1770 loudness of a tap per module and Amount on
+// two guitar recordings (samples/), which the level curves are fitted to, and All Sound Off. Built from the blocks: the
+// feedback head's arrivals, a tempo change (crossfade against a jump), the comb and the odd comb against their closed
+// form, the LP24 at four Amounts, the ring carrier and the ring product across the morph, and the feedback decay per
+// percent with the clamp of the line. Writes documentation/Plot/PyConPlot.py text files and summary.txt into the
+// directory given as the first argument; the second is the folder of the recordings.
 
 #include <algorithm>
 #include <array>
@@ -16,6 +16,7 @@
 #include <cstdio>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <tuple>
 #include <vector>
@@ -128,31 +129,12 @@ void writeStems(std::ofstream& out, const std::vector<float>& signal)
     }
 }
 
-// ---- Tap arrivals ----
+// ---- Feedback head arrivals ----
 
-void tapArrivals(const std::string& dir, std::ofstream& summary)
+/// Every note value at the slowest, a middle and the fastest tempo on one head of the line (the feedback head's
+/// values, 1/32 T to 4/1): the impulse arrives on its exact sample.
+void feedbackHeadArrivals(std::ofstream& summary)
 {
-    auto out = open(dir, "cc_taps.txt");
-    for (const double bpm : {60.0, 120.0, 180.0})
-    {
-        Line line(samplesOf("4/1", 40.0));
-        line.delay.jumpDelay(0, samplesOf("1/8", bpm));
-        line.delay.jumpDelay(1, samplesOf("1/4", bpm));
-        line.delay.jumpDelay(2, samplesOf("1/4 D", bpm));
-        line.delay.jumpDelay(3, samplesOf("4/1", 40.0));
-        line.delay.jumpDelay(c_feedbackHead, samplesOf("1/4", bpm));
-        line.feedback = 0.35f;
-        std::vector<float> taps(static_cast<size_t>(3.0 * c_fs));
-        for (size_t n = 0; n < taps.size(); ++n)
-        {
-            taps[n] = line.process(n == 0 ? 1.0f : 0.0f, {1.0f, 1.0f, 1.0f, 0.0f});
-        }
-        out << "@New plot: title=\"Default taps 1/8, 1/4, 1/4 D, feedback 1/4 at 35 %, " << bpm
-            << " bpm\" labelx=\"time (s)\" labely=\"amplitude\" miny=0 maxy=1.5\n#" << bpm << " bpm\n";
-        writeStems(out, taps);
-    }
-
-    // every note value at the slowest, a middle and the fastest tempo: the impulse arrives on its exact sample
     size_t checked = 0;
     size_t wrong = 0;
     for (const double bpm : {40.0, 120.0, 300.0})
@@ -175,7 +157,7 @@ void tapArrivals(const std::string& dir, std::ofstream& summary)
             wrong += arrival == expected ? 0 : 1;
         }
     }
-    summary << "arrivals: " << checked << " note values at 40, 120 and 300 bpm, " << wrong
+    summary << "feedback head arrivals: " << checked << " note values at 40, 120 and 300 bpm, " << wrong
             << " off their sample; line for 4/1 at 40 bpm " << samplesOf("4/1", 40.0) << " samples ("
             << static_cast<double>(samplesOf("4/1", 40.0)) * 4.0 / 1e6 << " MB of floats)\n";
 }
@@ -667,6 +649,221 @@ struct Biquad
     }
 };
 
+// ---- The pedal: consecutive tap times, All Sound Off ----
+
+using Pedal = jp::ChronochromaPedal;
+
+/// The pedal at a tempo with tap times (indices of the tap list), the taps that sound at level 100 % hard left (gain 1
+/// on the left output), the others at level 0; Mix 100 %.
+std::unique_ptr<Pedal> chainPedal(const double bpm, const std::array<const char*, 4>& times,
+                                  const std::array<bool, 4>& sounding, const float feedback, const char* fbTime)
+{
+    auto pedal = std::make_unique<Pedal>();
+    pedal->setTempo(static_cast<float>(bpm));
+    pedal->setMix(100.0f);
+    pedal->setFeedback(feedback);
+    pedal->setFbTime(static_cast<float>(noteIndex(fbTime)));
+    for (size_t t = 0; t < 4; ++t)
+    {
+        pedal->setTapTime(t, static_cast<float>(noteIndex(times[t])));
+        pedal->setTapLevel(t, sounding[t] ? 100.0f : 0.0f);
+        pedal->setTapPan(t, -100.0f);
+    }
+    pedal->reset();
+    return pedal;
+}
+
+/// The left output for an input, in blocks of 128; a MIDI message (3 bytes) at a frame if one is given.
+std::vector<float> runLeft(Pedal& pedal, const std::vector<float>& input, const size_t midiFrame = SIZE_MAX,
+                           const std::array<uint8_t, 3>& midi = {})
+{
+    std::vector<float> left(input.size());
+    std::vector<float> right(input.size());
+    size_t pos = 0;
+    while (pos < input.size())
+    {
+        size_t n = std::min<size_t>(128, input.size() - pos);
+        if (midiFrame > pos && midiFrame < pos + n)
+        {
+            n = midiFrame - pos;
+        }
+        if (pos == midiFrame)
+        {
+            pedal.midi(midi.data(), 3);
+        }
+        const float* in[1] = {input.data() + pos};
+        float* outs[2] = {left.data() + pos, right.data() + pos};
+        pedal.process(in, outs, n);
+        pos += n;
+    }
+    return left;
+}
+
+/// Samples from the input to the end of a chain of tap times: summed in beats, rounded once (as the pedal does).
+size_t chainSamples(const std::array<const char*, 4>& times, const size_t taps, const double bpm)
+{
+    double beats = 0.0;
+    for (size_t t = 0; t < taps; ++t)
+    {
+        beats += jp::c_noteValues[noteIndex(times[t])].beats;
+    }
+    return static_cast<size_t>(beats * 60.0 / bpm * c_fs + 0.5);
+}
+
+void tapArrivals(const std::string& dir, std::ofstream& summary)
+{
+    auto out = open(dir, "cc_taps.txt");
+    const std::array<const char*, 4> defaults{"1/8", "1/8", "1/8", "1/8"};
+    for (const double bpm : {60.0, 120.0, 180.0})
+    {
+        auto pedal = chainPedal(bpm, defaults, {true, true, true, false}, 35.0f, "1/4");
+        std::vector<float> impulse(static_cast<size_t>(3.0 * c_fs), 0.0f);
+        impulse[0] = 1.0f;
+        out << "@New plot: title=\"Default taps, 1/8 each after the one before (at 1/8, 1/4, 1/4 D), feedback 1/4 at "
+               "35 %, "
+            << bpm << " bpm\" labelx=\"time (s)\" labely=\"amplitude\" miny=0 maxy=1.5\n#" << bpm << " bpm\n";
+        writeStems(out, runLeft(*pedal, impulse));
+    }
+
+    // a chain with a silent tap, and the same chain with tap 1 shorter: every later tap moves with it
+    auto chart = open(dir, "cc_chain.txt");
+    chart
+        << "@New plot: title=\"Times 1/4, 1/8 T (Level 0), 1/16, 1/8 D at 120 bpm (up), the same with T1 1/8 (down)\" "
+           "labelx=\"time (s)\" labely=\"amplitude\" miny=-1.2 maxy=1.2\n";
+    const std::array<const char*, 4> chain{"1/4", "1/8 T", "1/16", "1/8 D"};
+    const std::array<const char*, 4> shorter{"1/8", "1/8 T", "1/16", "1/8 D"};
+    std::vector<float> impulse(static_cast<size_t>(1.4 * c_fs), 0.0f);
+    impulse[0] = 1.0f;
+    auto first = chainPedal(120.0, chain, {true, false, true, true}, 0.0f, "1/4");
+    chart << "#T1 1/4\n";
+    writeStems(chart, runLeft(*first, impulse));
+    auto second = chainPedal(120.0, shorter, {true, false, true, true}, 0.0f, "1/4");
+    auto moved = runLeft(*second, impulse);
+    std::transform(moved.begin(), moved.end(), moved.begin(), [](const float y) { return -y; });
+    chart << "#T1 1/8\n";
+    writeStems(chart, moved);
+    summary << "chain 1/4, 1/8 T (Level 0), 1/16, 1/8 D at 120 bpm: taps at";
+    for (size_t t = 0; t < 4; ++t)
+    {
+        summary << " " << static_cast<double>(first->headDelay(t)) / c_fs << " s";
+    }
+    summary << "; with T1 1/8 at";
+    for (size_t t = 0; t < 4; ++t)
+    {
+        summary << " " << static_cast<double>(second->headDelay(t)) / c_fs << " s";
+    }
+    summary << "\n";
+
+    // consecutive chains through the pedal: four equal values of every tap time and 20 random chains per tempo, an
+    // impulse on every tap; each must land on the sample of its total
+    size_t checked = 0;
+    size_t wrong = 0;
+    jp::Random random(11u);
+    for (const double bpm : {40.0, 120.0, 300.0})
+    {
+        for (size_t c = 0; c < Pedal::c_tapTimeCount + 20; ++c)
+        {
+            std::array<const char*, 4> times{};
+            for (size_t t = 0; t < 4; ++t)
+            {
+                const size_t index = c < Pedal::c_tapTimeCount ? c
+                                                               : std::min(static_cast<size_t>(random.uniform() * 17.0f),
+                                                                          Pedal::c_tapTimeCount - 1);
+                times[t] = jp::c_noteValues[index].label;
+            }
+            auto pedal = chainPedal(bpm, times, {true, true, true, true}, 0.0f, "1/4");
+            std::vector<float> input(chainSamples(times, 4, bpm) + 1, 0.0f);
+            input[0] = 1.0f;
+            const auto left = runLeft(*pedal, input);
+            for (size_t t = 0; t < 4; ++t)
+            {
+                const size_t expected = chainSamples(times, t + 1, bpm);
+                ++checked;
+                const bool hit =
+                    pedal->headDelay(t) == expected && left[expected] > 0.999f && std::abs(left[expected - 1]) < 1e-6f;
+                wrong += hit ? 0 : 1;
+            }
+        }
+    }
+    std::vector<float> longest(chainSamples({"1/1", "1/1", "1/1", "1/1"}, 4, 40.0) + 1, 0.0f);
+    summary << "consecutive taps through the pedal: " << checked
+            << " arrivals (four equal values of each of the 17 tap times and 20 random chains, at 40, 120 and 300 "
+               "bpm), "
+            << wrong << " off their sample; four times 1/1 at 40 bpm end at " << longest.size() - 1
+            << " samples, the line for 4/1 at 40 bpm is " << samplesOf("4/1", 40.0) << "\n";
+}
+
+void soundOffCharts(const std::string& dir, std::ofstream& summary)
+{
+    // tap 1 (1/4) through a Comb on A3 that rings for 10 s, feedback 80 % at 1/4; a 220 Hz sine of 0.05 for 0.5 s, then
+    // silence; CC 120 at 1.5 s (in the middle of a block)
+    const auto make = []
+    {
+        auto pedal = chainPedal(120.0, {"1/4", "1/8", "1/8", "1/8"}, {true, false, false, false}, 80.0f, "1/4");
+        pedal->setTapModule(0, static_cast<float>(Pedal::Module::Comb));
+        pedal->setTapNote(0, 9.0f);
+        pedal->setTapOctave(0, 2.0f);
+        pedal->setTapAmount(0, 100.0f);
+        pedal->reset();
+        return pedal;
+    };
+    std::vector<float> input(static_cast<size_t>(2.5 * c_fs), 0.0f);
+    for (size_t n = 0; n < static_cast<size_t>(0.5 * c_fs); ++n)
+    {
+        input[n] = static_cast<float>(0.05 * std::sin(2.0 * c_pi * 220.0 * static_cast<double>(n) / c_fs));
+    }
+    const size_t off = static_cast<size_t>(1.5 * c_fs) + 37;
+    const auto ringing = runLeft(*make(), input);
+    const auto cleared = runLeft(*make(), input, off, {0xB0, 120, 0});
+    auto out = open(dir, "cc_soundoff.txt");
+    out << "@New plot: title=\"Comb on A3 (Amount 100 %) with feedback 80 %: without and with All Sound Off at 1.5 s\" "
+           "labelx=\"time (s)\" labely=\"left output\" miny=-1 maxy=1\n#without\n";
+    for (size_t n = 0; n < ringing.size(); n += 24)
+    {
+        out << static_cast<double>(n) / c_fs << " " << ringing[n] << "\n";
+    }
+    out << "#with CC 120\n";
+    for (size_t n = 0; n < cleared.size(); n += 24)
+    {
+        out << static_cast<double>(n) / c_fs << " " << cleared[n] << "\n";
+    }
+    out << "@New plot: title=\"The 5 ms fade around the CC (every sample)\" labelx=\"time (ms after the CC)\" "
+           "labely=\"left output\"\n#without\n";
+    for (size_t n = off - 240; n < off + 480; ++n)
+    {
+        out << (static_cast<double>(n) - static_cast<double>(off)) / c_fs * 1000.0 << " " << ringing[n] << "\n";
+    }
+    out << "#with CC 120\n";
+    for (size_t n = off - 240; n < off + 480; ++n)
+    {
+        out << (static_cast<double>(n) - static_cast<double>(off)) / c_fs * 1000.0 << " " << cleared[n] << "\n";
+    }
+    float steady = 0.0f;
+    for (size_t n = off - 4800; n < off; ++n)
+    {
+        steady = std::max(steady, std::abs(cleared[n] - cleared[n - 1]));
+    }
+    float fading = 0.0f;
+    for (size_t n = off; n <= off + 240; ++n)
+    {
+        fading = std::max(fading, std::abs(cleared[n] - cleared[n - 1]));
+    }
+    size_t lastSound = off;
+    for (size_t n = off; n < cleared.size(); ++n)
+    {
+        lastSound = cleared[n] != 0.0f ? n : lastSound;
+    }
+    double after = 0.0;
+    for (size_t n = off + 240; n < ringing.size(); ++n)
+    {
+        after += static_cast<double>(ringing[n]) * static_cast<double>(ringing[n]);
+    }
+    summary << "All Sound Off at 1.5 s: largest step " << fading << " in the fade, " << steady
+            << " in the 0.1 s before; last non-zero sample " << (static_cast<double>(lastSound - off) / c_fs * 1000.0)
+            << " ms after the CC; without the CC the rest rings at "
+            << toDb(std::sqrt(after / static_cast<double>(ringing.size() - off - 240))) << " dB RMS\n";
+}
+
 /// Integrated loudness after ITU-R BS.1770-4 of a stereo signal (left and right weight 1): K-weighting with the
 /// standard's 48 kHz coefficients, 400 ms blocks at 75 % overlap, absolute gate -70 LUFS, relative gate -10 LU.
 double integratedLufs(const std::vector<float>& left, const std::vector<float>& right)
@@ -745,16 +942,16 @@ double tapLoudness(const std::vector<float>& input, const int module, const floa
     auto pedal = std::make_unique<jp::ChronochromaPedal>();
     pedal->setMix(100.0f);
     pedal->setFeedback(0.0f);
-    pedal->setT1Time(8.0f);
+    pedal->setT1Time(7.0f); // 1/8
     pedal->setT1Level(100.0f);
     pedal->setT1Pan(0.0f);
     pedal->setT1Module(static_cast<float>(module));
     pedal->setT1Amount(amount);
     pedal->setT1Note(note);
     pedal->setT1Octave(octave);
-    pedal->setT2Time(0.0f);
-    pedal->setT3Time(0.0f);
-    pedal->setT4Time(0.0f);
+    pedal->setT2Level(0.0f);
+    pedal->setT3Level(0.0f);
+    pedal->setT4Level(0.0f);
     pedal->reset();
     std::vector<float> x(input);
     x.resize(input.size() + 48000, 0.0f);
@@ -901,6 +1098,7 @@ int main(const int argc, char* argv[])
     const std::string dir = argv[1];
     auto summary = open(dir, "summary.txt");
     tapArrivals(dir, summary);
+    feedbackHeadArrivals(summary);
     tempoChangeCharts(dir, summary);
     combCharts(dir, summary);
     lp24Charts(dir, summary);
@@ -909,5 +1107,6 @@ int main(const int argc, char* argv[])
     stereoCharts(dir, summary);
     makeUpCharts(dir, summary);
     levelCharts(dir, argv[2], summary);
+    soundOffCharts(dir, summary);
     return 0;
 }

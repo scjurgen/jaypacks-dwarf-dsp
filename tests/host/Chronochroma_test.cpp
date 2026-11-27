@@ -1,7 +1,8 @@
 // Integration tests of chronochroma through the built LV2 binary (<build>/lv2/jaypacks-chronochroma.lv2): what a host
 // sets on the ports must come out of the audio. The host returns the left output; a tap panned hard left (-100) is all
-// there. The controls that the generic tests exempt (the module controls, and every control of tap 4, which is Off by
-// default) are checked here with their tap and module switched on.
+// there. The controls that the generic tests exempt (the module controls, and every control of tap 4, which is silent
+// by default, Level 0) are checked here with their tap and module switched on. MIDI goes through the adapter as a host
+// sends it: notes, control changes and All Sound Off at their frames.
 
 #include <algorithm>
 #include <array>
@@ -29,7 +30,7 @@ constexpr float c_fs{48000.0f};
 using Settings = std::map<std::string, float>;
 using P = ChronochromaPedal;
 
-constexpr float c_time116{5.0f}; // 1/16 on a tap's Time (0 is Off)
+constexpr float c_time116{4.0f}; // 1/16 on a tap's Time (an index into the note values, 0 is 1/32 T)
 constexpr std::array<const char*, 4> c_modules{"Filter", "Ring", "Comb", "Comb Odd"};
 
 std::vector<float> noise(const size_t length, const float amplitude = 0.5f, const uint64_t seed = 5u)
@@ -48,13 +49,15 @@ std::string tap(const size_t n, const char* control)
     return "t" + std::to_string(n) + control;
 }
 
-/// Only tap n on (1/16, level 100, hard left), wet only, no feedback.
+/// Only tap n sounding (1/16 after the taps before it, which are 1/32 T and silent; level 100, hard left), wet only,
+/// no feedback: tap 4 arrives at 0.5 beat.
 Settings soloTap(const size_t n)
 {
     Settings settings{{"mix", 100.0f}, {"feedback", 0.0f}};
     for (size_t k = 1; k <= 4; ++k)
     {
         settings[tap(k, "Time")] = k == n ? c_time116 : 0.0f;
+        settings[tap(k, "Level")] = 0.0f;
     }
     settings[tap(n, "Level")] = 100.0f;
     settings[tap(n, "Pan")] = -100.0f;
@@ -151,7 +154,7 @@ TEST_F(Chronochroma, TtlDefaultsAreThePedalDefaults)
     size_t controls = 0;
     for (const PortInfo& info : s_bundle->ports)
     {
-        if (info.audio || !info.input)
+        if (info.audio || info.atom || !info.input)
         {
             continue;
         }
@@ -174,13 +177,13 @@ TEST_F(Chronochroma, EveryExemptedControlActsOnceItsTapAndModuleAreOn)
     const auto input = noise(24000);
     for (size_t n = 1; n <= 4; ++n)
     {
-        // tap 4: its Time switches it on, and once on its Level and Pan act
+        // tap 4: its Level switches it on, and once on its Time and Pan act
         if (n == 4)
         {
             Settings off = soloTap(4);
-            off[tap(4, "Time")] = 0.0f;
-            EXPECT_NE(run(soloTap(4), input), run(off, input)) << "t4Time";
-            for (const auto& [control, value] : {std::pair<const char*, float>{"Level", 0.0f}, {"Pan", 100.0f}})
+            off[tap(4, "Level")] = 0.0f;
+            EXPECT_NE(run(soloTap(4), input), run(off, input)) << "t4Level";
+            for (const auto& [control, value] : {std::pair<const char*, float>{"Time", 7.0f}, {"Pan", 100.0f}})
             {
                 Settings changed = soloTap(4);
                 changed[tap(4, control)] = value;
@@ -230,7 +233,7 @@ TEST_F(Chronochroma, TheBoardTempoMovesTheTaps)
     for (const float bpm : {60.0f, 120.0f, 200.0f})
     {
         Settings settings = soloTap(1);
-        settings["t1Time"] = 8.0f; // 1/8
+        settings["t1Time"] = 7.0f; // 1/8
         settings["tempo"] = bpm;
         const auto out = run(settings, impulse);
         size_t arrival = 0;
@@ -289,6 +292,107 @@ TEST_F(Chronochroma, TheFactoryPresetsSetEveryControlButTheTempoAndPlay)
         std::cout << "[ preset   ] " << name << ": left output " << rmsDb << " dB RMS for noise at "
                   << 20.0 * std::log10(0.3 / std::sqrt(3.0)) << " dB\n";
         EXPECT_GT(rmsDb, -30.0) << name;
+    }
+}
+
+TEST_F(Chronochroma, AReleasedNoteTunesItsTapThroughTheMidiInput)
+{
+    // tap 1 through Ring at Amount 0 on a constant input of 1: its output is the carrier, at the default A4 until the
+    // note E4 (64) is released, then at E4; the note-on alone changes nothing
+    Settings settings = soloTap(1);
+    settings["t1Module"] = 2.0f;
+    settings["t1Amount"] = 0.0f;
+    const std::vector<float> ones(48000, 1.0f);
+    for (const bool release : {false, true})
+    {
+        Instance plugin(s_library->descriptor(), *s_bundle, c_fs);
+        for (const auto& [symbol, value] : settings)
+        {
+            plugin.setControl(symbol, value);
+        }
+        plugin.reactivate();
+        plugin.sendMidi(0, 0x95, 64, 127); // channel 6
+        if (release)
+        {
+            plugin.sendMidi(100, 0x85, 64, 0);
+        }
+        const auto out = plugin.process(ones, 128);
+        ZeroCrossingFrequency counter(c_fs, 0.01f);
+        for (size_t i = 24000; i < out.size(); ++i)
+        {
+            counter.add(out[i]);
+        }
+        EXPECT_NEAR(counter.frequency() / (release ? 329.6276 : 440.0), 1.0, 1e-3) << "released " << release;
+    }
+}
+
+TEST_F(Chronochroma, AControlChangeHoldsUntilItsKnobMoves)
+{
+    // CC 19 at 127 puts tap 1 hard right: the left output (the host's) falls silent and stays so while the host
+    // keeps sending the port's unchanged value, even when it sets the same value again; a moved knob takes over
+    Instance plugin(s_library->descriptor(), *s_bundle, c_fs);
+    for (const auto& [symbol, value] : soloTap(1))
+    {
+        plugin.setControl(symbol, value);
+    }
+    plugin.reactivate();
+    const auto input = noise(12000);
+    const auto peak = [](const std::vector<float>& x, const size_t from)
+    {
+        float largest = 0.0f;
+        for (size_t i = from; i < x.size(); ++i)
+        {
+            largest = std::max(largest, std::abs(x[i]));
+        }
+        return largest;
+    };
+    EXPECT_GT(peak(plugin.process(input, 128), 4000), 0.1f);
+    plugin.sendMidi(0, 0xB3, 19, 127);
+    plugin.process(input, 128); // the pan glides over (20 ms time constant)
+    plugin.process(input, 128);
+    EXPECT_LT(peak(plugin.process(input, 128), 0), 1e-6f);
+    plugin.setControl("t1Pan", -100.0f);
+    EXPECT_LT(peak(plugin.process(input, 128), 0), 1e-6f);
+    plugin.setControl("t1Pan", -99.0f);
+    plugin.process(input, 128);
+    plugin.process(input, 128);
+    EXPECT_GT(peak(plugin.process(input, 128), 0), 0.1f);
+}
+
+TEST_F(Chronochroma, AllSoundOffClearsTheRepeats)
+{
+    // noise for 0.25 s into tap 1 with feedback 90 %, then silence; CC 120 at 0.5 s ends the repeats after its fade
+    Settings settings = soloTap(1);
+    settings["feedback"] = 90.0f;
+    settings["fbTime"] = 7.0f; // 1/8
+    std::vector<float> input = noise(48000);
+    std::fill(input.begin() + 12000, input.end(), 0.0f);
+    for (const bool off : {false, true})
+    {
+        Instance plugin(s_library->descriptor(), *s_bundle, c_fs);
+        for (const auto& [symbol, value] : settings)
+        {
+            plugin.setControl(symbol, value);
+        }
+        plugin.reactivate();
+        if (off)
+        {
+            plugin.sendMidi(24000, 0xB0, 120, 0);
+        }
+        const auto out = plugin.process(input, 128);
+        double energy = 0.0;
+        for (size_t i = 24000 + 240; i < out.size(); ++i)
+        {
+            energy += static_cast<double>(out[i]) * static_cast<double>(out[i]);
+        }
+        if (off)
+        {
+            EXPECT_EQ(energy, 0.0);
+        }
+        else
+        {
+            EXPECT_GT(energy, 1.0) << "nothing to clear";
+        }
     }
 }
 

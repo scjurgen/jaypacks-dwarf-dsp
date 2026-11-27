@@ -13,9 +13,10 @@ Method, per plugin, repeated for a number of cycles:
     about one per second) over one window;
   - the plugin is added and connected (a plugin with a MIDI input also to mod-ui's MIDI input);
   - CPU with the plugin, one window per setting: the defaults, then every preset that differs
-    from them; for a plugin with a MIDI input the defaults without a note, then the scenarios of
-    MIDI_SCENARIOS (a number of notes held on the channel 1 with the settings of a patch, played
-    the way a USB controller does and released after the window);
+    from them; for a plugin with scenarios in MIDI_SCENARIOS (an instrument or a MIDI processor)
+    the defaults without a note, then those scenarios (a number of notes held on the channel 1
+    with the settings of a patch, played the way a USB controller does and released after the
+    window); an effect with a MIDI input and no scenarios (chronochroma) is measured as any effect;
   - the plugin is removed (except after the last cycle: the graph stays loaded for the web UI,
     --restore reloads the previous pedalboard instead).
 The CPU cost of a setting is the mean with the plugin minus the mean without it in the same
@@ -79,9 +80,9 @@ def plugin_spec(name):
 
 def settings_list(name, spec):
     """[(label, {symbol: value}, notes)]: the defaults, then each preset that differs from them; for a
-    plugin with a MIDI input the defaults without a note ("idle"), then its MIDI_SCENARIOS."""
+    plugin with MIDI_SCENARIOS the defaults without a note ("idle"), then those scenarios."""
     defaults = {port["symbol"]: port["default"] for port in spec.get("ports-control", [])}
-    if spec.get("midi-in"):
+    if spec.get("midi-in") and name in MIDI_SCENARIOS:
         result = [("idle (no note)", defaults, 0)]
         for label, values, notes in MIDI_SCENARIOS.get(name, []):
             result.append((label, dict(defaults, **values), notes))

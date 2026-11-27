@@ -80,11 +80,14 @@ Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 A tempo delay with four taps at note values of the board tempo (dotted and triplets
 included), each coloured by its own module tuned to a note: a resonant lowpass, a ring
 modulator morphing from sine to square, or a comb that rings at the note (or at its odd
-harmonics only). Mono in, stereo out, a pan per tap. Four knobs: Input, Fb Time, Feedback, Mix.
+harmonics only). The tap times follow one another, so the taps always come in order. Mono in,
+stereo out, a pan per tap. Four knobs: Input, Fb Time, Feedback, Mix. A MIDI input: the
+notes of a chord tune the taps when they are released (velocity is the level), CC 16 to 31 set
+Color, Amount, Time and Pan of each tap, CC 120 clears the repeats.
 
 Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
 
-**Status:** Mac tests pass, device test passes (`tools/jp.py test-device chronochroma`: exact taps at the board tempo, module levels against the Mac); the author's listening test is open (`docs/roadmap.md`, Chronochroma).
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device chronochroma`: exact taps at the board tempo, module levels against the Mac, notes, control changes and All Sound Off over MIDI); the author's listening test of 0.2 (consecutive times, MIDI) is open (`docs/roadmap.md`, Chronochroma MIDI).
 
 <br clear="left">
 
@@ -146,7 +149,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 <!-- perf:begin -->
 | Plugin | Version | CPU, highest setting | Memory | Binary |
 |---|---|---|---|---|
-| `chronochroma` | 0.1.0 | 8 % (preset Ring cascade) | 5018 kB | 58 kB |
+| `chronochroma` | 0.2.0 | 9 % (preset Ring cascade) | 5018 kB | 66 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.1 | 7 % (preset Small room) | 1648 kB | 58 kB |
 | `jaystwin` | 0.1.0 | 1 % (defaults) | 0.9 kB | 22 kB |

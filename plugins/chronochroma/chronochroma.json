@@ -5,14 +5,16 @@
   "plugintype": "DelayPlugin",
   "color": "Delay",
   "major": 0,
-  "minor": 1,
+  "minor": 2,
   "micro": 0,
   "shortdescription": "Tempo delay with four taps, each coloured by a filter, a ring modulator or a tuned comb",
   "description": [
-    "A delay with four taps whose times are note values at the board tempo (1/32 triplet to 4/1, dotted and triplet values). Each tap has a level, a pan and a colour module tuned to a note: Filter (a 24 dB lowpass with its resonance on the note), Ring (a ring modulator whose carrier morphs from sine to square), Comb (a resonator that rings at the note and its harmonics) or Comb Odd (the odd harmonics only, a hollow tone).",
-    "Input sets the level into the line, Feedback how much of the line returns after Fb Time (100 % repeats forever; the line is clamped at full scale). The feedback reads the line itself, so the modules colour each repeat without piling up. Mix blends the input and the taps at constant power.",
-    "Per tap: Time (Off or a note value), Level, Pan, Module, Note and Octave (the module's pitch, C1 to B9), Color (how much of the module's output against the plain tap) and Amount (Filter: resonance; Ring: sine to square; Comb: ring time from 0.1 s to 10 s). Time and tempo changes crossfade in 30 ms; more taps come from a second instance."
+    "A delay with four taps whose times are note values at the board tempo (1/32 triplet to 1/1, dotted and triplet values), each counted from the tap before it, so the taps always come in order. Each tap has a level, a pan and a colour module tuned to a note: Filter (a 24 dB lowpass with its resonance on the note), Ring (a ring modulator whose carrier morphs from sine to square), Comb (a resonator that rings at the note and its harmonics) or Comb Odd (the odd harmonics only, a hollow tone).",
+    "Input sets the level into the line, Feedback how much of the line returns after Fb Time (counted from the input; 100 % repeats forever; the line is clamped at full scale). The feedback reads the line itself, so the modules colour each repeat without piling up. Mix blends the input and the taps at constant power.",
+    "Per tap: Time (after the tap before; Level 0 silences a tap and keeps its time), Level, Pan, Module, Note and Octave (the module's pitch, C1 to B9), Color (how much of the module's output against the plain tap) and Amount (Filter: resonance; Ring: sine to square; Comb: ring time from 0.1 s to 10 s). Time and tempo changes crossfade in 30 ms; more taps come from a second instance.",
+    "MIDI: the notes of a chord (up to four, in the order played) tune taps 1 to 4 when they are released: each tap gets its note's pitch and velocity as level, taps without a note go silent. CC 16 to 31 set Color, Amount, Time and Pan of tap 1 to 4 (four each, any channel); CC 120 (All Sound Off) clears the repeats."
   ],
+  "midi-in": true,
   "audio-ports-in": [
     {"name": "In", "symbol": "in"}
   ],
@@ -26,7 +28,7 @@
     {"hasUI": 1, "display": "Feedback", "symbol": "feedback", "default": 35, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 1, "display": "Mix", "symbol": "mix", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 40, "maximum": 300, "unit": "bpm", "designation": "beatsPerMinute"},
-    {"hasUI": 0, "display": "T1 Time", "symbol": "t1Time", "default": 8, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1", "2/1 T", "1/1 D", "2/1", "4/1 T", "2/1 D", "4/1"]},
+    {"hasUI": 0, "display": "T1 Time", "symbol": "t1Time", "default": 7, "property": "enumeration", "listitems": ["1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
     {"hasUI": 0, "display": "T1 Level", "symbol": "t1Level", "default": 80, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T1 Pan", "symbol": "t1Pan", "default": -50, "minimum": -100, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T1 Module", "symbol": "t1Module", "default": 0, "property": "enumeration", "listitems": ["Off", "Filter", "Ring", "Comb", "Comb Odd"]},
@@ -34,7 +36,7 @@
     {"hasUI": 0, "display": "T1 Octave", "symbol": "t1Octave", "default": 3, "property": "enumeration", "listitems": ["1", "2", "3", "4", "5", "6", "7", "8", "9"]},
     {"hasUI": 0, "display": "T1 Color", "symbol": "t1Mix", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T1 Amount", "symbol": "t1Amount", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
-    {"hasUI": 0, "display": "T2 Time", "symbol": "t2Time", "default": 11, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1", "2/1 T", "1/1 D", "2/1", "4/1 T", "2/1 D", "4/1"]},
+    {"hasUI": 0, "display": "T2 Time", "symbol": "t2Time", "default": 7, "property": "enumeration", "listitems": ["1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
     {"hasUI": 0, "display": "T2 Level", "symbol": "t2Level", "default": 65, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T2 Pan", "symbol": "t2Pan", "default": 50, "minimum": -100, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T2 Module", "symbol": "t2Module", "default": 0, "property": "enumeration", "listitems": ["Off", "Filter", "Ring", "Comb", "Comb Odd"]},
@@ -42,7 +44,7 @@
     {"hasUI": 0, "display": "T2 Octave", "symbol": "t2Octave", "default": 3, "property": "enumeration", "listitems": ["1", "2", "3", "4", "5", "6", "7", "8", "9"]},
     {"hasUI": 0, "display": "T2 Color", "symbol": "t2Mix", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T2 Amount", "symbol": "t2Amount", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
-    {"hasUI": 0, "display": "T3 Time", "symbol": "t3Time", "default": 13, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1", "2/1 T", "1/1 D", "2/1", "4/1 T", "2/1 D", "4/1"]},
+    {"hasUI": 0, "display": "T3 Time", "symbol": "t3Time", "default": 7, "property": "enumeration", "listitems": ["1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
     {"hasUI": 0, "display": "T3 Level", "symbol": "t3Level", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T3 Pan", "symbol": "t3Pan", "default": -25, "minimum": -100, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T3 Module", "symbol": "t3Module", "default": 0, "property": "enumeration", "listitems": ["Off", "Filter", "Ring", "Comb", "Comb Odd"]},
@@ -50,8 +52,8 @@
     {"hasUI": 0, "display": "T3 Octave", "symbol": "t3Octave", "default": 3, "property": "enumeration", "listitems": ["1", "2", "3", "4", "5", "6", "7", "8", "9"]},
     {"hasUI": 0, "display": "T3 Color", "symbol": "t3Mix", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T3 Amount", "symbol": "t3Amount", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
-    {"hasUI": 0, "display": "T4 Time", "symbol": "t4Time", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1", "2/1 T", "1/1 D", "2/1", "4/1 T", "2/1 D", "4/1"]},
-    {"hasUI": 0, "display": "T4 Level", "symbol": "t4Level", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "T4 Time", "symbol": "t4Time", "default": 7, "property": "enumeration", "listitems": ["1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "T4 Level", "symbol": "t4Level", "default": 0, "minimum": 0, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T4 Pan", "symbol": "t4Pan", "default": 25, "minimum": -100, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "T4 Module", "symbol": "t4Module", "default": 0, "property": "enumeration", "listitems": ["Off", "Filter", "Ring", "Comb", "Comb Odd"]},
     {"hasUI": 0, "display": "T4 Note", "symbol": "t4Note", "default": 9, "property": "enumeration", "listitems": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]},
@@ -60,11 +62,11 @@
     {"hasUI": 0, "display": "T4 Amount", "symbol": "t4Amount", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"}
   ],
   "presets": [
-    {"name": "Dotted ladder", "values": {"input": 100, "fbTime": 12, "feedback": 45, "mix": 45, "t1Time": 10, "t1Level": 80, "t1Pan": -60, "t1Module": 0, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 50, "t2Time": 13, "t2Level": 70, "t2Pan": 60, "t2Module": 0, "t2Note": 9, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 16, "t3Level": 60, "t3Pan": -30, "t3Module": 1, "t3Note": 9, "t3Octave": 3, "t3Mix": 100, "t3Amount": 30, "t4Time": 19, "t4Level": 50, "t4Pan": 30, "t4Module": 1, "t4Note": 0, "t4Octave": 3, "t4Mix": 100, "t4Amount": 20}},
-    {"name": "Ring cascade", "values": {"input": 100, "fbTime": 13, "feedback": 20, "mix": 50, "t1Time": 5, "t1Level": 70, "t1Pan": -40, "t1Module": 2, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 0, "t2Time": 8, "t2Level": 65, "t2Pan": 40, "t2Module": 2, "t2Note": 4, "t2Octave": 4, "t2Mix": 100, "t2Amount": 30, "t3Time": 10, "t3Level": 60, "t3Pan": -70, "t3Module": 2, "t3Note": 9, "t3Octave": 4, "t3Mix": 100, "t3Amount": 60, "t4Time": 11, "t4Level": 55, "t4Pan": 70, "t4Module": 2, "t4Note": 4, "t4Octave": 5, "t4Mix": 100, "t4Amount": 100}},
-    {"name": "Comb chord", "values": {"input": 100, "fbTime": 13, "feedback": 30, "mix": 50, "t1Time": 8, "t1Level": 70, "t1Pan": -50, "t1Module": 3, "t1Note": 9, "t1Octave": 2, "t1Mix": 100, "t1Amount": 50, "t2Time": 11, "t2Level": 65, "t2Pan": 50, "t2Module": 3, "t2Note": 1, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 13, "t3Level": 60, "t3Pan": -20, "t3Module": 3, "t3Note": 4, "t3Octave": 3, "t3Mix": 100, "t3Amount": 50, "t4Time": 14, "t4Level": 55, "t4Pan": 20, "t4Module": 4, "t4Note": 9, "t4Octave": 1, "t4Mix": 100, "t4Amount": 50}},
-    {"name": "Triplet wash", "values": {"input": 100, "fbTime": 11, "feedback": 60, "mix": 40, "t1Time": 6, "t1Level": 70, "t1Pan": -40, "t1Module": 0, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 50, "t2Time": 9, "t2Level": 65, "t2Pan": 40, "t2Module": 0, "t2Note": 9, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 12, "t3Level": 60, "t3Pan": -80, "t3Module": 1, "t3Note": 4, "t3Octave": 3, "t3Mix": 100, "t3Amount": 50, "t4Time": 15, "t4Level": 55, "t4Pan": 80, "t4Module": 1, "t4Note": 9, "t4Octave": 2, "t4Mix": 100, "t4Amount": 50}},
-    {"name": "Odd bells", "values": {"input": 100, "fbTime": 10, "feedback": 25, "mix": 45, "t1Time": 8, "t1Level": 70, "t1Pan": -50, "t1Module": 4, "t1Note": 4, "t1Octave": 4, "t1Mix": 80, "t1Amount": 70, "t2Time": 9, "t2Level": 65, "t2Pan": 50, "t2Module": 4, "t2Note": 11, "t2Octave": 4, "t2Mix": 80, "t2Amount": 70, "t3Time": 13, "t3Level": 60, "t3Pan": 0, "t3Module": 4, "t3Note": 8, "t3Octave": 4, "t3Mix": 80, "t3Amount": 70, "t4Time": 0, "t4Level": 50, "t4Pan": 25, "t4Module": 0, "t4Note": 9, "t4Octave": 3, "t4Mix": 100, "t4Amount": 50}}
+    {"name": "Dotted ladder", "values": {"input": 100, "fbTime": 12, "feedback": 45, "mix": 45, "t1Time": 9, "t1Level": 80, "t1Pan": -60, "t1Module": 0, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 50, "t2Time": 9, "t2Level": 70, "t2Pan": 60, "t2Module": 0, "t2Note": 9, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 12, "t3Level": 60, "t3Pan": -30, "t3Module": 1, "t3Note": 9, "t3Octave": 3, "t3Mix": 100, "t3Amount": 30, "t4Time": 15, "t4Level": 50, "t4Pan": 30, "t4Module": 1, "t4Note": 0, "t4Octave": 3, "t4Mix": 100, "t4Amount": 20}},
+    {"name": "Ring cascade", "values": {"input": 100, "fbTime": 13, "feedback": 20, "mix": 50, "t1Time": 4, "t1Level": 70, "t1Pan": -40, "t1Module": 2, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 0, "t2Time": 4, "t2Level": 65, "t2Pan": 40, "t2Module": 2, "t2Note": 4, "t2Octave": 4, "t2Mix": 100, "t2Amount": 30, "t3Time": 4, "t3Level": 60, "t3Pan": -70, "t3Module": 2, "t3Note": 9, "t3Octave": 4, "t3Mix": 100, "t3Amount": 60, "t4Time": 4, "t4Level": 55, "t4Pan": 70, "t4Module": 2, "t4Note": 4, "t4Octave": 5, "t4Mix": 100, "t4Amount": 100}},
+    {"name": "Comb chord", "values": {"input": 100, "fbTime": 13, "feedback": 30, "mix": 50, "t1Time": 7, "t1Level": 70, "t1Pan": -50, "t1Module": 3, "t1Note": 9, "t1Octave": 2, "t1Mix": 100, "t1Amount": 50, "t2Time": 7, "t2Level": 65, "t2Pan": 50, "t2Module": 3, "t2Note": 1, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 7, "t3Level": 60, "t3Pan": -20, "t3Module": 3, "t3Note": 4, "t3Octave": 3, "t3Mix": 100, "t3Amount": 50, "t4Time": 7, "t4Level": 55, "t4Pan": 20, "t4Module": 4, "t4Note": 9, "t4Octave": 1, "t4Mix": 100, "t4Amount": 50}},
+    {"name": "Triplet wash", "values": {"input": 100, "fbTime": 11, "feedback": 60, "mix": 40, "t1Time": 5, "t1Level": 70, "t1Pan": -40, "t1Module": 0, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 50, "t2Time": 5, "t2Level": 65, "t2Pan": 40, "t2Module": 0, "t2Note": 9, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 8, "t3Level": 60, "t3Pan": -80, "t3Module": 1, "t3Note": 4, "t3Octave": 3, "t3Mix": 100, "t3Amount": 50, "t4Time": 11, "t4Level": 55, "t4Pan": 80, "t4Module": 1, "t4Note": 9, "t4Octave": 2, "t4Mix": 100, "t4Amount": 50}},
+    {"name": "Odd bells", "values": {"input": 100, "fbTime": 10, "feedback": 25, "mix": 45, "t1Time": 7, "t1Level": 70, "t1Pan": -50, "t1Module": 4, "t1Note": 4, "t1Octave": 4, "t1Mix": 80, "t1Amount": 70, "t2Time": 2, "t2Level": 65, "t2Pan": 50, "t2Module": 4, "t2Note": 11, "t2Octave": 4, "t2Mix": 80, "t2Amount": 70, "t3Time": 9, "t3Level": 60, "t3Pan": 0, "t3Module": 4, "t3Note": 8, "t3Octave": 4, "t3Mix": 80, "t3Amount": 70, "t4Time": 7, "t4Level": 0, "t4Pan": 25, "t4Module": 0, "t4Note": 9, "t4Octave": 3, "t4Mix": 100, "t4Amount": 50}}
   ],
   "CPP": {
     "CLASS_NAME": "jp::ChronochromaPedal",

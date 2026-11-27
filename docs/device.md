@@ -101,9 +101,10 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   does for an enabled MIDI device, and removes the connection again; `modui.midi_send()` pipes
   it through ssh). The bridge stamps events with the next period, so there is no sample
   accuracy and the timing is about a millisecond.
-- **Bypass** (read in mod-host's `effects.c`, not tested on the device): when a plugin is
-  bypassed, mod-host sends all-notes-off (CC 123) and all-sound-off (CC 120) on all 16 channels
-  to its MIDI input, so an instrument must handle them.
+- **Bypass** (read in mod-host's `effects.c`; confirmed on the device on 2026-11-27 with chronochroma, whose
+  feedback repeats were gone after a bypass on and off): when a plugin is bypassed, mod-host sends all-notes-off
+  (CC 123) and all-sound-off (CC 120) on all 16 channels to its MIDI input, so an instrument must handle them, and an
+  effect that handles CC 120 is cleared by every bypass.
 - Tried and abandoned: a Python client with ctypes (libjack) as the sender, and a read-only
   `param_get` on mod-host's command socket (no answer). Control stays with mod-ui.
 
