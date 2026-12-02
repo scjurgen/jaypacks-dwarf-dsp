@@ -11,6 +11,7 @@ set(JP_PLUGINS
     meter
     eigenghost
     jaystwin
+    jaysbman
     morphexsynth
     midiscript
     dissanova

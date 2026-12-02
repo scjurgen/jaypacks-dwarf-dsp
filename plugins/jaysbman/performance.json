@@ -1,0 +1,46 @@
+{
+  "plugin": "jaysbman",
+  "version": "0.1.0",
+  "date": "2026-12-02",
+  "commit": "d99f3f1+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 256 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 2.1,
+      "min": 2.07,
+      "max": 2.22
+    },
+    {
+      "settings": "preset Scooped",
+      "median": 2.15,
+      "min": 2.13,
+      "max": 2.15
+    },
+    {
+      "settings": "preset Vintage drive",
+      "median": 2.18,
+      "min": 2.15,
+      "max": 2.18
+    },
+    {
+      "settings": "preset Mid push",
+      "median": 2.16,
+      "min": 2.13,
+      "max": 2.26
+    }
+  ],
+  "memory_kb": {
+    "allocated": 0.8,
+    "peak": 0.8,
+    "counted": "2026-12-02",
+    "binary": 18
+  },
+  "xruns": 0
+}

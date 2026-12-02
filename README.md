@@ -105,6 +105,20 @@ Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
 
 <br clear="left">
 
+### Jays Bman
+
+<a href="docs/plugins/jaysbman.md"><img src="docs/plugins/images/jaysbman.png" width="156" alt="jaysbman in mod-ui" align="left" hspace="12"></a>
+
+A simple Fender Bassman 5F6-A amp and 4x10 cabinet from biquads, for bass: the real 5F6-A tone
+stack with the amp's source and load, an atan drive, and a cabinet fitted to the Jensen P10R
+curve (open back assumed).
+
+Page: `docs/plugins/jaysbman.md`, charts: `documentation/JaysBman/`
+
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaysbman`); the author's listening test with a bass on the Dwarf is open (`docs/roadmap.md`, Jays Bman).
+
+<br clear="left">
+
 ### Morphexsynth
 
 <a href="docs/plugins/morphexsynth.md"><img src="docs/plugins/images/morphexsynth.png" width="156" alt="morphexsynth in mod-ui" align="left" hspace="12"></a>
@@ -152,6 +166,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `chronochroma` | 0.2.0 | 9 % (preset Ring cascade) | 5018 kB | 66 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.1 | 7 % (preset Small room) | 1648 kB | 58 kB |
+| `jaysbman` | 0.1.0 | 3 % (preset Vintage drive) | 0.8 kB | 18 kB |
 | `jaystwin` | 0.1.0 | 1 % (defaults) | 0.9 kB | 22 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
@@ -218,7 +233,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaysbman`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

@@ -77,8 +77,8 @@ Yet Another Tonestack Calculator (https://tonestack.yuriturov.com) as the cross-
 |---|---|---|
 | 1 | Decision, sources and reference numbers, no plugin code: `documentation/JaysBman/` (values and sources, `p10r_8ohm.csv` taken from Jensen's page), rows in `docs/references.md`; `yatsc_bassman_5f6a.csv`, the YATSC model's response at 15 pot settings with and without its source (1.3k) and load (1M): the ideal model equals our closed form within 0.001 dB, the source and load change the response by up to 3.4 dB (1.4 dB rms at 5/5/5), the question step 2 decides | done |
 | 2 | DSP blocks with unit tests: `c_toneStackBassman5F6A` and `toneStackAnalogLoaded()` (source and load, derived by `documentation/JaysBman/derive_tonestack.py`) in `FenderToneStack.h`, `BassmanCabinet.h` (P10R fit, `fit_cabinet.py`, assumed open back), tests, explore program, charts and README in `documentation/JaysBman/` | done |
-| 3 | The pedal `plugins/jaysbman/` (JSON, `JaysBmanPedal.h`, per-pot tapers: bass audio, mid and treble linear; no highpass before the drive), unit and host tests, `docs/plugins/jaysbman.md`, README | open |
-| 4 | Dwarf build, `perf`, device test, snapshot, definition of done; the author's listening test with a bass on the Dwarf | open |
+| 3 | The pedal `plugins/jaysbman/` (JSON, `JaysBmanPedal.h`, per-pot tapers: bass audio, mid and treble linear; no highpass before the drive; makeup +5.1 dB, trim -3.6 dB), unit tests (`JaysBmanPedal_test.cpp`), host tests (`JaysBman_test.cpp`: sweeps without clicks, level against gain and presets, aliasing, low notes against the designed chain, no subnormals), `tests/host/JaysBmanExpected.cpp`, `docs/plugins/jaysbman.md`, README | done |
+| 4 | Dwarf build, `perf`, device test (`test_jaysbman.py`), snapshot, definition of done; the author's listening test with a bass on the Dwarf | done except the listening test |
 
 Measured in step 2: the derived loaded closed form equals a nodal analysis of the loaded circuit within 2e-6 dB (end stops
 included) and Yeh and Smith's formula without source and load within 1e-14 dB; the Bassman set equals the YATSC model within
@@ -90,6 +90,20 @@ dB at 5 kHz at 5/5/5 (up to 3.4 dB with the treble up), which is why the block m
 4.6 dB at 40 Hz at a cost of 0.7 and 2.3 dB in level, and the stack already blocks DC, so the plan's highpass before the drive
 is dropped (a voicing option above 40 Hz); the headers compile with the device's GCC 9.4 (`-Wall -Wextra -Wpedantic -Wshadow
 -Wconversion`, no warnings); all 1240 tests, ASan on the DSP tests and `dev-warnings.sh` clean.
+
+Measured in steps 3 and 4: the defaults (gain 3, level 0) are as loud as a bass chord peaking at -12 dBFS (0.005 dB apart in
+RMS), gain 0 to 10 adds 19 dB, the presets lie within 0.4 dB of the defaults; knob sweeps and jumps stay within 1.13 times the
+largest steady step (bass); aliases of the drive at gain 10 -100 dB (410 Hz) and -59 dB (1.3 kHz) re fundamental, at gain 7 -97 dB
+or lower; low notes through the binary equal the designed chain within 0.003 dB: at the defaults 98 Hz +8.0 dB, 55 Hz -10.9 dB, 41 Hz
+-21.6 dB, 31 Hz -33.0 dB; the device matches the Mac within 0.048 dB in the band gains from 250 Hz up (0.21 dB at 125 Hz, 63 Hz
+reported only, up to 0.59 dB) and within 0.005 dB in the drive levels; no xruns; 2.1 to 2.3 points of mod-ui's DSP load at 256 frames
+(jackd now runs at 256 frames, the Twin's row was measured at 128: the two rows are not comparable), binary 18 kB, 0.8 kB of memory.
+With every control at its maximum, white noise at -12 dBFS peaks at +20.2 dBFS (Level +12 dB, gain 10, the cabinet's +10 dB
+presence region): the device test's sanity ceiling is 24 dB for this plugin.
+
+Open (Jays Bman): the author's listening test with a bass on the Dwarf. The cabinet takes the low end down hard (41 Hz is 30 dB
+below 98 Hz at the defaults: the P10R curve falling 12 dB per octave below 100 Hz and the assumed 80 Hz open back); if the low E
+sounds too thin, the open-back corner (`c_bassmanOpenBackHighpassHz`) is the first thing to change, then the fit below 100 Hz.
 
 Possible later extension (the author, 2026-12-02): a dry/driven blend, so that the low end stays clean while the highs
 break up. Not in the plan.

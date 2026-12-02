@@ -56,6 +56,10 @@ target_include_directories(eigenghost_expected PRIVATE ${PROJECT_SOURCE_DIR})
 add_executable(jaystwin_expected ${CMAKE_CURRENT_SOURCE_DIR}/JaysTwinExpected.cpp)
 target_include_directories(jaystwin_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
+# expected values for the jaysbman device test (tools/device_tests/test_jaysbman.py)
+add_executable(jaysbman_expected ${CMAKE_CURRENT_SOURCE_DIR}/JaysBmanExpected.cpp)
+target_include_directories(jaysbman_expected PRIVATE ${PROJECT_SOURCE_DIR})
+
 # expected values for the morphexsynth device test (tools/device_tests/test_morphexsynth.py)
 add_executable(morphexsynth_expected ${CMAKE_CURRENT_SOURCE_DIR}/MorphexsynthExpected.cpp)
 target_include_directories(morphexsynth_expected PRIVATE ${PROJECT_SOURCE_DIR})
