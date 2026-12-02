@@ -64,6 +64,25 @@ alias strongly, at 11 a 3.1 kHz tone as strongly as its harmonics; the author's 
 test found the plugin ok without it); the open-back highpass (80 Hz, an assumption) and the
 cabinet target can be replaced by a measurement of a Twin or a modeller (the author's setup).
 
+## Jays Bman
+
+A simple Fender Bassman 5F6-A (tweed, 4x10) from biquads, built from the blocks of Jays Twin (plan of 2026-12-02,
+`.claude/jays-bman-plugin.md`): the 5F6-A tone stack (the Yeh closed form with the Bassman values: bass pot 1M, mid 25k,
+treble 250k, slope 56k, 250 pF and two 0.02 uF), a high-pass before the atan drive, a 4x10 open-back cabinet fitted to the
+Jensen P10R curve, level. No bright cap; face as Jays Twin: bass, mid, treble over gain, level. The author chose the amp
+among the Bassman, an Ampeg SVT and a Baxandall head; the stack values come from the Bassman schematic, with the
+Yet Another Tonestack Calculator (https://tonestack.yuriturov.com) as the cross-check.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Decision, sources and reference numbers, no plugin code: `documentation/JaysBman/` (values and sources, `p10r_8ohm.csv` taken from Jensen's page), rows in `docs/references.md`; `yatsc_bassman_5f6a.csv`, the YATSC model's response at 15 pot settings with and without its source (1.3k) and load (1M): the ideal model equals our closed form within 0.001 dB, the source and load change the response by up to 3.4 dB (1.4 dB rms at 5/5/5), the question step 2 decides | done |
+| 2 | DSP blocks with unit tests: `c_toneStackBassman5F6A` in `FenderToneStack.h`, `BassmanCabinet.h` (P10R fit with an assumed open back), tests, charts and README in `documentation/JaysBman/` | open |
+| 3 | The pedal `plugins/jaysbman/` (JSON, `JaysBmanPedal.h`, per-pot tapers, pre-drive high-pass), unit and host tests, `docs/plugins/jaysbman.md`, README | open |
+| 4 | Dwarf build, `perf`, device test, snapshot, definition of done; the author's listening test with a bass on the Dwarf | open |
+
+Possible later extension (the author, 2026-12-02): a dry/driven blend, so that the low end stays clean while the highs
+break up. Not in the plan.
+
 ## Eigenghost refinements
 
 The Eigenghost items of the author's `TODO.md` (plan of 2026-10-16): line bulge default 0.6
