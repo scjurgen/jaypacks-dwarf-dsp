@@ -7,6 +7,7 @@
 
 #include "dsp/Filters/BassmanCabinet.h"
 #include "dsp/Filters/BiquadCascade.h"
+#include "dsp/Dynamics/Compressor.h"
 #include "dsp/Filters/FenderToneStack.h"
 #include "dsp/NonLinear/AtanDrive.h"
 #include "dsp/Parameters/ParameterSmoothing.h"
@@ -15,11 +16,18 @@ namespace jp
 {
 
 /**
- * @brief A simple Fender Bassman 5F6-A for bass: tone stack, atan drive, 4x10 cabinet, level.
+ * @brief A simple Fender Bassman 5F6-A for bass: compressor, tone stack, atan drive, 4x10 cabinet,
+ * level.
  *
- * in -> tone stack (x c_toneStackMakeupDb) -> atan drive -> cabinet -> level (x c_outputDb) -> out
+ * in -> compressor -> makeup -> tone stack (x c_toneStackMakeupDb) -> atan drive -> cabinet ->
+ * level (x c_outputDb) -> out
  *
- * The order is the amp's (the tone stack follows the preamp), reduced to what is modelled. The
+ * The compressor is a stage in front of the amp, as a bass player puts a compressor pedal (see
+ * dsp/Dynamics/Compressor.h): threshold, ratio, attack and release, and a makeup gain behind it
+ * that sets how hard the compressed signal hits the tone stack and the drive (it is not a second
+ * level control). At ratio 1 and makeup 0 dB the stage is transparent bit for bit, and its
+ * defaults are those. The amp's order is kept for the rest (the tone stack follows the preamp),
+ * reduced to what is modelled. The
  * tone stack is the 5F6-A circuit with its own losses and with the amp's source (the cathode
  * follower) and load (the phase inverter's grid leak), see FenderToneStack.h; the fixed makeup
  * gain puts its maximum at bass, mid and treble 5 at 0 dB. The pots follow the amp: the bass pot
@@ -34,14 +42,18 @@ namespace jp
  * preamp tubes, the phase inverter and the power amp (no sag, no power-amp clipping), the amp's
  * bright channel and presence control.
  *
- * All knobs are smoothed per sample (c_smoothingMs). The tone stack is redesigned every
+ * All knobs but attack and release are smoothed per sample (c_smoothingMs; attack and release are
+ * coefficients of the level detector and take effect at once). The ratio is smoothed as its
+ * reciprocal, in which the gain change in dB is linear: smoothed as the ratio itself, the first
+ * samples of a move away from 1 changed the gain by 0.3 dB each (a click, measured). The tone stack is redesigned every
  * c_designInterval samples while its knobs move (the design factors a cubic; per sample it would
  * cost more than the audio), and its coefficients ramp linearly to each new design over the
  * interval (RampedBiquad: applied at once, a fast treble move clicked). The countdown runs per
  * sample, so the output does not depend on how the host splits the audio into blocks. Real-time
  * safe after construction.
  *
- * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 10, level in dB.
+ * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 10, level in dB,
+ * threshold in dB, ratio 1 to 20, attack and release in ms, makeup in dB.
  */
 class JaysBmanPedal
 {
@@ -51,6 +63,7 @@ class JaysBmanPedal
     static constexpr float c_toneStackMakeupDb{5.1f};
     static constexpr float c_driveDbAtTen{36.0f};
     static constexpr float c_maxGain{10.0f};
+    static constexpr float c_maxRatio{20.0f};
     static constexpr float c_outputDb{-3.6f};
 
     static constexpr float c_defaultBass{5.0f};
@@ -58,6 +71,11 @@ class JaysBmanPedal
     static constexpr float c_defaultTreble{5.0f};
     static constexpr float c_defaultGain{3.0f};
     static constexpr float c_defaultLevel{0.0f};
+    static constexpr float c_defaultThreshold{0.0f};
+    static constexpr float c_defaultRatio{1.0f};
+    static constexpr float c_defaultAttack{20.0f};
+    static constexpr float c_defaultRelease{100.0f};
+    static constexpr float c_defaultMakeup{0.0f};
 
     JaysBmanPedal() noexcept
     {
@@ -72,6 +90,11 @@ class JaysBmanPedal
         setTreble(c_defaultTreble);
         setGain(c_defaultGain);
         setLevel(c_defaultLevel);
+        setThreshold(c_defaultThreshold);
+        setRatio(c_defaultRatio);
+        setAttack(c_defaultAttack);
+        setRelease(c_defaultRelease);
+        setMakeup(c_defaultMakeup);
         reset();
     }
 
@@ -81,6 +104,7 @@ class JaysBmanPedal
         {
             smoother->setSampleRate(sampleRate);
         }
+        m_compressor.setSampleRate(sampleRate);
         m_toneStack.setSampleRate(sampleRate);
         m_toneStack.setRampSamples(c_designInterval);
         designBassmanCabinet(m_cabinet, sampleRate);
@@ -112,6 +136,31 @@ class JaysBmanPedal
         m_level.setTarget(std::pow(10.0f, db / 20.0f));
     }
 
+    void setThreshold(const float db) noexcept
+    {
+        m_threshold.setTarget(db);
+    }
+
+    void setRatio(const float ratio) noexcept
+    {
+        m_inverseRatio.setTarget(1.0f / std::clamp(ratio, 1.0f, c_maxRatio));
+    }
+
+    void setAttack(const float milliseconds) noexcept
+    {
+        m_compressor.setAttackMs(milliseconds);
+    }
+
+    void setRelease(const float milliseconds) noexcept
+    {
+        m_compressor.setReleaseMs(milliseconds);
+    }
+
+    void setMakeup(const float db) noexcept
+    {
+        m_compressorMakeup.setTarget(std::pow(10.0f, db / 20.0f));
+    }
+
     /// Snaps the smoothed knobs to their targets, designs the filters for them and clears the
     /// filter states.
     void reset() noexcept
@@ -122,6 +171,9 @@ class JaysBmanPedal
         }
         design();
         updateDrive(m_gain.getCurrent());
+        m_compressor.setThresholdDb(m_threshold.getCurrent());
+        m_compressor.setRatio(1.0f / m_inverseRatio.getCurrent());
+        m_compressor.reset();
         m_toneStack.reset();
         m_cabinet.reset();
         m_countdown = c_designInterval;
@@ -146,6 +198,11 @@ class JaysBmanPedal
     [[nodiscard]] static double bassFraction(const double travel) noexcept
     {
         return audioTaper(travel);
+    }
+
+    [[nodiscard]] const Compressor& getCompressor() const noexcept
+    {
+        return m_compressor;
     }
 
     [[nodiscard]] const FenderToneStack& getToneStack() const noexcept
@@ -190,9 +247,9 @@ class JaysBmanPedal
         }
     }
 
-    [[nodiscard]] std::array<OnePoleSmoother*, 5> smoothers() noexcept
+    [[nodiscard]] std::array<OnePoleSmoother*, 8> smoothers() noexcept
     {
-        return {&m_bass, &m_mid, &m_treble, &m_gain, &m_level};
+        return {&m_bass, &m_mid, &m_treble, &m_gain, &m_level, &m_threshold, &m_inverseRatio, &m_compressorMakeup};
     }
 
     void design() noexcept
@@ -223,7 +280,10 @@ class JaysBmanPedal
             design();
         }
         updateDrive(gain);
-        const float driven = m_drive.process(m_toneStack.process(in) * m_makeup);
+        m_compressor.setThresholdDb(m_threshold.next());
+        m_compressor.setRatio(1.0f / m_inverseRatio.next());
+        const float compressed = m_compressor.process(in) * m_compressorMakeup.next();
+        const float driven = m_drive.process(m_toneStack.process(compressed) * m_makeup);
         return m_cabinet.process(driven) * m_level.next() * m_outputGain;
     }
 
@@ -235,7 +295,11 @@ class JaysBmanPedal
     OnePoleSmoother m_treble;
     OnePoleSmoother m_gain;
     OnePoleSmoother m_level;
+    OnePoleSmoother m_threshold;
+    OnePoleSmoother m_inverseRatio;
+    OnePoleSmoother m_compressorMakeup;
 
+    Compressor m_compressor;
     FenderToneStack m_toneStack;
     AtanDrive m_drive;
     BiquadCascade<c_bassmanCabinetSections> m_cabinet;

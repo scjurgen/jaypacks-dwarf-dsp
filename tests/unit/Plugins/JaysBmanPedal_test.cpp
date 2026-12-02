@@ -162,6 +162,9 @@ TEST(JaysBmanPedal, BlockSplitDoesNotChangeTheOutputWhileKnobsMove)
             {
                 pedal.setBass(0.0f);
                 pedal.setMid(10.0f);
+                pedal.setThreshold(-30.0f);
+                pedal.setRatio(4.0f);
+                pedal.setMakeup(6.0f);
             }
             const size_t n = std::min(block, input.size() - start);
             pedal.process(input.data() + start, out.data() + start, n);
@@ -173,6 +176,100 @@ TEST(JaysBmanPedal, BlockSplitDoesNotChangeTheOutputWhileKnobsMove)
     const auto reference = run(1);
     EXPECT_EQ(run(1000), reference);
     EXPECT_EQ(run(40), reference);
+}
+
+namespace
+{
+/// Output of a pedal for a sine of amplitude 1e-3 at 1 kHz (linear in the atan), settled for one
+/// second, as the RMS of the next 0.5 s in dB.
+double smallSineDb(JaysBmanPedal& pedal)
+{
+    pedal.reset();
+    double sum = 0.0;
+    const size_t settle = 48000;
+    const size_t measure = 24000;
+    for (size_t i = 0; i < settle + measure; ++i)
+    {
+        const auto x = static_cast<float>(1e-3 * std::sin(2.0 * c_pi * 1000.0 * static_cast<double>(i) / c_fs));
+        float y = 0.0f;
+        pedal.process(&x, &y, 1);
+        if (i >= settle)
+        {
+            sum += static_cast<double>(y) * static_cast<double>(y);
+        }
+    }
+    return 10.0 * std::log10(sum / static_cast<double>(measure));
+}
+}
+
+TEST(JaysBmanPedal, CompressorDefaultsAreTransparentBitForBit)
+{
+    std::vector<float> input(24000);
+    for (size_t i = 0; i < input.size(); ++i)
+    {
+        input[i] = 0.7f * std::sin(0.013f * static_cast<float>(i)) + 0.2f * std::sin(0.77f * static_cast<float>(i));
+    }
+    const auto run = [&input](const float threshold)
+    {
+        JaysBmanPedal pedal;
+        pedal.setThreshold(threshold);
+        pedal.reset();
+        std::vector<float> out(input.size());
+        pedal.process(input.data(), out.data(), input.size());
+        return out;
+    };
+    // ratio 1 (the default): the threshold does nothing
+    EXPECT_EQ(run(0.0f), run(-60.0f));
+    EXPECT_EQ(run(0.0f), run(-12.0f));
+}
+
+TEST(JaysBmanPedal, CompressorLowersTheLevelAndMakeupGivesItBack)
+{
+    JaysBmanPedal pedal;
+    const double plain = smallSineDb(pedal);
+    // -63 dBFS rms against threshold -75 dB, ratio 4, knee 6 dB: 12 dB over, 9 dB of gain reduction
+    pedal.setThreshold(-75.0f);
+    pedal.setRatio(4.0f);
+    const double compressed = smallSineDb(pedal);
+    std::cout << "[ bman     ] small sine: " << plain << " dB plain, " << compressed - plain
+              << " dB compressed (threshold -75, ratio 4), gain change of the compressor "
+              << pedal.getCompressor().getGainDb() << " dB\n";
+    EXPECT_NEAR(compressed - plain, -9.0, 0.1);
+    pedal.setMakeup(9.0f);
+    EXPECT_NEAR(smallSineDb(pedal) - plain, 0.0, 0.1);
+}
+
+TEST(JaysBmanPedal, MakeupAddsItsDecibelsInFrontOfTheToneStack)
+{
+    JaysBmanPedal pedal;
+    const double plain = smallSineDb(pedal);
+    for (const float makeup : {3.0f, 12.0f, 24.0f})
+    {
+        pedal.setMakeup(makeup);
+        // 1e-3 times 16 (24 dB) is 0.016: still linear in the atan within 0.01 dB at gain 3
+        EXPECT_NEAR(smallSineDb(pedal) - plain, static_cast<double>(makeup), 0.05) << makeup;
+    }
+}
+
+TEST(JaysBmanPedal, AttackAndReleaseReachTheDetector)
+{
+    JaysBmanPedal pedal;
+    pedal.setThreshold(-30.0f);
+    pedal.setRatio(4.0f);
+    const auto reduction = [&pedal](const float attackMs)
+    {
+        pedal.setAttack(attackMs);
+        pedal.reset();
+        for (size_t i = 0; i < 2400; ++i)
+        {
+            const float x = 0.25f * std::sin(0.3f * static_cast<float>(i));
+            float y = 0.0f;
+            pedal.process(&x, &y, 1);
+        }
+        return pedal.getCompressor().getGainDb();
+    };
+    // 50 ms after the start a fast attack has gone further than a slow one
+    EXPECT_LT(reduction(5.0f), reduction(100.0f) - 1.0f);
 }
 
 TEST(JaysBmanPedal, ResetClearsTheFilters)

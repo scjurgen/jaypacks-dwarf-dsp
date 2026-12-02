@@ -57,6 +57,26 @@ bool apply(jp::JaysBmanPedal& pedal, const char* setting)
     {
         pedal.setLevel(value);
     }
+    else if (symbol == "threshold")
+    {
+        pedal.setThreshold(value);
+    }
+    else if (symbol == "ratio")
+    {
+        pedal.setRatio(value);
+    }
+    else if (symbol == "attack")
+    {
+        pedal.setAttack(value);
+    }
+    else if (symbol == "release")
+    {
+        pedal.setRelease(value);
+    }
+    else if (symbol == "makeup")
+    {
+        pedal.setMakeup(value);
+    }
     else
     {
         return false;

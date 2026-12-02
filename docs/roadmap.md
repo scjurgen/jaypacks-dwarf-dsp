@@ -108,6 +108,43 @@ sounds too thin, the open-back corner (`c_bassmanOpenBackHighpassHz`) is the fir
 Possible later extension (the author, 2026-12-02): a dry/driven blend, so that the low end stays clean while the highs
 break up. Not in the plan.
 
+## Jays Bman compressor
+
+A compressor as the first stage of Jays Bman and a Reggae preset (plan of 2026-12-02,
+`.claude/jays-bman-compressor-reggae.md`). Decided by the author: before the amp; all controls (Threshold, Ratio, Attack,
+Release, Makeup); off by default; no knob on the pedal face (it has room for six, the five compressor controls are in the
+settings); the compressor of AbacDsp's `incoming/DSP/DynamicRangeCompression.cpp` rewritten as needed, not every option kept.
+Chain: in -> compressor -> makeup -> tone stack -> drive -> cabinet -> level -> out.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | DSP blocks with unit tests and documentation: `dsp/Analysis/EnvelopeFollower.h` (`PeakEnvelopeFollower`), `dsp/Dynamics/Compressor.h` (`compressorGainDb()`, mono RMS-detector compressor), tests (the curve against the cases of AbacDsp's test), `documentation/Compressor/` (curve, attack and release, detector against low notes), provenance and paper rows in `docs/references.md` | done |
+| 2 | In the pedal: ports threshold, ratio, attack, release, makeup (no face knobs), the compressor values in every preset, preset Reggae (bass 10, mid 0, treble 0, gain 2, threshold -30 dB, ratio 4, attack 20 ms, release 200 ms, makeup +6 dB), unit and host tests, `documentation/JaysBman/` (Reggae chart) | done |
+| 3 | Dwarf build, device test (compressor levels, jumps of ratio and makeup), `perf`, snapshot, definition of done, `docs/plugins/jaysbman.md`, README; the author's listening test of the compressor and Reggae on the Dwarf | done except the listening test |
+
+Measured: the detector decided on measurement. A peak follower (what AbacDsp's compressor has without its RMS option) ripples
+the gain of a 40 Hz sine at -12 dBFS (threshold -30 dB, ratio 4, attack 20 ms, release 100 ms) by 0.32 dB with harmonics at
+-40 dB; the RMS stage (mean square, 20 ms) 0.03 dB and -60 dB (98 Hz: 0.13 dB and -47.7 dB against 0.005 dB and -75.8 dB). The
+sidechain low cut of the source (150 Hz) makes the compressor deaf to the notes below it (0 dB of gain change for 40 Hz,
+against -12.2 dB), so it was not ported; the RMS stage sets a floor of about 20 ms on the attack (90 % of the gain change after
+29, 46 and 148 ms at attack 5, 20 and 100 ms). Ratio 1 with makeup 0 dB is bit for bit the plugin as it was (checked against
+the committed version of the pedal over five presets and a knob move); a compressor test found that smoothing the ratio itself
+clicked (the gain in dB is linear in 1/ratio: 0.3 dB per sample at the first samples of a move away from 1), now smoothed as
+its reciprocal (largest step of a ratio sweep 1.07 times the largest steady step, was 2.1). A 20 dB level step at the input
+leaves 5.0 dB at the output at ratio 4 (19.9 dB with the compressor off). Reggae is -0.15 dB from the defaults on the bass
+chord (compressor reduction about 7 dB at the chord's level); against the defaults its tone stack and cabinet give +6.3 dB at
+41 Hz, +4.0 dB at 98 Hz, -4.2 dB at 1 kHz and -17.3 dB at 3 kHz. Device: the compressor's level for three settings within 0.005
+dB of the Mac, ratio and makeup jumps within 1.3 times the steady step, band gains with the makeup within 0.14 dB (125 Hz) and
+0.005 dB from 250 Hz up, every control at its maximum peaks at +21.3 dBFS (Mac +20.8: makeup +24 dB), no xruns. CPU 2.8 to 2.9
+points of mod-ui's DSP load with the compressor off (2.1 to 2.3 before the compressor; the detector runs also at ratio
+1) and 3.5 with Reggae (a log and a pow per sample more), 1.0 kB of memory, 22 kB binary: statistics, nothing optimised. All 1285 tests, ASan on the new tests,
+`dev-warnings.sh` clean.
+
+Open: the author's listening test of the compressor and the Reggae preset on the Dwarf (the compressor values of the preset
+are a first proposal), after which the plan file gets the prefix `done-`. The compressor's attack floor (RMS stage) is a
+design decision that can be revisited: a shorter RMS time constant or a hybrid detector for a faster attack costs ripple on low
+notes (`documentation/Compressor/`).
+
 ## Eigenghost refinements
 
 The Eigenghost items of the author's `TODO.md` (plan of 2026-10-16): line bulge default 0.6

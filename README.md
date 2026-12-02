@@ -111,11 +111,12 @@ Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
 
 A simple Fender Bassman 5F6-A amp and 4x10 cabinet from biquads, for bass: the real 5F6-A tone
 stack with the amp's source and load, an atan drive, and a cabinet fitted to the Jensen P10R
-curve (open back assumed).
+curve (open back assumed), with a compressor in front of the amp (controls in the settings, not on
+the face) and a Reggae preset (bass full, no mids, no treble, compressed).
 
 Page: `docs/plugins/jaysbman.md`, charts: `documentation/JaysBman/`
 
-**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaysbman`); the author's listening test with a bass on the Dwarf is open (`docs/roadmap.md`, Jays Bman).
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaysbman`); the author's listening test with a bass on the Dwarf (the cabinet's low end, the compressor, the Reggae preset) is open (`docs/roadmap.md`, Jays Bman and Jays Bman compressor).
 
 <br clear="left">
 
@@ -166,7 +167,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `chronochroma` | 0.2.0 | 9 % (preset Ring cascade) | 5018 kB | 66 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.1 | 7 % (preset Small room) | 1648 kB | 58 kB |
-| `jaysbman` | 0.1.0 | 3 % (preset Vintage drive) | 0.8 kB | 18 kB |
+| `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
 | `jaystwin` | 0.1.0 | 1 % (defaults) | 0.9 kB | 22 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
@@ -232,7 +233,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 
 | Path | Content |
 |---|---|
-| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Analysis/` (measurement blocks for tests and the meter) |
+| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Analysis/` (measurement blocks for tests and the meter) |
 | `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaysbman`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |

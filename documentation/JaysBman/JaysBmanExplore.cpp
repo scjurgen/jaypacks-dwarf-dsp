@@ -435,6 +435,32 @@ void writeDrive(const std::string& dir, std::ofstream& summary)
     }
 }
 
+/// The Reggae preset (bass 10, mid 0, treble 0) against the defaults: tone stack x cabinet, small signals.
+void writeReggae(const std::string& dir, std::ofstream& summary)
+{
+    jp::FenderToneStack stack;
+    stack.setSampleRate(c_fs);
+    stack.setComponents(jp::c_toneStackBassman5F6A);
+    jp::BiquadCascade<jp::c_bassmanCabinetSections> cabinet;
+    jp::designBassmanCabinet(cabinet, c_fs);
+    const auto chain = [&](const double bass, const double mid, const double treble, const double f)
+    {
+        setKnobs(stack, bass, mid, treble);
+        return stack.response(f) * cabinet.response(f, c_fs);
+    };
+    std::ofstream out(dir + "/jb_reggae.txt");
+    out << "@New plot: title=\"Tone stack x cabinet, Reggae preset against the defaults (small signals)\" "
+           "labelx=\"frequency (Hz)\" labely=\"dB\" logx=true hzticks=true miny=-70 maxy=10\n";
+    writeSeries(out, "defaults, bass, mid, treble 5", [&](const double f) { return chain(0.5, 0.5, 0.5, f); });
+    writeSeries(out, "Reggae, bass 10, mid 0, treble 0", [&](const double f) { return chain(1.0, 0.0, 0.0, f); });
+    for (const double f : {41.2, 98.0, 250.0, 1000.0, 3000.0})
+    {
+        summary << "Reggae against the defaults at " << f
+                << " Hz: " << toDb(std::abs(chain(1.0, 0.0, 0.0, f))) - toDb(std::abs(chain(0.5, 0.5, 0.5, f)))
+                << " dB\n";
+    }
+}
+
 void writeChain(const std::string& dir)
 {
     jp::FenderToneStack stack;
@@ -468,5 +494,6 @@ int main(int argc, char** argv)
     writeCabinet(dir, summary);
     writeDrive(dir, summary);
     writeChain(dir);
+    writeReggae(dir, summary);
     return 0;
 }

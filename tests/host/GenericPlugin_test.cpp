@@ -276,6 +276,15 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jaysbman's compressor is off by default (ratio 1, threshold 0 dB): threshold, ratio, attack and release act
+        // only with a ratio above 1 and a threshold below the noise, which tests/host/JaysBman_test.cpp sets before it
+        // checks that each of them changes the audio
+        if (m_bundle.uri.find("/jaysbman") != std::string::npos &&
+            (port.symbol == "threshold" || port.symbol == "ratio" || port.symbol == "attack" ||
+             port.symbol == "release"))
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {

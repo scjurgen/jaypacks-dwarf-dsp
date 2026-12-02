@@ -15,9 +15,11 @@ the graph and builds
     63 Hz band reported only (the cabinet's steep low cut, see LOW_BAND_HZ),
   - the drive: level of a 98 Hz sine at -12 dBFS relative to the input at gain 0, 5 and 10
     against the Mac (jaysbman_expected level),
-  - treble and gain jumping between 0 and 10 every 50 ms: largest sample step at most 1.3
-    times (+2.3 dB) the largest steady step at 0, 5 and 10 (the zipper metric; the Mac host
-    test measures up to 1.13 times),
+  - the compressor: the same level for three compressor settings (threshold, ratio, attack,
+    release, makeup, the Reggae preset among them) against the Mac,
+  - treble, gain, ratio and makeup jumping between their ends every 50 ms: largest sample step
+    at most 1.3 times (+2.3 dB) the largest steady step at the ends and the middle (the zipper
+    metric; the Mac host test measures up to 1.13 times),
   - every control at its minimum and at its maximum, and silence after noise at gain 10:
     no non-finite and no denormal samples,
   - knob 1 -> gain, knob 2 -> treble, knob 3 -> level and footswitch B -> bypass addressed,
@@ -65,8 +67,9 @@ TRANSFER_COHERENCE = 0.999
 LOW_BAND_HZ = 125
 LOW_BAND_TOLERANCE_DB = 0.5
 LOW_BAND_COHERENCE = 0.99
-# every control at its maximum (gain 10, level +12 dB, bass, mid and treble 10) is loud: white noise at
-# -12 dBFS peaks at +20.2 dBFS on the Mac (+20.5 on the device); the ceiling only catches a runaway
+# every control at its maximum (gain 10, level +12 dB, bass, mid and treble 10, makeup +24 dB) is loud: white
+# noise at -12 dBFS peaks at +20.8 dBFS on the Mac (+21.3 on the device; +20.2 and +20.5 before the makeup
+# +24 dB, which pushes the drive further into its saturation); the ceiling only catches a runaway
 PEAK_CEILING_DB = 24.0
 LEVEL_WINDOW = 2.0
 LEVEL_TOLERANCE_DB = 0.05
@@ -77,8 +80,17 @@ TRANSFER_SETTINGS = [
     {"bass": 0, "mid": 10, "treble": 0, "level": -6},
     {"treble": 10, "gain": 2},
     {"gain": 10, "bass": 7, "mid": 2, "treble": 7},
+    # the compressor does nothing at -80 dBFS (below its threshold), the makeup adds 6 dB
+    {"bass": 10, "mid": 0, "treble": 0, "threshold": -60, "ratio": 4, "makeup": 6},
 ]
 LEVEL_GAINS = [0, 5, 10]
+# compressor settings for the level check: a sine at -12 dBFS (rms -15 dB) is compressed by 11 to 14 dB
+COMPRESSOR_SETTINGS = [
+    {"gain": 0, "threshold": -30, "ratio": 4},
+    {"gain": 0, "threshold": -40, "ratio": 20, "attack": 5, "release": 50, "makeup": 12},
+    {"bass": 10, "mid": 0, "treble": 0, "gain": 2, "level": 0, "threshold": -30, "ratio": 4, "attack": 20,
+     "release": 200, "makeup": 6},
+]
 
 
 def describe(settings):
@@ -162,37 +174,55 @@ def check_levels(graph, check, defaults):
     graph.set("jaysbman", defaults)
 
 
+def check_compressor(graph, check, defaults):
+    graph.set("siggen", {"waveform": SINE, "frequency": 98, "level": -12})
+    graph.set("meter", {"window": LEVEL_WINDOW})
+    for settings in COMPRESSOR_SETTINGS:
+        mac = expected("level", LEVEL_WINDOW, 98, -12, settings=settings)["levelDb"]
+        graph.set("jaysbman", dict(defaults, **settings))
+        graph.reader.poll(SETTLE)
+        graph.measure(LEVEL_WINDOW)
+        rms = graph.out("meter", "rms")
+        reference = graph.out("meter", "refRms")
+        level = None if rms is None or reference is None else rms - reference
+        check.near(f"compressor {describe(settings)}: level of a 98 Hz sine - input dB (Mac {mac:.3f})", level, mac,
+                   LEVEL_TOLERANCE_DB)
+    graph.set("jaysbman", defaults)
+
+
 def check_jumps(graph, check, defaults):
     window = 2.0
     graph.set("siggen", {"waveform": SINE, "frequency": 98, "level": -12})
     graph.set("meter", {"window": window})
-    for symbol, top in (("treble", 10), ("gain", 10)):
+    for symbol, low, top, base in (("treble", 0, 10, {}), ("gain", 0, 10, {}), ("ratio", 1, 20, {"threshold": -30}),
+                                   ("makeup", 0, 24, {"threshold": -30, "ratio": 4})):
+        graph.set("jaysbman", dict(defaults, **base))
         steady = []
-        for value in (0, top // 2, top):
-            graph.set("jaysbman", dict(defaults, **{symbol: value}))
+        for value in (low, (low + top) // 2, top):
+            graph.set("jaysbman", dict(defaults, **base, **{symbol: value}))
             graph.reader.poll(SETTLE)
             graph.measure(window)
             steady.append(graph.out("meter", "maxStep"))
         if None in steady:
             check.record(False, f"{symbol}: no steady step readings")
             continue
-        graph.set("jaysbman", dict(defaults, **{symbol: 0}))
+        graph.set("jaysbman", dict(defaults, **base, **{symbol: low}))
         graph.reader.poll(SETTLE)
         measure_id = graph.start_measure()
         high = True
         jumps = 0
         end = time.monotonic() + window + 5.0
         while graph.out("meter", "resultId") != measure_id and time.monotonic() < end:
-            graph.set("jaysbman", {symbol: top if high else 0})
+            graph.set("jaysbman", {symbol: top if high else low})
             high = not high
             jumps += 1
             graph.reader.poll(0.05)
         graph.wait_result(measure_id, window)
         jumping = graph.out("meter", "maxStep")
         limit = max(steady) + 20.0 * math.log10(ZIPPER_FACTOR)
-        check.info(f"{symbol}: largest sample step steady at 0, {top // 2}, {top}: "
+        check.info(f"{symbol}: largest sample step steady at {low}, {(low + top) // 2}, {top}: "
                    + ", ".join(f"{s:.3f}" for s in steady) + f" dB; jumping ({jumps} jumps) {jumping} dB")
-        check.below(f"{symbol} jumping 0 <-> {top} every 50 ms: largest sample step dB", jumping, limit)
+        check.below(f"{symbol} jumping {low} <-> {top} every 50 ms: largest sample step dB", jumping, limit)
         no_bad_samples(check, graph, f"{symbol} jumps")
     graph.set("jaysbman", defaults)
 
@@ -282,6 +312,7 @@ def run(restore):
                 ("bypass", lambda: check_bypass(graph, check, defaults)),
                 ("transfer function", lambda: check_transfer(graph, check, defaults)),
                 ("drive levels", lambda: check_levels(graph, check, defaults)),
+                ("compressor", lambda: check_compressor(graph, check, defaults)),
                 ("jumps", lambda: check_jumps(graph, check, defaults)),
                 ("extremes", lambda: check_extremes(graph, check, ranges, defaults)),
                 ("addressing", lambda: check_addressing(check)),

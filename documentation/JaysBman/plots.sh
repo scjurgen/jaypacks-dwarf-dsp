@@ -22,4 +22,6 @@ DATA="$HERE/generated"
     --legendpos "lower right"
 "$PYTHON" "$PLOT" -f "$DATA/jb_chain.txt" -o "$HERE/jb_chain.png" --width 900 --height 320 \
     --legendpos "lower center"
+"$PYTHON" "$PLOT" -f "$DATA/jb_reggae.txt" -o "$HERE/jb_reggae.png" --width 900 --height 320 \
+    --legendpos "lower center"
 cat "$DATA/summary.txt"

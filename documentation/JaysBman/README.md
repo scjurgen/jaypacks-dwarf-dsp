@@ -4,7 +4,8 @@ Sources, targets and charts of the DSP blocks of the Jays Bman plugin, a simple 
 5F6-A (tweed, 4x10) built from the blocks of Jays Twin: the tone stack `jp::FenderToneStack`
 (`dsp/Filters/FenderToneStack.h`, component set `c_toneStackBassman5F6A`), the cabinet
 (`dsp/Filters/BassmanCabinet.h` on `dsp/Filters/BiquadCascade.h`) and the drive
-`jp::AtanDrive` (`dsp/NonLinear/AtanDrive.h`). The curves are the responses of the designed
+`jp::AtanDrive` (`dsp/NonLinear/AtanDrive.h`); the compressor in front of the amp has its own folder,
+`documentation/Compressor/`. The curves are the responses of the designed
 digital sections at 48 kHz (the analog ones where the chart says so); the unit tests check them
 against the running filters, the circuit and the YATSC model.
 
@@ -17,8 +18,8 @@ from `fit_cabinet.py` (target `p10r_8ohm.csv`), the loaded tone stack's coeffici
 
 ```mermaid
 flowchart LR
-    input([in]) --> stack["tone stack (5F6-A TMB, 1.3k source, 1M load)"] --> drive["atan drive (gain knob)"]
-    drive --> cabinet["cabinet (4x10 P10R, open back)"] --> level["level"] --> output([out])
+    input([in]) --> comp["compressor (documentation/Compressor)"] --> stack["tone stack (5F6-A TMB, 1.3k source, 1M load)"]
+    stack --> drive["atan drive (gain knob)"] --> cabinet["cabinet (4x10 P10R, open back)"] --> level["level"] --> output([out])
 ```
 
 The order is the amp's reduced to what is modelled: the tone stack follows the preamp, the
@@ -163,6 +164,16 @@ at 5 the result has the Bassman character with the P10R: a hump at 120 Hz where 
 resonance meets the stack's bass, a shallow scoop around 500 to 700 Hz, the broad presence region
 from 2 to 5 kHz (+10 dB in the cabinet at 2.7 kHz) and a fall of 18 dB from 6 to 10 kHz. The
 cabinet at 1 kHz is +1.1 dB; the level staging comes with the pedal.
+
+## The Reggae preset
+
+![Tone stack x cabinet at the Reggae settings against the defaults](jb_reggae.png)
+
+The Reggae preset sets bass 10, mid 0 and treble 0 (and the compressor on, which is not in this
+chart). For small signals, against the defaults (all at 5), the tone stack and the cabinet give
++6.3 dB at 41 Hz, +4.0 dB at 98 Hz, +2.1 dB at 250 Hz, -4.2 dB at 1 kHz and -17.3 dB at 3 kHz:
+the mids and the treble are gone and the low end is up, around the speaker's resonance at 105 Hz.
+The preset's level is chosen on the chord of the host test (-0.15 dB against the defaults).
 
 ## Possible future extension
 

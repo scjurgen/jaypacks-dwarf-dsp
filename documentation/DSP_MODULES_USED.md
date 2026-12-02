@@ -21,6 +21,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `plugins/eigenghost/EigenghostPedal.h`, `dsp/BlockProcessors/BlockProcVibrato.h`, `dsp/Analysis/ZeroCrossingFrequency.h` | `Eigenghost/EigenghostExplore.cpp` | `EigenghostExplore` |
 | `dsp/Filters/FenderToneStack.h`, `VolumeBright.h`, `BiquadCascade.h`, `TwinCabinet.h` (with `Biquad.h`, `BilinearTransform.h`), `dsp/NonLinear/AtanDrive.h` | `JaysTwin/JaysTwinExplore.cpp` | `JaysTwinExplore` |
 | `dsp/Filters/FenderToneStack.h` (with `RampedBiquad.h`, `Biquad.h`, `BilinearTransform.h`), `BassmanCabinet.h`, `BiquadCascade.h`, `dsp/NonLinear/AtanDrive.h` | `JaysBman/JaysBmanExplore.cpp` | `JaysBmanExplore` |
+| `dsp/Dynamics/Compressor.h`, `dsp/Analysis/EnvelopeFollower.h` (with `dsp/Filters/Biquad.h`) | `Compressor/CompressorExplore.cpp` | `CompressorExplore` |
 | `dsp/Wavetables/WaveTableBank.h`, `WaveTableOscillator.h` | `Wavetables/WavetablesExplore.cpp` | `WavetablesExplore` |
 | `dsp/Delays/MultiTapDelay.h` (also `clear()`), `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, `dsp/Wavetables/BankCarrierSource.h` and `WaveTableBank.h` (also in the Dissanova and Wavetables rows), `plugins/chronochroma/ChronochromaPedal.h` (also `midi()`) | `Chronochroma/ChronochromaExplore.cpp` | `ChronochromaExplore` |
 | `tests/unit/TestHelpers.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Eigenghost/EigenghostExplore.cpp`, `Wavetables/WavetablesExplore.cpp`, `Chronochroma/ChronochromaExplore.cpp` | `PoleMixingExplore`, `EigenghostExplore`, `WavetablesExplore`, `ChronochromaExplore` |

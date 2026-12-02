@@ -2,7 +2,7 @@
   "plugin": "jaysbman",
   "version": "0.1.0",
   "date": "2026-12-02",
-  "commit": "d99f3f1+changes",
+  "commit": "8e973f2+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 256 frames"
@@ -13,34 +13,40 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 2.1,
-      "min": 2.07,
-      "max": 2.22
+      "median": 2.82,
+      "min": 2.63,
+      "max": 2.85
     },
     {
       "settings": "preset Scooped",
-      "median": 2.15,
-      "min": 2.13,
-      "max": 2.15
+      "median": 2.83,
+      "min": 2.75,
+      "max": 2.88
     },
     {
       "settings": "preset Vintage drive",
-      "median": 2.18,
-      "min": 2.15,
-      "max": 2.18
+      "median": 2.85,
+      "min": 2.82,
+      "max": 2.93
     },
     {
       "settings": "preset Mid push",
-      "median": 2.16,
-      "min": 2.13,
-      "max": 2.26
+      "median": 2.82,
+      "min": 2.78,
+      "max": 2.85
+    },
+    {
+      "settings": "preset Reggae",
+      "median": 3.53,
+      "min": 3.47,
+      "max": 3.53
     }
   ],
   "memory_kb": {
-    "allocated": 0.8,
-    "peak": 0.8,
+    "allocated": 1.0,
+    "peak": 1.0,
     "counted": "2026-12-02",
-    "binary": 18
+    "binary": 22
   },
   "xruns": 0
 }

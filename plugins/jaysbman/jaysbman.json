@@ -7,10 +7,11 @@
   "major": 0,
   "minor": 1,
   "micro": 0,
-  "shortdescription": "Simple Fender Bassman 5F6-A amp and 4x10 cabinet for bass",
+  "shortdescription": "Simple Fender Bassman 5F6-A amp and 4x10 cabinet for bass, with a compressor in front",
   "description": [
     "A simple Fender Bassman 5F6-A (tweed) for bass guitar, built from biquad filters: the amp's tone stack, a soft atan drive and a 4x10 open-back cabinet. No bright channel, no presence control.",
     "Bass, Mid and Treble are the real 5F6-A tone stack (component values from the amp's schematic, after the analysis by D. T. Yeh and J. O. Smith), loaded like the amp loads it (the cathode follower in front, the phase inverter behind): the knobs interact, and the middle is scooped, as on the amp. The Bass pot is an audio taper, Mid and Treble are linear, as in the amp.",
+    "A compressor sits in front of the amp, as a bass player puts a compressor pedal: Threshold, Ratio, Attack and Release, and Makeup, a gain after it that sets how hard the compressed signal hits the tone stack and the drive. Its controls have no knob on the pedal face (they are in the settings and on the Dwarf); the defaults (ratio 1, makeup 0 dB) leave the signal untouched. The detector measures the RMS level (20 ms), so a low note is not followed wave by wave, and the attack cannot be faster than that.",
     "Gain stands for the amp's volume: it drives the atan stage, louder and more compressed as it goes up.",
     "The cabinet is fitted to the measured response of the Jensen P10R speaker, the Bassman's speaker from 1954 to 1960 (Jensen's product page); the open back is an assumed low cut at 80 Hz. Level sets the output in dB; turn it down at high gain (the presets are levelled to sound equally loud).",
     "Not modelled: the preamp tubes, the phase inverter and the power amp (no sag, no power-amp clipping)."
@@ -26,13 +27,19 @@
     {"hasUI": 1, "display": "Mid", "symbol": "mid", "default": 5, "minimum": 0, "maximum": 10},
     {"hasUI": 1, "display": "Treble", "symbol": "treble", "default": 5, "minimum": 0, "maximum": 10},
     {"hasUI": 1, "display": "Gain", "symbol": "gain", "default": 3, "minimum": 0, "maximum": 10},
-    {"hasUI": 1, "display": "Level", "symbol": "level", "default": 0, "minimum": -30, "maximum": 12, "unit": "db"}
+    {"hasUI": 1, "display": "Level", "symbol": "level", "default": 0, "minimum": -30, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Threshold", "symbol": "threshold", "default": 0, "minimum": -60, "maximum": 0, "unit": "db"},
+    {"hasUI": 0, "display": "Ratio", "symbol": "ratio", "default": 1, "minimum": 1, "maximum": 20},
+    {"hasUI": 0, "display": "Attack", "symbol": "attack", "default": 20, "minimum": 5, "maximum": 100, "unit": "ms", "property": "logarithmic"},
+    {"hasUI": 0, "display": "Release", "symbol": "release", "default": 100, "minimum": 50, "maximum": 1000, "unit": "ms", "property": "logarithmic"},
+    {"hasUI": 0, "display": "Makeup", "symbol": "makeup", "default": 0, "minimum": 0, "maximum": 24, "unit": "db"}
   ],
   "presets": [
-    {"name": "Clean", "values": {"bass": 5, "mid": 5, "treble": 5, "gain": 3, "level": 0}},
-    {"name": "Scooped", "values": {"bass": 7, "mid": 2, "treble": 7, "gain": 3, "level": -1}},
-    {"name": "Vintage drive", "values": {"bass": 6, "mid": 5, "treble": 4, "gain": 7, "level": -10}},
-    {"name": "Mid push", "values": {"bass": 4, "mid": 8, "treble": 5, "gain": 4, "level": -2}}
+    {"name": "Clean", "values": {"bass": 5, "mid": 5, "treble": 5, "gain": 3, "level": 0, "threshold": 0, "ratio": 1, "attack": 20, "release": 100, "makeup": 0}},
+    {"name": "Scooped", "values": {"bass": 7, "mid": 2, "treble": 7, "gain": 3, "level": -1, "threshold": 0, "ratio": 1, "attack": 20, "release": 100, "makeup": 0}},
+    {"name": "Vintage drive", "values": {"bass": 6, "mid": 5, "treble": 4, "gain": 7, "level": -10, "threshold": 0, "ratio": 1, "attack": 20, "release": 100, "makeup": 0}},
+    {"name": "Mid push", "values": {"bass": 4, "mid": 8, "treble": 5, "gain": 4, "level": -2, "threshold": 0, "ratio": 1, "attack": 20, "release": 100, "makeup": 0}},
+    {"name": "Reggae", "values": {"bass": 10, "mid": 0, "treble": 0, "gain": 2, "level": 0, "threshold": -30, "ratio": 4, "attack": 20, "release": 200, "makeup": 6}}
   ],
   "CPP": {
     "CLASS_NAME": "jp::JaysBmanPedal",

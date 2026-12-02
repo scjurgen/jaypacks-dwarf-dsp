@@ -119,11 +119,11 @@ std::unique_ptr<Library> JaysBman::s_library;
 TEST_F(JaysBman, TtlDefaultsAreThePedalDefaults)
 {
     using P = JaysBmanPedal;
-    const std::map<std::string, float> expected{{"bass", P::c_defaultBass},
-                                                {"mid", P::c_defaultMid},
-                                                {"treble", P::c_defaultTreble},
-                                                {"gain", P::c_defaultGain},
-                                                {"level", P::c_defaultLevel}};
+    const std::map<std::string, float> expected{{"bass", P::c_defaultBass},       {"mid", P::c_defaultMid},
+                                                {"treble", P::c_defaultTreble},   {"gain", P::c_defaultGain},
+                                                {"level", P::c_defaultLevel},     {"threshold", P::c_defaultThreshold},
+                                                {"ratio", P::c_defaultRatio},     {"attack", P::c_defaultAttack},
+                                                {"release", P::c_defaultRelease}, {"makeup", P::c_defaultMakeup}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {
@@ -147,11 +147,29 @@ TEST_F(JaysBman, KnobSweepsAndJumpsHaveNoClicks)
     // per-sample redesign (measured up to 1.17 times, treble); designs applied at once every 16
     // samples made 3.1 times. The redesign artifact itself is pinned exactly in the unit test
     // FenderToneStack.RampedRedesignEqualsPerSampleRedesign.
-    const std::vector<std::pair<std::string, Settings>> cases{{"bass", {}}, {"mid", {}}, {"treble", {}}, {"gain", {}}};
+    // the compressor knobs are swept with the compressor working (threshold -30 dB, ratio 4)
+    const Settings compressing{{"threshold", -30.0f}, {"ratio", 4.0f}, {"makeup", 6.0f}};
+    struct KnobCase
+    {
+        std::string knob;
+        float low;
+        float top;
+        Settings base;
+    };
+    const std::vector<KnobCase> cases{{"bass", 0.0f, 10.0f, {}},
+                                      {"mid", 0.0f, 10.0f, {}},
+                                      {"treble", 0.0f, 10.0f, {}},
+                                      {"gain", 0.0f, 10.0f, {}},
+                                      {"threshold", -60.0f, 0.0f, {{"ratio", 4.0f}}},
+                                      {"ratio", 1.0f, 20.0f, {{"threshold", -30.0f}}},
+                                      {"attack", 5.0f, 100.0f, compressing},
+                                      {"release", 50.0f, 1000.0f, compressing},
+                                      {"makeup", 0.0f, 24.0f, {{"threshold", -30.0f}, {"ratio", 4.0f}}}};
     for (const auto& knobCase : cases)
     {
-        const std::string& knob = knobCase.first;
-        const Settings& base = knobCase.second;
+        const std::string& knob = knobCase.knob;
+        const Settings& base = knobCase.base;
+        const float low = knobCase.low;
         const auto with = [&base](const std::string& symbol, const float value)
         {
             Settings s = base;
@@ -159,25 +177,26 @@ TEST_F(JaysBman, KnobSweepsAndJumpsHaveNoClicks)
             return s;
         };
         // the largest step of the steady output anywhere on the knob's range
-        const float top = 10.0f;
+        const float top = knobCase.top;
         double bound = 0.0;
-        for (float value = 0.0f; value <= top; value += 1.0f)
+        for (int i = 0; i <= 10; ++i)
         {
+            const float value = low + (top - low) * static_cast<float>(i) / 10.0f;
             bound = std::max(bound, maxStep(instance(with(knob, value))->process(input, 128), start));
         }
         // a host moves the knob once per block: 0 -> top -> 0 over 2 s, then jumps between 0
         // and top every 107 ms
-        auto plugin = instance(with(knob, 0.0f));
+        auto plugin = instance(with(knob, low));
         const auto moved = plugin->process(input, 128, false,
-                                           [&plugin, &knob, top](const size_t position)
+                                           [&plugin, &knob, low, top](const size_t position)
                                            {
                                                const float t = static_cast<float>(position) / c_fs;
-                                               float value = t < 1.0f ? top * t : top * (2.0f - t);
+                                               float travel = t < 1.0f ? t : 2.0f - t;
                                                if (t >= 2.0f)
                                                {
-                                                   value = (position / 5120) % 2 == 0 ? 0.0f : top;
+                                                   travel = (position / 5120) % 2 == 0 ? 0.0f : 1.0f;
                                                }
-                                               plugin->setControl(knob, value);
+                                               plugin->setControl(knob, low + (top - low) * travel);
                                            });
         const double step = maxStep(moved, start);
         std::cout << "[ bman     ] " << knob << " sweep and jumps: largest step " << step
@@ -216,12 +235,62 @@ TEST_F(JaysBman, LevelRisesWithTheGainAndTheDefaultsMatchTheInput)
     const std::map<std::string, Settings> presets{
         {"Scooped", {{"bass", 7}, {"mid", 2}, {"treble", 7}, {"gain", 3}, {"level", -1}}},
         {"Vintage drive", {{"bass", 6}, {"mid", 5}, {"treble", 4}, {"gain", 7}, {"level", -10}}},
-        {"Mid push", {{"bass", 4}, {"mid", 8}, {"treble", 5}, {"gain", 4}, {"level", -2}}}};
+        {"Mid push", {{"bass", 4}, {"mid", 8}, {"treble", 5}, {"gain", 4}, {"level", -2}}},
+        {"Reggae",
+         {{"bass", 10},
+          {"mid", 0},
+          {"treble", 0},
+          {"gain", 2},
+          {"level", 0},
+          {"threshold", -30},
+          {"ratio", 4},
+          {"attack", 20},
+          {"release", 200},
+          {"makeup", 6}}}};
     for (const auto& [name, settings] : presets)
     {
         const double db = rmsDb(instance(settings)->process(input, 128), 48000);
         std::cout << "[ bman     ] preset " << name << ": " << db - defaults << " dB against the defaults\n";
         EXPECT_NEAR(db, defaults, 1.0) << name;
+    }
+}
+
+TEST_F(JaysBman, CompressorEvensOutALevelStep)
+{
+    // 98 Hz at 0.2, then at 0.02 (-20 dB): rms -17 dB and -37 dB, both above a threshold of -60 dB, so
+    // a ratio of 4 leaves a fourth of the step (5 dB); gain 0 keeps the atan nearly linear
+    std::vector<float> input = sine(98.0, 0.2, 48000 * 2);
+    const std::vector<float> quiet = sine(98.0, 0.02, 48000 * 2);
+    input.insert(input.end(), quiet.begin(), quiet.end());
+    const auto step = [&input](const Settings& settings)
+    {
+        const auto out = instance(settings)->process(input, 128);
+        const std::vector<float> loud(out.begin() + 48000, out.begin() + 96000);
+        const std::vector<float> soft(out.begin() + 144000, out.end());
+        return rmsDb(loud, 0) - rmsDb(soft, 0);
+    };
+    const double off = step({{"gain", 0}});
+    const double on = step({{"gain", 0}, {"threshold", -60}, {"ratio", 4}, {"attack", 5}, {"release", 50}});
+    std::cout << "[ bman     ] level step of 20 dB at the input: " << off << " dB out with the compressor off, " << on
+              << " dB at ratio 4\n";
+    EXPECT_NEAR(off, 20.0, 0.5);
+    EXPECT_NEAR(on, 5.0, 1.0);
+}
+
+TEST_F(JaysBman, EveryCompressorControlChangesTheAudioWhileItWorks)
+{
+    std::vector<float> input = sine(98.0, 0.2, 48000);
+    const std::vector<float> quiet = sine(98.0, 0.02, 48000);
+    input.insert(input.end(), quiet.begin(), quiet.end());
+    input.insert(input.end(), input.begin(), input.begin() + 48000);
+    const Settings working{{"threshold", -40}, {"ratio", 4}, {"attack", 20}, {"release", 100}, {"makeup", 6}};
+    const auto reference = instance(working)->process(input, 128);
+    for (const auto& [symbol, value] : std::map<std::string, float>{
+             {"threshold", -60}, {"ratio", 20}, {"attack", 5}, {"release", 1000}, {"makeup", 0}})
+    {
+        Settings changed = working;
+        changed[symbol] = value;
+        EXPECT_NE(instance(changed)->process(input, 128), reference) << symbol;
     }
 }
 
