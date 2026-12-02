@@ -68,17 +68,28 @@ cabinet target can be replaced by a measurement of a Twin or a modeller (the aut
 
 A simple Fender Bassman 5F6-A (tweed, 4x10) from biquads, built from the blocks of Jays Twin (plan of 2026-12-02,
 `.claude/jays-bman-plugin.md`): the 5F6-A tone stack (the Yeh closed form with the Bassman values: bass pot 1M, mid 25k,
-treble 250k, slope 56k, 250 pF and two 0.02 uF), a high-pass before the atan drive, a 4x10 open-back cabinet fitted to the
-Jensen P10R curve, level. No bright cap; face as Jays Twin: bass, mid, treble over gain, level. The author chose the amp
+treble 250k, slope 56k, 250 pF and two 0.02 uF, with the amp's source 1.3k and load 1M), the atan drive, a 4x10 open-back
+cabinet fitted to the Jensen P10R curve, level. No bright cap; face as Jays Twin: bass, mid, treble over gain, level. The author chose the amp
 among the Bassman, an Ampeg SVT and a Baxandall head; the stack values come from the Bassman schematic, with the
 Yet Another Tonestack Calculator (https://tonestack.yuriturov.com) as the cross-check.
 
 | Step | Content | Status |
 |---|---|---|
 | 1 | Decision, sources and reference numbers, no plugin code: `documentation/JaysBman/` (values and sources, `p10r_8ohm.csv` taken from Jensen's page), rows in `docs/references.md`; `yatsc_bassman_5f6a.csv`, the YATSC model's response at 15 pot settings with and without its source (1.3k) and load (1M): the ideal model equals our closed form within 0.001 dB, the source and load change the response by up to 3.4 dB (1.4 dB rms at 5/5/5), the question step 2 decides | done |
-| 2 | DSP blocks with unit tests: `c_toneStackBassman5F6A` in `FenderToneStack.h`, `BassmanCabinet.h` (P10R fit with an assumed open back), tests, charts and README in `documentation/JaysBman/` | open |
-| 3 | The pedal `plugins/jaysbman/` (JSON, `JaysBmanPedal.h`, per-pot tapers, pre-drive high-pass), unit and host tests, `docs/plugins/jaysbman.md`, README | open |
+| 2 | DSP blocks with unit tests: `c_toneStackBassman5F6A` and `toneStackAnalogLoaded()` (source and load, derived by `documentation/JaysBman/derive_tonestack.py`) in `FenderToneStack.h`, `BassmanCabinet.h` (P10R fit, `fit_cabinet.py`, assumed open back), tests, explore program, charts and README in `documentation/JaysBman/` | done |
+| 3 | The pedal `plugins/jaysbman/` (JSON, `JaysBmanPedal.h`, per-pot tapers: bass audio, mid and treble linear; no highpass before the drive), unit and host tests, `docs/plugins/jaysbman.md`, README | open |
 | 4 | Dwarf build, `perf`, device test, snapshot, definition of done; the author's listening test with a bass on the Dwarf | open |
+
+Measured in step 2: the derived loaded closed form equals a nodal analysis of the loaded circuit within 2e-6 dB (end stops
+included) and Yeh and Smith's formula without source and load within 1e-14 dB; the Bassman set equals the YATSC model within
+0.0009 dB (30 rows x 31 frequencies); the amp's source and load lower the stack by 1.9 dB at 20 Hz, 1.3 dB at 300 Hz and 0.8
+dB at 5 kHz at 5/5/5 (up to 3.4 dB with the treble up), which is why the block models them; with all knobs at 5 the stack is
+-8.2 dB at 40 Hz, -13.0 dB at 700 Hz, -6.6 dB at 4 kHz; cabinet fit 1.15 dB rms over 30 Hz to 8 kHz, at most 4.5 dB up to
+6 kHz (the measured curve's 10 dB step at 1.8 to 2 kHz), level 95.4 dB SPL, with the open back (80 Hz, assumed as for the Twin)
+-28.2 dB at 40 Hz; a highpass in front of the drive changes the third harmonic of a 40 Hz note by 1.4 dB at 20 Hz and by
+4.6 dB at 40 Hz at a cost of 0.7 and 2.3 dB in level, and the stack already blocks DC, so the plan's highpass before the drive
+is dropped (a voicing option above 40 Hz); the headers compile with the device's GCC 9.4 (`-Wall -Wextra -Wpedantic -Wshadow
+-Wconversion`, no warnings); all 1240 tests, ASan on the DSP tests and `dev-warnings.sh` clean.
 
 Possible later extension (the author, 2026-12-02): a dry/driven blend, so that the low end stays clean while the highs
 break up. Not in the plan.

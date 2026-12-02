@@ -11,7 +11,8 @@ Kinds (as in AbacDsp):
 - **documentation**: verification charts against theory (response, distribution, decay).
 - **exploration**: an offline harness for tuning or understanding behaviour.
 - **generation**: a tool that produces source code from a design process
-  (`JaysTwin/fit_cabinet.py` prints the cabinet table of `dsp/Filters/TwinCabinet.h`).
+  (`JaysTwin/fit_cabinet.py` prints the cabinet table of `dsp/Filters/TwinCabinet.h`;
+  `JaysBman/derive_tonestack.py` prints the loaded tone stack's coefficients).
 
 ## Folders
 
@@ -27,6 +28,7 @@ Kinds (as in AbacDsp):
 | `YinPitch/` | documentation | `dsp/Analysis/YinPitchDetector.h` and `PitchNoteTracker.h`: the CMNDF of three tones, error over the range for the decimation options, a step of pitch, vibrato, broadband noise, the tracker's notes over a phrase; the cost on the Dwarf |
 | `Eigenghost/` | documentation | `plugins/eigenghost/EigenghostPedal.h`, `dsp/Reverbs/FdnTank.h`: impulse response and echo density per diffusion, energy decay per decay setting, decay time per octave band per damping setting, shimmer partials, size change by fade against a hard change, line lengths per bulge, the modulation (pitch deviation, late tail per depth) |
 | `JaysTwin/` | documentation, generation | `dsp/Filters/FenderToneStack.h`, `VolumeBright.h`, `TwinCabinet.h`, `dsp/NonLinear/AtanDrive.h`: tone stack per knob, bright lift per volume, cabinet against the Jensen C12K datasheet curve, drive curves, the linear chain; `trace_chart.py` (datasheet chart to CSV) and `fit_cabinet.py` (the cabinet's biquad table) |
+| `JaysBman/` | documentation, generation | `dsp/Filters/FenderToneStack.h` (Bassman 5F6-A set, with the amp's source and load), `BassmanCabinet.h`, `dsp/NonLinear/AtanDrive.h`: tone stack per knob, what the source and load do, the closed form against the YATSC model (`yatsc_bassman_5f6a.csv`), cabinet against the Jensen P10R curve (`p10r_8ohm.csv`), a low note through a highpass and the drive, the linear chain; `fit_cabinet.py` (the cabinet's biquad table) and `derive_tonestack.py` (the loaded stack's coefficients, sympy) |
 | `Wavetables/` | documentation | `dsp/Wavetables/`: the shapes, harmonics per mipmap level, non-harmonic power with the chosen level against one table, pitch-bend headroom of a level, pulse-width modulation spectra |
 | `Chronochroma/` | documentation | the blocks of Chronochroma as the plugin uses them (`dsp/Delays/MultiTapDelay.h`, `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, the LP24 of `PoleMixingFilter.h`, `BankCarrierSource.h`): feedback head arrivals, a tempo change (crossfade against a jump, the level dip of a linear fade), Comb and Comb Odd against the closed form, LP24 at four Amounts, ring carrier and product across the morph, feedback decay per percent and the clamp of the line; the pedal (`plugins/chronochroma/ChronochromaPedal.h`): consecutive tap times (the defaults at three tempos, a chain with a silent and a shorter tap, 444 arrivals on their exact sample), stereo spread of the defaults, the Filter with its gain, BS.1770 loudness of each module against Amount on two guitar recordings (`samples/`), which the level curves are fitted to, All Sound Off (fade and empty line) |
 | `Graphics/` | exploration | the modgui look: knob filmstrip, footswitch and pedal face rendered with the generator's code plus design variants, contrast measurement, interactive pages on mod-ui's wood background (`GraphicsDesign.py`, output in `generated/`, not part of `dev-docs-plots.sh`) |
