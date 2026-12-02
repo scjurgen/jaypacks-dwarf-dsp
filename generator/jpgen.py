@@ -62,7 +62,7 @@ COLORS = {
     "PEQ": "#cc5e00", "PanTrem": "#00afcc", "Phaser": "#0fcc00", "Pitch": "#cc9100", "PlexDelay": "#00adcc",
     "RTA": "#005bcc", "Reso": "#9500cc", "Reverb": "#6200cc", "Ringmod": "#cc0013", "Rotary": "#cc7100",
     "Synth": "#2fcc00", "TMA": "#00cc78", "Tentap": "#cc007b", "Vocoder": "#00ccbd", "VolPan": "#ccaa00",
-    "Wah": "#494949",
+    "Wah": "#494949", "Amp": "#FFFF00"
 }
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 # controls on the pedal face: room for six; CSS class per count as mod-ui names them

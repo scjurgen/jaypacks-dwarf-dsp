@@ -17,6 +17,20 @@ algorithms from AbacDsp (https://github.com/scjurgen/AbacDsp).
 Before analysing code in AbacDsp, look the topic up in `docs/references.md`
 first and read only the named section or file.
 
+## Showing edits in the IDE
+
+After editing code, open each changed file in CLion with the
+`open_file_in_editor` tool of the CLion MCP server (projectPath is the
+jaypacks-dwarf-dsp root), so the author can review the change with the IDE
+diff.
+
+- Only when at most 10 files changed. For more, list the changed files in
+  the reply instead.
+- Open source, header, test and documentation files. Skip generated and
+  build files.
+- Open the files after the last edit of the change, not after every single
+  edit.
+
 ## Keep these current
 
 The docs describe the current state and the outlook, not the history; git
@@ -35,6 +49,11 @@ as done: regenerate the snapshots (`tools/jp.py snapshot [name]`, and check
 that `build-mac` warns about none), then search `README.md`, `docs/` and the
 plugin pages for every statement, table or picture the change touches. The
 author should never have to point out stale docs or pictures.
+
+The public download site (sibling repository `jaypacks-krachpedale`, `docs/roadmap.md`
+"Krachpedal site") shows the snapshots and the bundles: a release of a public pedal, or a
+changed snapshot, means refreshing that site there (`tools/refresh.py`, then staging;
+going live only on the author's explicit word).
 
 ## References
 

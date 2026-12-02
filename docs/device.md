@@ -52,6 +52,17 @@ verified earlier); measure plugin ports, not `system:*`.
 
 `/root/data/last.json` names the loaded pedalboard (`modui.current_pedalboard()`).
 
+Installing by hand (measured 2026-10-25, for the install guide of the download site): a bundle copied
+into `/root/.lv2` with `scp -O -r` is found by lilv (`lv2info`) at once, but mod-ui does not rescan:
+`/effect/get` answers 404 for a URI it has not seen (and still 200 for a bundle that was removed), so a
+copied pedal stays invisible in the web UI until mod-ui restarts. `POST /sdk/install` rescans, and
+needs no ssh: `tar -czf - jaypacks-<name>.lv2 | base64 | curl -F "package=@-;filename=package"
+http://192.168.51.1/sdk/install` answers `{"ok": true, ...}`. **Trap:** an `scp` over the bundle of a
+plugin that is in the graph overwrites the `.so` that mod-host (inside jackd) has loaded; jackd was
+restarted by systemd a minute later and the graph was gone (most likely the cause; the restart was not
+caught in the act). Remove the plugin from the graph first, or use `/sdk/install`, which refuses a
+plugin in use ("Plugin is currently in use, cannot remove").
+
 ## mod-ui websocket (`ws://192.168.51.1/websocket`)
 
 | Message | Direction | Meaning |
