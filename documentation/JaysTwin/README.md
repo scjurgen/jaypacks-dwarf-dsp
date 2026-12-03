@@ -1,12 +1,16 @@
 # JaysTwin
 
-Charts of the DSP blocks of the Jays Twin plugin, a simple Fender Twin Reverb (AB763) from
-biquads: the tone stack `jp::FenderToneStack` (`dsp/Filters/FenderToneStack.h`), the bright
+Charts of the DSP blocks of the Jays Twin plugin, a Fender Twin Reverb (AB763, vibrato
+channel): the tone stack `jp::FenderToneStack` (`dsp/Filters/FenderToneStack.h`), the bright
 cap `jp::VolumeBright` (`dsp/Filters/VolumeBright.h`), the cabinet
-(`dsp/Filters/TwinCabinet.h` on `dsp/Filters/BiquadCascade.h`) and the drive
-`jp::AtanDrive` (`dsp/NonLinear/AtanDrive.h`). The curves are the responses of the designed
-digital sections at 48 kHz; the unit tests check them against the running filters, the
-circuit and the datasheet.
+(`dsp/Filters/TwinCabinet.h` on `dsp/Filters/BiquadCascade.h`) and the tube stages
+`jp::TriodeStage` and `jp::PushPullPowerStage` (`dsp/NonLinear/`, verified on their own in
+AbacDsp `documentation/NonLinear/TubeStages/`), put together in
+`plugins/jaystwin/JaysTwinPedal.h`. Filter curves are the responses of the designed digital
+sections at 48 kHz; the unit tests check them against the running filters, the circuit and
+the datasheet. The charts of the stages compare with the previous pedal (0.1.1), which had
+one atan drive (`jp::AtanDrive`, `dsp/NonLinear/AtanDrive.h`) after a tone stack with 14.2 dB
+makeup; `JaysTwinExplore.cpp` rebuilds that chain for the comparison.
 
 Regenerate with `dev-scripts/dev-docs-plots.sh JaysTwin` (program `JaysTwinExplore.cpp`,
 data in `generated/`, rendering in `plots.sh`). The cabinet table comes from
@@ -17,13 +21,24 @@ analyses the amp's gain stages for the overdrive (section "Overdrive: what the a
 
 ```mermaid
 flowchart LR
-    input([in]) --> stack["tone stack (AB763 TMB)"] --> bright["volume + bright (1M pot, 120 pF)"] --> drive["atan drive (gain knob)"]
-    drive --> cabinet["cabinet (2x12 C12K, open back)"] --> level["level"] --> output([out])
+    input([in, 1 V per full scale]) --> v2a["V2A 12AX7"] --> stack["tone stack (AB763 TMB)"]
+    stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"] --> v4b["dry mix, V4B 12AX7"]
+    v4b --> pi["channel mix, 1 nF (141 Hz)"] --> power["phase inverter + 4 x 6L6GC, feedback"]
+    power --> cabinet["cabinet (2x12 C12K, open back)"] --> level["output trim, level"] --> output([out])
 ```
 
-The order is the amp's: on the AB763 the tone stack follows the first triode and the volume
-pot (with the bright cap) follows the tone stack. The gain knob stands for the volume pot
-(it steers the bright cap) and drives the atan.
+The order and the component values are the amp's (section "Overdrive: what the amp does"). The
+signals are volts from the input to the output transformer's secondary: full scale at the input
+is 1 V at the guitar jack, a fixed trim (`c_outputDb`, -38.2 dB) brings the secondary back so
+that the defaults are as loud as the input (a chord peaking at -12 dBFS, RMS). V2A drives the
+tone stack as a Thevenin source (its plate on the 100k load line, the stack with V2A's output
+resistance, 31.7k, as source and the 1M pot as load), so the stack keeps its real loss and there
+is no makeup gain. The gain knob is the volume pot from the amp's 1.5 (Gain 0, -49 dB) to 10 with
+the pot's audio taper, then up to 1.5 times more from 10 to 11; it steers the bright cap with the
+pot's position. V2B sits on the pot's wiper without a coupling cap (the source resistance is the
+wiper's at volume 7, 200k; no bias shift), V4B gets the 3.3M dry path into 220k || 470k (Reverb
+at 0) through 22 nF, the channel mix halves the signal and the 1 nF into the phase inverter's 1M
+makes a 141 Hz highpass. Antialiasing: the stages' first-order ADAA, no oversampling.
 
 ## Tone stack
 
@@ -42,7 +57,10 @@ middle always sits lowest. With all three at 5 the response is -14.7 dB at 80 Hz
 500 Hz and -20.6 dB at 4 kHz; the dip moves from about 300 Hz (treble 10) to about 2 kHz
 (treble 2.5) with the treble knob, because the treble pot is also part of the path for the
 middle. Bass 0 to 10 lifts 80 Hz by 14.5 dB, treble 0 to 10 lifts 3 kHz by 31 dB, mid 0 to 10
-fills 500 Hz by 7.7 dB. The stack loses 15 to 30 dB; the pedal compensates the level.
+fills 500 Hz by 7.7 dB. The stack loses 15 to 30 dB; in the pedal that loss stays (the stages
+are in volts) and the gain of V2A and the later stages makes up for it, as on the amp. The charts
+here are the unloaded stack; the pedal's has V2A as source and the 1M pot as load (chain chart
+below).
 
 ## Bright
 
@@ -85,25 +103,70 @@ wave reaches the front in antiphase. A measurement of a Twin (or of a modeller) 
 the target curve and this stage later, with only the CSV and the table changing. The curve is
 the speaker on axis, not a miked cabinet: no room, no microphone colour.
 
-## Drive
-
-![atan transfer curves](jt_drive.png)
-
-y = atan(d x) / atan(d): every curve passes through (+-1, +-1), small signals get the gain
-d / atan(d) (1.27 at d = 1, 40 at d = 63), and the output stays below pi / (2 atan(d)). The
-curve compresses towards its limit, so the clipping sets in gradually and produces odd
-harmonics only (unit test: the third harmonic of a sine at half scale rises from -35 dB at
-d = 1 to -12 dB at d = 16, the second stays at the -240 dB floor). It aliases: there is no
-oversampling.
-
 ## The linear chain
 
 ![Tone stack, cabinet and both at the default settings](jt_chain.png)
 
-For small signals (below the drive's knee) the plugin is tone stack x bright x cabinet. With
-the knobs at 5 the result has the Fender shape: a low-mid hump at 140 Hz, the scoop around
-1 kHz, the presence peak at 2.3 kHz, and a fall of about 18 dB from 4 to 7 kHz. The bright cap
-at gain 3 lifts from 2 dB at 1 kHz to about 10 dB at 4 kHz, where the cabinet still passes it.
+For small signals every stage is linear and the pedal is the product of the stage gains at rest
+(V2A, V2B, V4B, the power section with its feedback: 88.8 dB together with the channel mix and the
+phase inverter's grid divider), the volume (-27.3 dB at gain 3), the loaded tone stack, the bright
+cap, the 141 Hz highpass, the cabinet and the output trim (unit test
+`SmallSignalsFollowTheLinearChain`, within 0.1 dB at 250 Hz and 1 kHz). With the knobs at 5 the
+result has the Fender shape: a low-mid hump at 150 Hz, the scoop around 1 kHz (-8.4 dB), the
+presence peak at 2.3 kHz (+2.7 dB), and a steep fall above 4 kHz. The bright cap at gain 3 lifts
+from 2 dB at 1 kHz to about 9 dB at 4 kHz, where the cabinet still passes it.
+
+The ADAA of the stages costs treble: for small signals its average over one sample is the
+two-tap mean (1 + z^-1) / 2, cos(pi f / fs) in magnitude per stage. The three triodes give -1.42 dB
+at 5 kHz; measured through the pedal it is -1.62 dB (3.4 two-tap means, the power stage's inside
+its feedback loop counts less than one; unit test `AntialiasingCostsTrebleLikeThreeToFourTwoTapMeans`),
+-0.34 dB at 2.3 kHz, about -7 dB at 10 kHz, where the cabinet has already fallen by 25 dB.
+
+## Tube stages in the pedal
+
+![THD per stage against Gain, and at the output transformer for three input levels](jt_harmonics.png)
+
+A 440 Hz tone through copies of the pedal's stages, THD after 0.5 s of settling (bias shift
+included). At 250 mV (a chord or a firm note peaking at -12 dBFS, left) the power section is the
+first to distort, as the analysis below predicts: 2.1 % at Gain 3, 5.2 % at 5, past 10 % from
+5.5, 18.9 % at 7, 36 % at 10. V4B reaches 1.8 % at 7 and 7.2 % at 10, V2B 1.0 % at 7 and 3.4 %
+at 10. V2A distorts with the guitar alone: 0.96 % at 250 mV, the same for every Gain (it has the
+plate on its unloaded 100k load line, the tone stack loading the Thevenin source behind it: an
+approximation that puts its 1 % point at about 260 mV, where the static analysis below, on the
+50k load line of plate resistor and stack, has 156 mV). The power curve has a dip at Gain 4.5: where the grids just reach grid current the
+clipping and the crossover distortion of the class AB pair partly cancel. Right: the power section
+at 62.5 mV reaches 10 % from Gain 9, at 250 mV from 5.5, at 1 V from 3.
+
+![Level after a loud burst](jt_burst.png)
+
+A quiet 1 kHz probe (10 mV), 200 ms of 800 mV at 110 Hz, the probe again, its level in 10 ms
+windows against the level before. The burst drives grid current into the power grids, which
+charges their 0.1 uF coupling caps; afterwards the tubes are biased colder and the probe falls
+through the crossover gap: -19 dB 10 ms after the burst at Gain 5 (-11 dB at 3, -14 dB at 7),
+-3 dB after 50 ms, -0.3 dB after 100 ms, back after 200 ms with the 22 ms of the 220k grid leaks
+(unit test `ALoudBurstLeavesTheProbeQuieterForAWhile`). The first 20 ms are uneven: the windows
+still hold the end of the burst. The previous pedal has no memory: its probe is back as soon as
+the burst has left the window.
+
+![Output level against Gain](jt_levels.png)
+
+The chord of the host test (six open strings, peaking at -12 dBFS) and a 1 kHz tone at 100 uV,
+in dB against the input. Small signals follow the volume pot: -30 dB at Gain 0, 0 dB at about 5,
++19 dB at 10, +3.5 dB more at 11; the chord rises with it until the power section saturates and
+then hardly gets louder (+8.6 dB at 5, +11.4 dB at 7, +13.9 dB at 10, +14.1 dB at 11), as an
+amp does. The previous pedal had a range of 21 dB for the chord, now it is 36 dB, mostly at low
+Gain: Gain 0 to 2 are quiet, as the amp at 1.5 to 3. Level and the presets (re-levelled to equal
+loudness) take this up.
+
+![Intermodulation of a fifth](jt_imd.png)
+
+A fifth (220 and 330 Hz, together 250 mV peak) through the pedal, components on the 110 Hz grid
+in dB against the louder note: the harmonics of the notes (multiples of 220 or 330 Hz) and the
+products between them (110, 550, 770 Hz...). At Gain 5 the harmonics sum to -18.0 dB and the
+products to -20.1 dB (previous pedal: -27.8 and -25.0 dB); at 7 -11.6 and -12.9 dB (previous
+-20.6 and -16.6 dB). The tube stages distort a chord more at the same Gain, with more products
+from 1 to 4 kHz, where the previous pedal's atan fell off quickly.
+
 
 ## Overdrive: what the amp does
 
@@ -160,9 +223,10 @@ at the input, at 7 at 160 mV, at 10 at 41 mV. The mixer stage V4B is second from
 1.3 V at volume 7, 335 mV at 10). V2B, the stage after the volume pot, is the last one to clip
 (10 % at 3.5 V at volume 7, 0.9 V at 10). V2A depends on the guitar alone: 1 % at 156 mV, 10 % at
 1.46 V. So the Twin's overdrive is power-amp distortion first, with the mixer stage joining at high
-volume; the current plugin has its only clipper where V2B sits.
+volume. The previous pedal (0.1.1) had its only clipper where V2B sits; the pedal now has the stages
+(section "Tube stages in the pedal").
 
-![2nd and 3rd harmonic of a 12AX7 stage and of the atan drive](jt_od_harmonics.png)
+![2nd and 3rd harmonic of a 12AX7 stage and of the previous pedal's atan drive](jt_od_harmonics.png)
 
 Harmonics against the drive, 0 dB at each curve's 1 % THD point: the triode stage (V2B) starts with
 the 2nd harmonic (-40 dB at the 1 % point, -30 dB 10 dB above, -20 dB 20 dB above) and its 3rd
@@ -181,7 +245,7 @@ States that make the response dynamic (time constants from the component values)
 | Phase inverter input, 1 nF into 1M | 1.1 ms (also the 141 Hz highpass) | Fast; mainly a bass cut before the power section |
 | Supply | solid-state rectifier, small | Little sag (left out or small in the model) |
 
-Targets for the new drive: the distortion of the power section first, symmetric, behind the
+Targets for the new drive (met, section "Tube stages in the pedal"): the distortion of the power section first, symmetric, behind the
 feedback knee and with the grid-current bias shift of the power grids (fast charge, about 22 ms
 recovery); the mixer stage V4B as a second, asymmetric (even-harmonic) stage that joins at high
 volume, with its own bias shift; the stage after the volume pot linear in practice; the gain knob

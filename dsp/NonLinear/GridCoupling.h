@@ -68,11 +68,12 @@ class GridCoupling
         return zValue <= 0.0 ? m_k1 * zValue : m_k2 * m_stopperRatio * zValue;
     }
 
-    /// Moves the capacitor for the sample whose z was computed with the same source and threshold.
+    /// Moves the capacitor for the sample whose z was computed with the same source and threshold. Without grid
+    /// current the threshold drops out: source, capacitor, Rs + T / C and the grid leak in series.
     void advance(const double source, const double threshold, const double zValue) noexcept
     {
-        const double junction = threshold + (zValue <= 0.0 ? m_k1 : m_k2) * zValue;
-        const double current = (source - m_capacitor - junction) / m_series;
+        const double current = zValue <= 0.0 ? (source - m_capacitor) / (m_series + m_circuit.gridLeak)
+                                             : (source - m_capacitor - threshold - m_k2 * zValue) / m_series;
         m_capacitor += m_tOverC * current;
     }
 

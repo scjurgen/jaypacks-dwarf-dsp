@@ -71,6 +71,8 @@ class PushPullPowerStage
         m_swingB.build([&](const double d)
                        { return openB * Koren::longTailedPairSwing(inv, m_pair, d, loadA, loadB).b; },
                        -m_circuit.inverterRange, m_circuit.inverterRange, c_inverterPoints);
+        m_restSwingA = m_swingA.value(0.0);
+        m_restSwingB = m_swingB.value(0.0);
         setSampleRate(sampleRate);
     }
 
@@ -198,8 +200,8 @@ class PushPullPowerStage
     [[nodiscard]] double output(const double difference, const GridCoupling& a, const GridCoupling& b,
                                 const bool antialiasing, Sides& sides) const noexcept
     {
-        sides.swingA = m_swingA.value(difference);
-        sides.swingB = m_swingB.value(difference);
+        sides.swingA = m_swingA.value(difference) - m_restSwingA;
+        sides.swingB = m_swingB.value(difference) - m_restSwingB;
         sides.zA = a.z(sides.swingA, threshold());
         sides.zB = b.z(sides.swingB, threshold());
         const double ia = antialiasing ? m_halfA.average(m_zPreviousA, sides.zA) : m_halfA.value(sides.zA);
@@ -250,6 +252,8 @@ class PushPullPowerStage
     GridCoupling m_couplingB;
     double m_outMax{1.0};
     double m_restDifference{0.0}; ///< Interpolated I1 - I2 at rest (the grids are shifted to the knot).
+    double m_restSwingA{0.0};     ///< Solver residue of the inverter tables at rest; subtracted so that a
+    double m_restSwingB{0.0};     ///< silent input stays exactly silent.
     double m_zPreviousA{0.0};
     double m_zPreviousB{0.0};
     double m_difference{0.0};

@@ -55,7 +55,6 @@ class TriodeStage
         const double t = 1.0 / m_sampleRate;
         m_cathodeGain = t / m_circuit.cathodeCapacitor;
         m_cathodeDecay = 1.0 + t / (m_circuit.stage.cathodeResistor * m_circuit.cathodeCapacitor);
-        m_idleOthers = static_cast<double>(m_circuit.stage.cathodeShare - 1) * m_operatingPoint.current;
         const double zRest = restZ(0.0);
         const auto& op = m_operatingPoint;
         const auto& stage = m_circuit.stage;
@@ -71,13 +70,14 @@ class TriodeStage
             },
             zRest - m_circuit.inputRange, zRest + m_circuit.inputRange, c_tablePoints, 0.0);
         m_restOutput = m_plate.value(zRest);
+        m_restCurrent = m_current.value(zRest);
         reset();
     }
 
     void reset() noexcept
     {
         m_coupling.reset();
-        m_cathode = m_operatingPoint.cathode;
+        m_cathodeShift = 0.0;
         m_zPrevious = restZ(0.0);
     }
 
@@ -89,12 +89,12 @@ class TriodeStage
     [[nodiscard]] float process(const float source) noexcept
     {
         const double s = static_cast<double>(source);
-        const double z = m_coupling.z(s, m_cathode);
+        const double cathode = m_operatingPoint.cathode + m_cathodeShift;
+        const double z = m_coupling.z(s, cathode);
         const double out = (m_antialiasing ? m_plate.average(m_zPrevious, z) : m_plate.value(z)) - m_restOutput;
         m_zPrevious = z;
-        const double total = m_current.value(z) + m_idleOthers;
-        m_coupling.advance(s, m_cathode, z);
-        m_cathode = (m_cathode + m_cathodeGain * total) / m_cathodeDecay;
+        m_coupling.advance(s, cathode, z);
+        m_cathodeShift = (m_cathodeShift + m_cathodeGain * (m_current.value(z) - m_restCurrent)) / m_cathodeDecay;
         return static_cast<float>(out);
     }
 
@@ -129,7 +129,7 @@ class TriodeStage
     /// Cathode voltage beyond its rest value.
     [[nodiscard]] double cathodeShift() const noexcept
     {
-        return m_cathode - m_operatingPoint.cathode;
+        return m_cathodeShift;
     }
 
   private:
@@ -146,11 +146,11 @@ class TriodeStage
     GridCoupling m_coupling;
     TabulatedCurve m_plate;
     TabulatedCurve m_current;
-    double m_restOutput{0.0}; ///< Interpolated table value at rest (the grid is shifted to the knot).
+    double m_restOutput{0.0};  ///< Interpolated table values at rest (the grid is shifted to the knot); subtracting
+    double m_restCurrent{0.0}; ///< them keeps a silent input exactly silent.
     double m_cathodeGain{0.0};
     double m_cathodeDecay{1.0};
-    double m_idleOthers{0.0};
-    double m_cathode{0.0};
+    double m_cathodeShift{0.0}; ///< Cathode beyond its rest voltage, driven by the current beyond its rest value.
     double m_zPrevious{0.0};
     bool m_antialiasing{true};
 };

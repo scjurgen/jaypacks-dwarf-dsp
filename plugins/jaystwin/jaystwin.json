@@ -5,15 +5,15 @@
   "plugintype": "AmplifierPlugin",
   "color": "Amp",
   "major": 0,
-  "minor": 1,
-  "micro": 1,
-  "shortdescription": "Simple Fender Twin Reverb amp and 2x12 cabinet",
+  "minor": 2,
+  "micro": 0,
+  "shortdescription": "Fender Twin Reverb amp with its tube stages and 2x12 cabinet",
   "description": [
-    "A simple Fender Twin Reverb (AB763 blackface) for guitar, built from biquad filters: the amp's tone stack, the bright switch, a soft atan drive and a 2x12 open-back cabinet. No reverb, no tremolo.",
+    "A Fender Twin Reverb (AB763 blackface, vibrato channel) for guitar: its three preamp triodes, the tone stack, the bright switch, the phase inverter and the four 6L6GC power tubes with the amp's feedback, and a 2x12 open-back cabinet. No reverb, no tremolo.",
     "Bass, Mid and Treble are the real Twin tone stack (component values of the AB763, after the analysis by D. T. Yeh and J. O. Smith): the knobs interact, and the middle is always scooped, as on the amp.",
-    "Gain stands for the amp's volume knob: it drives the atan stage (louder and more compressed as it goes up) and sets how much the bright cap lifts the treble, strongly at low gain and not at all at 10. And it goes up to eleven. Bright is in the settings.",
+    "Gain is the amp's volume knob, from 1.5 on the amp (Gain 0) to 10, and it goes up to eleven. It sets how hard the later stages are driven and how much the bright cap lifts the treble (strongly at low gain, not at all at 10). Clean up to about 4 for a normal chord, then the power tubes break up first, the preamp joins near 10. The stages remember: after a loud chord the power tubes are biased colder for some tens of milliseconds, so the sound sags and recovers. Bright is in the settings.",
     "The cabinet is fitted to the measured response of the Jensen C12K speaker (Jensen specification sheet); the open back is an assumed low cut at 80 Hz. Level sets the output in dB; turn it down at high gain (the presets are levelled to sound equally loud).",
-    "Not modelled: the power amp (no sag, no power-amp clipping) and the phase inverter."
+    "Not modelled: power supply sag, the screen grids and the output transformer's inductance."
   ],
   "audio-ports-in": [
     {"name": "In", "symbol": "in"}
@@ -31,9 +31,9 @@
   ],
   "presets": [
     {"name": "Clean", "values": {"bass": 5, "mid": 5, "treble": 5, "gain": 3, "level": 0, "bright": 0}},
-    {"name": "Bright clean", "values": {"bass": 4, "mid": 5, "treble": 6, "gain": 2, "level": 4, "bright": 1}},
-    {"name": "Edge", "values": {"bass": 5, "mid": 6, "treble": 5, "gain": 7, "level": -10, "bright": 0}},
-    {"name": "Scooped", "values": {"bass": 7, "mid": 2, "treble": 7, "gain": 3, "level": -1, "bright": 0}}
+    {"name": "Bright clean", "values": {"bass": 4, "mid": 5, "treble": 6, "gain": 2, "level": 6.5, "bright": 1}},
+    {"name": "Edge", "values": {"bass": 5, "mid": 6, "treble": 5, "gain": 7, "level": -11.5, "bright": 0}},
+    {"name": "Scooped", "values": {"bass": 7, "mid": 2, "treble": 7, "gain": 3, "level": -0.5, "bright": 0}}
   ],
   "CPP": {
     "CLASS_NAME": "jp::JaysTwinPedal",

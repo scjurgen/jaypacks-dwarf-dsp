@@ -1,8 +1,11 @@
 // Charts of the Jays Twin DSP blocks for documentation/JaysTwin: the Fender AB763 tone stack
 // (dsp/Filters/FenderToneStack.h) per knob, the bright cap per volume
 // (dsp/Filters/VolumeBright.h), the cabinet against the Jensen C12K datasheet curve
-// (dsp/Filters/TwinCabinet.h), the atan drive curves (dsp/NonLinear/AtanDrive.h) and the
-// linear chain at the default settings. All responses are those of the designed digital
+// (dsp/Filters/TwinCabinet.h), the linear chain of the pedal at the default settings, and the
+// pedal's tube stages (plugins/jaystwin/JaysTwinPedal.h on dsp/NonLinear/TriodeStage.h and
+// PushPullPowerStage.h): distortion per stage against Gain, a loud burst and the recovery, the
+// level against Gain and the intermodulation of a fifth, each against the previous pedal (0.1.1,
+// an atan drive, dsp/NonLinear/AtanDrive.h). Filter responses are those of the designed digital
 // sections at 48 kHz (the unit tests check them against the running filters and the circuit).
 // Writes documentation/Plot/PyConPlot.py text files into the directory given as argument;
 // reads ../c12k_8ohm.csv relative to it.
@@ -19,11 +22,12 @@
 #include <utility>
 #include <vector>
 
-#include "dsp/NonLinear/AtanDrive.h"
 #include "dsp/Filters/BiquadCascade.h"
 #include "dsp/Filters/FenderToneStack.h"
 #include "dsp/Filters/TwinCabinet.h"
 #include "dsp/Filters/VolumeBright.h"
+#include "dsp/NonLinear/AtanDrive.h"
+#include "plugins/jaystwin/JaysTwinPedal.h"
 
 namespace
 {
@@ -206,43 +210,345 @@ void writeCabinet(const std::string& dir, std::ofstream& summary)
             << toDb(std::abs(cabinet.response(10000.0, c_fs))) << " dB\n";
 }
 
-void writeDrive(const std::string& dir)
+constexpr double c_pi{3.14159265358979323846};
+
+/// Amplitude of the component at f over the whole of x (exact for whole periods).
+double tone(const std::vector<float>& x, const size_t from, const size_t length, const double f)
 {
-    std::ofstream out(dir + "/jt_drive.txt");
-    out << "@New plot: title=\"atan(d x) / atan(d)\" labelx=\"input\" labely=\"output\" miny=-2 maxy=2\n";
-    for (const float d : {0.01f, 1.0f, 3.0f, 10.0f, 30.0f, 63.0f})
+    double c = 0.0;
+    double s = 0.0;
+    for (size_t i = 0; i < length; ++i)
     {
-        jp::AtanDrive drive;
-        drive.setDrive(d);
-        out << "#d " << d << "\n";
-        for (int i = -200; i <= 200; ++i)
-        {
-            const float x = 0.01f * static_cast<float>(i);
-            out << x << " " << drive.process(x) << "\n";
-        }
+        const double phase = 2.0 * c_pi * f * static_cast<double>(i) / static_cast<double>(c_fs);
+        c += static_cast<double>(x[from + i]) * std::cos(phase);
+        s += static_cast<double>(x[from + i]) * std::sin(phase);
     }
+    return 2.0 * std::hypot(c, s) / static_cast<double>(length);
 }
 
-void writeChain(const std::string& dir)
+/// THD in % of a 440 Hz tone, 110 periods after 0.5 s, harmonics up to Nyquist.
+double thd(const std::vector<float>& x)
+{
+    const double fundamental = tone(x, 24000, 12000, 440.0);
+    double sum = 0.0;
+    for (int h = 2; h * 440 < 24000; ++h)
+    {
+        sum += std::pow(tone(x, 24000, 12000, 440.0 * h), 2.0);
+    }
+    return 100.0 * std::sqrt(sum) / fundamental;
+}
+
+std::vector<float> sine(const double f, const double amplitude, const size_t length)
+{
+    std::vector<float> x(length);
+    for (size_t i = 0; i < length; ++i)
+    {
+        x[i] = static_cast<float>(amplitude * std::sin(2.0 * c_pi * f * static_cast<double>(i) / c_fs));
+    }
+    return x;
+}
+
+/// Six open-string notes with eight harmonics each, peaking at -12 dBFS (the host test's chord).
+std::vector<float> chord(const size_t length)
+{
+    const double notes[] = {82.41, 110.0, 146.83, 196.0, 246.94, 329.63};
+    std::vector<float> out(length);
+    double peak = 0.0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        double s = 0.0;
+        for (const double f : notes)
+        {
+            for (int k = 1; k <= 8; ++k)
+            {
+                s += std::sin(2.0 * c_pi * f * k * static_cast<double>(i) / c_fs + k) / (0.5 * k * k + 0.5);
+            }
+        }
+        out[i] = static_cast<float>(s);
+        peak = std::max(peak, std::abs(s));
+    }
+    for (float& v : out)
+    {
+        v = static_cast<float>(v * 0.25 / peak);
+    }
+    return out;
+}
+
+double rmsDb(const std::vector<float>& x, const size_t from)
+{
+    double sum = 0.0;
+    for (size_t i = from; i < x.size(); ++i)
+    {
+        sum += static_cast<double>(x[i]) * x[i];
+    }
+    return 10.0 * std::log10(sum / static_cast<double>(x.size() - from));
+}
+
+/// The pedal at fixed knobs (bass, mid, treble 5, level 0), whole.
+std::vector<float> pedal(const std::vector<float>& in, const float gain)
+{
+    jp::JaysTwinPedal p;
+    p.setGain(gain);
+    p.reset();
+    std::vector<float> out(in.size());
+    p.process(in.data(), out.data(), in.size());
+    return out;
+}
+
+/// The previous pedal (0.1.1) at fixed knobs: tone stack with 14.2 dB makeup, bright, atan drive of
+/// 10^(3.6 gain / 20), cabinet, -4 dB.
+std::vector<float> previousPedal(const std::vector<float>& in, const float gain)
 {
     jp::FenderToneStack stack;
     stack.setSampleRate(c_fs);
     stack.setControls(0.5, 0.5, 0.5);
-    jp::VolumeBright bright;
-    bright.setSampleRate(c_fs);
-    bright.setVolume(0.3);
-    bright.setAmount(1.0f);
+    stack.reset();
+    jp::AtanDrive drive;
+    drive.setDrive(std::pow(10.0f, 3.6f * std::min(gain, 11.0f) / 20.0f));
     jp::BiquadCascade<jp::c_twinCabinetSections> cabinet;
     jp::designTwinCabinet(cabinet, c_fs);
+    cabinet.reset();
+    const float makeup = std::pow(10.0f, 14.2f / 20.0f);
+    const float trim = std::pow(10.0f, -4.0f / 20.0f);
+    std::vector<float> out(in.size());
+    for (size_t i = 0; i < in.size(); ++i)
+    {
+        out[i] = cabinet.process(drive.process(stack.process(in[i]) * makeup)) * trim;
+    }
+    return out;
+}
+
+/// Copies of the pedal's stages and filters, run in its order, every stage output kept.
+struct StageOutputs
+{
+    std::vector<float> v2a, v2b, v4b, power;
+};
+
+StageOutputs runStages(const std::vector<float>& in, const float gain)
+{
+    jp::JaysTwinPedal p;
+    p.setGain(gain);
+    p.reset();
+    jp::JaysTwinPedal::Stages s = p.getStages();
+    jp::FenderToneStack stack = p.getToneStack();
+    jp::VolumeBright bright = p.getBright();
+    jp::OnePoleHighpass highpass = p.getInverterHighpass();
+    const float volume = jp::JaysTwinPedal::volumeForGain(gain);
+    StageOutputs out{std::vector<float>(in.size()), std::vector<float>(in.size()), std::vector<float>(in.size()),
+                     std::vector<float>(in.size())};
+    for (size_t i = 0; i < in.size(); ++i)
+    {
+        out.v2a[i] = s.v2a.process(in[i] * jp::JaysTwinPedal::c_inputVolts);
+        out.v2b[i] = s.v2b.process(bright.process(stack.process(out.v2a[i])) * volume);
+        out.v4b[i] = s.v4b.process(out.v2b[i]);
+        out.power[i] = s.power.process(highpass.process(out.v4b[i] * p.getInverterDivider()));
+    }
+    return out;
+}
+
+void writeHarmonics(const std::string& dir, std::ofstream& summary)
+{
+    std::ofstream out(dir + "/jt_harmonics.txt");
+    out << "@New plot: title=\"THD per stage, 440 Hz at 250 mV (-12 dBFS)\" labelx=\"Gain\" labely=\"THD (%)\" "
+           "logy=true miny=0.1 maxy=100\n";
+    std::vector<float> gains;
+    for (float g = 0.0f; g <= 11.0f; g += 0.5f)
+    {
+        gains.push_back(g);
+    }
+    std::vector<std::array<double, 4>> perStage;
+    for (const float g : gains)
+    {
+        const auto s = runStages(sine(440.0, 0.25, 36000), g);
+        perStage.push_back({thd(s.v2a), thd(s.v2b), thd(s.v4b), thd(s.power)});
+    }
+    const char* const names[] = {"V2A", "V2B", "V4B", "PI + power"};
+    for (size_t k = 0; k < 4; ++k)
+    {
+        out << "#" << names[k] << "\n";
+        for (size_t i = 0; i < gains.size(); ++i)
+        {
+            out << gains[i] << " " << perStage[i][k] << "\n";
+        }
+    }
+    out << "@New plot: title=\"THD at the output transformer against the input level\" labelx=\"Gain\" "
+           "labely=\"THD (%)\" logy=true miny=0.1 maxy=100\n";
+    for (const double amplitude : {0.0625, 0.25, 1.0})
+    {
+        std::ostringstream name;
+        name << amplitude * 1000.0 << " mV (" << std::round(20.0 * std::log10(amplitude)) << " dBFS)";
+        out << "#" << name.str() << "\n";
+        double tenPercent = -1.0;
+        for (const float g : gains)
+        {
+            const double d = thd(runStages(sine(440.0, amplitude, 36000), g).power);
+            out << g << " " << d << "\n";
+            if (tenPercent < 0.0 && d >= 10.0)
+            {
+                tenPercent = static_cast<double>(g);
+            }
+        }
+        summary << "power section 10 % THD at " << amplitude * 1000.0 << " mV from gain " << tenPercent << "\n";
+    }
+    for (const float g : {3.0f, 5.0f, 6.0f, 7.0f, 10.0f})
+    {
+        const auto& d = perStage[static_cast<size_t>(g * 2.0f)];
+        summary << "250 mV, gain " << g << ": THD V2A " << d[0] << " %, V2B " << d[1] << " %, V4B " << d[2]
+                << " %, power " << d[3] << " %\n";
+    }
+}
+
+void writeBurst(const std::string& dir, std::ofstream& summary)
+{
+    // 10 mV at 1 kHz, 200 ms of 800 mV at 110 Hz, the probe again; the probe level over 10 ms windows (10 periods: the
+    // offset and the slow tail after the burst stay out of the 1 kHz bin) every 2 ms, plotted at their start
+    const size_t start = 24000;
+    const size_t end = start + 9600;
+    std::vector<float> in(end + 24000);
+    for (size_t i = 0; i < in.size(); ++i)
+    {
+        const double t = static_cast<double>(i) / c_fs;
+        in[i] = static_cast<float>(i >= start && i < end ? 0.8 * std::sin(2.0 * c_pi * 110.0 * t)
+                                                         : 0.01 * std::sin(2.0 * c_pi * 1000.0 * t));
+    }
+    std::ofstream out(dir + "/jt_burst.txt");
+    out << "@New plot: title=\"Probe (10 mV, 1 kHz) after 200 ms of 800 mV at 110 Hz\" labelx=\"time after the "
+           "burst (ms)\" labely=\"probe level re before (dB)\" miny=-30 maxy=3\n";
+    for (const float g : {3.0f, 5.0f, 7.0f})
+    {
+        const auto y = pedal(in, g);
+        const double before = tone(y, start - 960, 960, 1000.0);
+        out << "#gain " << g << "\n";
+        summary << "burst, gain " << g << ": probe";
+        for (size_t ms = 0; ms <= 400; ms += 2)
+        {
+            const double db = 20.0 * std::log10(tone(y, end + ms * 48, 480, 1000.0) / before);
+            out << ms << " " << db << "\n";
+            if (ms == 10 || ms == 50 || ms == 100 || ms == 200)
+            {
+                summary << " " << db << " dB after " << ms << " ms,";
+            }
+        }
+        summary << "\n";
+    }
+    const auto y = previousPedal(in, 5.0f);
+    const double before = tone(y, start - 960, 960, 1000.0);
+    out << "#previous pedal, gain 5\n";
+    for (size_t ms = 0; ms <= 400; ms += 2)
+    {
+        out << ms << " " << 20.0 * std::log10(tone(y, end + ms * 48, 480, 1000.0) / before) << "\n";
+    }
+}
+
+void writeLevels(const std::string& dir, std::ofstream& summary)
+{
+    const auto in = chord(96000);
+    const double inDb = rmsDb(in, 48000);
+    std::ofstream out(dir + "/jt_levels.txt");
+    out << "@New plot: title=\"Output against Gain (bass, mid, treble 5, level 0)\" labelx=\"Gain\" "
+           "labely=\"dB re input\" miny=-50 maxy=30\n";
+    const auto smallSignal = [](const bool previous, const float g)
+    {
+        const auto x = sine(1000.0, 1e-4, 24000);
+        const auto y = previous ? previousPedal(x, g) : pedal(x, g);
+        return 20.0 * std::log10(tone(y, 12000, 12000, 1000.0) / 1e-4);
+    };
+    for (const bool previous : {false, true})
+    {
+        out << "#" << (previous ? "previous, " : "") << "chord peaking at -12 dBFS (RMS)\n";
+        for (float g = 0.0f; g <= 11.0f; g += 0.5f)
+        {
+            const double db = rmsDb(previous ? previousPedal(in, g) : pedal(in, g), 48000) - inDb;
+            out << g << " " << db << "\n";
+            if (!previous && (g == 0.0f || g == 3.0f || g == 5.0f || g == 7.0f || g == 10.0f || g == 11.0f))
+            {
+                summary << "chord at -12 dBFS, gain " << g << ": " << db << " dB re input\n";
+            }
+        }
+        out << "#" << (previous ? "previous, " : "") << "small signals at 1 kHz\n";
+        for (float g = 0.0f; g <= 11.0f; g += 0.5f)
+        {
+            out << g << " " << smallSignal(previous, g) << "\n";
+        }
+    }
+}
+
+/// Amplitudes (dB re the stronger note) of the components on the 110 Hz grid of a 220 + 330 Hz fifth.
+void writeImd(const std::string& dir, std::ofstream& summary)
+{
+    std::vector<float> in(48000 + 4800);
+    for (size_t i = 0; i < in.size(); ++i)
+    {
+        const double t = static_cast<double>(i) / c_fs;
+        in[i] = static_cast<float>(0.125 * (std::sin(2.0 * c_pi * 220.0 * t) + std::sin(2.0 * c_pi * 330.0 * t)));
+    }
+    std::ofstream out(dir + "/jt_imd.txt");
+    const auto spectrum = [&](const std::vector<float>& y, std::ofstream& file, const std::string& name)
+    {
+        const double reference = std::max(tone(y, 24000, 24000, 220.0), tone(y, 24000, 24000, 330.0));
+        double harmonics = 0.0;
+        double products = 0.0;
+        file << "#" << name << "\n";
+        for (int k = 1; k * 110 <= 5000; ++k)
+        {
+            const double a = tone(y, 24000, 24000, 110.0 * k) / reference;
+            file << 110 * k << " " << 20.0 * std::log10(std::max(a, 1e-6)) << "\n";
+            if (k == 2 || k == 3)
+            {
+                continue;
+            }
+            const bool harmonic = k % 2 == 0 || k % 3 == 0;
+            (harmonic ? harmonics : products) += a * a;
+        }
+        return std::make_pair(10.0 * std::log10(harmonics), 10.0 * std::log10(products));
+    };
+    for (const float g : {5.0f, 7.0f})
+    {
+        out << "@New plot: title=\"A fifth (220 + 330 Hz, 250 mV peak), gain " << g
+            << "\" labelx=\"frequency (Hz)\" labely=\"dB re the notes\" miny=-90 maxy=5\n";
+        const auto now = spectrum(pedal(in, g), out, "tube stages");
+        const auto before = spectrum(previousPedal(in, g), out, "previous (atan)");
+        summary << "fifth at gain " << g << ": harmonics " << now.first << " dB, products " << now.second
+                << " dB; previous " << before.first << " dB, " << before.second << " dB\n";
+    }
+}
+
+void writeChain(const std::string& dir, std::ofstream& summary)
+{
+    const jp::JaysTwinPedal p;
+    const jp::JaysTwinPedal::Stages& s = p.getStages();
+    const double power = (s.power.staticOutput(1e-3) - s.power.staticOutput(-1e-3)) / 2e-3;
+    const double stages = std::abs(s.v2a.smallSignalGain() * s.v2b.smallSignalGain() * s.v4b.smallSignalGain() * power *
+                                   static_cast<double>(p.getInverterDivider()));
+    const double volume = static_cast<double>(jp::JaysTwinPedal::volumeForGain(jp::JaysTwinPedal::c_defaultGain));
+    const auto pole = static_cast<double>(p.getInverterHighpass().getPole());
+    const auto highpass = [pole](const double f)
+    {
+        const std::complex<double> z = std::polar(1.0, -2.0 * c_pi * f / static_cast<double>(c_fs));
+        return 0.5 * (1.0 + pole) * (1.0 - z) / (1.0 - pole * z);
+    };
+    const double trim = std::pow(10.0, static_cast<double>(jp::JaysTwinPedal::c_outputDb) / 20.0);
+    const auto total = [&](const double f)
+    {
+        return stages * volume * trim * p.getToneStack().response(f) * p.getBright().response(f) * highpass(f) *
+               p.getCabinet().response(f, c_fs) * std::pow(std::cos(c_pi * f / static_cast<double>(c_fs)), 3.0);
+    };
+    jp::VolumeBright bright = p.getBright();
+    bright.setAmount(1.0f);
     std::ofstream out(dir + "/jt_chain.txt");
-    out << "@New plot: title=\"Linear chain, bass, mid, treble 5 (small signals)\" labelx=\"frequency (Hz)\" "
+    out << "@New plot: title=\"Linear chain, bass, mid, treble 5, gain 3 (small signals)\" labelx=\"frequency (Hz)\" "
            "labely=\"dB\" logx=true hzticks=true miny=-70 maxy=10\n";
-    writeSeries(out, "tone stack", [&](const double f) { return stack.response(f); });
-    writeSeries(out, "cabinet", [&](const double f) { return cabinet.response(f, c_fs); });
-    writeSeries(out, "tone stack x cabinet",
-                [&](const double f) { return stack.response(f) * cabinet.response(f, c_fs); });
-    writeSeries(out, "with bright at gain 3",
-                [&](const double f) { return stack.response(f) * bright.response(f) * cabinet.response(f, c_fs); });
+    writeSeries(out, "tone stack (V2A as source, the 1M pot as load)",
+                [&](const double f) { return p.getToneStack().response(f); });
+    writeSeries(out, "cabinet", [&](const double f) { return p.getCabinet().response(f, c_fs); });
+    writeSeries(out, "the pedal", total);
+    writeSeries(out, "with bright", [&](const double f) { return total(f) * bright.response(f); });
+    summary << "linear chain at the defaults: stage gains x divider " << toDb(stages) << " dB, volume " << toDb(volume)
+            << " dB, inverter highpass " << p.getInverterHighpassHz() << " Hz, pedal at 100 Hz "
+            << toDb(std::abs(total(100.0))) << " dB, 1 kHz " << toDb(std::abs(total(1000.0))) << " dB, 2.3 kHz "
+            << toDb(std::abs(total(2300.0))) << " dB, 5 kHz " << toDb(std::abs(total(5000.0)))
+            << " dB; the ADAA's mean at 5 kHz " << 3.0 * toDb(std::cos(c_pi * 5000.0 / static_cast<double>(c_fs)))
+            << " dB (three triodes)\n";
 }
 }
 
@@ -258,7 +564,10 @@ int main(int argc, char** argv)
     writeToneStack(dir, summary);
     writeBright(dir, summary);
     writeCabinet(dir, summary);
-    writeDrive(dir);
-    writeChain(dir);
+    writeChain(dir, summary);
+    writeLevels(dir, summary);
+    writeHarmonics(dir, summary);
+    writeBurst(dir, summary);
+    writeImd(dir, summary);
     return 0;
 }

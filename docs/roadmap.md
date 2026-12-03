@@ -29,11 +29,12 @@ own section below (Jays Twin); "Jays Twin step 1" names a step of such a plan.
 
 ## Jays Twin
 
-A simple Fender Twin Reverb (AB763) from biquads, for guitar (plan of 2026-10-16): the real
-tone stack (Yeh closed form, AB763 values), the bright cap across the volume pot (follows the
-gain knob, a setting without face control), an atan drive, a 2x12 cabinet fitted to the
-Jensen C12K datasheet curve with an assumed open back, level. Face: bass, mid, treble over
-gain, level. Charts and method in `documentation/JaysTwin/README.md`.
+A Fender Twin Reverb (AB763) for guitar (plan of 2026-10-16): the real tone stack (Yeh closed
+form, AB763 values), the bright cap across the volume pot (follows the gain knob, a setting
+without face control), a 2x12 cabinet fitted to the Jensen C12K datasheet curve with an assumed
+open back, level. Face: bass, mid, treble over gain, level. Steps 1 to 3 built it with an atan
+drive; since 0.2.0 the drive is the amp's tube stages (section "Jays Twin overdrive"). Charts and
+method in `documentation/JaysTwin/README.md`.
 
 | Step | Content | Status |
 |---|---|---|
@@ -59,8 +60,8 @@ Measured in step 3: 0.5 to 0.7 points of mod-ui's DSP load (defaults and presets
 and within 0.001 dB in the drive levels (47 checks). The author asked for the gain to go up
 to eleven (Spinal Tap): 0 to 11, 3.6 dB of drive per step, the bright cap ends at 10.
 
-The drive is being reworked (section "Jays Twin overdrive", which also handles its aliasing).
-Later, if needed: the open-back highpass (80 Hz, an assumption) and the
+The drive was replaced by the tube stages (section "Jays Twin overdrive", which also handles
+their aliasing). Later, if needed: the open-back highpass (80 Hz, an assumption) and the
 cabinet target can be replaced by a measurement of a Twin or a modeller (the author's setup).
 
 ## Jays Twin overdrive
@@ -75,9 +76,9 @@ unchanged.
 | Step | Content | Status |
 |---|---|---|
 | 1 | Diagnosis and targets, no plugin code: `documentation/JaysTwin/twin_stages.py` (the AB763's vibrato channel with Koren's tube models: operating points, gains, static curves, where each stage distorts against the volume, harmonics, time constants), README section "Overdrive: what the amp does", source rows in `docs/references.md` | done |
-| 2 | AbacDsp: stateful stage blocks in `src/includes/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`), first-order ADAA, tests, `documentation/NonLinear/TubeStages/`; AbacDsp commit after the author approves its message | done (AbacDsp `70bae0c`) |
-| 3 | jaypacks: C++17 ports into `dsp/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`) with their 29 tests (also green under `mac-asan`), provenance rows (AbacDsp `70bae0c`) | done |
-| 4 | The pedal: new chain, gain mapping, presets levelled, chord intermodulation and A/B renders old against new, unit and host tests, docs | open |
+| 2 | AbacDsp: stateful stage blocks in `src/includes/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`), first-order ADAA, tests, `documentation/NonLinear/TubeStages/`; AbacDsp commit after the author approves its message | done (AbacDsp `70bae0c`; the exact rest state found in step 4: `d981f44`) |
+| 3 | jaypacks: C++17 ports into `dsp/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`) with their 29 tests (also green under `mac-asan`), provenance rows (AbacDsp `70bae0c`, since step 4 `d981f44`) | done |
+| 4 | The pedal (0.2.0): `JaysTwinPedal.h` with V2A, tone stack, volume and bright, V2B, V4B, channel mix and 141 Hz highpass, power section, cabinet; 1 V per full scale, Gain 0 to 10 = the pot from 1.5 to 10, 11 = x 1.5; presets re-levelled; exact rest state of the stages (AbacDsp `d981f44`, ported back); unit tests rewritten, host tests and `jaystwin_expected` adapted; `documentation/JaysTwin/` charts (THD per stage, burst, levels, intermodulation of a fifth, chain); A/B renders in `scratch/twin-ab/` (gitignored); docs | done |
 | 5 | Dwarf build, device test, `perf`, snapshot check, definition of done; the author's listening test on the Dwarf | open |
 
 Measured in step 1 (static, 440 Hz, tone stack 5/5/5): 12AX7 stages bias at about 1.3 mA and -2.1 V, gains V2A 47.7,
@@ -88,8 +89,7 @@ ceiling when the power grids reach 0 V. The power section distorts first: 10 % T
 335 mV at 10); V2B, where the plugin's atan sits, is last (3.5 V at 7, 0.9 V at 10); V2A 10 % at 1.46 V at any
 volume. A triode stage starts with the 2nd harmonic (-40 dB at 1 % THD, -20 dB 20 dB above), the atan has none.
 Dynamic states: power grids charge in about 3 ms and recover in 22 ms, V4B's input 77 ms, cathode caps 20 to 38 ms.
-The static model has no sag and no screen drop (170 W where the amp is rated 85 W). The intermodulation of a chord
-and A/B renders of the old against the new drive wait for the new chain (step 4).
+The static model has no sag and no screen drop (170 W where the amp is rated 85 W).
 
 Measured in step 2 (AbacDsp `documentation/NonLinear/TubeStages/README.md`, 48 kHz): the C++ stages reproduce step 1
 (V4B 1.2947 mA, gain 57.27, 1 % THD at 0.211 V at the grid; inverter operating point to the digit; power section
@@ -99,8 +99,17 @@ grids hold 51 V and 46 V of bias shift, a 1 kHz probe comes back at 0.97 of its 
 one. The push-pull pair is separable (0.0035 % against the coupled solve), the feedback is solved per sample without
 a loop delay. Aliasing: first-order ADAA gains about 7 dB; a hard-driven 12AX7 stage stays above -60 dB re the
 harmonics from about 600 Hz up (-57.9 dB at 770 Hz, -34.5 dB at 4.6 kHz), the power section is below -108 dB up to
-1.2 kHz and -62 dB at 4.6 kHz. Whether a 2x oversampler is needed is the author's decision (listening, step 4/5).
-Cost on the Mac: 14 ns per sample for a triode stage, 148 ns for the power section (Dwarf numbers in step 5).
+1.2 kHz and -62 dB at 4.6 kHz. Whether a 2x oversampler is needed is the author's decision (listening, step 5).
+Cost on the Mac: 16 ns per sample for a triode stage, 152 ns for the power section (Dwarf numbers in step 5).
+
+Measured in step 4 (`documentation/JaysTwin/README.md`): for 250 mV at the input the power section reaches 10 % THD
+from Gain 5.5 (2.1 % at 3, 19 % at 7), V4B 1.8 % at 7 and 7.2 % at 10, V2B 3.4 % at 10; a quiet probe after 200 ms of
+800 mV comes back 19 dB lower after 10 ms (Gain 5), -3 dB after 50 ms, recovered after 200 ms; a chord rises by 36 dB
+from Gain 0 to 11 (the previous pedal 21 dB) and saturates above 7; a fifth at Gain 5 has intermodulation products at
+-20 dB (previous -25 dB). Small signals follow the linear chain within 0.1 dB; the ADAA costs -1.6 dB at 5 kHz. Aliases
+at 3.1 kHz -41 dB (Gain 7) to -28 dB (11), above the harmonics that the cabinet leaves, at 1.3 kHz 30 dB and more below
+them: input for the oversampling decision. 560 kB of tables per instance, nothing allocated in `run()`; 36 us per 128
+frames on the Mac (0.1.1: 1.9 us).
 
 ## Jays Bman
 

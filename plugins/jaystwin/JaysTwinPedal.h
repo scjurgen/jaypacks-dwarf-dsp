@@ -7,57 +7,59 @@
 
 #include "dsp/Filters/BiquadCascade.h"
 #include "dsp/Filters/FenderToneStack.h"
+#include "dsp/Filters/OnePoleHighpass.h"
+#include "dsp/Filters/OnePoleLowpass.h"
 #include "dsp/Filters/TwinCabinet.h"
 #include "dsp/Filters/VolumeBright.h"
-#include "dsp/NonLinear/AtanDrive.h"
+#include "dsp/NonLinear/KorenTube.h"
+#include "dsp/NonLinear/PushPullPowerStage.h"
+#include "dsp/NonLinear/TriodeStage.h"
 #include "dsp/Parameters/ParameterSmoothing.h"
 
 namespace jp
 {
 
 /**
- * @brief A simple Fender Twin Reverb (AB763) for guitar: tone stack, bright cap, atan drive,
- * 2x12 cabinet, level.
+ * @brief A Fender Twin Reverb (AB763, vibrato channel) for guitar: its tube stages with their dynamics, tone
+ * stack, bright cap, 2x12 cabinet, level.
  *
- * in -> tone stack (x c_toneStackMakeupDb) -> volume bright -> atan drive -> cabinet
- *    -> level (x c_outputDb) -> out
+ * in (x c_inputVolts) -> V2A -> tone stack -> volume pot + bright -> V2B -> dry mix -> V4B -> channel mix, 1 nF
+ *    into the phase inverter -> phase inverter + 4 x 6L6GC with feedback -> cabinet -> level (x c_outputDb) -> out
  *
- * The order is the amp's (the tone stack follows the first triode, the volume pot with its
- * bright cap follows the tone stack). The tone stack is the AB763 circuit with its own losses;
- * the fixed makeup gain lifts its maximum at bass, mid and treble 5 to about 0 dB, so the
- * middle stays 10 to 15 dB below the bass, as on the amp. The gain knob stands for the volume
- * pot: its travel steers the bright cap (strong lift at low gain, none at 10) and sets the
- * drive d = 10^(c_driveDbAtTen / 20 * gain / 10) of y = atan(d x) / atan(d) (d from 1 at 0 to
- * 63 at 10 and, as the knob goes up to eleven (c_maxGain), 95 at 11; the bright cap is gone
- * from 10 on, it follows the volume pot of the amp's 1-to-10 scale):
- * small signals gain d / atan(d), so turning up is louder and more compressed. The cabinet is
- * the Jensen C12K fit with the open-back highpass (dsp/Filters/TwinCabinet.h), unity in the
- * middle band. c_outputDb makes the defaults (gain 3, level 0 dB) about as loud as the dry
- * input (a guitar chord peaking at -12 dBFS: 0.2 dB apart in RMS); turning the gain up is
- * louder, as on the amp (gain 0 to 10: +21 dB in RMS), and from gain 10 the output peaks reach
- * full scale and above, so Level is the trim. Not modelled: the second triode, phase inverter and power
- * amp (no sag, no power-amp clipping), reverb and tremolo.
+ * Everything between input and cabinet is in volts, with the component values of the AB763 (step 1 of the Jays
+ * Twin overdrive plan, documentation/JaysTwin/README.md). The triodes are TriodeStage (Koren's 12AX7 on its load
+ * line, grid current, cathode bypass), the power section PushPullPowerStage (12AT7 long-tailed pair, power grids
+ * that take a bias shift from grid current, push-pull 6L6GC, the 820 / 47 ohm feedback solved per sample), so
+ * the drive depends on what came before: loud peaks bias the power tubes colder and the sound recovers over tens
+ * of ms. V2A is DC-coupled (the guitar's 1M at the jack, 68k stopper) and drives the tone stack as a Thevenin
+ * source (its plate on the 100k load line, the stack with the plate's output resistance and the 1M volume pot as
+ * load), so the stack has its real loss and no makeup. V2B hangs on the pot's wiper with no coupling cap (grid
+ * current through the wiper's resistance at volume 7, no bias shift); V4B gets the 3.3M dry path into
+ * 220k || 470k (Reverb at 0) with 22 nF; the channel mix halves the signal and the 1 nF into the inverter's 1M
+ * makes a highpass. The gain knob is the volume pot from the amp's 1.5 (Gain 0) to 10 with the audio taper of
+ * the 1M pot, and from 10 to 11 drives up to 1.5 times harder; it also steers the bright cap. c_inputVolts puts
+ * the breakup where the amp has it: a chord peaking at -12 dBFS (250 mV) drives the power section into 10 % THD
+ * between Gain 5 and 7. c_outputDb makes the defaults as loud as the dry input. Not modelled: reverb, vibrato,
+ * sag, the screen grids, the output transformer's inductance. Antialiasing: the stages' first-order ADAA.
  *
- * All knobs are smoothed per sample (c_smoothingMs; bright as a crossfade of its lift). The
- * tone stack and the bright cap are redesigned every c_designInterval samples while their
- * knobs move (the tone stack's design factors a cubic; per sample it would cost more than the
- * audio), and their coefficients ramp linearly to each new design over the interval
- * (RampedBiquad: applied at once, a fast treble move clicked). The countdown runs per sample,
- * so the output does not depend on how the host splits the audio into blocks. Real-time safe
- * after construction.
+ * All knobs are smoothed per sample (c_smoothingMs). The tone stack and the bright cap are redesigned every
+ * c_designInterval samples while their knobs move and ramp to each new design; the volume taper is applied per
+ * sample. The countdown runs per sample, so the output does not depend on the host's block size. The stages'
+ * tables are built by the constructor and by setSampleRate() at a new rate (allocates, tens of ms); process()
+ * is real-time safe.
  *
- * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB,
- * bright 0 or 1.
+ * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB, bright 0 or 1.
  */
 class JaysTwinPedal
 {
   public:
     static constexpr float c_smoothingMs{20.0f};
     static constexpr size_t c_designInterval{16};
-    static constexpr float c_toneStackMakeupDb{14.2f};
-    static constexpr float c_driveDbAtTen{36.0f};
+    static constexpr float c_inputVolts{1.0f};
+    static constexpr float c_potAtGainZero{0.5f / 9.0f};
+    static constexpr float c_elevenGain{1.5f};
     static constexpr float c_maxGain{11.0f};
-    static constexpr float c_outputDb{-4.0f};
+    static constexpr float c_outputDb{-38.2f};
 
     static constexpr float c_defaultBass{5.0f};
     static constexpr float c_defaultMid{5.0f};
@@ -66,13 +68,32 @@ class JaysTwinPedal
     static constexpr float c_defaultLevel{0.0f};
     static constexpr float c_defaultBright{0.0f};
 
-    JaysTwinPedal() noexcept
+    /// The tube stages, in signal order.
+    struct Stages
+    {
+        TriodeStage v2a;
+        TriodeStage v2b;
+        TriodeStage v4b;
+        PushPullPowerStage power;
+    };
+
+    JaysTwinPedal()
+        : m_stages{TriodeStage{v2aCircuit(), c_buildRate}, TriodeStage{v2bCircuit(), c_buildRate},
+                   TriodeStage{v4bCircuit(), c_buildRate}, PushPullPowerStage{powerCircuit(), c_buildRate}}
     {
         for (auto* smoother : smoothers())
         {
             smoother->setTimeMs(c_smoothingMs);
         }
-        setSampleRate(48000.0f);
+        ToneStackComponents stack = c_toneStackTwinReverbAB763;
+        stack.rSource = plateOutputResistance(v2aCircuit().stage);
+        stack.rLoad = c_volumePot;
+        m_toneStack.setComponents(stack);
+        const double rThevenin = (c_mixResistor + plateOutputResistance(v4bCircuit().stage)) / 2.0;
+        m_inverterDivider = static_cast<float>(c_mixShare * c_inverterGridLeak / (c_inverterGridLeak + rThevenin));
+        m_inverterHighpassHz =
+            static_cast<float>(1.0 / (2.0 * 3.14159265358979323846 * (c_inverterGridLeak + rThevenin) * c_inverterCap));
+        setSampleRate(c_buildRate);
         setBass(c_defaultBass);
         setMid(c_defaultMid);
         setTreble(c_defaultTreble);
@@ -82,16 +103,26 @@ class JaysTwinPedal
         reset();
     }
 
-    void setSampleRate(const float sampleRate) noexcept
+    /// Rebuilds the stage tables when the rate is new (allocates); the filters always.
+    void setSampleRate(const float sampleRate)
     {
         for (auto* smoother : smoothers())
         {
             smoother->setSampleRate(sampleRate);
         }
+        if (sampleRate != m_stageRate)
+        {
+            m_stages.v2a.setSampleRate(sampleRate);
+            m_stages.v2b.setSampleRate(sampleRate);
+            m_stages.v4b.setSampleRate(sampleRate);
+            m_stages.power.setSampleRate(sampleRate);
+            m_stageRate = sampleRate;
+        }
         m_toneStack.setSampleRate(sampleRate);
         m_toneStack.setRampSamples(c_designInterval);
         m_bright.setSampleRate(sampleRate);
         m_bright.setRampSamples(c_designInterval);
+        m_inverterHighpass.setPole(onePoleLowpassPole(m_inverterHighpassHz, sampleRate));
         designTwinCabinet(m_cabinet, sampleRate);
         m_designedBass = -1.0f;
         m_designedGain = -1.0f;
@@ -127,8 +158,7 @@ class JaysTwinPedal
         m_brightAmount.setTarget(toggle >= 0.5f ? 1.0f : 0.0f);
     }
 
-    /// Snaps the smoothed knobs to their targets, designs the filters for them and clears the
-    /// filter states.
+    /// Snaps the smoothed knobs to their targets, designs the filters for them and puts every stage at rest.
     void reset() noexcept
     {
         for (auto* smoother : smoothers())
@@ -136,11 +166,15 @@ class JaysTwinPedal
             smoother->snapTo(smoother->getTarget());
         }
         design();
-        updateDrive(m_gain.getCurrent());
         m_bright.setAmount(m_brightAmount.getCurrent());
         m_toneStack.reset();
         m_bright.reset();
         m_cabinet.reset();
+        m_inverterHighpass.reset();
+        m_stages.v2a.reset();
+        m_stages.v2b.reset();
+        m_stages.v4b.reset();
+        m_stages.power.reset();
         m_countdown = c_designInterval;
     }
 
@@ -152,10 +186,16 @@ class JaysTwinPedal
         }
     }
 
-    /// Drive d of the atan stage for a gain knob value (0 to 11).
-    [[nodiscard]] static float driveForGain(const float gain) noexcept
+    /// Voltage gain of the volume pot (taper, and the drive beyond 10) for a gain knob value 0 to 11.
+    [[nodiscard]] static float volumeForGain(const float gain) noexcept
     {
-        return driveForTravel(gainTravel(gain));
+        return volumeForTravel(gainTravel(gain));
+    }
+
+    /// Position of the volume pot (0 to 1) for a gain knob value; it ends at 10.
+    [[nodiscard]] static float potForGain(const float gain) noexcept
+    {
+        return potForTravel(gainTravel(gain));
     }
 
     [[nodiscard]] const FenderToneStack& getToneStack() const noexcept
@@ -168,41 +208,111 @@ class JaysTwinPedal
         return m_bright;
     }
 
-    [[nodiscard]] const AtanDrive& getDrive() const noexcept
-    {
-        return m_drive;
-    }
-
     [[nodiscard]] const BiquadCascade<c_twinCabinetSections>& getCabinet() const noexcept
     {
         return m_cabinet;
     }
 
+    [[nodiscard]] const Stages& getStages() const noexcept
+    {
+        return m_stages;
+    }
+
+    /// Channel mix and the inverter's grid divider (volts at the inverter grid per volt at V4B's plate).
+    [[nodiscard]] float getInverterDivider() const noexcept
+    {
+        return m_inverterDivider;
+    }
+
+    [[nodiscard]] float getInverterHighpassHz() const noexcept
+    {
+        return m_inverterHighpassHz;
+    }
+
+    [[nodiscard]] const OnePoleHighpass& getInverterHighpass() const noexcept
+    {
+        return m_inverterHighpass;
+    }
+
+    // AB763 values (ohm, farad, volt); see the class brief.
+    static constexpr double c_volumePot{1e6};
+    static constexpr double c_mixResistor{220e3};
+    static constexpr double c_mixShare{0.5};
+    static constexpr double c_inverterGridLeak{1e6};
+    static constexpr double c_inverterCap{1e-9};
+    static constexpr double c_preampSupply{410.0};
+    static constexpr double c_wiperResistanceAtSeven{200e3};
+
+    [[nodiscard]] static TriodeStageCircuit v2aCircuit() noexcept
+    {
+        // DC-coupled: 1M at the jack, 68k stopper; the 1 F stands for the missing capacitor. Table span +-20 V
+        // (the grid sees the input directly; a wide span would make small signals piecewise linear)
+        return {{Koren::c_12AX7, c_preampSupply, 100e3, 1.5e3, 1, 100e3}, 25e-6, {0.0, 1.0, 1e6, 68e3, 0.0}, 20.0};
+    }
+
+    [[nodiscard]] static TriodeStageCircuit v2bCircuit() noexcept
+    {
+        // on the wiper, DC path through the pot: no coupling cap, no grid leak beyond the pot
+        return {{Koren::c_12AX7, c_preampSupply, 100e3, 820.0, 2, 88e3},
+                25e-6,
+                {c_wiperResistanceAtSeven, 1.0, 1e9, 0.0, 0.0},
+                40.0};
+    }
+
+    [[nodiscard]] static TriodeStageCircuit v4bCircuit() noexcept
+    {
+        return {{Koren::c_12AX7, c_preampSupply, 100e3, 820.0, 2, 81e3},
+                25e-6,
+                {3.3e6 + 32.2e3, 22e-9, 149.9e3, 0.0, 0.0},
+                400.0};
+    }
+
+    [[nodiscard]] static PushPullPowerStageCircuit powerCircuit() noexcept
+    {
+        return {{Koren::c_12AT7, 450.0, 82e3, 100e3, 470.0, 22e3, 47.0, 129e3},
+                {Koren::c_6L6GC, 460.0, 458.0, -52.0, 2000.0, 4.0, 2},
+                0.1e-6,
+                220e3,
+                1.5e3,
+                820.0,
+                47.0,
+                40.0,
+                500.0};
+    }
+
   private:
+    static constexpr float c_buildRate{48000.0f};
+
+    /// Plate resistance in parallel with the plate resistor, at the stage's operating point.
+    [[nodiscard]] static double plateOutputResistance(const Koren::CommonCathode& stage)
+    {
+        const auto op = Koren::operatingPoint(stage);
+        const double rp = Koren::plateResistance(stage.tube, op.plate - op.cathode, -op.cathode);
+        return 1.0 / (1.0 / rp + 1.0 / stage.plateResistor);
+    }
+
     /// Gain knob value 0 to 11 as travel 0 to 1.1 (1 at 10).
     [[nodiscard]] static float gainTravel(const float value) noexcept
     {
         return std::clamp(value, 0.0f, c_maxGain) / 10.0f;
     }
 
+    [[nodiscard]] static float potForTravel(const float travel) noexcept
+    {
+        return c_potAtGainZero + (1.0f - c_potAtGainZero) * std::min(travel, 1.0f);
+    }
+
+    [[nodiscard]] static float volumeForTravel(const float travel) noexcept
+    {
+        const auto taper = static_cast<float>(audioTaper(static_cast<double>(potForTravel(travel))));
+        const float beyondTen = std::max(travel - 1.0f, 0.0f) * 10.0f;
+        return taper * std::pow(c_elevenGain, beyondTen);
+    }
+
     /// Knob value 0 to 10 as travel 0 to 1.
     [[nodiscard]] static float knob(const float value) noexcept
     {
         return std::clamp(value, 0.0f, 10.0f) / 10.0f;
-    }
-
-    [[nodiscard]] static float driveForTravel(const float travel) noexcept
-    {
-        return std::pow(10.0f, c_driveDbAtTen / 20.0f * travel);
-    }
-
-    void updateDrive(const float gain) noexcept
-    {
-        if (gain != m_drivenGain)
-        {
-            m_drive.setDrive(driveForTravel(gain));
-            m_drivenGain = gain;
-        }
     }
 
     [[nodiscard]] std::array<OnePoleSmoother*, 6> smoothers() noexcept
@@ -225,8 +335,7 @@ class JaysTwinPedal
         const float gain = m_gain.getCurrent();
         if (gain != m_designedGain)
         {
-            // the volume pot ends at 10; 10 to 11 only drives harder
-            m_bright.setVolume(static_cast<double>(std::min(gain, 1.0f)));
+            m_bright.setVolume(static_cast<double>(potForTravel(gain)));
             m_designedGain = gain;
         }
     }
@@ -243,14 +352,15 @@ class JaysTwinPedal
             m_countdown = c_designInterval;
             design();
         }
-        updateDrive(gain);
         m_bright.setAmount(m_brightAmount.next());
-        const float stacked = m_toneStack.process(in) * m_makeup;
-        const float driven = m_drive.process(m_bright.process(stacked));
-        return m_cabinet.process(driven) * m_level.next() * m_outputGain;
+        const float v2a = m_stages.v2a.process(in * c_inputVolts);
+        const float wiper = m_bright.process(m_toneStack.process(v2a)) * volumeForTravel(gain);
+        const float v4b = m_stages.v4b.process(m_stages.v2b.process(wiper));
+        const float grid = m_inverterHighpass.process(v4b * m_inverterDivider);
+        const float secondary = m_stages.power.process(grid);
+        return m_cabinet.process(secondary) * m_level.next() * m_outputGain;
     }
 
-    const float m_makeup{std::pow(10.0f, c_toneStackMakeupDb / 20.0f)};
     const float m_outputGain{std::pow(10.0f, c_outputDb / 20.0f)};
 
     OnePoleSmoother m_bass;
@@ -260,17 +370,20 @@ class JaysTwinPedal
     OnePoleSmoother m_level;
     OnePoleSmoother m_brightAmount;
 
+    Stages m_stages;
     FenderToneStack m_toneStack;
     VolumeBright m_bright;
-    AtanDrive m_drive;
+    OnePoleHighpass m_inverterHighpass;
     BiquadCascade<c_twinCabinetSections> m_cabinet;
 
+    float m_stageRate{c_buildRate};
+    float m_inverterDivider{1.0f};
+    float m_inverterHighpassHz{140.0f};
     size_t m_countdown{c_designInterval};
     float m_designedBass{-1.0f};
     float m_designedMid{-1.0f};
     float m_designedTreble{-1.0f};
     float m_designedGain{-1.0f};
-    float m_drivenGain{-1.0f};
 };
 
 }

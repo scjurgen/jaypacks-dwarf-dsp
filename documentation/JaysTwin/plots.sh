@@ -16,10 +16,16 @@ DATA="$HERE/generated"
     --legendpos "upper left"
 "$PYTHON" "$PLOT" -f "$DATA/jt_cabinet.txt" -o "$HERE/jt_cabinet.png" --width 900 --height 340 \
     --legendpos "lower center"
-"$PYTHON" "$PLOT" -f "$DATA/jt_drive.txt" -o "$HERE/jt_drive.png" --width 600 --height 400 \
-    --legendpos "lower right"
 "$PYTHON" "$PLOT" -f "$DATA/jt_chain.txt" -o "$HERE/jt_chain.png" --width 900 --height 320 \
     --legendpos "lower center"
+"$PYTHON" "$PLOT" -f "$DATA/jt_levels.txt" -o "$HERE/jt_levels.png" --width 600 --height 380 \
+    --legendpos "lower right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_harmonics.txt" -o "$HERE/jt_harmonics.png" --width 900 --height 340 --cols 2 \
+    --legendpos "lower right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_burst.txt" -o "$HERE/jt_burst.png" --width 700 --height 340 \
+    --legendpos "lower right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_imd.txt" -o "$HERE/jt_imd.png" --width 900 --height 340 --cols 2 \
+    --legendpos "lower left"
 "$PYTHON" "$HERE/twin_stages.py" "$DATA" >/dev/null
 "$PYTHON" "$PLOT" -f "$DATA/jt_od_levels.txt" -o "$HERE/jt_od_levels.png" --width 900 --height 340 --cols 2 \
     --legendpos "lower left"

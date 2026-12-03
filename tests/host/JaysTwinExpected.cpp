@@ -5,14 +5,16 @@
 //   jaystwin_expected transfer SAMPLE_RATE SETTLE WINDOW LEVEL_DB [symbol=value...]
 //     White noise like siggen's (level (2 u - 1)) through the pedal: the meter's band gains
 //     (TransferBand, Hann blocks of 16384 samples, H1) at its default band frequencies, and the
-//     designed linear response there (makeup x tone stack x bright x small-signal drive gain x
-//     cabinet x level x trim) for comparison.
+//     designed linear response there (stage gains at rest x volume x tone stack x bright x
+//     inverter divider and highpass x cabinet x level x trim x the triodes' ADAA two-tap mean)
+//     for comparison.
 //   jaystwin_expected level SAMPLE_RATE SETTLE WINDOW FREQUENCY LEVEL_DB [symbol=value...]
 //     A sine like siggen's (level sin(2 pi f n / fs)) through the pedal: RMS of the output
 //     minus RMS of the input in dB over the window.
 
 #include <array>
 #include <cmath>
+#include <complex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -68,13 +70,21 @@ bool apply(jp::JaysTwinPedal& pedal, const char* setting)
     return true;
 }
 
-double designedDb(const jp::JaysTwinPedal& pedal, const double f, const double sampleRate, const float levelDb)
+double designedDb(const jp::JaysTwinPedal& pedal, const double f, const double sampleRate, const float gain,
+                  const float levelDb)
 {
+    constexpr double pi{3.14159265358979323846};
+    const jp::JaysTwinPedal::Stages& s = pedal.getStages();
+    const double power = (s.power.staticOutput(1e-3) - s.power.staticOutput(-1e-3)) / 2e-3;
+    const double stages = s.v2a.smallSignalGain() * s.v2b.smallSignalGain() * s.v4b.smallSignalGain() * power *
+                          static_cast<double>(pedal.getInverterDivider() * jp::JaysTwinPedal::volumeForGain(gain));
+    const std::complex<double> z = std::polar(1.0, -2.0 * pi * f / sampleRate);
+    const auto pole = static_cast<double>(pedal.getInverterHighpass().getPole());
+    const double highpass = std::abs(0.5 * (1.0 + pole) * (1.0 - z) / (1.0 - pole * z));
     const double chain = std::abs(pedal.getToneStack().response(f) * pedal.getBright().response(f) *
-                                  pedal.getCabinet().response(f, sampleRate));
-    return 20.0 * std::log10(chain) + static_cast<double>(jp::JaysTwinPedal::c_toneStackMakeupDb) +
-           20.0 * std::log10(static_cast<double>(pedal.getDrive().getSmallSignalGain())) +
-           static_cast<double>(levelDb + jp::JaysTwinPedal::c_outputDb);
+                                  pedal.getCabinet().response(f, sampleRate)) *
+                         highpass * std::pow(std::cos(pi * f / sampleRate), 3.0);
+    return 20.0 * std::log10(std::abs(stages) * chain) + static_cast<double>(levelDb + jp::JaysTwinPedal::c_outputDb);
 }
 
 int usage()
@@ -106,6 +116,7 @@ int main(int argc, char** argv)
     jp::JaysTwinPedal pedal;
     pedal.setSampleRate(sampleRate);
     float levelSetting = jp::JaysTwinPedal::c_defaultLevel;
+    float gainSetting = jp::JaysTwinPedal::c_defaultGain;
     for (int i = transfer ? 6 : 7; i < argc; ++i)
     {
         if (!apply(pedal, argv[i]))
@@ -115,6 +126,10 @@ int main(int argc, char** argv)
         if (std::strncmp(argv[i], "level=", 6) == 0)
         {
             levelSetting = static_cast<float>(std::atof(argv[i] + 6));
+        }
+        if (std::strncmp(argv[i], "gain=", 5) == 0)
+        {
+            gainSetting = static_cast<float>(std::atof(argv[i] + 5));
         }
     }
     pedal.reset();
@@ -163,7 +178,7 @@ int main(int argc, char** argv)
         for (size_t k = 0; k < c_bandHz.size(); ++k)
         {
             std::printf("%s%.17g", k == 0 ? "" : ", ",
-                        designedDb(pedal, c_bandHz[k], static_cast<double>(sampleRate), levelSetting));
+                        designedDb(pedal, c_bandHz[k], static_cast<double>(sampleRate), gainSetting, levelSetting));
         }
         std::printf("]}\n");
     }

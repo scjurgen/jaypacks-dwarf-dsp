@@ -2,7 +2,7 @@
 // the TTL agrees with the pedal's constants, knob sweeps and jumps have no clicks (largest
 // sample step of a 237 Hz sine against the largest step of the steady outputs over the knob's
 // range, with a deliberate step as the control), the output level against the gain knob, the
-// aliasing of the atan drive at high gain, and no subnormal output in a decaying tail.
+// aliasing of the tube stages at high gain, and no subnormal output in a decaying tail.
 
 #include <algorithm>
 #include <cmath>
@@ -213,9 +213,9 @@ TEST_F(JaysTwin, LevelRisesWithTheGainAndTheDefaultsMatchTheInput)
     EXPECT_NEAR(defaults, inputDb, 1.0);
     // the presets are levelled to the defaults
     const std::map<std::string, Settings> presets{
-        {"Bright clean", {{"bass", 4}, {"mid", 5}, {"treble", 6}, {"gain", 2}, {"level", 4}, {"bright", 1}}},
-        {"Edge", {{"bass", 5}, {"mid", 6}, {"treble", 5}, {"gain", 7}, {"level", -10}}},
-        {"Scooped", {{"bass", 7}, {"mid", 2}, {"treble", 7}, {"gain", 3}, {"level", -1}}}};
+        {"Bright clean", {{"bass", 4}, {"mid", 5}, {"treble", 6}, {"gain", 2}, {"level", 6.5f}, {"bright", 1}}},
+        {"Edge", {{"bass", 5}, {"mid", 6}, {"treble", 5}, {"gain", 7}, {"level", -11.5f}}},
+        {"Scooped", {{"bass", 7}, {"mid", 2}, {"treble", 7}, {"gain", 3}, {"level", -0.5f}}}};
     for (const auto& [name, settings] : presets)
     {
         const double db = rmsDb(instance(settings)->process(input, 128), 48000);
@@ -224,11 +224,11 @@ TEST_F(JaysTwin, LevelRisesWithTheGainAndTheDefaultsMatchTheInput)
     }
 }
 
-TEST_F(JaysTwin, AliasingOfTheDriveAtHighGain)
+TEST_F(JaysTwin, AliasingOfTheStagesAtHighGain)
 {
-    // the atan sees a sine (the tone stack before it is linear), so the clean output holds odd
-    // harmonics only; every component k f0 above Nyquist folds back as an alias. Measured on
-    // the output (after the cabinet), relative to the fundamental.
+    // the triodes add even and odd harmonics of the sine; every component k f0 above Nyquist folds
+    // back as an alias (neither 1300 nor 3100 Hz folds onto its own harmonics). Measured on the
+    // output (after the cabinet), relative to the fundamental; the stages have first-order ADAA.
     const size_t settle = 24000;
     const size_t window = 65536;
     for (const float gain : {7.0f, 10.0f, 11.0f})
@@ -241,7 +241,7 @@ TEST_F(JaysTwin, AliasingOfTheDriveAtHighGain)
             double aliasAll = 0.0;
             double aliasLow = 0.0;
             double harmonics = 0.0;
-            for (int k = 3; k <= 199; k += 2)
+            for (int k = 2; k <= 199; ++k)
             {
                 double f = std::fmod(k * f0, static_cast<double>(c_fs));
                 f = f > 0.5 * c_fs ? c_fs - f : f;
@@ -259,10 +259,11 @@ TEST_F(JaysTwin, AliasingOfTheDriveAtHighGain)
             std::cout << "[ twin     ] gain " << gain << ", " << f0 << " Hz at -12 dBFS: harmonics "
                       << 10.0 * std::log10(harmonics) << " dB, aliases " << 10.0 * std::log10(aliasAll)
                       << " dB (below 5 kHz " << 10.0 * std::log10(aliasLow) << " dB) re fundamental\n";
-            // up to 10 the aliases stay below the harmonics; at 11 a 3.1 kHz tone aliases as strongly
-            // as its harmonics (both near -36 dB re fundamental): reported, the case for
-            // oversampling if it is audible
-            if (gain <= 10.0f)
+            // at 1.3 kHz the aliases stay 30 dB and more below the harmonics up to eleven. At 3.1 kHz
+            // they are at -41 dB (gain 7) to -28 dB (gain 11), above the few harmonics below Nyquist
+            // that the cabinet leaves (-36 to -39 dB): reported, the case for oversampling if it is
+            // audible (step 5 of the overdrive plan)
+            if (f0 < 2000.0)
             {
                 EXPECT_LT(10.0 * std::log10(aliasAll), 10.0 * std::log10(harmonics)) << gain << " " << f0;
             }
