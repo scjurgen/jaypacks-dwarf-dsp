@@ -39,7 +39,7 @@ Three layers, each testable on its own:
 
 | Output | Content |
 |---|---|
-| `<build>/gen/<name>/ports.h` | `jp::generated::PluginPorts`: URI, version, audio port counts, `c_controlInputs` (index, symbol, range, default, setter), `c_controlOutputs` (index, symbol, getter), `c_midiInput` and `c_midiIndex`, `c_midiOutput` and `c_midiOutIndex`, `c_worker` |
+| `<build>/gen/<name>/ports.h` | `jp::generated::PluginPorts`: URI, version, audio port counts, `c_controlInputs` (index, symbol, range, default, setter, trigger), `c_controlOutputs` (index, symbol, getter), `c_midiInput` and `c_midiIndex`, `c_midiOutput` and `c_midiOutIndex`, `c_worker` |
 | `<build>/lv2/jaypacks-<name>.lv2/manifest.ttl` | Plugin URI, binary, presets, `rdfs:seeAlso` of the other files |
 | `.../<name>.ttl` | Plugin description and ports |
 | `.../presets.ttl` | Presets, if the JSON has any |
@@ -84,7 +84,9 @@ order, then the MIDI input and the MIDI output if the plugin has them. The adapt
   snapped to the host's values) and writes the control outputs.
 - `run()` handles any block length, runs under flush-to-zero (`lv2/FlushDenormals.h`),
   applies changed controls (clamped to the port range, NaN ignored by a bit test), calls
-  `process()` and writes the control outputs.
+  `process()`, reads the trigger ports again (mod-host sets a trigger back to its default right
+  after the run, so a press written while the plugin runs would be lost otherwise) and writes the
+  control outputs.
 - `process()` signature by port count: 1 in / 1 out `process(in, out, n)`; 0 in / 1 out
   `process(out, n)`; 0 in / 0 out (a MIDI processor, which needs `"midi-out"`) `process(n)`; otherwise
   `process(const float* const* in, float* const* out, n)`. Input and output may share a buffer.

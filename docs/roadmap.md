@@ -133,7 +133,9 @@ efficient form (chirp straightening, multirate) only if the Dwarf's numbers call
 | 2 | AbacDsp: `Reverbs/SpringReverb.h` (per spring a main loop with the spectral delay filter, 40 Hz DC blocker, one-pole damping and 8th-order lowpass at fC, and an optional wide-band loop; up to four springs on Givens rotations; decay with a ratio for fC), 9 tests, documentation part 2 (impulse responses, T60 against frequency, tail, cost); AbacDsp commit after the author approves its message | done (AbacDsp `27228a4`) |
 | 3 | jaypacks: C++17 ports `dsp/Filters/SpectralDelayFilter.h`, `dsp/Reverbs/SpringReverb.h` with their 15 tests (also green under `mac-asan`, the headers compiled with GCC 9.4), provenance rows (AbacDsp `27228a4`) | done |
 | 4 | Jays Twin with the tank (0.3.0): port `reverb` (face, sixth knob), settings `spring`, `decay`, `dwell`; send, driver, tank, recovery and return in `JaysTwinPedal.h`; presets, 7 new unit tests and 1 host test, `documentation/JaysTwin/` (reverb charts), plugin page, snapshot | done |
-| 5 | Dwarf build, device test, `perf`, snapshot (six knobs), Krachpedal site refresh staged, the author's listening test | open |
+| 5 | Dwarf build, device test (53 checks: transfer at Reverb 0, four reverb levels against the Mac, reverb jumps), `perf` (46.5 points at the defaults, 48.6 to 52.0 for the presets, 0 xruns) and tables, snapshot (six knobs), Krachpedal site refreshed locally (jaystwin-0.3.0.zip, card text with the spring reverb); upload to server staging and the author's review | done except the upload |
+| 6 | The author's listening on the Dwarf (2026-12-03): Reverb 2 much too strong, a fast repeat on short damped notes. Input diffuser in front of the tank (Dattorro's four input allpasses, lengths doubled, the author's choice), tank gain 16.5 dB lower (Reverb 0.3 of the first calibration sounded right for 2); 2 new unit tests, wet tests on the new level, charts (diffuser panel), docs, device test, `perf`, site zip | done except the upload |
+| 7 | Kick ("rock the amp", asked by the author on 2026-12-03; a momentary switch, not a toggle): `dsp/Generators/TankKick.h` (seeded episodes of half-sine jolts: main bump, rattles, rock back) added at the tank's input after the diffuser, port `kick` (LV2 trigger, settings only), the generator's `trigger` property; the adapter reads trigger ports again at the end of `run()` (on the Dwarf half the presses were lost to mod-host's reset after the run). Full jolt first the driver's largest swing, then 10 times it after the author's listening (not heard at a low Reverb); 5 + 2 + 3 new unit tests, a generator test, kick charts, docs, device test (63 checks, three kicks), `perf` (47.3 points at the defaults, 49.0 to 52.7 for the presets, 992 kB), site zip | done except the author's listening to the new level and the upload |
 
 Measured in step 1 (AbacDsp `documentation/Reverbs/Spring/README.md`, 48 kHz, one spring of a Leem Pro KA-1210 from
 Gamper et al.: round trip 56 ms, fC 4300 Hz, 100 sections, a 0.62, loop gain -0.8, T60 1.73 s): the stretch for
@@ -158,16 +160,29 @@ stays out.
 Measured in step 4 (`documentation/JaysTwin/README.md`, "Spring reverb"): the send and return are the AB763's
 (Robinette's layout): 500 pF into the 12AT7 driver (28.1 dB, two halves in parallel on the 125A20B's 25k), the tank,
 the 12AX7 recovery (33.3 dB), 3 nF into the linear Reverb pot (401 Hz), 470k into V4B's grid node. No published
-tank efficiency: the tank's output per secondary volt (-33.7 dB) is set so that Reverb 10 is as loud as the dry amp
-for the clean chord (+0.3 dB; within 0.6 dB at 44.1 and 96 kHz); Reverb 0 is bit-exact dry. The driver is nearly
-linear at dwell 0 for a clean chord and compresses with dwell: at gain 7 on a chord at -12 dBFS, +12 dB of dwell
-gives +3.8 dB of reverb. The tail falls at the Decay setting (T60 1.21, 1.97 and 3.29 s for 1.2, 2 and 3.4 s). The
+tank efficiency: the tank's output per secondary volt is set by the author's listening (step 6) to -50.2 dB, so that
+Reverb 10 is 16.4 dB below the dry amp for the clean chord (within 0.3 dB at 44.1 and 96 kHz); Reverb 0 is bit-exact
+dry. The driver is nearly linear at dwell 0 for a clean chord and compresses with dwell: at gain 7 on a chord at
+-12 dBFS, +12 dB of dwell gives +7.2 dB of reverb. The tail falls at the Decay setting (T60 1.23, 1.95 and 3.24 s
+for 1.2, 2 and 3.4 s). The
 transformer's saturation stays out: a citable model (Jiles-Atherton, as in circuit simulation) exists, but no core
 data of the 125A20B. Spring types: two springs (default), three, one, from the one calibrated spring of the
 literature (the KA-1210 above) and the spread of AbacDsp's part 1; no short-tank set (no published values).
 With the wide-band series the pedal overran the Dwarf (36 to 62 xruns in 6 s; 274 us per 128 frames on the Mac);
 without it 46.0 points at the defaults, 0 xruns (one window; 0.2.0: 17.9), 98 us on the Mac. The author dropped
-the series (2026-12-03). Memory 994 kB per instance (547 kB before); `perf` and its tables follow in step 5.
+the series (2026-12-03). Memory 992 kB per instance with the input diffuser of step 6 and the kick of step 7 (547 kB before the reverb).
+
+Measured in step 6 (same README section): the tail's envelope periodicity at the echo period (0 no repeat, 1 the
+same envelope every round trip) for a note falling with 10 ms is 0.73 in the tank alone without the input diffuser
+and 0.19 with it (30 ms: 0.54 and 0.19), the pedal's wet tail 0.60 before and 0.18 after (30 ms: 0.46 and 0.15).
+Dattorro's lengths undoubled helped a click but not a longer note (0.59 to 0.61); doubled they help both. The wet
+level does not change with the diffuser (allpasses).
+
+Measured in step 7 (same README section): the first five kicks of the default seed on silence peak at -12.8, -19.8,
+-19.3, -10.9 and -24.1 dBFS at Reverb 2 and at -2.1, -5.7, -5.5, -1.8 and -9.5 dBFS at Reverb 10 (Dwarf and Mac
+identical); over a fading strum at Reverb 2 a kick stands 14 dB above the playing. With the jolt at the driver's
+swing the kicks were 20 dB lower (-19 dBFS at Reverb 10); at 30 times the recovery tube and V4B clip and the kicks
+sound alike. Before the adapter change 2 of 3 presses were lost on the Dwarf, after it 12 of 12 kicked.
 
 ## Jays Bman
 

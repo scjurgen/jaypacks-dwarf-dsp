@@ -26,7 +26,8 @@ flowchart LR
     stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"] --> v4b["dry mix, V4B 12AX7"]
     v4b --> pi["channel mix, 1 nF (141 Hz)"] --> power["phase inverter + 4 x 6L6GC, feedback"]
     power --> cabinet["cabinet (2x12 C12K, open back)"] --> level["output trim, level"] --> output([out])
-    v2b --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"] --> tank["spring tank"]
+    v2b --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"] --> diffuser["input diffuser"] --> tank["spring tank"]
+    kick["kick (TankKick)"] --> tank
     tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b
 ```
 
@@ -183,8 +184,8 @@ from the "B" node (458 V); the model runs one half with the shared cathode and t
 its load, small-signal gain 28.1 dB, with grid current and the bias shift of a `TriodeStage`. The
 primary's DC resistance is not published (it would shift the bias by a few volts) and is left out,
 as are the transformer's core saturation (a citable model exists, Jiles-Atherton, but no core data
-of the 125A20B) and the drive coil's inductance. The secondary volts (turns ratio 1 / 55.9) go into
-the tank, `jp::SpringReverb` with one of the spring types below; its output goes into the
+of the 125A20B) and the drive coil's inductance. The secondary volts (turns ratio 1 / 55.9) go through
+the input diffuser (below) into the tank, `jp::SpringReverb` with one of the spring types below; its output goes into the
 recovery V4A, a 12AX7 on the tank's 2250 ohm coil with 220k across it (33.3 dB), whose plate drives
 the 100k linear Reverb pot through 3 nF (a highpass at 401 Hz). The wiper reaches V4B's grid node
 through 470k; with the dry source through 3.3M (plus V2B's 32.2k) and 220k to ground, the node is
@@ -193,10 +194,53 @@ wiper's own resistance, at most 25k against 470k, is neglected). Reverb 0 ground
 pedal is then bit-exact the dry amp (unit test `ReverbZeroIsExactlyTheDryAmp`).
 
 No tank datasheet gives an efficiency (output volts per drive), so `c_tankGain`, the tank's output
-per volt on the secondary, is the one free number: -33.7 dB, set so that Reverb 10 is as loud as
-the dry amp for the clean chord (+0.26 dB; gain 3, peak -12 dBFS, measured as the output at Reverb 10 minus
-the dry output, once the tank is filled). The default Reverb 2 is then 14 dB below the dry signal.
-The author's listening on the Dwarf decides whether this stays.
+per volt on the secondary, is the one free number. A first calibration (-33.7 dB) made Reverb 10 as
+loud as the dry amp for the clean chord; on the Dwarf that was much too strong, and the author found
+Reverb 0.3 of it right for Reverb 2 (2026-12-03). The gain is therefore 0.3 / 2 of it, -50.2 dB:
+Reverb 10 is 16.4 dB below the dry amp (gain 3, peak -12 dBFS, measured as the output at Reverb 10
+minus the dry output, once the tank is filled; unit test `WetAtReverbTenIsSixteenAndAHalfDbBelowTheDry`),
+the default Reverb 2 about 30 dB below. The pot stays linear: Robinette's layout marks it "100K Lin"
+(the other pots "Log"), and his remark that the 470k can be lowered "if you need more wet signal in
+the mix when the reverb control is maxed out" fits a reverb that stays below the dry signal.
+
+Input diffuser: every echo of the tank comes back after a round trip of a spring (56 and 60 ms);
+on short damped notes (a muted pick) the clean onset of each one was heard as a fast repeat. Four
+Schroeder allpasses in front of the tank, with the values of Dattorro's input diffuser (JAES 1997,
+figure 1: 142, 107, 379 and 277 samples at 29761 Hz, gains 0.75, 0.75, 0.625, 0.625), lengths doubled
+by the author's choice (9.5, 7.2, 25.5 and 18.6 ms; 458, 345, 1223 and 894 samples at 48 kHz),
+spread each onset over about 61 ms. They are not part of the circuit: a real tank's transducers and
+springs smear the onset in a way no paper gives numbers for, so this is a model choice by
+listening. The measure is the periodicity of the tail's envelope: the log envelope in 2 ms windows
+from 0.15 to 1.2 s, its straight decay removed, autocorrelated at lags of 40 to 80 ms (0 no repeat,
+1 the same envelope every round trip). For a note falling with 10 ms the tank alone gives 0.73
+without and 0.19 with the diffuser, for 30 ms 0.54 and 0.19, for 80 ms 0.59 and 0.25; the whole
+pedal's wet tail (Reverb 10, gain 3) 0.18, 0.16 and 0.26 (unit test
+`ShortDampedNotesHaveNoFastRepeat`: below 0.3 for 10 and 30 ms, where the pedal without
+the diffuser gave 0.60 and 0.46). Dattorro's lengths without the doubling gave 0.08 for a click but
+left the repeat of a longer note (0.61); the doubled ones work on both.
+
+Kick (setting Kick, a momentary switch for a footswitch): a kicked or pushed combo moves the tank's
+frame and transducers while the springs lag behind, and the springs crash; R. Elliott notes that a
+tank needs protection against vibration and that a bump which lets the transducer magnets touch
+their pole pieces makes "lots of unpleasant noise". No source gives the signal, so
+`jp::TankKick` (`dsp/Generators/TankKick.h`) is a choice by listening: per press a main bump
+(strength 0.6 to 1, random sign), 0 to 2 rattles 20 to 60 ms after it (0.15 to 0.35 of it), and the
+cabinet rocking back once 0.3 to 0.6 s later (0.2 to 0.4 of it, opposite sign), each a half-sine of
+3 to 8 ms, drawn from the seeded `jp::Random`. The pulses are added at the tank's input after the
+diffuser (the springs are pushed by the frame, not through the drive coil), so the crash takes the
+wet path: Reverb 0 silences it, as on the amp. A full jolt is 10 times the driver's largest swing
+(-361 V on the primary): the author found the first level, the driver's swing itself, far too weak
+on the Dwarf, as the mechanical push is much stronger than the drive (2026-12-03). Measured with the
+first five kicks of the default seed on silence: Reverb 2 peaks at -12.8, -19.8, -19.3, -10.9 and
+-24.1 dBFS, Reverb 10 at -2.1, -5.7, -5.5, -1.8 and -9.5 dBFS; over a fading strum at Reverb 2 the
+kick stands 14 dB above the playing. At 30 times the recovery tube and V4B clip and the kicks lose
+their differences (Reverb 10 all within -3 to +1 dBFS), at 100 times everything clips.
+
+The port is an LV2 trigger: mod-host sets it to 1 for a press and returns it to 0 right after the
+plugin's run (mod-host `src/effects.c`, see `docs/references.md`). A press that lands while the
+pedal runs would be reset before the next run reads it: on the Dwarf, with Jays Twin at about half
+of each period, half the kicks were lost. The adapter therefore reads trigger ports again at the end
+of `run()` (`lv2/Lv2Adapter.h`); since then 12 of 12 presses kick on the Dwarf.
 
 Spring types (setting Spring): the only spring with published parameters is one spring of a Leem
 Pro KA-1210 (Gamper et al., table 1, manual column: round trip 56 ms, fC 4300 Hz, 100 sections at
@@ -211,17 +255,24 @@ short 1.2 to 2.0 s to long 2.75 to 4.0 s), default 3.4 s, the middle of the long
 longer, as in the papers (AbacDsp part 2). Dwell is a gain before the driver, -24 to +12 dB, 0 dB
 being the amp, which has no dwell control.
 
-![Reverb against the dry amp, and the tail](jt_reverb.png)
+![Reverb against the dry amp, the tail, the input diffuser and the kick](jt_reverb.png)
 
-Left: the chord at peak levels from -42 to 0 dBFS, the output at Reverb 10 minus the dry output,
-against the dry output. At gain 3 and dwell 0 the driver hardly compresses a clean chord: -0.05
-dB at -42 dBFS, +0.26 dB at -12 dBFS, -1.0 dB at 0 dBFS. With 12 dB of dwell it is 11.9 dB at
--42 dBFS, 9.3 dB at -12 dBFS and 3.9 dB at 0 dBFS: the driver clips and the tank gets a compressed
-signal. At gain 7 the power section compresses the sum, so the reverb loses a little against the
-dry signal (-0.8 dB at -12 dBFS, -1.8 dB at 0 dBFS). Right: the output after 1 s of the chord at
-gain 3, Reverb 10, in 20 ms windows: the tail falls in straight lines; the fall from 1.5 to 2.5 s
-gives a T60 of 1.21 s, 1.97 s and 3.29 s for Decay 1.2, 2 and 3.4 s (unit test
-`TailDecaysAtTheDecaySetting`: within 15 %).
+Top left: the chord at peak levels from -42 to 0 dBFS, the output at Reverb 10 minus the dry
+output, against the dry output. At gain 3 and dwell 0 the wet stays at -16.5 dB up to -12 dBFS
+(-16.4 dB) and rises to -15.0 dB at 0 dBFS, where the dry path compresses first. With 12 dB of dwell
+it is -4.6 dB at -42 dBFS, -4.2 dB at -12 dBFS and -5.2 dB at 0 dBFS: at gain 3 the driver only
+starts to clip at the top. At gain 7 the difference rises to -13.4 dB at -12 dBFS and -13.8 dB at
+0 dBFS: the power section compresses the dry signal more than the quiet wet one. Driving the driver
+into clipping takes dwell and a loud signal: at gain 7, chord at -12 dBFS, +12 dB of dwell gives
+7.2 dB more reverb (unit test `DwellDrivesTheDriverIntoClipping`). Top right: the output after 1 s
+of the chord at gain 3, Reverb 10, in 20 ms windows: the tail falls in straight lines; the fall from
+1.5 to 2.5 s gives a T60 of 1.23 s, 1.95 s and 3.24 s for Decay 1.2, 2 and 3.4 s (unit test
+`TailDecaysAtTheDecaySetting`: within 15 %). Middle left: the tank alone (two springs, Decay 3.4 s) after
+a note falling with 10 ms, envelope in 2 ms windows: without the diffuser an echo every 57 ms,
+15 to 20 dB above the dips at first; with it the same level without the repeat. Middle right: the
+pulses of the first kick of the default seed (main bump -0.68, a rattle at 33 ms, the rock back at
+0.42 s). Bottom: the output for that kick on silence at the defaults, Reverb 10 and 2, in 2 ms
+windows: the crash, the rock back, and the tail falling at the Decay setting.
 
 ## Overdrive: what the amp does
 

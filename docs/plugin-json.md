@@ -37,7 +37,7 @@ Unknown keys are errors, so a typo does not go unnoticed.
 | `default` | yes | Inside the range; an integer for discrete ports. |
 | `minimum`, `maximum` | yes, except for enumerations | `minimum < maximum`. |
 | `unit` | no | `pc`, `hz`, `oct`, `ms`, `s`, `db`, `bpm`, `semitone`, `cent`, `m` (LV2 units). |
-| `property` | no | `logarithmic` (needs `minimum > 0`), `enumeration`, `integer`, `toggled`. |
+| `property` | no | `logarithmic` (needs `minimum > 0`), `enumeration`, `integer`, `toggled`, `trigger` (a momentary button: `minimum` 0, `maximum` 1, `default` 0, `hasUI` 0; TTL `lv2:toggled, pprops:trigger`; the host sets it to 1 for a press and back to 0, the adapter also reads it at the end of each run). |
 | `designation` | no | `beatsPerMinute` or `speed`: the host fills the port with the board's tempo (BPM) or the transport state (0 stopped, 1 rolling) through `lv2:designation time:beatsPerMinute` / `time:speed`. Each at most once per plugin. Measured on the Dwarf in docs/device.md. |
 | `listitems` | for enumerations | Menu entries; the port takes the values 0 to n-1, `minimum`/`maximum` may be left out. |
 | `hasUI` | yes | 0 or 1: whether the control is a knob on the pedal face (modgui), in JSON order; at most 6. The face width follows their number (none or one: 190 px, two to four: 230 px, five or six: 280 px; layouts in `jpgen.knob_positions()`). All controls stay reachable in mod-ui's settings and on the Dwarf. |

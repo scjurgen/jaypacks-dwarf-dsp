@@ -7,10 +7,12 @@
 // level against Gain and the intermodulation of a fifth, each against the previous pedal (0.1.1,
 // an atan drive, dsp/NonLinear/AtanDrive.h); these run the dry amp (Reverb 0). The spring reverb
 // (dsp/Reverbs/SpringReverb.h behind the driver and recovery stages): its level against the dry
-// signal over the input level, and its tail against the decay setting. Filter responses are those of the designed
-// digital sections at 48 kHz (the unit tests check them against the running filters and the circuit). Writes
-// documentation/Plot/PyConPlot.py text files into the directory given as argument; reads ../c12k_8ohm.csv relative to
-// it.
+// signal over the input level, its tail against the decay setting, and the input diffuser against the springs'
+// fast repeat (a short damped note through the tank alone, with and without the diffuser), and the kick
+// (dsp/Generators/TankKick.h: the pulses of one kick and the crash at the output). Filter responses are those
+// of the designed digital sections at 48 kHz (the unit tests check them against the running filters and the circuit).
+// Writes documentation/Plot/PyConPlot.py text files into the directory given as argument; reads ../c12k_8ohm.csv
+// relative to it.
 
 #include <algorithm>
 #include <array>
@@ -24,6 +26,7 @@
 #include <utility>
 #include <vector>
 
+#include "dsp/Diffuser/SchroederAllpass.h"
 #include "dsp/Filters/BiquadCascade.h"
 #include "dsp/Filters/FenderToneStack.h"
 #include "dsp/Filters/TwinCabinet.h"
@@ -585,6 +588,155 @@ double wetDb(const std::vector<float>& in, const float gain, const float dwell, 
     return 10.0 * std::log10(w / d);
 }
 
+/// A short damped note: a 196 Hz sawtooth at -12 dBFS falling with this time constant.
+std::vector<float> dampedNote(const size_t length, const double fallSeconds)
+{
+    std::vector<float> in(length);
+    for (size_t i = 0; i < length; ++i)
+    {
+        const double t = static_cast<double>(i) / static_cast<double>(c_fs);
+        in[i] = static_cast<float>(0.25 * (2.0 * std::fmod(196.0 * t, 1.0) - 1.0) * std::exp(-t / fallSeconds));
+    }
+    return in;
+}
+
+/// The tank of the pedal's defaults alone, optionally behind the pedal's input diffuser (same lengths and gains).
+std::vector<float> tankAlone(const std::vector<float>& in, const bool diffused)
+{
+    using P = jp::JaysTwinPedal;
+    using Stage = jp::SchroederAllPassSoftTransition<1280, 16>;
+    jp::SpringReverb tank{c_fs, {0.1f, 4000.0f, 100, 0}};
+    tank.setTank(P::springType(0));
+    tank.setDecay(P::springDecay(P::c_defaultDecay));
+    std::vector<Stage> diffuser;
+    for (size_t i = 0; i < P::c_diffuserStages; ++i)
+    {
+        diffuser.emplace_back(c_fs);
+        diffuser.back().setSize(P::diffuserLength(i, c_fs), true);
+        diffuser.back().setGain(P::c_diffuserGains[i]);
+    }
+    std::vector<float> out(in.size());
+    for (size_t i = 0; i < in.size(); ++i)
+    {
+        float x = in[i];
+        if (diffused)
+        {
+            for (auto& stage : diffuser)
+            {
+                x = stage.step(x);
+            }
+        }
+        out[i] = tank.process(x);
+    }
+    return out;
+}
+
+/// Log envelope in 2 ms windows from `from` to `to` seconds.
+std::vector<double> envelopeDb(const std::vector<float>& y, const double from, const double to)
+{
+    constexpr size_t window = 96;
+    std::vector<double> out;
+    for (auto i = static_cast<size_t>(from * 48000.0); i + window <= static_cast<size_t>(to * 48000.0); i += window)
+    {
+        double sum = 0.0;
+        for (size_t k = 0; k < window; ++k)
+        {
+            sum += static_cast<double>(y[i + k]) * y[i + k];
+        }
+        out.push_back(10.0 * std::log10(std::max(sum / window, 1e-14)));
+    }
+    return out;
+}
+
+/// How strongly the envelope repeats at the echo period: the log envelope from 0.15 to 1.2 s, its straight decay
+/// removed, autocorrelated; the largest value at lags of 40 to 80 ms (as the unit test
+/// ShortDampedNotesHaveNoFastRepeat).
+double echoPeriodicity(const std::vector<float>& y)
+{
+    std::vector<double> e = envelopeDb(y, 0.15, 1.2);
+    const auto n = static_cast<double>(e.size());
+    double sx = 0.0;
+    double sy = 0.0;
+    double sxx = 0.0;
+    double sxy = 0.0;
+    for (size_t i = 0; i < e.size(); ++i)
+    {
+        const auto x = static_cast<double>(i);
+        sx += x;
+        sy += e[i];
+        sxx += x * x;
+        sxy += x * e[i];
+    }
+    const double slope = (n * sxy - sx * sy) / (n * sxx - sx * sx);
+    const double offset = (sy - slope * sx) / n;
+    double r0 = 0.0;
+    for (size_t i = 0; i < e.size(); ++i)
+    {
+        e[i] -= offset + slope * static_cast<double>(i);
+        r0 += e[i] * e[i];
+    }
+    double best = -1.0;
+    for (size_t lag = 20; lag <= 40; ++lag)
+    {
+        double r = 0.0;
+        for (size_t i = 0; i + lag < e.size(); ++i)
+        {
+            r += e[i] * e[i + lag];
+        }
+        best = std::max(best, r / r0);
+    }
+    return best;
+}
+
+/// The pedal on silence at this reverb, kicked at the given samples (defaults otherwise).
+std::vector<float> kickedPedal(const size_t length, const std::vector<size_t>& kicks, const float reverb)
+{
+    jp::JaysTwinPedal p;
+    p.setReverb(reverb);
+    p.reset();
+    std::vector<float> out(length);
+    const float silence = 0.0f;
+    for (size_t i = 0; i < length; ++i)
+    {
+        for (const size_t at : kicks)
+        {
+            if (at == i)
+            {
+                p.setKick(1.0f);
+            }
+            if (at + 1 == i)
+            {
+                p.setKick(0.0f);
+            }
+        }
+        p.process(&silence, &out[i], 1);
+    }
+    return out;
+}
+
+/// Peak of a stretch of samples in dBFS.
+double peakDb(const std::vector<float>& y, const size_t from, const size_t to)
+{
+    float peak = 0.0f;
+    for (size_t i = from; i < to; ++i)
+    {
+        peak = std::max(peak, std::abs(y[i]));
+    }
+    return toDb(static_cast<double>(peak));
+}
+
+/// The pedal's wet tail of a note: the output at Reverb 10 minus the dry output (gain 3).
+std::vector<float> pedalWet(const std::vector<float>& in)
+{
+    const auto dry = reverbPedal(in, 3.0f, 0.0f, 0.0f, jp::JaysTwinPedal::c_defaultDecay);
+    auto wet = reverbPedal(in, 3.0f, 10.0f, 0.0f, jp::JaysTwinPedal::c_defaultDecay);
+    for (size_t i = 0; i < wet.size(); ++i)
+    {
+        wet[i] -= dry[i];
+    }
+    return wet;
+}
+
 void writeReverb(const std::string& dir, std::ofstream& summary)
 {
     using P = jp::JaysTwinPedal;
@@ -598,7 +750,7 @@ void writeReverb(const std::string& dir, std::ofstream& summary)
     const auto base = chord(3 * 48000);
     std::ofstream out(dir + "/jt_reverb.txt");
     out << "@New plot: title=\"Reverb 10 against the dry amp, chord\" labelx=\"chord peak (dBFS)\" "
-           "labely=\"wet re dry at the output (dB)\" miny=-6 maxy=15\n";
+           "labely=\"wet re dry at the output (dB)\" miny=-24 maxy=0\n";
     const std::array<std::pair<float, float>, 3> cases{{{3.0f, 0.0f}, {3.0f, 12.0f}, {7.0f, 0.0f}}};
     for (const auto& [gain, dwell] : cases)
     {
@@ -646,6 +798,65 @@ void writeReverb(const std::string& dir, std::ofstream& summary)
         const double fall = level(72000) - level(120000);
         summary << "reverb tail, decay " << decay << " s: " << fall << " dB from 1.5 to 2.5 s, T60 " << 60.0 / fall
                 << " s\n";
+    }
+    // the diffuser: a 10 ms note through the tank alone, without and with it; envelope in 2 ms windows
+    out << "@New plot: title=\"Tank alone, a note falling with 10 ms\" labelx=\"time (s)\" "
+           "labely=\"tank output (dB)\" miny=-70 maxy=-10\n";
+    const auto note = dampedNote(2 * 48000, 0.01);
+    for (const bool diffused : {false, true})
+    {
+        const auto y = tankAlone(note, diffused);
+        out << (diffused ? "#with the input diffuser\n" : "#without diffuser\n");
+        const auto e = envelopeDb(y, 0.0, 0.6);
+        for (size_t i = 0; i < e.size(); ++i)
+        {
+            out << static_cast<double>(i) * 0.002 << " " << e[i] << "\n";
+        }
+    }
+    for (const double fall : {0.01, 0.03, 0.08})
+    {
+        const auto in = dampedNote(2 * 48000, fall);
+        summary << "echo periodicity, note falling with " << fall * 1000.0 << " ms: tank alone without diffuser "
+                << echoPeriodicity(tankAlone(in, false)) << ", with " << echoPeriodicity(tankAlone(in, true))
+                << "; pedal (reverb 10, gain 3) " << echoPeriodicity(pedalWet(in)) << "\n";
+    }
+    // the kick: the pulses of the first kick of the default seed, and the pedal's output for it
+    out << "@New plot: title=\"Kick: the pulses at the tank's input\" labelx=\"time (s)\" "
+           "labely=\"jolt (full jolt = 1)\" miny=-1 maxy=1\n";
+    jp::TankKick kick{c_fs};
+    kick.kick();
+    out << "#first kick of the default seed\n";
+    for (size_t i = 0; i < static_cast<size_t>(0.7f * c_fs); ++i)
+    {
+        const float v = kick.next();
+        if (i % 24 == 0)
+        {
+            out << static_cast<double>(i) / 48000.0 << " " << v << "\n";
+        }
+    }
+    out << "@New plot: title=\"Kick on silence, output (defaults)\" labelx=\"time (s)\" "
+           "labely=\"output (dBFS)\" miny=-120 maxy=0\n";
+    for (const float reverb : {10.0f, 2.0f})
+    {
+        const auto y = kickedPedal(4 * 48000, {0}, reverb);
+        out << "#reverb " << reverb << "\n";
+        const auto e = envelopeDb(y, 0.0, 4.0);
+        for (size_t i = 0; i < e.size(); i += 5)
+        {
+            out << static_cast<double>(i) * 0.002 << " " << e[i] << "\n";
+        }
+    }
+    // five kicks in a row, 3 s apart: their peaks at Reverb 10 and 2 (each kick draws its own strengths)
+    const std::vector<size_t> five{0, 144000, 288000, 432000, 576000};
+    for (const float reverb : {10.0f, 2.0f})
+    {
+        const auto y = kickedPedal(720000, five, reverb);
+        summary << "kick, reverb " << reverb << ": peaks of five kicks";
+        for (const size_t at : five)
+        {
+            summary << " " << peakDb(y, at, at + 144000);
+        }
+        summary << " dBFS; 2.5 to 3 s after the first " << peakDb(y, 120000, 144000) << " dBFS\n";
     }
 }
 

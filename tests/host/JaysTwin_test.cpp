@@ -119,11 +119,17 @@ std::unique_ptr<Library> JaysTwin::s_library;
 TEST_F(JaysTwin, TtlDefaultsAreThePedalDefaults)
 {
     using P = JaysTwinPedal;
-    const std::map<std::string, float> expected{{"bass", P::c_defaultBass},     {"mid", P::c_defaultMid},
-                                                {"treble", P::c_defaultTreble}, {"gain", P::c_defaultGain},
-                                                {"level", P::c_defaultLevel},   {"bright", P::c_defaultBright},
-                                                {"reverb", P::c_defaultReverb}, {"spring", P::c_defaultSpring},
-                                                {"decay", P::c_defaultDecay},   {"dwell", P::c_defaultDwell}};
+    const std::map<std::string, float> expected{{"bass", P::c_defaultBass},
+                                                {"mid", P::c_defaultMid},
+                                                {"treble", P::c_defaultTreble},
+                                                {"gain", P::c_defaultGain},
+                                                {"level", P::c_defaultLevel},
+                                                {"bright", P::c_defaultBright},
+                                                {"reverb", P::c_defaultReverb},
+                                                {"spring", P::c_defaultSpring},
+                                                {"decay", P::c_defaultDecay},
+                                                {"dwell", P::c_defaultDwell},
+                                                {"kick", 0.0f}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {

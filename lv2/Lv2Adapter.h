@@ -92,7 +92,11 @@ struct WantsBundlePath<Pedal,
  * locks, does no I/O and runs with flush-to-zero (ScopedFlushDenormals). A control value is
  * clamped to its range and passed to the setter only when it differs from the last one
  * applied; NaN is ignored (tested on the bit pattern, so it also holds under -ffast-math). Smoothing is the pedal's
- * job, so the adapter has no block-rate steps. activate() applies all connected controls and calls reset(), which
+ * job, so the adapter has no block-rate steps. A trigger port (ControlInput::trigger, LV2 pprops:trigger) is read
+ * again at the end of run(): mod-host writes a press from another thread at any time and returns the port to its
+ * default right after the run, so a press that lands while the pedal runs would otherwise never be seen (measured on
+ * the Dwarf, 2026-12-03: with Jays Twin at about half of each period, half the kicks were lost); a press caught at
+ * the end reaches the setter before the next block. activate() applies all connected controls and calls reset(), which
  * clears the DSP state and snaps smoothed parameters to the host's values instead of gliding from the constructor
  * defaults. After process() every connected control output receives its getter's value (block rate, which is
  * what hosts read anyway). No extension data; the only required feature is urid:map, and only for a
@@ -272,6 +276,7 @@ class Lv2Adapter
         {
             self.processRange(0, sampleCount);
         }
+        self.applyControls(true);
         self.writeReports();
     }
 
@@ -401,11 +406,12 @@ class Lv2Adapter
         return (bits & 0x7fffffffu) > 0x7f800000u;
     }
 
-    void applyControls() noexcept
+    /// Passes changed control values to the setters; with triggersOnly, only the trigger ports.
+    void applyControls(const bool triggersOnly = false) noexcept
     {
         for (size_t i = 0; i < c_controlCount; ++i)
         {
-            if (m_controls[i] == nullptr)
+            if (m_controls[i] == nullptr || (triggersOnly && !Ports::c_controlInputs[i].trigger))
             {
                 continue;
             }

@@ -79,6 +79,10 @@ bool apply(jp::JaysTwinPedal& pedal, const char* setting)
     {
         pedal.setDwell(value);
     }
+    else if (symbol == "kick")
+    {
+        pedal.setKick(value);
+    }
     else
     {
         return false;

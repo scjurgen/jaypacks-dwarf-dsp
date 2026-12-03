@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Device integration test of jaystwin on the Dwarf (Jays Twin step 3, tube stages since 0.2.0).
+"""Device integration test of jaystwin on the Dwarf (Jays Twin step 3, tube stages since 0.2.0, spring reverb
+and kick since 0.3.0).
 
 Needs siggen, meter and jaystwin installed (tools/jp.py test-device jaystwin deploys them) and
 the Mac test build for the expected values (build-tests, target jaystwin_expected). Empties
@@ -10,14 +11,20 @@ the graph and builds
     added (reported only: performance is statistics, no ceiling),
   - bypass on gives exactly the input, off does not,
   - the transfer function: band gains of white noise at -80 dBFS (where the stages are linear)
-    for five settings against the pedal on the Mac with the meter's analysis
+    for five settings at Reverb 0 (the designed response is the dry amp's; a reverb tail longer
+    than the meter's blocks would lower the coherence) against the pedal on the Mac with the meter's analysis
     (jaystwin_expected transfer): within 0.1 dB from 250 Hz up, within 0.5 dB at 125 Hz, the
     63 Hz band reported only (the cabinet's steep low cut, see LOW_BAND_HZ),
   - the drive: level of a driven 237 Hz sine at -12 dBFS relative to the input at gain 0, 5, 10 and
-    11 against the Mac (jaystwin_expected level),
-  - treble jumping between 0 and 10 and gain between 0 and 11 every 50 ms: largest sample step at most 1.3
-    times (+2.3 dB) the largest steady step at 0, 5 and 10 (the zipper metric; the Mac host
-    test measures up to 1.17 times),
+    11, Reverb 0, against the Mac (jaystwin_expected level),
+  - the reverb: the same sine's level at four reverb settings (Reverb 10 and 5, dwell +12 at gain 7,
+    three springs; decay 1.2 s) after the tank has emptied in silence, against the Mac,
+  - the kick: on silence at Reverb 10, three presses of the trigger port, each followed by a crash (which also
+    shows that the host returns the trigger to 0 after a press: the pedal kicks on a rising edge only), no
+    non-finite and no denormal samples,
+  - treble jumping between 0 and 10, gain between 0 and 11 and reverb between 0 and 10 every
+    50 ms: largest sample step at most 1.3 times (+2.3 dB) the largest steady step at 0, the middle
+    and the top (the zipper metric; the Mac host test measures up to 1.17 times),
   - every control at its minimum and at its maximum, and silence after noise at gain 11:
     no non-finite and no denormal samples,
   - knob 1 -> gain, knob 2 -> treble, knob 3 -> level and footswitch B -> bypass addressed,
@@ -70,13 +77,29 @@ LEVEL_WINDOW = 2.0
 LEVEL_TOLERANCE_DB = 0.05
 ZIPPER_FACTOR = 1.3
 TRANSFER_SETTINGS = [
-    {},
-    {"bass": 10, "mid": 0, "treble": 0},
-    {"bass": 0, "mid": 10, "treble": 0, "level": -6},
-    {"treble": 10, "bright": 1, "gain": 2},
-    {"gain": 11, "bass": 7, "mid": 2, "treble": 7},
+    {"reverb": 0},
+    {"bass": 10, "mid": 0, "treble": 0, "reverb": 0},
+    {"bass": 0, "mid": 10, "treble": 0, "level": -6, "reverb": 0},
+    {"treble": 10, "bright": 1, "gain": 2, "reverb": 0},
+    {"gain": 11, "bass": 7, "mid": 2, "treble": 7, "reverb": 0},
 ]
 LEVEL_GAINS = [0, 5, 10, 11]
+# the reverb's level checks: the shortest decay, so that 4 s of silence empty the tank (200 dB) and the second of
+# settling fills it to within 0.3 % of the steady state
+REVERB_SETTINGS = [
+    {"gain": 3, "reverb": 10, "decay": 1.2},
+    {"gain": 3, "reverb": 5, "decay": 1.2},
+    {"gain": 7, "reverb": 10, "decay": 1.2, "dwell": 12},
+    {"gain": 3, "reverb": 10, "decay": 1.2, "spring": 1},
+]
+REVERB_CLEAR = 4.0
+REVERB_TOLERANCE_DB = 0.1
+# the kick: on the Mac the first kicks peak at -2 to -10 dBFS at Reverb 10 (documentation/JaysTwin summary), the
+# weakest main bump is 0.6 of a full one (-4.4 dB); silence in gives exactly 0 out
+KICKS = 3
+KICK_WINDOW = 1.0
+KICK_MIN_PEAK_DB = -40.0
+KICK_QUIET_DB = -90.0
 
 
 def describe(settings):
@@ -149,8 +172,8 @@ def check_levels(graph, check, defaults):
     graph.set("siggen", {"waveform": SINE, "frequency": 237, "level": -12})
     graph.set("meter", {"window": LEVEL_WINDOW})
     for gain in LEVEL_GAINS:
-        mac = expected("level", LEVEL_WINDOW, 237, -12, settings={"gain": gain})["levelDb"]
-        graph.set("jaystwin", dict(defaults, gain=gain))
+        mac = expected("level", LEVEL_WINDOW, 237, -12, settings={"gain": gain, "reverb": 0})["levelDb"]
+        graph.set("jaystwin", dict(defaults, gain=gain, reverb=0))
         graph.reader.poll(SETTLE)
         graph.measure(LEVEL_WINDOW)
         rms = graph.out("meter", "rms")
@@ -160,11 +183,48 @@ def check_levels(graph, check, defaults):
     graph.set("jaystwin", defaults)
 
 
+def check_reverb(graph, check, defaults):
+    graph.set("meter", {"window": LEVEL_WINDOW})
+    for settings in REVERB_SETTINGS:
+        mac = expected("level", LEVEL_WINDOW, 237, -12, settings=settings)["levelDb"]
+        graph.set("siggen", {"waveform": SILENCE})
+        graph.set("jaystwin", dict(defaults, **settings))
+        graph.reader.poll(REVERB_CLEAR)
+        graph.set("siggen", {"waveform": SINE, "frequency": 237, "level": -12})
+        graph.reader.poll(SETTLE)
+        graph.measure(LEVEL_WINDOW)
+        rms = graph.out("meter", "rms")
+        reference = graph.out("meter", "refRms")
+        level = None if rms is None or reference is None else rms - reference
+        check.near(f"{describe(settings)}: level of a 237 Hz sine - input dB (Mac {mac:.3f})", level, mac,
+                   REVERB_TOLERANCE_DB)
+    graph.set("jaystwin", defaults)
+
+
+def check_kick(graph, check, defaults):
+    graph.set("siggen", {"waveform": SILENCE})
+    graph.set("meter", {"window": KICK_WINDOW})
+    graph.set("jaystwin", dict(defaults, reverb=10, decay=1.2, kick=0))
+    graph.reader.poll(REVERB_CLEAR)
+    graph.measure(KICK_WINDOW)
+    check.below("before the kicks: peak dB", graph.out("meter", "peak"), KICK_QUIET_DB)
+    for k in range(KICKS):
+        measure_id = graph.start_measure()
+        graph.reader.poll(0.1)
+        graph.set("jaystwin", {"kick": 1})
+        graph.wait_result(measure_id, KICK_WINDOW)
+        check.above(f"kick {k + 1}: peak dB (a crash: the trigger was back at 0 before the press)",
+                    graph.out("meter", "peak"), KICK_MIN_PEAK_DB)
+        no_bad_samples(check, graph, f"kick {k + 1}")
+        graph.reader.poll(REVERB_CLEAR)
+    graph.set("jaystwin", defaults)
+
+
 def check_jumps(graph, check, defaults):
     window = 2.0
     graph.set("siggen", {"waveform": SINE, "frequency": 237, "level": -12})
     graph.set("meter", {"window": window})
-    for symbol, top in (("treble", 10), ("gain", 11)):
+    for symbol, top in (("treble", 10), ("gain", 11), ("reverb", 10)):
         steady = []
         for value in (0, top // 2, top):
             graph.set("jaystwin", dict(defaults, **{symbol: value}))
@@ -280,6 +340,8 @@ def run(restore):
                 ("bypass", lambda: check_bypass(graph, check, defaults)),
                 ("transfer function", lambda: check_transfer(graph, check, defaults)),
                 ("drive levels", lambda: check_levels(graph, check, defaults)),
+                ("reverb levels", lambda: check_reverb(graph, check, defaults)),
+                ("kick", lambda: check_kick(graph, check, defaults)),
                 ("jumps", lambda: check_jumps(graph, check, defaults)),
                 ("extremes", lambda: check_extremes(graph, check, ranges, defaults)),
                 ("addressing", lambda: check_addressing(check)),

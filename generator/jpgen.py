@@ -49,7 +49,9 @@ PLUGIN_TYPES = {
 # JSON unit -> LV2 units: name
 UNITS = {"pc": "pc", "hz": "hz", "oct": "oct", "ms": "ms", "s": "s", "db": "db", "bpm": "bpm",
          "semitone": "semitone12TET", "cent": "cent", "m": "m"}
-PROPERTIES = {"logarithmic", "enumeration", "integer", "toggled"}
+# trigger: a momentary switch (LV2 pprops:trigger, also lv2:toggled): the host sets it for one press and returns it
+# to its default, 0
+PROPERTIES = {"logarithmic", "enumeration", "integer", "toggled", "trigger"}
 
 # named face colours; "color" may also be "#rrggbb". The names come from the old
 # createBox.py; each colour keeps the hue of the old one at HLS saturation 1, lightness 0.4
@@ -203,7 +205,7 @@ def control_range(port):
 
 
 def is_discrete(port):
-    return port.get("property") in ("enumeration", "integer", "toggled")
+    return port.get("property") in ("enumeration", "integer", "toggled", "trigger")
 
 
 def validate(desc):
@@ -302,6 +304,10 @@ def validate(desc):
                 raise ValidationError(f"{where}: minimum must be below maximum")
             if prop == "logarithmic" and port["minimum"] <= 0:
                 raise ValidationError(f"{where}: a logarithmic port needs minimum > 0")
+            if prop == "trigger" and (port["minimum"], port["maximum"], port["default"]) != (0, 1, 0):
+                raise ValidationError(f"{where}: a trigger spans 0 to 1 with default 0")
+            if prop == "trigger" and port["hasUI"] == 1:
+                raise ValidationError(f"{where}: a trigger is not a face control (hasUI 0)")
         check_value(where + ".default", port, port["default"])
     if len(ui_controls(desc)) > MAX_UI_CONTROLS:
         raise ValidationError(f"ports-control: at most {MAX_UI_CONTROLS} controls with hasUI 1 (pedal face)")
@@ -421,6 +427,8 @@ def control_port_ttl(index, port):
         lines.append("lv2:portProperty pprops:logarithmic")
     elif prop in ("integer", "toggled"):
         lines.append(f"lv2:portProperty lv2:{prop}")
+    elif prop == "trigger":
+        lines.append("lv2:portProperty lv2:toggled, pprops:trigger")
     body = " ;\n        ".join(lines)
     return f"[\n        {body}\n    ]"
 
@@ -571,8 +579,9 @@ def generate(desc, json_path, modgui=False):
         low, high = control_range(port)
         symbol = port["symbol"]
         setter = "set" + symbol[0].upper() + symbol[1:]
+        trigger = ", true" if port.get("property") == "trigger" else ""
         entries.append(f'        {{{first_control + k}, "{symbol}", {cpp_float(low)}, {cpp_float(high)}, '
-                       f'{cpp_float(port["default"])}, &Pedal::{setter}}},')
+                       f'{cpp_float(port["default"])}, &Pedal::{setter}{trigger}}},')
     output_entries = [f'        {{{first_output + k}, "{port["symbol"]}", &Pedal::{getter_of(port["symbol"])}}},'
                       for k, port in enumerate(outputs)]
     files["header/ports.h"] = render(

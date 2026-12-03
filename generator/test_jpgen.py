@@ -462,6 +462,43 @@ class DesignationTest(unittest.TestCase):
         self.assertNotIn("lv2:designation", jpgen.generate(shipahoy(), "x.json")["bundle/shipahoy.ttl"])
 
 
+class TriggerTest(unittest.TestCase):
+    """trigger: a momentary switch the host returns to 0 after a press."""
+
+    def assertInvalid(self, desc, fragment):
+        with self.assertRaises(jpgen.ValidationError) as caught:
+            jpgen.validate(desc)
+        self.assertIn(fragment, str(caught.exception))
+
+    @staticmethod
+    def with_trigger(**changes):
+        desc = shipahoy()
+        port = {"hasUI": 0, "display": "Kick", "symbol": "kick", "default": 0, "minimum": 0, "maximum": 1,
+                "property": "trigger"}
+        port.update(changes)
+        desc["ports-control"].append(port)
+        return desc
+
+    def test_a_trigger_is_a_toggled_trigger_port_in_the_ttl(self):
+        ttl = jpgen.generate(jpgen.validate(self.with_trigger()), "x.json")["bundle/shipahoy.ttl"]
+        self.assertIn("lv2:portProperty lv2:toggled, pprops:trigger", ttl)
+        self.assertEqual(ttl.count("pprops:trigger"), 1)
+        self.assertIn('lv2:symbol "kick" ;\n        lv2:name "Kick" ;\n        lv2:default 0 ;\n'
+                      "        lv2:minimum 0 ;\n        lv2:maximum 1", ttl)
+
+    def test_a_trigger_is_marked_in_the_ports_header(self):
+        header = jpgen.generate(jpgen.validate(self.with_trigger()), "x.json")["header/ports.h"]
+        self.assertIn('"kick", 0.0f, 1.0f, 0.0f, &Pedal::setKick, true},', header)
+        self.assertEqual(header.count(", true},"), 1)
+
+    def test_a_trigger_spans_zero_to_one_with_default_zero(self):
+        self.assertInvalid(self.with_trigger(maximum=2), "a trigger spans 0 to 1 with default 0")
+        self.assertInvalid(self.with_trigger(default=1), "a trigger spans 0 to 1 with default 0")
+
+    def test_a_trigger_is_not_on_the_face(self):
+        self.assertInvalid(self.with_trigger(hasUI=1), "a trigger is not a face control")
+
+
 class WorkerTest(unittest.TestCase):
     """worker: the LV2 worker extension, required as a host feature and offered as extension data."""
 
