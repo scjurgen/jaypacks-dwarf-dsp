@@ -1,11 +1,11 @@
 {
   "plugin": "eigenghost",
-  "version": "0.1.1",
-  "date": "2026-10-16",
-  "commit": "0f21fec+changes",
+  "version": "0.1.2",
+  "date": "2026-12-03",
+  "commit": "5fbe421+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
-    "jack": "48000 Hz, 128 frames"
+    "jack": "48000 Hz, 256 frames"
   },
   "source": "siggen white noise at -12 dBFS",
   "cycles": 3,
@@ -13,45 +13,45 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 6.02,
-      "min": 5.78,
-      "max": 6.08
+      "median": 8.18,
+      "min": 7.99,
+      "max": 8.2
     },
     {
       "settings": "preset Hall",
-      "median": 5.92,
-      "min": 5.53,
-      "max": 6.02
+      "median": 8.15,
+      "min": 8.15,
+      "max": 8.27
     },
     {
       "settings": "preset Shimmer",
-      "median": 5.92,
-      "min": 5.65,
-      "max": 6.5
+      "median": 8.28,
+      "min": 8.28,
+      "max": 8.37
     },
     {
       "settings": "preset Dark octave down",
-      "median": 5.83,
-      "min": 5.65,
-      "max": 5.98
+      "median": 8.05,
+      "min": 8.03,
+      "max": 8.07
     },
     {
       "settings": "preset Plate",
-      "median": 5.98,
-      "min": 5.37,
-      "max": 6.18
+      "median": 8.02,
+      "min": 7.9,
+      "max": 8.05
     },
     {
       "settings": "preset Small room",
-      "median": 6.08,
-      "min": 5.52,
-      "max": 6.4
+      "median": 8.12,
+      "min": 8.08,
+      "max": 8.13
     }
   ],
   "memory_kb": {
-    "allocated": 1647.5,
-    "peak": 1647.5,
-    "counted": "2026-10-16",
+    "allocated": 1647.6,
+    "peak": 1647.6,
+    "counted": "2026-12-03",
     "binary": 58
   },
   "xruns": 0

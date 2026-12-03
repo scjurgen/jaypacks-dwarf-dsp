@@ -6,7 +6,7 @@
   "color": "Amp",
   "major": 0,
   "minor": 1,
-  "micro": 0,
+  "micro": 1,
   "shortdescription": "Simple Fender Twin Reverb amp and 2x12 cabinet",
   "description": [
     "A simple Fender Twin Reverb (AB763 blackface) for guitar, built from biquad filters: the amp's tone stack, the bright switch, a soft atan drive and a 2x12 open-back cabinet. No reverb, no tremolo.",

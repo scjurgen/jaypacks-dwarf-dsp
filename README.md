@@ -166,9 +166,9 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 |---|---|---|---|---|
 | `chronochroma` | 0.2.0 | 9 % (preset Ring cascade) | 5018 kB | 66 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
-| `eigenghost` | 0.1.1 | 7 % (preset Small room) | 1648 kB | 58 kB |
+| `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
-| `jaystwin` | 0.1.0 | 1 % (defaults) | 0.9 kB | 22 kB |
+| `jaystwin` | 0.1.1 | 3 % (preset Bright clean) | 1.0 kB | 22 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.1 | 50 % (12 notes, Section Brass) | 2498 kB | 513 kB |

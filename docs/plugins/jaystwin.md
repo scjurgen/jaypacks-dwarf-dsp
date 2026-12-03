@@ -117,14 +117,14 @@ listening test in Reaper found the plugin ok without it (2026-10-16), so it stay
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 0.6 | 0.3 to 0.7 |
-| preset Bright clean | 0.6 | 0.2 to 0.7 |
-| preset Edge | 0.5 | 0.4 to 0.6 |
-| preset Scooped | 0.6 | 0.4 to 0.7 |
+| defaults | 2.4 | 2.4 to 2.4 |
+| preset Bright clean | 2.5 | 2.4 to 2.6 |
+| preset Edge | 2.5 | 2.5 to 2.5 |
+| preset Scooped | 2.5 | 2.5 to 2.5 |
 
-Memory: the plugin allocates 0.9 kB when it is created (at 48 kHz, peak 0.9 kB, nothing while it runs; counted by its memory probe on 2026-10-16); the binary is 22 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1.0 kB when it is created (at 48 kHz, peak 1.0 kB, nothing while it runs; counted by its memory probe on 2026-12-03); the binary is 22 kB. Xruns while processing: 0.
 
-Measured 2026-10-16 with tools/jp.py perf: plugin 0.1.0, commit 2fe778e+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-03 with tools/jp.py perf: plugin 0.1.1, commit 5fbe421+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 1.9 us per 128 frames on an Apple M-series core (0.07 % of real time).

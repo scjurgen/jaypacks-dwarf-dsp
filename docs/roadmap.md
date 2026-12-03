@@ -917,9 +917,9 @@ tests on the Dissanova bundle and its memory probe) is green.
 
 ## Krachpedal site
 
-The public download site www.krachpedale.de for the five pedals (shipahoy, eigenghost, jaystwin, dissanova, morphexsynth), a
-purely static English page with the German impressum and its translation, in its own private repository
-`jaypacks-krachpedale` (sibling of this one; its `CLAUDE.md` has the strong rules for the live server, the layout and the
+The public download site www.krachpedale.de for the seven pedals (shipahoy, eigenghost, jaystwin, dissanova, morphexsynth,
+chronochroma, jaysbman), a purely static English page with the German impressum and its translation, in its own private
+repository `jaypacks-krachpedale` (sibling of this one; its `CLAUDE.md` has the strong rules for the live server, the layout and the
 refresh recipe). OpenSpec change `add-krachpedale-site` (`openspec/changes/add-krachpedale-site/`, 2026-10-25), specs
 `krachpedale-site` and `krachpedale-publishing`; the steps below are the task groups of the change. This repository supplies the
 bundles (`tools/jp.py build-dwarf`), the snapshots (`docs/plugins/images/`) and the versions (the bundle TTL); a changed
@@ -933,6 +933,7 @@ snapshot or a new release means running `tools/refresh.py` there and publishing 
 | 4 | Local review, site `CLAUDE.md` and licence note, this roadmap | done |
 | 5 | Staging on the server (`public_html/staging/`): uploaded and checked over HTTPS, impressum updated and uploaded; the rehearsal of go live and rollback was skipped by the author | done |
 | 6 | Go live on 2026-10-25 at the author's explicit word: the old site moved to `public_html.old-20261025`, the staged tree copied up; checked over HTTPS (root, 11 links, five checksums as served, old pages 404, the other virtual hosts answer); `PUBLISHED.md` in the site repository lists what is live | done |
+| 7 | Second release (2026-12-03): chronochroma 0.2.0 and jaysbman 0.1.0 added, eigenghost 0.1.2 (wet default -30 dB) and jaystwin 0.1.1 (colour Amp) refreshed with versions bumped, snapshots of shipahoy and morphexsynth refreshed (pixel noise only); built, tested on the Dwarf, refreshed in the site repository, uploaded to staging, live on 2026-12-03 at the author's word (previous files moved to `public_html.old-20261203`); checked over HTTPS (all links 200, seven checksums as served, old zips 404) | done |
 
 ## Chronochroma
 

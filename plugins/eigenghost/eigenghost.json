@@ -6,7 +6,7 @@
   "color": "Reverb",
   "major": 0,
   "minor": 1,
-  "micro": 1,
+  "micro": 2,
   "shortdescription": "Diffused FDN reverb with two pitch-shifting lines",
   "description": [
     "A 16-line feedback delay network reverb: the mono input passes six allpass diffusers, then circulates through delay lines mixed by a Hadamard matrix. Two of the lines shift the pitch on every pass, so the tail can climb or fall in intervals (shimmer).",

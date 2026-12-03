@@ -1,11 +1,11 @@
 {
   "plugin": "jaystwin",
-  "version": "0.1.0",
-  "date": "2026-10-16",
-  "commit": "2fe778e+changes",
+  "version": "0.1.1",
+  "date": "2026-12-03",
+  "commit": "5fbe421+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
-    "jack": "48000 Hz, 128 frames"
+    "jack": "48000 Hz, 256 frames"
   },
   "source": "siggen white noise at -12 dBFS",
   "cycles": 3,
@@ -13,33 +13,33 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 0.6,
-      "min": 0.27,
-      "max": 0.67
+      "median": 2.35,
+      "min": 2.35,
+      "max": 2.38
     },
     {
       "settings": "preset Bright clean",
-      "median": 0.58,
-      "min": 0.25,
-      "max": 0.68
+      "median": 2.55,
+      "min": 2.42,
+      "max": 2.58
     },
     {
       "settings": "preset Edge",
-      "median": 0.48,
-      "min": 0.38,
-      "max": 0.58
+      "median": 2.5,
+      "min": 2.49,
+      "max": 2.53
     },
     {
       "settings": "preset Scooped",
-      "median": 0.58,
-      "min": 0.37,
-      "max": 0.73
+      "median": 2.52,
+      "min": 2.51,
+      "max": 2.55
     }
   ],
   "memory_kb": {
-    "allocated": 0.9,
-    "peak": 0.9,
-    "counted": "2026-10-16",
+    "allocated": 1.0,
+    "peak": 1.0,
+    "counted": "2026-12-03",
     "binary": 22
   },
   "xruns": 0
