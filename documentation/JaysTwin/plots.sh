@@ -20,4 +20,12 @@ DATA="$HERE/generated"
     --legendpos "lower right"
 "$PYTHON" "$PLOT" -f "$DATA/jt_chain.txt" -o "$HERE/jt_chain.png" --width 900 --height 320 \
     --legendpos "lower center"
+"$PYTHON" "$HERE/twin_stages.py" "$DATA" >/dev/null
+"$PYTHON" "$PLOT" -f "$DATA/jt_od_levels.txt" -o "$HERE/jt_od_levels.png" --width 900 --height 340 --cols 2 \
+    --legendpos "lower left"
+"$PYTHON" "$PLOT" -f "$DATA/jt_od_stages.txt" -o "$HERE/jt_od_stages.png" --width 900 --height 340 --cols 2 \
+    --legendpos "lower right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_od_harmonics.txt" -o "$HERE/jt_od_harmonics.png" --width 600 --height 380 \
+    --legendpos "lower right"
 cat "$DATA/summary.txt"
+cat "$DATA/twin_stages_summary.txt"

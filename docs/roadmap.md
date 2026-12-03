@@ -59,10 +59,37 @@ Measured in step 3: 0.5 to 0.7 points of mod-ui's DSP load (defaults and presets
 and within 0.001 dB in the drive levels (47 checks). The author asked for the gain to go up
 to eleven (Spinal Tap): 0 to 11, 3.6 dB of drive per step, the bright cap ends at 10.
 
-Later, if needed: oversampling of the drive (in the numbers only high notes at high gain
-alias strongly, at 11 a 3.1 kHz tone as strongly as its harmonics; the author's listening
-test found the plugin ok without it); the open-back highpass (80 Hz, an assumption) and the
+The drive is being reworked (section "Jays Twin overdrive", which also handles its aliasing).
+Later, if needed: the open-back highpass (80 Hz, an assumption) and the
 cabinet target can be replaced by a measurement of a Twin or a modeller (the author's setup).
+
+## Jays Twin overdrive
+
+The drive of Jays Twin becomes the stages that distort on a turned-up AB763 Twin Reverb, with their dynamics,
+instead of one memoryless atan (plan of 2026-12-03, `.claude/jaystwin-overdrive.md`). Decided by the author: the
+current drive is too simple and not dynamic; the stage blocks are implemented and documented in AbacDsp
+(`src/includes/NonLinear/`) and ported back; sag and bias-shift amounts fixed from the circuit, no new controls;
+this plan before the spring reverb (`.claude/jaystwin-spring-reverb.md`, a section here when it starts). Face
+unchanged.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Diagnosis and targets, no plugin code: `documentation/JaysTwin/twin_stages.py` (the AB763's vibrato channel with Koren's tube models: operating points, gains, static curves, where each stage distorts against the volume, harmonics, time constants), README section "Overdrive: what the amp does", source rows in `docs/references.md` | done |
+| 2 | AbacDsp: stateful stage blocks (power section with feedback knee and grid-current bias shift, asymmetric triode stage with bias shift), antialiasing decided by measurement, tests, documentation; AbacDsp commit after the author approves its message | open |
+| 3 | jaypacks: C++17 ports into `dsp/NonLinear/` with their tests, provenance rows | open |
+| 4 | The pedal: new chain, gain mapping, presets levelled, unit and host tests, docs | open |
+| 5 | Dwarf build, device test, `perf`, snapshot check, definition of done; the author's listening test on the Dwarf | open |
+
+Measured in step 1 (static, 440 Hz, tone stack 5/5/5): 12AX7 stages bias at about 1.3 mA and -2.1 V, gains V2A 47.7,
+V2B 59.0, V4B 57.3, asymmetric (soft towards cutoff, a hard stop at about +2 V of grid drive where grid current
+starts); the power section gives 20.7 dB open loop and 16.7 dB with the feedback (loop gain 4.0 dB) and then a hard
+ceiling when the power grids reach 0 V. The power section distorts first: 10 % THD from volume 3 up (at volume 5 at
+414 mV at the guitar jack, at 7 at 160 mV, at 10 at 41 mV); the mixer stage V4B is second from volume 7 (1.3 V at 7,
+335 mV at 10); V2B, where the plugin's atan sits, is last (3.5 V at 7, 0.9 V at 10); V2A 10 % at 1.46 V at any
+volume. A triode stage starts with the 2nd harmonic (-40 dB at 1 % THD, -20 dB 20 dB above), the atan has none.
+Dynamic states: power grids charge in about 3 ms and recover in 22 ms, V4B's input 77 ms, cathode caps 20 to 38 ms.
+Not done in step 1, moved to step 2 where old and new blocks are compared: the intermodulation of a chord and A/B
+renders. The static model has no sag and no screen drop (170 W where the amp is rated 85 W).
 
 ## Jays Bman
 

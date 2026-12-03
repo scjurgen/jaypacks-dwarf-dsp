@@ -10,7 +10,8 @@ circuit and the datasheet.
 
 Regenerate with `dev-scripts/dev-docs-plots.sh JaysTwin` (program `JaysTwinExplore.cpp`,
 data in `generated/`, rendering in `plots.sh`). The cabinet table comes from
-`fit_cabinet.py`, its target `c12k_8ohm.csv` from `trace_chart.py` (both below).
+`fit_cabinet.py`, its target `c12k_8ohm.csv` from `trace_chart.py` (both below). `twin_stages.py`
+analyses the amp's gain stages for the overdrive (section "Overdrive: what the amp does").
 
 ## Signal flow of the plugin
 
@@ -103,3 +104,86 @@ For small signals (below the drive's knee) the plugin is tone stack x bright x c
 the knobs at 5 the result has the Fender shape: a low-mid hump at 140 Hz, the scoop around
 1 kHz, the presence peak at 2.3 kHz, and a fall of about 18 dB from 4 to 7 kHz. The bright cap
 at gain 3 lifts from 2 dB at 1 kHz to about 10 dB at 4 kHz, where the cabinet still passes it.
+
+## Overdrive: what the amp does
+
+Targets for the rework of the drive (roadmap, "Jays Twin overdrive"). `twin_stages.py` analyses the
+gain stages of the AB763 Twin Reverb's vibrato channel statically with Koren's tube models and prints
+`generated/twin_stages_summary.txt`; the numbers below come from it. It runs in `plots.sh` (numpy
+only).
+
+Circuit values (R. Robinette's AB763 Twin Reverb layout, V2.18): B+ 460 V (power tube plates), 458 V
+(screens), 450 V (phase inverter), 410 V (preamp); V2A 12AX7, 100k plate, 1.5k cathode with 25 uF,
+68k grid stopper; tone stack, 1M volume pot with 120 pF bright cap; V2B 12AX7, 100k plate, 820 ohm
+cathode shared with V1B, 25 uF; 22 nF to the 3.3M dry mix resistor into V4B's 220k grid leak, the
+reverb return through 470k; V4B 12AX7, 100k plate, 820 ohm shared with V4A; channel mix 220k from
+each channel; 1 nF into the phase inverter (V6 12AT7, long-tailed pair: 82k and 100k plates, 470
+ohm cathode, 22k tail, 1M grid leaks, the inverting grid on the feedback node through 0.1 uF); 0.1
+uF to the power grids, 220k bias feed, 1.5k grid stoppers, bias -52 V; 4 x 6L6GC, 470 ohm screen
+resistors, output transformer 2k plate to plate into 4 ohm (two 8 ohm speakers); feedback 820 ohm
+from the 4 ohm tap into the 47 ohm tail resistor. Solid-state rectifier.
+
+Method: Koren's triode (12AX7, 12AT7) and pentode (6L6GC) equations with the parameters of his
+tube library; grid current as his RGI (2k for the triodes, 1k for the 6L6GC) behind an ideal diode,
+loaded by the source impedance that drives the grid. Each 12AX7 stage is solved on its AC load line
+through the operating point with the cathode bypassed; the phase inverter as a long-tailed pair
+with its tail current solved; the power stage as two pairs of 6L6GC on an ideal transformer, screens
+at their supply. Levels at 440 Hz with the tone stack at 5/5/5 and Reverb at 0. Simplifications: no
+sag, no screen resistor drop, the diode's knee ignored (the grid-current corners in the charts are
+sharper than on a real tube), the feedback taken as 47 / (820 + 47) of the secondary applied to the
+inverting grid, the 82k plate on the phase inverter's input side (assumed: the side that the tail
+drives less gets the larger load).
+
+![12AX7 stages and the power section, static curves](jt_od_stages.png)
+
+The 12AX7 stages (left) bias at about 1.3 mA and -2.1 V: towards cutoff (negative grid drive, the
+plate rises) the curve bends softly, towards grid current (positive drive, the plate falls) it
+stops at about +2 V, so they clip asymmetrically. Small-signal gains: V2A 47.7 (with the tone stack
+as its load), V2B 59.0, V4B 57.3. The power section (right): open loop the phase inverter and the
+power tubes give 10.8 (20.7 dB) from the phase inverter's grid to the 4 ohm secondary, with the
+feedback 6.8 (16.7 dB), a loop gain of only 4.0 dB. With feedback the curve stays straighter for
+longer and then meets the same hard ceiling: the power tubes' grids reach 0 V and draw current,
+which the 1.5k stopper and the phase inverter's output impedance cannot drive (about 37 V peak at
+the secondary; the static model gives 170 W because it has no sag and no screen drop, the amp is
+rated 85 W). The phase inverter itself is far from clipping there: its swing reaches the power
+grids' bias (52 V) at 2.6 V of grid drive, it reaches 1 % THD at 4.2 V.
+
+![Guitar level at which each stage distorts, against the volume knob](jt_od_levels.png)
+
+Where the amp distorts: the input level (440 Hz, peak) at which each stage reaches 1 % THD (left,
+the onset) and 10 % (right, clearly driven), referred to the guitar jack through the gains and
+losses of the chain (tone stack -26.4 dB at 440 Hz, the volume pot, the dry mix into V4B -27.3 dB,
+the channel mix and the 1 nF into the phase inverter -7.5 dB with its 141 Hz highpass). The power
+section distorts first: at 10 % THD from volume 3 up (at 3: 1.2 V against V2A's 1.46 V), at 1 % from
+volume 4 up. At volume 5 it reaches 10 % THD at 414 mV
+at the input, at 7 at 160 mV, at 10 at 41 mV. The mixer stage V4B is second from volume 7 (10 % at
+1.3 V at volume 7, 335 mV at 10). V2B, the stage after the volume pot, is the last one to clip
+(10 % at 3.5 V at volume 7, 0.9 V at 10). V2A depends on the guitar alone: 1 % at 156 mV, 10 % at
+1.46 V. So the Twin's overdrive is power-amp distortion first, with the mixer stage joining at high
+volume; the current plugin has its only clipper where V2B sits.
+
+![2nd and 3rd harmonic of a 12AX7 stage and of the atan drive](jt_od_harmonics.png)
+
+Harmonics against the drive, 0 dB at each curve's 1 % THD point: the triode stage (V2B) starts with
+the 2nd harmonic (-40 dB at the 1 % point, -30 dB 10 dB above, -20 dB 20 dB above) and its 3rd
+harmonic stays 20 to 35 dB lower until both sides clip; past 20 dB over the onset the clipping gets
+more symmetric and the 3rd takes over. The atan drive (gain 7) has no 2nd harmonic at all (below
+the chart, -240 dB) and its 3rd rises faster (-40, -23, -14 dB). The power section with its
+push-pull stage is symmetric: odd harmonics, like the atan, but behind a feedback knee.
+
+States that make the response dynamic (time constants from the component values):
+
+| State | Time constant | Effect |
+|---|---|---|
+| Power grids, 0.1 uF into 220k | charge about 3 ms (through 1.5k, RGI 1k and the phase inverter's output, about 30k), discharge 22 ms | Grid current on loud peaks charges the coupling caps negative: the tubes bias colder, crossover gaps open, the sound thins and sputters, and recovers over tens of ms (bias shift, blocking) |
+| V4B input, 22 nF through 3.3M + 220k | 77 ms | Bias shift of the mixer stage at high volume |
+| Cathode bypass caps, 25 uF | V2A 37.5 ms (1.5k), V2B and V4B 20.5 ms (820 ohm) | The cathode follows the average current: the bias moves with the playing level |
+| Phase inverter input, 1 nF into 1M | 1.1 ms (also the 141 Hz highpass) | Fast; mainly a bass cut before the power section |
+| Supply | solid-state rectifier, small | Little sag (left out or small in the model) |
+
+Targets for the new drive: the distortion of the power section first, symmetric, behind the
+feedback knee and with the grid-current bias shift of the power grids (fast charge, about 22 ms
+recovery); the mixer stage V4B as a second, asymmetric (even-harmonic) stage that joins at high
+volume, with its own bias shift; the stage after the volume pot linear in practice; the gain knob
+moving the level into both. The numbers of this section are the reference for the tests of the new
+blocks.
