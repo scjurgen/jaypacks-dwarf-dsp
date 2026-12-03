@@ -143,27 +143,28 @@ aliases stay at -76 dB (gain 7), -44 dB (10) and -39 dB (11), 30 dB and more bel
 harmonics; at 3.1 kHz at -41 dB (gain 7), -33 dB (10) and -28 dB (11), above the few harmonics
 below Nyquist that the cabinet leaves (-36 to -39 dB). The previous atan pedal had -84 dB and
 -42 dB at 3.1 kHz for gain 7 and 10: the triodes' even harmonics and the harder power-section
-clipping alias more. Whether high notes at high gain need oversampling is decided by listening
-on the Dwarf (step 5 of the overdrive plan in `docs/roadmap.md`).
+clipping alias more. The author decided on 2026-12-03 that no oversampling is needed for now;
+a 2x oversampler around the stages stays a later option.
 
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 2.4 | 2.4 to 2.4 |
-| preset Bright clean | 2.5 | 2.4 to 2.6 |
-| preset Edge | 2.5 | 2.5 to 2.5 |
-| preset Scooped | 2.5 | 2.5 to 2.5 |
+| defaults | 17.9 | 17.8 to 17.9 |
+| preset Bright clean | 22.9 | 22.9 to 23.0 |
+| preset Edge | 22.2 | 22.2 to 22.3 |
+| preset Scooped | 19.6 | 19.5 to 19.6 |
 
-Memory: the plugin allocates 1.0 kB when it is created (at 48 kHz, peak 1.0 kB, nothing while it runs; counted by its memory probe on 2026-12-03); the binary is 22 kB. Xruns while processing: 0.
+Memory: the plugin allocates 547 kB when it is created (at 48 kHz, peak 547 kB, nothing while it runs; counted by its memory probe on 2026-12-03); the binary is 58 kB. Xruns while processing: 0.
 
-Measured 2026-12-03 with tools/jp.py perf: plugin 0.1.1, commit 5fbe421+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-03 with tools/jp.py perf: plugin 0.2.0, commit d32c6ec+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
-The table above is still the previous pedal's (0.1.1, atan drive); version 0.2.0 is measured
-on the Dwarf in step 5 of the overdrive plan. On the Mac: 36 us per 128 frames on an Apple
-M-series core (1.4 % of real time; 0.1.1 took 1.9 us).
+The tube stages cost about eight times the previous pedal (0.1.1, atan drive: 2.4 to 2.5
+points). The presets with more gain cost more: the power stage's Newton solve takes more
+steps when the feedback loop is driven. On the Mac: 36 us per 128 frames on an Apple M-series
+core (1.4 % of real time; 0.1.1 took 1.9 us).
 
 ## Tests
 
@@ -177,14 +178,14 @@ bright, block split while knobs move, reset to the rest state), the DSP blocks' 
 `TriodeStage_test.cpp`, `PushPullPowerStage_test.cpp`)
 and `tests/host/JaysTwin_test.cpp` (through the binary: TTL against the pedal, knob sweeps
 and jumps without clicks, level against gain and the presets, aliasing, no subnormals in a
-decaying tail), and on the device `tools/jp.py test-device jaystwin` (as of 0.1.1, rerun for
-0.2.0 in step 5 of the overdrive plan; 47 checks with
+decaying tail), and on the device `tools/jp.py test-device jaystwin` (46 checks with
 `jaystwin_expected`: bypass exact; band gains of white noise at -80 dBFS for five settings
-within 0.054 dB of the Mac from 250 Hz up and within 0.27 dB at 125 Hz, 63 Hz reported only
-(the meter cannot resolve the cabinet's steep low cut there: coherence 0.88 to 0.99, the gain
-scatters by +-0.4 dB between windows on the device and on the Mac); the drive level of a
-237 Hz sine at gain 0, 5, 10 and 11 within 0.001 dB of the Mac; treble and gain jumps within
-1.3 times the steady step; extremes, silence, addressing, xruns).
+within 0.088 dB of the Mac from 250 Hz up and within 0.35 dB at 125 Hz, 63 Hz reported only
+(the meter cannot resolve the steep low cut of the cabinet and the 141 Hz highpass there:
+coherence 0.96 to 0.99, the gain scatters by up to 0.7 dB between windows; at 125 Hz the
+coherence is 0.984 and up); the level of a driven 237 Hz sine at -12 dBFS at gain 0, 5, 10 and
+11 within 0.001 dB of the Mac; treble and gain jumps within 1.3 times the steady step; extremes,
+silence after noise without denormals, addressing, xruns; the CPU is reported, not judged).
 
 ## Sources
 

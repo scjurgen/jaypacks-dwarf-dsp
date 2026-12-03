@@ -70,8 +70,7 @@ The drive of Jays Twin becomes the stages that distort on a turned-up AB763 Twin
 instead of one memoryless atan (plan of 2026-12-03, `.claude/jaystwin-overdrive.md`). Decided by the author: the
 current drive is too simple and not dynamic; the stage blocks are implemented and documented in AbacDsp
 (`src/includes/NonLinear/`) and ported back; sag and bias-shift amounts fixed from the circuit, no new controls;
-this plan before the spring reverb (`.claude/jaystwin-spring-reverb.md`, a section here when it starts). Face
-unchanged.
+this plan before the spring reverb (section "Jays Twin spring reverb" below). Face unchanged.
 
 | Step | Content | Status |
 |---|---|---|
@@ -79,7 +78,7 @@ unchanged.
 | 2 | AbacDsp: stateful stage blocks in `src/includes/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`), first-order ADAA, tests, `documentation/NonLinear/TubeStages/`; AbacDsp commit after the author approves its message | done (AbacDsp `70bae0c`; the exact rest state found in step 4: `d981f44`) |
 | 3 | jaypacks: C++17 ports into `dsp/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`) with their 29 tests (also green under `mac-asan`), provenance rows (AbacDsp `70bae0c`, since step 4 `d981f44`) | done |
 | 4 | The pedal (0.2.0): `JaysTwinPedal.h` with V2A, tone stack, volume and bright, V2B, V4B, channel mix and 141 Hz highpass, power section, cabinet; 1 V per full scale, Gain 0 to 10 = the pot from 1.5 to 10, 11 = x 1.5; presets re-levelled; exact rest state of the stages (AbacDsp `d981f44`, ported back); unit tests rewritten, host tests and `jaystwin_expected` adapted; `documentation/JaysTwin/` charts (THD per stage, burst, levels, intermodulation of a fifth, chain); A/B renders in `scratch/twin-ab/` (gitignored); docs | done |
-| 5 | Dwarf build, device test, `perf`, snapshot check, definition of done; the author's listening test on the Dwarf | open |
+| 5 | Dwarf build, device test, `perf`, snapshot check, definition of done; the oversampling decision (the author, 2026-12-03: none needed for now) | done |
 
 Measured in step 1 (static, 440 Hz, tone stack 5/5/5): 12AX7 stages bias at about 1.3 mA and -2.1 V, gains V2A 47.7,
 V2B 59.0, V4B 57.3, asymmetric (soft towards cutoff, a hard stop at about +2 V of grid drive where grid current
@@ -99,8 +98,8 @@ grids hold 51 V and 46 V of bias shift, a 1 kHz probe comes back at 0.97 of its 
 one. The push-pull pair is separable (0.0035 % against the coupled solve), the feedback is solved per sample without
 a loop delay. Aliasing: first-order ADAA gains about 7 dB; a hard-driven 12AX7 stage stays above -60 dB re the
 harmonics from about 600 Hz up (-57.9 dB at 770 Hz, -34.5 dB at 4.6 kHz), the power section is below -108 dB up to
-1.2 kHz and -62 dB at 4.6 kHz. Whether a 2x oversampler is needed is the author's decision (listening, step 5).
-Cost on the Mac: 16 ns per sample for a triode stage, 152 ns for the power section (Dwarf numbers in step 5).
+1.2 kHz and -62 dB at 4.6 kHz. A 2x oversampler is not needed for now (the author, 2026-12-03).
+Cost on the Mac: 16 ns per sample for a triode stage, 152 ns for the power section.
 
 Measured in step 4 (`documentation/JaysTwin/README.md`): for 250 mV at the input the power section reaches 10 % THD
 from Gain 5.5 (2.1 % at 3, 19 % at 7), V4B 1.8 % at 7 and 7.2 % at 10, V2B 3.4 % at 10; a quiet probe after 200 ms of
@@ -110,6 +109,51 @@ from Gain 0 to 11 (the previous pedal 21 dB) and saturates above 7; a fifth at G
 at 3.1 kHz -41 dB (Gain 7) to -28 dB (11), above the harmonics that the cabinet leaves, at 1.3 kHz 30 dB and more below
 them: input for the oversampling decision. 560 kB of tables per instance, nothing allocated in `run()`; 36 us per 128
 frames on the Mac (0.1.1: 1.9 us).
+
+Measured in step 5: the Dwarf build passes its checks (GCC 9.4, exports, symbol versions, modgui); the device test
+passes 46 checks (band gains within 0.088 dB of the Mac from 250 Hz up, the driven 237 Hz levels within 0.001 dB, no
+denormals; the 125 Hz coherence limit lowered to 0.98 because the 141 Hz highpass steepens the low cut, and the CPU
+check turned into a report). `perf`: 17.9 points of mod-ui's DSP load at the defaults, 19.6 to 22.9 for the presets
+(0.1.1: 2.4 to 2.5), 547 kB, binary 58 kB, no xruns. The author's decision on the aliasing at high notes and high
+gain (3.1 kHz): no oversampling needed for now.
+
+## Jays Twin spring reverb
+
+Jays Twin gets the spring reverb of the AB763 (plan of 2026-12-03, `.claude/jaystwin-spring-reverb.md`), implemented
+and documented in AbacDsp, then ported. Decided by the author (2026-12-03): one loop per spring with a stretched
+allpass cascade (spectral delay filter), 2 to 4 springs on a near-identity matrix, no modulation at the start, the
+weak wide-band chirp series optional; the amplitude dependence from the 12AT7 driver as a tube stage and from the
+transformer's saturation in the send, the latter only with a citable model; a Reverb knob on the face (the sixth, 0
+exactly dry) and three settings without face controls: spring type (parameter sets), decay, dwell (send level); the
+efficient form (chirp straightening, multirate) only if the Dwarf's numbers call for it.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | AbacDsp: `Filters/SpectralDelayFilter.h` (stretched allpass cascade, fractional stretch through a Thiran allpass, group delay and response in theory) with tests; `documentation/Reverbs/Spring/` part 1: six structures on an impulse and a plucked note, chirp times, echo period and contrast; the answer to the FDN question | done (AbacDsp `dcf91d6`) |
+| 2 | AbacDsp: `Reverbs/SpringReverb.h` (per spring a main loop with the spectral delay filter, 40 Hz DC blocker, one-pole damping and 8th-order lowpass at fC, and an optional wide-band loop; up to four springs on Givens rotations; decay with a ratio for fC), 9 tests, documentation part 2 (impulse responses, T60 against frequency, tail, cost); AbacDsp commit after the author approves its message | done (AbacDsp `27228a4`) |
+| 3 | jaypacks: C++17 ports `dsp/Filters/SpectralDelayFilter.h`, `dsp/Reverbs/SpringReverb.h` with their 15 tests (also green under `mac-asan`, the headers compiled with GCC 9.4), provenance rows (AbacDsp `27228a4`) | done |
+| 4 | Jays Twin with the tank: port `reverb` (face), settings `spring`, `decay`, `dwell`; presets, tests, documentation, version bump | open |
+| 5 | Dwarf build, device test, `perf`, snapshot (six knobs), Krachpedal site refresh staged, the author's listening test | open |
+
+Measured in step 1 (AbacDsp `documentation/Reverbs/Spring/README.md`, 48 kHz, one spring of a Leem Pro KA-1210 from
+Gamper et al.: round trip 56 ms, fC 4300 Hz, 100 sections, a 0.62, loop gain -0.8, T60 1.73 s): the stretch for
+4300 Hz is 5.6498 samples; one pass delays by 2.76 ms at DC, 10.95 ms at 3 kHz and 48.46 ms at fC; the running filter
+matches the theory within 0.1 %, and the chirps of a spring loop arrive where the theory puts them (echo 5 within
+1 ms). Eigenghost's 16-line tank turns every spring property into noise, also with a spectral delay filter in front of
+it or in every line: echo contrast 4 to 6 dB from 0.4 s on, as decaying noise (4.2 dB). One spring loop keeps
+61 to 91 dB, two springs on a near-identity rotation 14 to 18 dB (echo period 57 ms, autocorrelation 0.93), four
+springs on a full Hadamard fall to noise level by 0.4 s. The tank is its own small structure: one loop per spring,
+near-identity coupling, no full Hadamard.
+
+Measured in step 2 (same README, part 2): the echo period at 1 and 3 kHz is the delay line plus one pass of the
+cascade within 0.6 samples; the T60 follows the theory (pass over loop gain, with damping and DC blocker) within
+3.2 % from 250 Hz to fC. With a flat loop gain, as in the papers, fC rings 1.8 times longer than the lows (3.15 s
+against 1.74 s at a setting of 1.73 s); a damping ratio of 0.5 halves it at fC but also shortens 2 to 3 kHz (one
+pole). The textbook DC blocker lifts the loop gain by up to 0.26 % and made a 1 ms loop at 100 s grow: it is scaled
+to a peak gain of 1. A 40 s tail has no subnormal sample. Cost on the Mac per sample: one spring's main series
+154 ns, two springs 331 ns; the wide-band series (200 sections, one serial chain) adds 717 ns per spring, so two
+springs with both series take 1766 ns. Whether the wide-band series stays is decided by listening and the Dwarf's
+numbers (step 5); modulation stays out.
 
 ## Jays Bman
 

@@ -261,8 +261,8 @@ TEST_F(JaysTwin, AliasingOfTheStagesAtHighGain)
                       << " dB (below 5 kHz " << 10.0 * std::log10(aliasLow) << " dB) re fundamental\n";
             // at 1.3 kHz the aliases stay 30 dB and more below the harmonics up to eleven. At 3.1 kHz
             // they are at -41 dB (gain 7) to -28 dB (gain 11), above the few harmonics below Nyquist
-            // that the cabinet leaves (-36 to -39 dB): reported, the case for oversampling if it is
-            // audible (step 5 of the overdrive plan)
+            // that the cabinet leaves (-36 to -39 dB): reported (no oversampling needed for now, the
+            // author, 2026-12-03)
             if (f0 < 2000.0)
             {
                 EXPECT_LT(10.0 * std::log10(aliasAll), 10.0 * std::log10(harmonics)) << gain << " " << f0;

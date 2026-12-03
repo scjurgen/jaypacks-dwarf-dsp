@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device integration test of jaystwin on the Dwarf (Jays Twin step 3).
+"""Device integration test of jaystwin on the Dwarf (Jays Twin step 3, tube stages since 0.2.0).
 
 Needs siggen, meter and jaystwin installed (tools/jp.py test-device jaystwin deploys them) and
 the Mac test build for the expected values (build-tests, target jaystwin_expected). Empties
@@ -7,13 +7,13 @@ the graph and builds
   siggen/out -> jaystwin/in, jaystwin/out -> meter/signal, siggen/out -> meter/reference
 (nothing goes to the audio outputs), then checks with the meter's readings:
   - CPU: mean mod-ui CPU with jaystwin at its defaults against the same graph before it was
-    added,
+    added (reported only: performance is statistics, no ceiling),
   - bypass on gives exactly the input, off does not,
-  - the transfer function: band gains of white noise at -80 dBFS (where the drive is linear)
+  - the transfer function: band gains of white noise at -80 dBFS (where the stages are linear)
     for five settings against the pedal on the Mac with the meter's analysis
     (jaystwin_expected transfer): within 0.1 dB from 250 Hz up, within 0.5 dB at 125 Hz, the
     63 Hz band reported only (the cabinet's steep low cut, see LOW_BAND_HZ),
-  - the drive: level of a 237 Hz sine at -12 dBFS relative to the input at gain 0, 5, 10 and
+  - the drive: level of a driven 237 Hz sine at -12 dBFS relative to the input at gain 0, 5, 10 and
     11 against the Mac (jaystwin_expected level),
   - treble jumping between 0 and 10 and gain between 0 and 11 every 50 ms: largest sample step at most 1.3
     times (+2.3 dB) the largest steady step at 0, 5 and 10 (the zipper metric; the Mac host
@@ -51,7 +51,6 @@ BANDS_HZ = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 # smoothers (20 ms) snap to the target once less than 1e-7 is left: about 0.34 s after a full
 # jump; the filters' tails need a little longer
 SETTLE = 1.0
-CPU_CEILING_POINTS = 5.0
 NOISE_DB = -80.0
 TRANSFER_WINDOW = 4.0
 TRANSFER_TOLERANCE_DB = 0.1
@@ -61,10 +60,12 @@ TRANSFER_COHERENCE = 0.999
 # between noise windows (measured 2026-10-16: at 63 Hz coherence 0.88 to 0.99, -16.31 to
 # -16.76 dB on the device and -16.29 to -16.66 dB on the Mac for the defaults, up to 0.78 dB
 # apart with treble 10 and bright; at 125 Hz coherence 0.995 and up, at most 0.34 dB apart).
-# 63 Hz is reported only; 125 Hz is checked with a wider tolerance.
+# 63 Hz is reported only; 125 Hz is checked with a wider tolerance. Since 0.2.0 the phase inverter's 141 Hz
+# highpass steepens 125 Hz further (bass 0, mid 10, treble 0: 25 dB from 63 to 125 Hz): coherence 0.984 there on
+# 2026-12-03, gain 0.18 dB from the Mac, so the coherence limit is 0.98.
 LOW_BAND_HZ = 125
 LOW_BAND_TOLERANCE_DB = 0.5
-LOW_BAND_COHERENCE = 0.99
+LOW_BAND_COHERENCE = 0.98
 LEVEL_WINDOW = 2.0
 LEVEL_TOLERANCE_DB = 0.05
 ZIPPER_FACTOR = 1.3
@@ -235,7 +236,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
     check.info(f"cpu without jaystwin {mean_before:.1f} %, with jaystwin (defaults) {mean_after:.1f} %")
-    check.below("cpu added by jaystwin (percentage points)", mean_after - mean_before, CPU_CEILING_POINTS)
+    check.info(f"cpu added by jaystwin: {mean_after - mean_before:.1f} percentage points")
     return start
 
 

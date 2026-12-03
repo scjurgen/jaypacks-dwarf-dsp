@@ -101,7 +101,7 @@ gain goes up to eleven), and a cabinet fitted to the Jensen C12K datasheet.
 
 Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
 
-**Status:** Mac tests pass; 0.2.0 (the tube stages) is not yet built and tested on the device (`docs/roadmap.md`, Jays Twin overdrive step 5).
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaystwin`).
 
 <br clear="left">
 
@@ -168,7 +168,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
-| `jaystwin` | 0.1.1 | 3 % (preset Bright clean) | 1.0 kB | 22 kB |
+| `jaystwin` | 0.2.0 | 23 % (preset Bright clean) | 547 kB | 58 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.1 | 50 % (12 notes, Section Brass) | 2498 kB | 513 kB |
