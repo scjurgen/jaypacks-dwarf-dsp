@@ -75,9 +75,9 @@ unchanged.
 | Step | Content | Status |
 |---|---|---|
 | 1 | Diagnosis and targets, no plugin code: `documentation/JaysTwin/twin_stages.py` (the AB763's vibrato channel with Koren's tube models: operating points, gains, static curves, where each stage distorts against the volume, harmonics, time constants), README section "Overdrive: what the amp does", source rows in `docs/references.md` | done |
-| 2 | AbacDsp: stateful stage blocks (power section with feedback knee and grid-current bias shift, asymmetric triode stage with bias shift), antialiasing decided by measurement, tests, documentation; AbacDsp commit after the author approves its message | open |
-| 3 | jaypacks: C++17 ports into `dsp/NonLinear/` with their tests, provenance rows | open |
-| 4 | The pedal: new chain, gain mapping, presets levelled, unit and host tests, docs | open |
+| 2 | AbacDsp: stateful stage blocks in `src/includes/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`), first-order ADAA, tests, `documentation/NonLinear/TubeStages/`; AbacDsp commit after the author approves its message | done (AbacDsp `70bae0c`) |
+| 3 | jaypacks: C++17 ports into `dsp/NonLinear/` (`KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`, `TriodeStage.h`, `PushPullPowerStage.h`) with their 29 tests (also green under `mac-asan`), provenance rows (AbacDsp `70bae0c`) | done |
+| 4 | The pedal: new chain, gain mapping, presets levelled, chord intermodulation and A/B renders old against new, unit and host tests, docs | open |
 | 5 | Dwarf build, device test, `perf`, snapshot check, definition of done; the author's listening test on the Dwarf | open |
 
 Measured in step 1 (static, 440 Hz, tone stack 5/5/5): 12AX7 stages bias at about 1.3 mA and -2.1 V, gains V2A 47.7,
@@ -88,8 +88,19 @@ ceiling when the power grids reach 0 V. The power section distorts first: 10 % T
 335 mV at 10); V2B, where the plugin's atan sits, is last (3.5 V at 7, 0.9 V at 10); V2A 10 % at 1.46 V at any
 volume. A triode stage starts with the 2nd harmonic (-40 dB at 1 % THD, -20 dB 20 dB above), the atan has none.
 Dynamic states: power grids charge in about 3 ms and recover in 22 ms, V4B's input 77 ms, cathode caps 20 to 38 ms.
-Not done in step 1, moved to step 2 where old and new blocks are compared: the intermodulation of a chord and A/B
-renders. The static model has no sag and no screen drop (170 W where the amp is rated 85 W).
+The static model has no sag and no screen drop (170 W where the amp is rated 85 W). The intermodulation of a chord
+and A/B renders of the old against the new drive wait for the new chain (step 4).
+
+Measured in step 2 (AbacDsp `documentation/NonLinear/TubeStages/README.md`, 48 kHz): the C++ stages reproduce step 1
+(V4B 1.2947 mA, gain 57.27, 1 % THD at 0.211 V at the grid; inverter operating point to the digit; power section
+10.79 open loop, 6.807 closed). The stages carry the dynamics: after 200 ms of 8 V at the inverter grid the power
+grids hold 51 V and 46 V of bias shift, a 1 kHz probe comes back at 0.97 of its gain 6.82 for 10 ms, 5.77 after
+50 ms, 6.82 after 200 ms (crossover gap and recovery); on a falling level both stages distort more than on a rising
+one. The push-pull pair is separable (0.0035 % against the coupled solve), the feedback is solved per sample without
+a loop delay. Aliasing: first-order ADAA gains about 7 dB; a hard-driven 12AX7 stage stays above -60 dB re the
+harmonics from about 600 Hz up (-57.9 dB at 770 Hz, -34.5 dB at 4.6 kHz), the power section is below -108 dB up to
+1.2 kHz and -62 dB at 4.6 kHz. Whether a 2x oversampler is needed is the author's decision (listening, step 4/5).
+Cost on the Mac: 14 ns per sample for a triode stage, 148 ns for the power section (Dwarf numbers in step 5).
 
 ## Jays Bman
 
