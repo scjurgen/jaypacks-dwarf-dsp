@@ -5,10 +5,12 @@
 // pedal's tube stages (plugins/jaystwin/JaysTwinPedal.h on dsp/NonLinear/TriodeStage.h and
 // PushPullPowerStage.h): distortion per stage against Gain, a loud burst and the recovery, the
 // level against Gain and the intermodulation of a fifth, each against the previous pedal (0.1.1,
-// an atan drive, dsp/NonLinear/AtanDrive.h). Filter responses are those of the designed digital
-// sections at 48 kHz (the unit tests check them against the running filters and the circuit).
-// Writes documentation/Plot/PyConPlot.py text files into the directory given as argument;
-// reads ../c12k_8ohm.csv relative to it.
+// an atan drive, dsp/NonLinear/AtanDrive.h); these run the dry amp (Reverb 0). The spring reverb
+// (dsp/Reverbs/SpringReverb.h behind the driver and recovery stages): its level against the dry
+// signal over the input level, and its tail against the decay setting. Filter responses are those of the designed
+// digital sections at 48 kHz (the unit tests check them against the running filters and the circuit). Writes
+// documentation/Plot/PyConPlot.py text files into the directory given as argument; reads ../c12k_8ohm.csv relative to
+// it.
 
 #include <algorithm>
 #include <array>
@@ -284,11 +286,12 @@ double rmsDb(const std::vector<float>& x, const size_t from)
     return 10.0 * std::log10(sum / static_cast<double>(x.size() - from));
 }
 
-/// The pedal at fixed knobs (bass, mid, treble 5, level 0), whole.
+/// The pedal at fixed knobs (bass, mid, treble 5, level 0, reverb 0), whole.
 std::vector<float> pedal(const std::vector<float>& in, const float gain)
 {
     jp::JaysTwinPedal p;
     p.setGain(gain);
+    p.setReverb(0.0f);
     p.reset();
     std::vector<float> out(in.size());
     p.process(in.data(), out.data(), in.size());
@@ -552,6 +555,100 @@ void writeChain(const std::string& dir, std::ofstream& summary)
 }
 }
 
+/// The pedal with the reverb (bass, mid, treble 5, level 0).
+std::vector<float> reverbPedal(const std::vector<float>& in, const float gain, const float reverb, const float dwell,
+                               const float decay)
+{
+    jp::JaysTwinPedal p;
+    p.setGain(gain);
+    p.setReverb(reverb);
+    p.setDwell(dwell);
+    p.setDecay(decay);
+    p.reset();
+    std::vector<float> out(in.size());
+    p.process(in.data(), out.data(), in.size());
+    return out;
+}
+
+/// Wet against dry at the output (dB): the output at Reverb 10 minus the dry output, from sample `from` on.
+double wetDb(const std::vector<float>& in, const float gain, const float dwell, const size_t from)
+{
+    const auto dry = reverbPedal(in, gain, 0.0f, dwell, jp::JaysTwinPedal::c_defaultDecay);
+    const auto wet = reverbPedal(in, gain, 10.0f, dwell, jp::JaysTwinPedal::c_defaultDecay);
+    double d = 0.0;
+    double w = 0.0;
+    for (size_t i = from; i < in.size(); ++i)
+    {
+        d += static_cast<double>(dry[i]) * dry[i];
+        w += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    }
+    return 10.0 * std::log10(w / d);
+}
+
+void writeReverb(const std::string& dir, std::ofstream& summary)
+{
+    using P = jp::JaysTwinPedal;
+    const P rest;
+    summary << "reverb: tank gain " << toDb(static_cast<double>(P::c_tankGain))
+            << " dB (output volts per secondary volt), driver small-signal gain "
+            << toDb(rest.getStages().driver.smallSignalGain()) << " dB, recovery "
+            << toDb(rest.getStages().recovery.smallSignalGain()) << " dB, return highpass "
+            << rest.getReturnHighpassHz() << " Hz\n";
+    // the chord, 3 s, at peak levels from -42 to 0 dBFS; level over the last 1.5 s
+    const auto base = chord(3 * 48000);
+    std::ofstream out(dir + "/jt_reverb.txt");
+    out << "@New plot: title=\"Reverb 10 against the dry amp, chord\" labelx=\"chord peak (dBFS)\" "
+           "labely=\"wet re dry at the output (dB)\" miny=-6 maxy=15\n";
+    const std::array<std::pair<float, float>, 3> cases{{{3.0f, 0.0f}, {3.0f, 12.0f}, {7.0f, 0.0f}}};
+    for (const auto& [gain, dwell] : cases)
+    {
+        out << "#gain " << gain << ", dwell " << dwell << " dB\n";
+        for (int peakDb = -42; peakDb <= 0; peakDb += 3)
+        {
+            std::vector<float> in = base;
+            const auto scale = static_cast<float>(std::pow(10.0, (peakDb + 12.0) / 20.0));
+            for (float& v : in)
+            {
+                v *= scale;
+            }
+            const double db = wetDb(in, gain, dwell, 72000);
+            out << peakDb << " " << db << "\n";
+            if (peakDb == -42 || peakDb == -12 || peakDb == 0)
+            {
+                summary << "reverb 10, gain " << gain << ", dwell " << dwell << " dB, chord peak " << peakDb
+                        << " dBFS: wet " << db << " dB re dry\n";
+            }
+        }
+    }
+    // the tail: the chord at -12 dBFS for 1 s, then silence; 20 ms RMS windows every 20 ms
+    std::vector<float> in = chord(6 * 48000);
+    std::fill(in.begin() + 48000, in.end(), 0.0f);
+    out << "@New plot: title=\"Tail after 1 s of the chord (gain 3, reverb 10)\" labelx=\"time (s)\" "
+           "labely=\"output level (dBFS)\" miny=-120 maxy=0\n";
+    for (const float decay : {P::c_minDecay, 2.0f, P::c_defaultDecay})
+    {
+        const auto y = reverbPedal(in, 3.0f, 10.0f, 0.0f, decay);
+        const auto level = [&y](const size_t from)
+        {
+            double sum = 0.0;
+            for (size_t i = from; i < from + 960; ++i)
+            {
+                sum += static_cast<double>(y[i]) * y[i];
+            }
+            return 10.0 * std::log10(std::max(sum / 960.0, 1e-14));
+        };
+        out << "#decay " << decay << " s\n";
+        for (size_t i = 0; i + 960 <= y.size(); i += 960)
+        {
+            out << static_cast<double>(i) / 48000.0 << " " << level(i) << "\n";
+        }
+        // T60 from the fall between 1.5 and 2.5 s (the attack and the first echoes are over)
+        const double fall = level(72000) - level(120000);
+        summary << "reverb tail, decay " << decay << " s: " << fall << " dB from 1.5 to 2.5 s, T60 " << 60.0 / fall
+                << " s\n";
+    }
+}
+
 int main(int argc, char** argv)
 {
     if (argc < 2)
@@ -569,5 +666,6 @@ int main(int argc, char** argv)
     writeHarmonics(dir, summary);
     writeBurst(dir, summary);
     writeImd(dir, summary);
+    writeReverb(dir, summary);
     return 0;
 }

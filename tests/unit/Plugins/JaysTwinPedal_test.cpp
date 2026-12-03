@@ -25,6 +25,8 @@ struct Knobs
     float gain{JaysTwinPedal::c_defaultGain};
     float level{JaysTwinPedal::c_defaultLevel};
     float bright{JaysTwinPedal::c_defaultBright};
+    /// Dry unless a test sets it: the chain tests are of the dry amp.
+    float reverb{0.0f};
 };
 
 void apply(JaysTwinPedal& pedal, const Knobs& k)
@@ -35,6 +37,7 @@ void apply(JaysTwinPedal& pedal, const Knobs& k)
     pedal.setGain(k.gain);
     pedal.setLevel(k.level);
     pedal.setBright(k.bright);
+    pedal.setReverb(k.reverb);
 }
 
 double highpassResponse(const OnePoleHighpass& filter, const double f)
@@ -70,6 +73,64 @@ double measuredDb(JaysTwinPedal& pedal, const double f)
             return y;
         },
         f, c_fs, 1e-5, 0.5, 0.5));
+}
+
+/// The test chord of the host tests (six open strings, eight harmonics each) at this peak and rate.
+std::vector<float> chord(const size_t length, const double peak, const double sampleRate = c_fs)
+{
+    const double notes[] = {82.41, 110.0, 146.83, 196.0, 246.94, 329.63};
+    std::vector<double> s(length);
+    double top = 0.0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        for (const double f : notes)
+        {
+            for (int k = 1; k <= 8; ++k)
+            {
+                s[i] += std::sin(2.0 * c_pi * f * k * static_cast<double>(i) / sampleRate + k) / (0.5 * k * k + 0.5);
+            }
+        }
+        top = std::max(top, std::abs(s[i]));
+    }
+    std::vector<float> out(length);
+    for (size_t i = 0; i < length; ++i)
+    {
+        out[i] = static_cast<float>(s[i] * peak / top);
+    }
+    return out;
+}
+
+std::vector<float> run(const std::vector<float>& in, const Knobs& k, const float dwell = 0.0f,
+                       const float sampleRate = 48000.0f)
+{
+    JaysTwinPedal pedal;
+    pedal.setSampleRate(sampleRate);
+    apply(pedal, k);
+    pedal.setDwell(dwell);
+    pedal.reset();
+    std::vector<float> out(in.size());
+    pedal.process(in.data(), out.data(), in.size());
+    return out;
+}
+
+/// Level of the wet path in dB against the dry amp: the output at this reverb minus the dry output, from sample
+/// `from` on (linear in the wet as long as V4B and the power section are).
+double wetDb(const std::vector<float>& in, Knobs k, const size_t from, const float dwell = 0.0f,
+             const float sampleRate = 48000.0f)
+{
+    const float reverb = k.reverb;
+    k.reverb = 0.0f;
+    const auto dry = run(in, k, dwell, sampleRate);
+    k.reverb = reverb;
+    const auto wet = run(in, k, dwell, sampleRate);
+    double d = 0.0;
+    double w = 0.0;
+    for (size_t i = from; i < in.size(); ++i)
+    {
+        d += static_cast<double>(dry[i]) * dry[i];
+        w += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+    }
+    return 10.0 * std::log10(w / d);
 }
 
 /// THD of a 440 Hz tone (110 periods after 0.5 s), harmonics up to Nyquist.
@@ -109,6 +170,7 @@ TEST(JaysTwinPedalTest, AntialiasingCostsTrebleLikeThreeToFourTwoTapMeans)
     // stage, three triodes plus the power stage, the latter partly undone by its feedback
     JaysTwinPedal pedal;
     const Knobs k{};
+    apply(pedal, k);
     const double f = 5000.0;
     const double loss = measuredDb(pedal, f) - designedDb(pedal, f, k) + 3.0 * toDb(std::cos(c_pi * f / c_fs));
     const double perMean = toDb(std::cos(c_pi * f / c_fs));
@@ -180,6 +242,7 @@ TEST(JaysTwinPedalTest, ALoudBurstLeavesTheProbeQuieterForAWhile)
     // power-grid bias shift: grid current charges the 0.1 uF during the burst, 220k discharges it (22 ms)
     JaysTwinPedal pedal;
     pedal.setGain(5.0f);
+    pedal.setReverb(0.0f); // dry: the reverb of the burst would cover the probe
     pedal.reset();
     const size_t start = 24000;
     const size_t end = start + 9600;
@@ -290,6 +353,10 @@ TEST(JaysTwinPedalTest, BlockSplitDoesNotChangeTheOutputWhileKnobsMove)
             {
                 pedal.setBass(0.0f);
                 pedal.setMid(10.0f);
+                pedal.setReverb(8.0f);
+                pedal.setDwell(6.0f);
+                pedal.setDecay(2.0f);
+                pedal.setSpring(1.0f);
             }
             const size_t n = std::min(block, input.size() - start);
             pedal.process(input.data() + start, out.data() + start, n);
@@ -321,6 +388,136 @@ TEST(JaysTwinPedalTest, ResetGivesTheRestState)
     for (const float y : silence)
     {
         EXPECT_EQ(y, 0.0f);
+    }
+}
+
+TEST(JaysTwinPedalTest, ReverbZeroIsExactlyTheDryAmp)
+{
+    // the wiper at ground: nothing of the tank reaches V4B, whatever the send and the tank do
+    const auto in = chord(24000, 0.25);
+    const Knobs k{5.0f, 5.0f, 5.0f, 7.0f, 0.0f, 0.0f, 0.0f};
+    JaysTwinPedal other;
+    other.setSpring(1.0f);
+    other.setDecay(4.0f);
+    apply(other, k);
+    other.setDwell(12.0f);
+    other.reset();
+    std::vector<float> otherOut(in.size());
+    other.process(in.data(), otherOut.data(), in.size());
+    EXPECT_EQ(run(in, k), otherOut);
+    Knobs wet = k;
+    wet.reverb = 2.0f;
+    EXPECT_NE(run(in, wet), otherOut);
+}
+
+TEST(JaysTwinPedalTest, WetIsAsLoudAsTheDryAtReverbTen)
+{
+    // c_tankGain: the clean chord at -12 dBFS peak, gain 3, once the tank is filled (3 to 6 s)
+    Knobs k{};
+    k.reverb = 10.0f;
+    const double db = wetDb(chord(6 * 48000, 0.25), k, 3 * 48000);
+    std::cout << "[ twin     ] wet at reverb 10 against the dry: " << db << " dB\n";
+    EXPECT_NEAR(db, 0.0, 0.5);
+}
+
+TEST(JaysTwinPedalTest, ReverbKnobIsTheLinearPot)
+{
+    // small signals keep every stage linear: the wet follows the wiper's share
+    const auto in = chord(2 * 48000, 0.0025);
+    Knobs k{};
+    k.reverb = 10.0f;
+    const double full = wetDb(in, k, 48000);
+    k.reverb = 5.0f;
+    EXPECT_NEAR(wetDb(in, k, 48000) - full, 20.0 * std::log10(0.5), 0.05);
+    k.reverb = 1.0f;
+    EXPECT_NEAR(wetDb(in, k, 48000) - full, -20.0, 0.05);
+}
+
+TEST(JaysTwinPedalTest, DwellDrivesTheDriverIntoClipping)
+{
+    // small signals: dwell is a plain gain before the driver; a loud chord at gain 7 already drives the driver
+    // hard at 0 dB, so 12 dB more dwell gives much less than 12 dB more reverb
+    Knobs k{};
+    k.reverb = 10.0f;
+    const auto quiet = chord(2 * 48000, 0.0025);
+    EXPECT_NEAR(wetDb(quiet, k, 48000, 12.0f) - wetDb(quiet, k, 48000, 0.0f), 12.0, 0.2);
+    k.gain = 7.0f;
+    const auto loud = chord(2 * 48000, 0.25);
+    const double rise = wetDb(loud, k, 48000, 12.0f) - wetDb(loud, k, 48000, 0.0f);
+    std::cout << "[ twin     ] dwell +12 dB at gain 7, chord at -12 dBFS: wet rises " << rise << " dB\n";
+    EXPECT_LT(rise, 6.0);
+}
+
+TEST(JaysTwinPedalTest, SettingsSetTheTank)
+{
+    JaysTwinPedal pedal;
+    EXPECT_EQ(pedal.getSpring().tank().springCount, 2u);
+    EXPECT_FLOAT_EQ(pedal.getSpring().decay().seconds, JaysTwinPedal::c_defaultDecay);
+    pedal.setSpring(1.0f);
+    EXPECT_EQ(pedal.getSpring().tank().springCount, 3u);
+    pedal.setSpring(2.0f);
+    EXPECT_EQ(pedal.getSpring().tank().springCount, 1u);
+    pedal.setSpring(7.0f);
+    EXPECT_EQ(pedal.getSpring().tank().springCount, 1u);
+    pedal.setSpring(-1.0f);
+    EXPECT_EQ(pedal.getSpring().tank().springCount, 2u);
+    pedal.setDecay(0.5f);
+    EXPECT_FLOAT_EQ(pedal.getSpring().decay().seconds, JaysTwinPedal::c_minDecay);
+    pedal.setDecay(9.0f);
+    EXPECT_FLOAT_EQ(pedal.getSpring().decay().seconds, JaysTwinPedal::c_maxDecay);
+    const SpringReverb::Tank three = JaysTwinPedal::springType(1);
+    EXPECT_FLOAT_EQ(three.springs[0].roundTripSeconds, 0.056f);
+    EXPECT_FLOAT_EQ(three.springs[1].roundTripSeconds, 0.056f * 1.07f);
+    EXPECT_FLOAT_EQ(three.springs[2].transitionHz, 4300.0f * 1.05f);
+    // no wide-band series (it overran the Dwarf)
+    for (size_t i = 0; i < 3; ++i)
+    {
+        EXPECT_EQ(three.springs[i].highSections, 0u);
+        EXPECT_EQ(pedal.getSpring().tank().springs[i].highSections, 0u);
+    }
+}
+
+TEST(JaysTwinPedalTest, TailDecaysAtTheDecaySetting)
+{
+    // after the chord stops the output is the tank's tail through linear stages: its level falls by about
+    // 60 dB per decay time (the papers' undamped fC rings longer, the cabinet takes most of it away)
+    for (const float decay : {1.5f, 3.0f})
+    {
+        std::vector<float> in = chord(4 * 48000, 0.25);
+        std::fill(in.begin() + 48000, in.end(), 0.0f);
+        JaysTwinPedal pedal;
+        pedal.setReverb(10.0f);
+        pedal.setDecay(decay);
+        pedal.reset();
+        std::vector<float> out(in.size());
+        pedal.process(in.data(), out.data(), in.size());
+        const auto level = [&out](const size_t from)
+        {
+            double sum = 0.0;
+            for (size_t i = from; i < from + 9600; ++i)
+            {
+                sum += static_cast<double>(out[i]) * out[i];
+            }
+            return 10.0 * std::log10(sum / 9600.0);
+        };
+        const double perSecond = level(2 * 48000) - level(3 * 48000);
+        const double t60 = 60.0 / perSecond;
+        std::cout << "[ twin     ] decay " << decay << " s: tail T60 " << t60 << " s\n";
+        EXPECT_NEAR(t60, decay, 0.15 * decay);
+    }
+}
+
+TEST(JaysTwinPedalTest, NewSampleRateRebuildsTheTank)
+{
+    // a new rate rebuilds the tank at that rate: the calibration holds at 44.1 and 96 kHz
+    Knobs k{};
+    k.reverb = 10.0f;
+    for (const float rate : {44100.0f, 96000.0f})
+    {
+        const auto in = chord(static_cast<size_t>(5.0f * rate), 0.25, static_cast<double>(rate));
+        const double db = wetDb(in, k, static_cast<size_t>(3.0f * rate), 0.0f, rate);
+        std::cout << "[ twin     ] wet at reverb 10, " << rate << " Hz: " << db << " dB\n";
+        EXPECT_NEAR(db, 0.0, 1.0) << rate;
     }
 }
 

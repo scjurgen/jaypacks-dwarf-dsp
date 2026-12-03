@@ -7,7 +7,7 @@
 //     (TransferBand, Hann blocks of 16384 samples, H1) at its default band frequencies, and the
 //     designed linear response there (stage gains at rest x volume x tone stack x bright x
 //     inverter divider and highpass x cabinet x level x trim x the triodes' ADAA two-tap mean)
-//     for comparison.
+//     for comparison; the designed response is the dry amp's, so compare with reverb=0.
 //   jaystwin_expected level SAMPLE_RATE SETTLE WINDOW FREQUENCY LEVEL_DB [symbol=value...]
 //     A sine like siggen's (level sin(2 pi f n / fs)) through the pedal: RMS of the output
 //     minus RMS of the input in dB over the window.
@@ -62,6 +62,22 @@ bool apply(jp::JaysTwinPedal& pedal, const char* setting)
     else if (symbol == "bright")
     {
         pedal.setBright(value);
+    }
+    else if (symbol == "reverb")
+    {
+        pedal.setReverb(value);
+    }
+    else if (symbol == "spring")
+    {
+        pedal.setSpring(value);
+    }
+    else if (symbol == "decay")
+    {
+        pedal.setDecay(value);
+    }
+    else if (symbol == "dwell")
+    {
+        pedal.setDwell(value);
     }
     else
     {

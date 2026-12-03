@@ -97,11 +97,13 @@ Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
 
 A Fender Twin Reverb amp and 2x12 cabinet for guitar: the AB763's three preamp triodes, real tone stack,
 bright switch, phase inverter and 6L6GC power tubes with their feedback and the bias shift after loud chords (the
-gain goes up to eleven), and a cabinet fitted to the Jensen C12K datasheet.
+gain goes up to eleven), the spring reverb with its tube driver and recovery (chirping springs, mixed in before the
+power tubes), and a cabinet fitted to the Jensen C12K datasheet.
 
 Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
 
-**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaystwin`).
+**Status:** 0.3.0 (the spring reverb): Mac tests pass; the device test, performance and listening on the Dwarf
+follow (0.2.0 passed `tools/jp.py test-device jaystwin`).
 
 <br clear="left">
 

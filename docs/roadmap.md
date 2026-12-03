@@ -132,7 +132,7 @@ efficient form (chirp straightening, multirate) only if the Dwarf's numbers call
 | 1 | AbacDsp: `Filters/SpectralDelayFilter.h` (stretched allpass cascade, fractional stretch through a Thiran allpass, group delay and response in theory) with tests; `documentation/Reverbs/Spring/` part 1: six structures on an impulse and a plucked note, chirp times, echo period and contrast; the answer to the FDN question | done (AbacDsp `dcf91d6`) |
 | 2 | AbacDsp: `Reverbs/SpringReverb.h` (per spring a main loop with the spectral delay filter, 40 Hz DC blocker, one-pole damping and 8th-order lowpass at fC, and an optional wide-band loop; up to four springs on Givens rotations; decay with a ratio for fC), 9 tests, documentation part 2 (impulse responses, T60 against frequency, tail, cost); AbacDsp commit after the author approves its message | done (AbacDsp `27228a4`) |
 | 3 | jaypacks: C++17 ports `dsp/Filters/SpectralDelayFilter.h`, `dsp/Reverbs/SpringReverb.h` with their 15 tests (also green under `mac-asan`, the headers compiled with GCC 9.4), provenance rows (AbacDsp `27228a4`) | done |
-| 4 | Jays Twin with the tank: port `reverb` (face), settings `spring`, `decay`, `dwell`; presets, tests, documentation, version bump | open |
+| 4 | Jays Twin with the tank (0.3.0): port `reverb` (face, sixth knob), settings `spring`, `decay`, `dwell`; send, driver, tank, recovery and return in `JaysTwinPedal.h`; presets, 7 new unit tests and 1 host test, `documentation/JaysTwin/` (reverb charts), plugin page, snapshot | done |
 | 5 | Dwarf build, device test, `perf`, snapshot (six knobs), Krachpedal site refresh staged, the author's listening test | open |
 
 Measured in step 1 (AbacDsp `documentation/Reverbs/Spring/README.md`, 48 kHz, one spring of a Leem Pro KA-1210 from
@@ -152,8 +152,22 @@ against 1.74 s at a setting of 1.73 s); a damping ratio of 0.5 halves it at fC b
 pole). The textbook DC blocker lifts the loop gain by up to 0.26 % and made a 1 ms loop at 100 s grow: it is scaled
 to a peak gain of 1. A 40 s tail has no subnormal sample. Cost on the Mac per sample: one spring's main series
 154 ns, two springs 331 ns; the wide-band series (200 sections, one serial chain) adds 717 ns per spring, so two
-springs with both series take 1766 ns. Whether the wide-band series stays is decided by listening and the Dwarf's
-numbers (step 5); modulation stays out.
+springs with both series take 1766 ns. The wide-band series is left out of Jays Twin (step 4, below); modulation
+stays out.
+
+Measured in step 4 (`documentation/JaysTwin/README.md`, "Spring reverb"): the send and return are the AB763's
+(Robinette's layout): 500 pF into the 12AT7 driver (28.1 dB, two halves in parallel on the 125A20B's 25k), the tank,
+the 12AX7 recovery (33.3 dB), 3 nF into the linear Reverb pot (401 Hz), 470k into V4B's grid node. No published
+tank efficiency: the tank's output per secondary volt (-33.7 dB) is set so that Reverb 10 is as loud as the dry amp
+for the clean chord (+0.3 dB; within 0.6 dB at 44.1 and 96 kHz); Reverb 0 is bit-exact dry. The driver is nearly
+linear at dwell 0 for a clean chord and compresses with dwell: at gain 7 on a chord at -12 dBFS, +12 dB of dwell
+gives +3.8 dB of reverb. The tail falls at the Decay setting (T60 1.21, 1.97 and 3.29 s for 1.2, 2 and 3.4 s). The
+transformer's saturation stays out: a citable model (Jiles-Atherton, as in circuit simulation) exists, but no core
+data of the 125A20B. Spring types: two springs (default), three, one, from the one calibrated spring of the
+literature (the KA-1210 above) and the spread of AbacDsp's part 1; no short-tank set (no published values).
+With the wide-band series the pedal overran the Dwarf (36 to 62 xruns in 6 s; 274 us per 128 frames on the Mac);
+without it 46.0 points at the defaults, 0 xruns (one window; 0.2.0: 17.9), 98 us on the Mac. The author dropped
+the series (2026-12-03). Memory 994 kB per instance (547 kB before); `perf` and its tables follow in step 5.
 
 ## Jays Bman
 

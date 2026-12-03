@@ -1,8 +1,9 @@
 // Integration tests of jaystwin through the built LV2 binary (<build>/lv2/jaypacks-jaystwin.lv2):
 // the TTL agrees with the pedal's constants, knob sweeps and jumps have no clicks (largest
 // sample step of a 237 Hz sine against the largest step of the steady outputs over the knob's
-// range, with a deliberate step as the control), the output level against the gain knob, the
-// aliasing of the tube stages at high gain, and no subnormal output in a decaying tail.
+// range, with a deliberate step as the control; the tone and gain knobs on the dry amp, the
+// reverb knob on its own), the output level against the gain knob, the aliasing of the tube
+// stages at high gain, and no subnormal output in a decaying tail, dry and with the reverb.
 
 #include <algorithm>
 #include <cmath>
@@ -120,7 +121,9 @@ TEST_F(JaysTwin, TtlDefaultsAreThePedalDefaults)
     using P = JaysTwinPedal;
     const std::map<std::string, float> expected{{"bass", P::c_defaultBass},     {"mid", P::c_defaultMid},
                                                 {"treble", P::c_defaultTreble}, {"gain", P::c_defaultGain},
-                                                {"level", P::c_defaultLevel},   {"bright", P::c_defaultBright}};
+                                                {"level", P::c_defaultLevel},   {"bright", P::c_defaultBright},
+                                                {"reverb", P::c_defaultReverb}, {"spring", P::c_defaultSpring},
+                                                {"decay", P::c_defaultDecay},   {"dwell", P::c_defaultDwell}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {
@@ -143,9 +146,14 @@ TEST_F(JaysTwin, KnobSweepsAndJumpsHaveNoClicks)
     // A 20 ms tone change of a driven signal overshoots the steady steps a little even with a
     // per-sample redesign (measured up to 1.17 times, treble); designs applied at once every 16
     // samples made 3.1 times. The redesign artifact itself is pinned exactly in the unit test
-    // FenderToneStack.RampedRedesignEqualsPerSampleRedesign.
-    const std::vector<std::pair<std::string, Settings>> cases{
-        {"bass", {}}, {"mid", {}}, {"treble", {}}, {"gain", {}}, {"gain", {{"bright", 1.0f}}}};
+    // FenderToneStack.RampedRedesignEqualsPerSampleRedesign. The tone and gain knobs are tried on the
+    // dry amp: the reverb's chirps make the steady steps larger and would hide a click.
+    const std::vector<std::pair<std::string, Settings>> cases{{"bass", {{"reverb", 0.0f}}},
+                                                              {"mid", {{"reverb", 0.0f}}},
+                                                              {"treble", {{"reverb", 0.0f}}},
+                                                              {"gain", {{"reverb", 0.0f}}},
+                                                              {"gain", {{"reverb", 0.0f}, {"bright", 1.0f}}},
+                                                              {"reverb", {}}};
     for (const auto& knobCase : cases)
     {
         const std::string& knob = knobCase.first;
@@ -179,12 +187,12 @@ TEST_F(JaysTwin, KnobSweepsAndJumpsHaveNoClicks)
                                                plugin->setControl(knob, value);
                                            });
         const double step = maxStep(moved, start);
-        std::cout << "[ twin     ] " << knob << (base.empty() ? "" : " (bright)") << " sweep and jumps: largest step "
-                  << step << ", steady over the range at most " << bound << "\n";
+        std::cout << "[ twin     ] " << knob << (base.count("bright") == 0 ? "" : " (bright)")
+                  << " sweep and jumps: largest step " << step << ", steady over the range at most " << bound << "\n";
         EXPECT_LT(step, 1.3 * bound) << knob;
     }
     // control: the steady output with a hard step to half its level
-    auto stepped = instance({})->process(input, 128);
+    auto stepped = instance({{"reverb", 0.0f}})->process(input, 128);
     const double steady = maxStep(stepped, start);
     for (size_t i = 24000 + 3; i < stepped.size(); ++i)
     {
@@ -235,7 +243,8 @@ TEST_F(JaysTwin, AliasingOfTheStagesAtHighGain)
     {
         for (const double f0 : {1300.0, 3100.0})
         {
-            const auto out = instance({{"gain", gain}})->process(sine(f0, 0.25, settle + window), 128);
+            const auto out =
+                instance({{"gain", gain}, {"reverb", 0.0f}})->process(sine(f0, 0.25, settle + window), 128);
             const std::vector<float> tail(out.begin() + static_cast<long>(settle), out.end());
             const double fundamental = std::abs(test::toneAmplitude(tail, f0, c_fs));
             double aliasAll = 0.0;
@@ -275,7 +284,7 @@ TEST_F(JaysTwin, DecayingTailHasNoSubnormals)
 {
     std::vector<float> input = chord(48000 * 6);
     std::fill(input.begin() + 48000, input.end(), 0.0f);
-    const auto out = instance({{"gain", 11.0f}, {"bass", 10.0f}})->process(input, 128);
+    const auto out = instance({{"gain", 11.0f}, {"bass", 10.0f}, {"reverb", 0.0f}})->process(input, 128);
     size_t subnormals = 0;
     for (const float y : out)
     {
@@ -283,6 +292,24 @@ TEST_F(JaysTwin, DecayingTailHasNoSubnormals)
     }
     EXPECT_EQ(subnormals, 0u);
     EXPECT_LT(std::abs(out.back()), 1e-20f);
+}
+
+TEST_F(JaysTwin, ReverbTailHasNoSubnormals)
+{
+    // the shortest decay, 1 s of the chord, then 11 s of silence: about 500 dB of decay, so the tank's
+    // anti-subnormal offset is all that is left
+    std::vector<float> input = chord(48000 * 12);
+    std::fill(input.begin() + 48000, input.end(), 0.0f);
+    const auto out = instance({{"gain", 11.0f}, {"bass", 10.0f}, {"reverb", 10.0f}, {"decay", 1.2f}, {"spring", 1.0f}})
+                         ->process(input, 128);
+    size_t subnormals = 0;
+    for (const float y : out)
+    {
+        subnormals += std::fpclassify(y) == FP_SUBNORMAL ? 1u : 0u;
+    }
+    std::cout << "[ twin     ] reverb tail after 11 s: " << std::abs(out.back()) << "\n";
+    EXPECT_EQ(subnormals, 0u);
+    EXPECT_LT(std::abs(out.back()), 1e-12f);
 }
 
 }

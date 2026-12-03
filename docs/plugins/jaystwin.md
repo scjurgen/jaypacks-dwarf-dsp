@@ -5,9 +5,9 @@
 Mono in, mono out. A model of the Fender Twin Reverb (AB763 blackface, vibrato channel) for
 guitar: its three preamp triodes, the tone stack with its real component values, the bright
 switch, the phase inverter and the four 6L6GC power tubes with the amp's feedback, all with the
-component values of the amp and the states that make a tube amp react to the playing, and a 2x12
-open-back cabinet fitted to the measured response of the Jensen C12K speaker. No reverb, no
-tremolo. The gain goes up to eleven.
+component values of the amp and the states that make a tube amp react to the playing, the spring
+reverb with its 12AT7 driver and recovery tube, and a 2x12 open-back cabinet fitted to the
+measured response of the Jensen C12K speaker. No tremolo. The gain goes up to eleven.
 
 ![jaystwin pedal face in mod-ui](images/jaystwin.png)
 
@@ -19,6 +19,8 @@ flowchart LR
     stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"] --> v4b["dry mix, V4B 12AX7"]
     v4b --> pi["channel mix, 1 nF (141 Hz)"] --> power["phase inverter + 4 x 6L6GC, feedback"]
     power --> cabinet["cabinet (C12K, open back)"] --> level["output trim, level"] --> output([out])
+    v2b --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"] --> tank["spring tank"]
+    tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b
 ```
 
 - **Signal in volts.** Full scale at the input is 1 V peak at the guitar jack: a chord peaking at
@@ -53,7 +55,7 @@ flowchart LR
   10. Bright is a toggle in the settings (no face control); switching crossfades its lift.
 - **V2B, V4B, the channel mix.** V2B hangs on the pot's wiper without a coupling cap (its source
   resistance fixed at the wiper's value at volume 7, 200k); V4B gets V2B's plate through 22 nF
-  and the 3.3M dry-mix resistor into 220k || 470k (the reverb return, Reverb at 0); the channel
+  and the 3.3M dry-mix resistor into 220k || 470k, summed with the reverb return; the channel
   mix (220k from each channel) halves V4B's signal, and the 1 nF into the phase inverter's 1M
   grid leak cuts below 141 Hz before the power section.
 - **Where it distorts.** As on the amp, the power section first: for 250 mV at the input it
@@ -61,32 +63,54 @@ flowchart LR
   7.2 % at 10), V2B stays nearly clean (3.4 % at 10). A chord gets louder with the gain until
   the power tubes saturate and then hardly more: +8.6 dB against the input at Gain 5, +13.9 dB
   at 10, +14.1 dB at 11 (small signals +3.5 dB from 10 to 11).
+- **Spring reverb.** The AB763's send and return: V2B's plate through 22 nF and the 500 pF
+  reverb filter (a highpass near 315 Hz) into the 12AT7 driver (both halves in parallel, 28 dB,
+  with grid current and bias shift like the other stages) on the 25k:8 ohm reverb transformer;
+  the tank; the 12AX7 recovery on the tank's coil; 3 nF into the 100k linear Reverb pot (401 Hz);
+  through 470k into V4B's grid, where it sums with the dry path (7.09 times the wiper against
+  V2B's plate, from 3.3M and 470k). So the reverb goes through V4B and the power tubes and breaks
+  up with them. The tank (`jp::SpringReverb`) has one loop per spring, each with a chain of 100
+  stretched allpass filters that makes every echo a chirp (the low frequencies arrive first),
+  and an 8th-order lowpass at the spring's transition frequency; the springs are coupled by a
+  small rotation so the echoes stay distinct. The papers' weak wide-band chirp series is left
+  out: with it the Dwarf could not keep up. Its values are the one
+  spring with published parameters (a Leem Pro KA-1210 spring, Gamper et al.: round trip 56 ms,
+  4.3 kHz), plus a second and third spring 7 % longer and shorter: not a measured Fender tank.
+  No tank datasheet gives an efficiency; the tank's gain is set so that Reverb 10 is as loud as
+  the dry amp on a clean chord (Reverb 2, the default, is 14 dB below it). The driver hardly
+  clips at dwell 0 with a clean chord; Dwell +12 dB drives it into clipping (at gain 7, on a
+  chord at -12 dBFS, the reverb then rises 3.8 dB instead of 12). Reverb 0 is bit-exact the dry amp. Not modelled:
+  the transformer's core saturation (no core data), the drive coil's inductance.
 - **Cabinet.** Seven cookbook biquads fitted by least squares to the Jensen C12K 8 ohm curve
   of the Jensen specification sheet (0.68 dB rms from 30 Hz to 8 kHz): resonance near 125 Hz,
   a dip at 410 Hz, the narrow presence peak at 2.3 kHz, the steep fall above 4 kHz. The open
   back is an assumed first-order low cut at 80 Hz. The curve is the speaker on axis on a
   baffle, not a miked cabinet in a room.
-- **Level.** In dB after the cabinet and the trim: at the defaults (Gain 3, Level 0) the output
-  is as loud as the input (a chord peaking at -12 dBFS: within 0.03 dB in RMS), so switching the
-  plugin in does not jump. Gain 0 is 22 dB quieter, Gain 10 14 dB louder; turn Level down at
-  high gain. The presets are levelled to the defaults (within 0.3 dB).
-- **Smoothing.** Every knob per sample (20 ms). The tone stack and the bright cap are
+- **Level.** In dB after the cabinet and the trim: at the defaults (Gain 3, Level 0, Reverb 2)
+  the output is as loud as the input (a chord peaking at -12 dBFS: within 0.1 dB in RMS), so
+  switching the plugin in does not jump. Gain 0 is 22 dB quieter, Gain 10 14 dB louder; turn
+  Level down at high gain. The presets are levelled to the defaults (within 0.5 dB).
+- **Smoothing.** Every knob and the dwell per sample (20 ms); Spring and Decay apply when they
+  change (a new spring type clears the tank). The tone stack and the bright cap are
   redesigned every 16 samples while their knobs move, and their coefficients ramp linearly to
   each new design; the volume taper is applied per sample.
 - **Treble and the ADAA.** For small signals the ADAA of a stage is a two-tap mean, -1.6 dB at
   5 kHz through the whole pedal (-0.34 dB at 2.3 kHz), where the cabinet is already falling.
 - **Not modelled.** Power supply sag, the screen grids' resistors, the output transformer's
   inductance (after a very loud burst the unequal charge of the two power grids passes as a
-  short offset), Miller capacitance, the reverb and the tremolo.
-- **Latency.** None (the ADAA's half sample aside). **Memory.** 560 kB of tube tables per
-  instance, built when the plugin is created (tens of ms on the Mac); nothing allocated while it
-  runs.
+  short offset), Miller capacitance, the 10 pF across the 3.3M dry-mix resistor, the reverb
+  transformer's saturation and the tremolo.
+- **Latency.** None (the ADAA's half sample aside). **Memory.** 994 kB per instance (tube tables
+  and the tank's delay lines), built when the plugin is created (tens of ms on the Mac); nothing
+  allocated while it runs.
 
 The charts in `documentation/JaysTwin/` show the tone stack per knob, the bright lift per
 volume, the cabinet against the datasheet curve, the linear chain at the defaults, THD per stage
 against Gain, a loud burst and the recovery, the level against Gain and the intermodulation of a
-fifth (each against the previous atan pedal), and the analysis of the amp's stages with Koren's
-models that the pedal was built after.
+fifth (each against the previous atan pedal), the reverb against the dry amp over the input
+level and the dwell, its tail against the decay, and the analysis of the amp's stages with
+Koren's models that the pedal was built after. The tank itself (chirps, echo timing, decay per
+frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 
 ## Techniques
 
@@ -103,6 +127,8 @@ models that the pedal was built after.
 | Tabulated curves with their exact antiderivative: first-order ADAA | `dsp/NonLinear/TabulatedCurve.h` | AbacDsp `documentation/NonLinear/TubeStages/` (aliasing) |
 | Triode stage with cathode bypass; push-pull power stage with delay-free feedback by safeguarded Newton | `dsp/NonLinear/TriodeStage.h`, `PushPullPowerStage.h` | `documentation/JaysTwin/` (tube stages in the pedal) |
 | Audio (log) pot taper | `dsp/Filters/FenderToneStack.h` (`audioTaper()`) | |
+| Spring tank: per spring a feedback loop with a spectral delay filter (stretched allpass cascade, fractional stretch through a Thiran allpass), DC blocker, lowpass at fC; springs on Givens rotations | `dsp/Reverbs/SpringReverb.h`, `dsp/Filters/SpectralDelayFilter.h` | AbacDsp `documentation/Reverbs/Spring/`, `documentation/JaysTwin/` (spring reverb) |
+| Summing node of two sources into a grid as one Thevenin source (superposition) | `plugins/jaystwin/JaysTwinPedal.h` | `documentation/JaysTwin/` (spring reverb) |
 | Per-sample smoothing, design countdown per sample: output independent of the host's block size | `dsp/Parameters/ParameterSmoothing.h`, `plugins/jaystwin/JaysTwinPedal.h` | |
 
 ## Controls
@@ -115,10 +141,15 @@ models that the pedal was built after.
 | Gain | 0 to 11 | 3 | On the pedal face (lower row); the volume pot from the amp's 1.5 to 10, then up to 1.5 times more; steers the bright cap |
 | Level | -30 to +12 dB | 0 | On the pedal face (lower row) |
 | Bright | off, on | off | Settings only |
+| Reverb | 0 to 10 | 2 | On the pedal face (lower row); the 100k linear Reverb pot: 0 is the dry amp, 10 as loud as the dry signal on a clean chord |
+| Spring | Two springs, Three springs, One spring | Two springs | Settings only; the tank's springs (a change clears the tank) |
+| Decay | 1.2 to 4 s | 3.4 s | Settings only; T60 of the tank at low frequencies |
+| Dwell | -24 to +12 dB | 0 dB | Settings only; send level into the driver, 0 as on the amp |
 
 Presets: "Clean" (the defaults), "Bright clean" (bass 4, mid 5, treble 6, gain 2, bright on,
 level +6.5 dB), "Edge" (mid 6, gain 7, level -11.5 dB) and "Scooped" (bass 7, mid 2, treble 7,
-level -0.5 dB); all equally loud within 0.3 dB for a chord.
+level -0.5 dB), all with Reverb 2 and the reverb settings at their defaults; all equally loud
+within 0.5 dB for a chord.
 
 ## Using it
 
@@ -132,6 +163,13 @@ Suggestions, not measurements:
   Treble. Mid at 10 with bass and treble low gives the flattest response.
 - Bright makes low-gain settings sparkle and does almost nothing above gain 8, like the
   switch on the amp.
+- Reverb around 2 to 4 sits behind the guitar; above 6 it is as loud as the dry signal, the
+  surf range. Because the reverb enters before the power tubes, at high gain it gets distorted
+  with the guitar, as on the amp; for a clean reverb on a driven sound, turn the gain down and
+  use a separate reverb after the plugin.
+- Dwell up makes the driver clip: the reverb gets denser and more compressed on hard picking.
+  Decay sets how long the tail rings; One spring sounds sparser and more metallic than two or
+  three.
 - The cabinet already rolls off above 5 kHz: put the plugin last before the output, or turn
   off the cabinet simulation of any following plugin or amp.
 
@@ -161,6 +199,12 @@ Memory: the plugin allocates 547 kB when it is created (at 48 kHz, peak 547 kB, 
 Measured 2026-12-03 with tools/jp.py perf: plugin 0.2.0, commit d32c6ec+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
+These numbers are of 0.2.0, before the reverb; 0.3.0 is measured in step 5 of the spring reverb
+plan (`docs/roadmap.md`). A first reading of 0.3.0 at the defaults (one 6 s window, siggen white
+noise at -12 dBFS, 2026-12-03): 46.0 points, 0 xruns; with the tank's wide-band series as well it
+overran (36 to 62 xruns in 6 s), so that series is left out. On the Mac 0.3.0 takes 98 us per 128
+frames (3.7 % of real time).
+
 The tube stages cost about eight times the previous pedal (0.1.1, atan drive: 2.4 to 2.5
 points). The presets with more gain cost more: the power stage's Newton solve takes more
 steps when the feedback loop is driven. On the Mac: 36 us per 128 frames on an Apple M-series
@@ -171,14 +215,18 @@ core (1.4 % of real time; 0.1.1 took 1.9 us).
 `tests/unit/Plugins/JaysTwinPedal_test.cpp` (pedal: small signals follow the linear chain of
 stage gains and filters within 0.1 dB, the ADAA's treble loss, the volume mapping, the power
 section distorting first, the probe after a loud burst, eleven louder than ten, exact level,
-bright, block split while knobs move, reset to the rest state), the DSP blocks' unit tests
+bright, block split while knobs and reverb settings move, reset to the rest state, Reverb 0
+bit-exact dry, the wet level at Reverb 10, the linear Reverb pot, the dwell driving the driver
+into clipping, the settings reaching the tank, the tail's T60 against Decay, the calibration at
+44.1 and 96 kHz), the DSP blocks' unit tests
 (`tests/unit/Filters/Biquad_test.cpp`, `FenderToneStack_test.cpp`, `VolumeBright_test.cpp`,
 `BiquadCascade_test.cpp`, `TwinCabinet_test.cpp`, `RampedBiquad_test.cpp`,
 `tests/unit/NonLinear/KorenTube_test.cpp`, `GridCoupling_test.cpp`, `TabulatedCurve_test.cpp`,
-`TriodeStage_test.cpp`, `PushPullPowerStage_test.cpp`)
+`TriodeStage_test.cpp`, `PushPullPowerStage_test.cpp`, `tests/unit/Filters/SpectralDelayFilter_test.cpp`,
+`tests/unit/Reverbs/SpringReverb_test.cpp`)
 and `tests/host/JaysTwin_test.cpp` (through the binary: TTL against the pedal, knob sweeps
-and jumps without clicks, level against gain and the presets, aliasing, no subnormals in a
-decaying tail), and on the device `tools/jp.py test-device jaystwin` (46 checks with
+and jumps without clicks (tone and gain on the dry amp, the Reverb knob), level against gain and
+the presets, aliasing, no subnormals in a decaying tail, dry and with the reverb), and on the device `tools/jp.py test-device jaystwin` (46 checks with
 `jaystwin_expected`: bypass exact; band gains of white noise at -80 dBFS for five settings
 within 0.088 dB of the Mac from 250 Hz up and within 0.35 dB at 125 Hz, 63 Hz reported only
 (the meter cannot resolve the steep low cut of the cabinet and the 141 Hz highpass there:
@@ -195,18 +243,28 @@ silence after noise without denormals, addressing, xruns; the CPU is reported, n
 2. R. Robinette, AB763 model differences and the Twin Reverb layout,
    https://robrobinette.com/AB763_Model_Differences.htm,
    https://robrobinette.com/images/Guitar/AB763_Models/AB763_Twin_Reverb_Layout_DIYLC.pdf
-   (component values, bright cap, mid pot).
+   (component values, bright cap, mid pot, the reverb send, driver, transformer and return).
 3. Jensen Loudspeakers, C12K specification sheet, https://www.jensentone.com/vintage-ceramic/c12k
    (the speaker response the cabinet is fitted to).
 4. R. Bristow-Johnson, Audio EQ Cookbook,
    https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html.
 5. Cabinet simulation using biquad filters (the idea: a few biquads after a measured curve),
    http://www.redfelineninja.org.uk/daniel/2012/08/cabinet-simulation-using-biquads-filters/.
-6. AbacDsp, `src/includes/Filters/Biquad.h` and `src/includes/NonLinear/` (the tube stages,
-   ported), https://github.com/scjurgen/AbacDsp (provenance in `docs/references.md`).
+6. AbacDsp, `src/includes/Filters/Biquad.h`, `src/includes/NonLinear/` (the tube stages) and
+   `src/includes/Reverbs/SpringReverb.h` with `Filters/SpectralDelayFilter.h` (the tank), ported, https://github.com/scjurgen/AbacDsp (provenance in `docs/references.md`).
 7. N. Koren, "Improved vacuum-tube models for SPICE simulations", Glass Audio 8(5), 1996 (the triode and
    pentode equations and the tube parameters; link and archive in `docs/references.md`).
 8. J. Pakarinen and D. T. Yeh, "A Review of Digital Techniques for Modeling Vacuum-Tube Guitar
    Amplifiers", Computer Music Journal 33(2), 2009 (grid current and bias shift, blocking).
 9. J. Parker, V. Zavalishin and E. Le Bivic, "Reducing the Aliasing of Nonlinear Waveshaping
    Using Continuous-Time Convolution", DAFx-16, 2016 (first-order ADAA).
+10. J. Parker, "Efficient Dispersion Generation Structures for Spring Reverb Emulation", EURASIP
+   Journal on Advances in Signal Processing 2011, 646134, https://doi.org/10.1155/2011/646134
+   (the tank's structure).
+11. H. Gamper, J. Parker and V. Välimäki, "Automated calibration of a parametric spring reverb
+   model", DAFx-11, https://www.dafx.de/paper-archive/2011/Papers/39_e.pdf (the spring's values).
+12. R. Robinette, "How the AB763 Deluxe Reverb works",
+   https://robrobinette.com/How_The_AB763_Deluxe_Reverb_Works.htm (the reverb send, driver,
+   recovery and mix; the node that powers the reverb transformer).
+13. Mojotone, "Reverb tanks FAQ", https://www.mojotone.com/blog/reverb-tanks-faq (tank type and
+   decay codes; archive link in `docs/references.md`).

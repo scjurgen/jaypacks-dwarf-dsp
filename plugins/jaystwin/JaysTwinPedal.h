@@ -15,16 +15,19 @@
 #include "dsp/NonLinear/PushPullPowerStage.h"
 #include "dsp/NonLinear/TriodeStage.h"
 #include "dsp/Parameters/ParameterSmoothing.h"
+#include "dsp/Reverbs/SpringReverb.h"
 
 namespace jp
 {
 
 /**
  * @brief A Fender Twin Reverb (AB763, vibrato channel) for guitar: its tube stages with their dynamics, tone
- * stack, bright cap, 2x12 cabinet, level.
+ * stack, bright cap, spring reverb, 2x12 cabinet, level.
  *
  * in (x c_inputVolts) -> V2A -> tone stack -> volume pot + bright -> V2B -> dry mix -> V4B -> channel mix, 1 nF
  *    into the phase inverter -> phase inverter + 4 x 6L6GC with feedback -> cabinet -> level (x c_outputDb) -> out
+ * V2B -> dwell -> 500 pF -> V3 driver -> transformer -> spring tank -> V4A recovery -> 3 nF -> Reverb pot -> 470k
+ *    -> V4B's grid, summed with the dry mix
  *
  * Everything between input and cabinet is in volts, with the component values of the AB763 (step 1 of the Jays
  * Twin overdrive plan, documentation/JaysTwin/README.md). The triodes are TriodeStage (Koren's 12AX7 on its load
@@ -36,19 +39,32 @@ namespace jp
  * load), so the stack has its real loss and no makeup. V2B hangs on the pot's wiper with no coupling cap (grid
  * current through the wiper's resistance at volume 7, no bias shift); V4B gets the 3.3M dry path into
  * 220k || 470k (Reverb at 0) with 22 nF; the channel mix halves the signal and the 1 nF into the inverter's 1M
- * makes a highpass. The gain knob is the volume pot from the amp's 1.5 (Gain 0) to 10 with the audio taper of
+ * makes a highpass. The reverb send (Robinette's layout and "How the AB763 Deluxe Reverb works"): V2B's 22 nF
+ * and the 500 pF in series into V3's 1M, V3 a 12AT7 with both halves in parallel (one half modelled with the
+ * shared 2.2k cathode and twice the 25k primary of the 125A20B as load, plate at B, 458 V; the primary's DC
+ * resistance is not published and neglected), the transformer's 25k:8 ohm turns ratio; no core saturation and no
+ * coil inductance (no model with known values for either). The tank is SpringReverb (springType(): the
+ * Leem Pro KA-1210 spring of Gamper et al. and its spread, main series only); its output volts per volt on the
+ * secondary, c_tankGain, is not published either: it sets the wet level (see c_tankGain). The recovery V4A is a 12AX7
+ * on the tank's 2250 ohm coil with 220k, cathode shared with V4B; its 3 nF into the 100k linear Reverb pot is a
+ * highpass, and the wiper drives V4B's grid node through 470k: with the dry source through 3.3M that node is
+ * V4B's source plus (3.3M / 470k) x wiper (the wiper's own resistance, at most 25k, neglected). Reverb 0 is
+ * exactly the dry amp. The gain knob is the volume pot from the amp's 1.5 (Gain 0) to 10 with the audio taper of
  * the 1M pot, and from 10 to 11 drives up to 1.5 times harder; it also steers the bright cap. c_inputVolts puts
  * the breakup where the amp has it: a chord peaking at -12 dBFS (250 mV) drives the power section into 10 % THD
- * between Gain 5 and 7. c_outputDb makes the defaults as loud as the dry input. Not modelled: reverb, vibrato,
- * sag, the screen grids, the output transformer's inductance. Antialiasing: the stages' first-order ADAA.
+ * between Gain 5 and 7. c_outputDb makes the defaults (Reverb 0) as loud as the dry input. Not modelled: vibrato,
+ * sag, the screen grids, the output transformer's inductance, the 10 pF across the 3.3M. Antialiasing: the stages'
+ * first-order ADAA.
  *
- * All knobs are smoothed per sample (c_smoothingMs). The tone stack and the bright cap are redesigned every
+ * All knobs and the dwell are smoothed per sample (c_smoothingMs); spring type and decay are settings, applied
+ * when they change (a new spring type clears the tank). The tone stack and the bright cap are redesigned every
  * c_designInterval samples while their knobs move and ramp to each new design; the volume taper is applied per
  * sample. The countdown runs per sample, so the output does not depend on the host's block size. The stages'
  * tables are built by the constructor and by setSampleRate() at a new rate (allocates, tens of ms); process()
  * is real-time safe.
  *
- * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB, bright 0 or 1.
+ * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB, bright 0 or 1,
+ * reverb 0 to 10, spring 0 to 2 (two, three, one spring), decay in seconds, dwell in dB.
  */
 class JaysTwinPedal
 {
@@ -67,19 +83,36 @@ class JaysTwinPedal
     static constexpr float c_defaultGain{3.0f};
     static constexpr float c_defaultLevel{0.0f};
     static constexpr float c_defaultBright{0.0f};
+    static constexpr float c_defaultReverb{2.0f};
+    static constexpr float c_defaultSpring{0.0f};
+    static constexpr float c_defaultDecay{3.4f};
+    static constexpr float c_defaultDwell{0.0f};
+
+    static constexpr size_t c_springTypes{3};
+    static constexpr float c_minDecay{1.2f};
+    static constexpr float c_maxDecay{4.0f};
+    static constexpr float c_minDwellDb{-24.0f};
+    static constexpr float c_maxDwellDb{12.0f};
+    /// Tank output volts per volt on the transformer's secondary (8 ohm coil), not published for any tank: set so
+    /// that at Reverb 10 the wet path is as loud as the dry one (documentation/JaysTwin, "Spring reverb").
+    static constexpr float c_tankGain{0.0206f};
 
     /// The tube stages, in signal order.
     struct Stages
     {
         TriodeStage v2a;
         TriodeStage v2b;
+        TriodeStage driver;
+        TriodeStage recovery;
         TriodeStage v4b;
         PushPullPowerStage power;
     };
 
     JaysTwinPedal()
-        : m_stages{TriodeStage{v2aCircuit(), c_buildRate}, TriodeStage{v2bCircuit(), c_buildRate},
-                   TriodeStage{v4bCircuit(), c_buildRate}, PushPullPowerStage{powerCircuit(), c_buildRate}}
+        : m_stages{TriodeStage{v2aCircuit(), c_buildRate},    TriodeStage{v2bCircuit(), c_buildRate},
+                   TriodeStage{driverCircuit(), c_buildRate}, TriodeStage{recoveryCircuit(), c_buildRate},
+                   TriodeStage{v4bCircuit(), c_buildRate},    PushPullPowerStage{powerCircuit(), c_buildRate}}
+        , m_spring{c_buildRate, c_springLimits}
     {
         for (auto* smoother : smoothers())
         {
@@ -93,6 +126,9 @@ class JaysTwinPedal
         m_inverterDivider = static_cast<float>(c_mixShare * c_inverterGridLeak / (c_inverterGridLeak + rThevenin));
         m_inverterHighpassHz =
             static_cast<float>(1.0 / (2.0 * 3.14159265358979323846 * (c_inverterGridLeak + rThevenin) * c_inverterCap));
+        m_returnHighpassHz =
+            static_cast<float>(1.0 / (2.0 * 3.14159265358979323846 *
+                                      (plateOutputResistance(recoveryCircuit().stage) + c_reverbPot) * c_returnCap));
         setSampleRate(c_buildRate);
         setBass(c_defaultBass);
         setMid(c_defaultMid);
@@ -100,6 +136,10 @@ class JaysTwinPedal
         setGain(c_defaultGain);
         setLevel(c_defaultLevel);
         setBright(c_defaultBright);
+        setReverb(c_defaultReverb);
+        setDwell(c_defaultDwell);
+        m_spring.setTank(springType(static_cast<size_t>(c_defaultSpring)));
+        m_spring.setDecay(springDecay(c_defaultDecay));
         reset();
     }
 
@@ -114,8 +154,15 @@ class JaysTwinPedal
         {
             m_stages.v2a.setSampleRate(sampleRate);
             m_stages.v2b.setSampleRate(sampleRate);
+            m_stages.driver.setSampleRate(sampleRate);
+            m_stages.recovery.setSampleRate(sampleRate);
             m_stages.v4b.setSampleRate(sampleRate);
             m_stages.power.setSampleRate(sampleRate);
+            const SpringReverb::Tank tank = m_spring.tank();
+            const SpringReverb::Decay decay = m_spring.decay();
+            m_spring = SpringReverb{sampleRate, c_springLimits};
+            m_spring.setTank(tank);
+            m_spring.setDecay(decay);
             m_stageRate = sampleRate;
         }
         m_toneStack.setSampleRate(sampleRate);
@@ -123,6 +170,7 @@ class JaysTwinPedal
         m_bright.setSampleRate(sampleRate);
         m_bright.setRampSamples(c_designInterval);
         m_inverterHighpass.setPole(onePoleLowpassPole(m_inverterHighpassHz, sampleRate));
+        m_returnHighpass.setPole(onePoleLowpassPole(m_returnHighpassHz, sampleRate));
         designTwinCabinet(m_cabinet, sampleRate);
         m_designedBass = -1.0f;
         m_designedGain = -1.0f;
@@ -158,6 +206,39 @@ class JaysTwinPedal
         m_brightAmount.setTarget(toggle >= 0.5f ? 1.0f : 0.0f);
     }
 
+    /// The 100k linear Reverb pot: knob / 10 is the wiper's share.
+    void setReverb(const float value) noexcept
+    {
+        m_reverb.setTarget(knob(value));
+    }
+
+    /// Spring type (two, three, one spring); a new type clears the tank.
+    void setSpring(const float value) noexcept
+    {
+        const auto type = static_cast<size_t>(std::clamp(std::lround(value), 0L, static_cast<long>(c_springTypes) - 1));
+        if (type != m_springType)
+        {
+            m_springType = type;
+            m_spring.setTank(springType(type));
+        }
+    }
+
+    /// T60 of the tank at low frequencies in seconds.
+    void setDecay(const float seconds) noexcept
+    {
+        const float clamped = std::clamp(seconds, c_minDecay, c_maxDecay);
+        if (clamped != m_spring.decay().seconds)
+        {
+            m_spring.setDecay(springDecay(clamped));
+        }
+    }
+
+    /// Send level into the driver in dB (0 = the amp).
+    void setDwell(const float db) noexcept
+    {
+        m_dwell.setTarget(std::pow(10.0f, std::clamp(db, c_minDwellDb, c_maxDwellDb) / 20.0f));
+    }
+
     /// Snaps the smoothed knobs to their targets, designs the filters for them and puts every stage at rest.
     void reset() noexcept
     {
@@ -171,8 +252,12 @@ class JaysTwinPedal
         m_bright.reset();
         m_cabinet.reset();
         m_inverterHighpass.reset();
+        m_returnHighpass.reset();
+        m_spring.reset();
         m_stages.v2a.reset();
         m_stages.v2b.reset();
+        m_stages.driver.reset();
+        m_stages.recovery.reset();
         m_stages.v4b.reset();
         m_stages.power.reset();
         m_countdown = c_designInterval;
@@ -234,6 +319,50 @@ class JaysTwinPedal
         return m_inverterHighpass;
     }
 
+    [[nodiscard]] const OnePoleHighpass& getReturnHighpass() const noexcept
+    {
+        return m_returnHighpass;
+    }
+
+    /// Corner of the 3 nF into the Reverb pot behind V4A's plate.
+    [[nodiscard]] float getReturnHighpassHz() const noexcept
+    {
+        return m_returnHighpassHz;
+    }
+
+    [[nodiscard]] const SpringReverb& getSpring() const noexcept
+    {
+        return m_spring;
+    }
+
+    /// The tank of a spring type: 0 two springs (the Twin's 4AB3C1B is a long two-spring tank), 1 three springs,
+    /// 2 one spring. The spring is the one calibrated spring in the literature, a Leem Pro KA-1210 (Gamper et al.,
+    /// DAFx-11, table 1, manual column: 56 ms, 4300 Hz, 100 sections at 0.62); the second is 7 % longer with fC 5 %
+    /// lower, the third 7 % shorter with fC 5 % higher, coupled by 0.1 rad (the spread of AbacDsp
+    /// documentation/Reverbs/Spring, chosen there, not measured). No wide-band series: with it the pedal overran the
+    /// Dwarf (the author, 2026-12-03: dropped).
+    [[nodiscard]] static SpringReverb::Tank springType(const size_t type) noexcept
+    {
+        SpringReverb::Spring first{};
+        first.highSections = 0;
+        SpringReverb::Spring longer = first;
+        longer.roundTripSeconds = first.roundTripSeconds * 1.07f;
+        longer.transitionHz = first.transitionHz * 0.95f;
+        SpringReverb::Spring shorter = first;
+        shorter.roundTripSeconds = first.roundTripSeconds * 0.93f;
+        shorter.transitionHz = first.transitionHz * 1.05f;
+        SpringReverb::Tank tank{};
+        tank.springs = {first, longer, shorter, first};
+        tank.springCount = type == 0 ? 2 : (type == 1 ? 3 : 1);
+        return tank;
+    }
+
+    /// Decay of the tank: T60 at low frequencies, the papers' undamped fC, the wide-band series 1.3 times longer.
+    [[nodiscard]] static SpringReverb::Decay springDecay(const float seconds) noexcept
+    {
+        return {seconds, 1.0f, 1.3f};
+    }
+
     // AB763 values (ohm, farad, volt); see the class brief.
     static constexpr double c_volumePot{1e6};
     static constexpr double c_mixResistor{220e3};
@@ -242,6 +371,16 @@ class JaysTwinPedal
     static constexpr double c_inverterCap{1e-9};
     static constexpr double c_preampSupply{410.0};
     static constexpr double c_wiperResistanceAtSeven{200e3};
+    static constexpr double c_screenSupply{458.0};
+    static constexpr double c_sendCap{1.0 / (1.0 / 22e-9 + 1.0 / 500e-12)};
+    static constexpr double c_driverGridLeak{1e6};
+    static constexpr double c_reverbPrimary{25e3};
+    static constexpr double c_reverbSecondary{8.0};
+    static constexpr double c_tankOutput{2250.0};
+    static constexpr double c_recoveryGridLeak{220e3};
+    static constexpr double c_returnCap{3e-9};
+    static constexpr double c_reverbPot{100e3};
+    static constexpr double c_reverbAttenuation{470e3};
 
     [[nodiscard]] static TriodeStageCircuit v2aCircuit() noexcept
     {
@@ -257,6 +396,26 @@ class JaysTwinPedal
                 25e-6,
                 {c_wiperResistanceAtSeven, 1.0, 1e9, 0.0, 0.0},
                 40.0};
+    }
+
+    [[nodiscard]] static TriodeStageCircuit driverCircuit() noexcept
+    {
+        // one half of V3 with the shared cathode and its share of the primary; 1 ohm stands for the unpublished DC
+        // resistance of the primary; the source is V2B's plate (32.2k) through 22 nF and 500 pF in series
+        return {{Koren::c_12AT7, c_screenSupply, 1.0, 2.2e3, 2, 2.0 * c_reverbPrimary},
+                25e-6,
+                {32.2e3, c_sendCap, c_driverGridLeak, 0.0, 0.0},
+                400.0};
+    }
+
+    [[nodiscard]] static TriodeStageCircuit recoveryCircuit() noexcept
+    {
+        // V4A: DC-coupled to the tank's coil (the 1 F stands for the missing capacitor), 220k across it; load the
+        // 100k plate resistor and the 100k pot behind 3 nF (the capacitor's reactance neglected for the load line)
+        return {{Koren::c_12AX7, c_preampSupply, 100e3, 820.0, 2, 1.0 / (1.0 / 100e3 + 1.0 / c_reverbPot)},
+                25e-6,
+                {c_tankOutput, 1.0, c_recoveryGridLeak, 0.0, 0.0},
+                20.0};
     }
 
     [[nodiscard]] static TriodeStageCircuit v4bCircuit() noexcept
@@ -282,6 +441,11 @@ class JaysTwinPedal
 
   private:
     static constexpr float c_buildRate{48000.0f};
+    /// Secondary volts per primary volt of the 125A20B (25k:8 ohm).
+    static constexpr float c_turnsRatio{0.01788854f};
+    /// V4B's source resistance over the return's 470k: the wiper's weight against V2B's plate at the grid node.
+    static constexpr float c_returnWeight{static_cast<float>((3.3e6 + 32.2e3) / c_reverbAttenuation)};
+    static constexpr SpringReverb::Limits c_springLimits{0.1f, 4000.0f, 100, 0};
 
     /// Plate resistance in parallel with the plate resistor, at the stage's operating point.
     [[nodiscard]] static double plateOutputResistance(const Koren::CommonCathode& stage)
@@ -315,9 +479,9 @@ class JaysTwinPedal
         return std::clamp(value, 0.0f, 10.0f) / 10.0f;
     }
 
-    [[nodiscard]] std::array<OnePoleSmoother*, 6> smoothers() noexcept
+    [[nodiscard]] std::array<OnePoleSmoother*, 8> smoothers() noexcept
     {
-        return {&m_bass, &m_mid, &m_treble, &m_gain, &m_level, &m_brightAmount};
+        return {&m_bass, &m_mid, &m_treble, &m_gain, &m_level, &m_brightAmount, &m_reverb, &m_dwell};
     }
 
     void design() noexcept
@@ -355,7 +519,11 @@ class JaysTwinPedal
         m_bright.setAmount(m_brightAmount.next());
         const float v2a = m_stages.v2a.process(in * c_inputVolts);
         const float wiper = m_bright.process(m_toneStack.process(v2a)) * volumeForTravel(gain);
-        const float v4b = m_stages.v4b.process(m_stages.v2b.process(wiper));
+        const float v2b = m_stages.v2b.process(wiper);
+        const float driver = m_stages.driver.process(v2b * m_dwell.next());
+        const float tank = m_spring.process(driver * c_turnsRatio * c_tankGain);
+        const float wet = m_returnHighpass.process(m_stages.recovery.process(tank)) * m_reverb.next();
+        const float v4b = m_stages.v4b.process(v2b + c_returnWeight * wet);
         const float grid = m_inverterHighpass.process(v4b * m_inverterDivider);
         const float secondary = m_stages.power.process(grid);
         return m_cabinet.process(secondary) * m_level.next() * m_outputGain;
@@ -369,16 +537,22 @@ class JaysTwinPedal
     OnePoleSmoother m_gain;
     OnePoleSmoother m_level;
     OnePoleSmoother m_brightAmount;
+    OnePoleSmoother m_reverb;
+    OnePoleSmoother m_dwell;
 
     Stages m_stages;
     FenderToneStack m_toneStack;
     VolumeBright m_bright;
     OnePoleHighpass m_inverterHighpass;
+    OnePoleHighpass m_returnHighpass;
+    SpringReverb m_spring;
     BiquadCascade<c_twinCabinetSections> m_cabinet;
 
     float m_stageRate{c_buildRate};
     float m_inverterDivider{1.0f};
     float m_inverterHighpassHz{140.0f};
+    float m_returnHighpassHz{400.0f};
+    size_t m_springType{static_cast<size_t>(c_defaultSpring)};
     size_t m_countdown{c_designInterval};
     float m_designedBass{-1.0f};
     float m_designedMid{-1.0f};
