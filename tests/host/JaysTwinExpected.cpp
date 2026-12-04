@@ -83,6 +83,10 @@ bool apply(jp::JaysTwinPedal& pedal, const char* setting)
     {
         pedal.setKick(value);
     }
+    else if (symbol == "cabinet")
+    {
+        pedal.setCabinet(value);
+    }
     else
     {
         return false;
@@ -104,7 +108,8 @@ double designedDb(const jp::JaysTwinPedal& pedal, const double f, const double s
     const double chain = std::abs(pedal.getToneStack().response(f) * pedal.getBright().response(f) *
                                   pedal.getCabinet().response(f, sampleRate)) *
                          highpass * std::pow(std::cos(pi * f / sampleRate), 3.0);
-    return 20.0 * std::log10(std::abs(stages) * chain) + static_cast<double>(levelDb + jp::JaysTwinPedal::c_outputDb);
+    return 20.0 * std::log10(std::abs(stages) * chain) +
+           static_cast<double>(levelDb + jp::JaysTwinPedal::c_outputDb[static_cast<size_t>(pedal.getCabinetType())]);
 }
 
 int usage()

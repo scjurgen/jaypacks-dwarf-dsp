@@ -60,7 +60,8 @@ double designedDb(const JaysTwinPedal& pedal, const double f, const Knobs& k)
                                     pedal.getCabinet().response(f, c_fs)) *
                            highpassResponse(pedal.getInverterHighpass(), f);
     const double adaa = std::pow(std::cos(c_pi * f / c_fs), 3.0);
-    return toDb(std::abs(stages) * filters * adaa) + static_cast<double>(k.level + JaysTwinPedal::c_outputDb);
+    return toDb(std::abs(stages) * filters * adaa) +
+           static_cast<double>(k.level + JaysTwinPedal::c_outputDb[static_cast<size_t>(pedal.getCabinetType())]);
 }
 
 double measuredDb(JaysTwinPedal& pedal, const double f)
@@ -225,6 +226,42 @@ TEST(JaysTwinPedalTest, SmallSignalsFollowTheLinearChain)
                 << "bass " << k.bass << " gain " << k.gain << " bright " << k.bright << " at " << f << " Hz";
         }
     }
+}
+
+TEST(JaysTwinPedalTest, CabinetSwitchExchangesTheChainAndStaysFinite)
+{
+    JaysTwinPedal pedal;
+    const Knobs k{};
+    apply(pedal, k);
+    EXPECT_EQ(pedal.getCabinetType(), TwinCabinetType::Jensen);
+    // switched while a loud chord rings: the output stays finite, the state is cleared
+    std::vector<float> out(4800);
+    std::vector<float> in(out.size());
+    for (size_t i = 0; i < in.size(); ++i)
+    {
+        in[i] = 0.5f * static_cast<float>(std::sin(2.0 * c_pi * 110.0 * static_cast<double>(i) / c_fs));
+    }
+    pedal.process(in.data(), out.data(), in.size());
+    pedal.setCabinet(1.0f);
+    pedal.process(in.data(), out.data(), in.size());
+    EXPECT_TRUE(std::all_of(out.begin(), out.end(), [](const float y) { return std::isfinite(y); }));
+    EXPECT_EQ(pedal.getCabinetType(), TwinCabinetType::Bludotone);
+    BiquadCascade<c_twinCabinetSections> bludotone;
+    setTwinCabinet(bludotone, designTwinCabinet(TwinCabinetType::Bludotone, c_fs));
+    for (const double f : {40.0, 115.0, 800.0, 6800.0})
+    {
+        EXPECT_DOUBLE_EQ(std::abs(pedal.getCabinet().response(f, c_fs)), std::abs(bludotone.response(f, c_fs))) << f;
+    }
+    // the small-signal chain with the other cabinet and its output trim
+    for (const double f : {250.0, 1000.0})
+    {
+        EXPECT_NEAR(measuredDb(pedal, f), designedDb(pedal, f, k), 0.1) << f;
+    }
+    // out-of-range values clamp, back to the default
+    pedal.setCabinet(5.0f);
+    EXPECT_EQ(pedal.getCabinetType(), TwinCabinetType::Bludotone);
+    pedal.setCabinet(-1.0f);
+    EXPECT_EQ(pedal.getCabinetType(), TwinCabinetType::Jensen);
 }
 
 TEST(JaysTwinPedalTest, AntialiasingCostsTrebleLikeThreeToFourTwoTapMeans)

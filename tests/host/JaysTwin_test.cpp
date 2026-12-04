@@ -129,7 +129,8 @@ TEST_F(JaysTwin, TtlDefaultsAreThePedalDefaults)
                                                 {"spring", P::c_defaultSpring},
                                                 {"decay", P::c_defaultDecay},
                                                 {"dwell", P::c_defaultDwell},
-                                                {"kick", 0.0f}};
+                                                {"kick", 0.0f},
+                                                {"cabinet", P::c_defaultCabinet}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {
@@ -225,11 +226,17 @@ TEST_F(JaysTwin, LevelRisesWithTheGainAndTheDefaultsMatchTheInput)
     }
     const double defaults = rmsDb(instance({})->process(input, 128), 48000);
     EXPECT_NEAR(defaults, inputDb, 1.0);
+    // each cabinet has its own output trim
+    const double bludotone = rmsDb(instance({{"cabinet", 1.0f}})->process(input, 128), 48000);
+    std::cout << "[ twin     ] defaults: Jensen " << defaults - inputDb << " dB, Bludotone " << bludotone - inputDb
+              << " dB against the input\n";
+    EXPECT_NEAR(bludotone, inputDb, 0.5);
+    EXPECT_NEAR(defaults, inputDb, 0.5);
     // the presets are levelled to the defaults
     const std::map<std::string, Settings> presets{
         {"Bright clean", {{"bass", 4}, {"mid", 5}, {"treble", 6}, {"gain", 2}, {"level", 6.5f}, {"bright", 1}}},
         {"Edge", {{"bass", 5}, {"mid", 6}, {"treble", 5}, {"gain", 7}, {"level", -11.5f}}},
-        {"Scooped", {{"bass", 7}, {"mid", 2}, {"treble", 7}, {"gain", 3}, {"level", -0.5f}}}};
+        {"Scooped", {{"bass", 7}, {"mid", 2}, {"treble", 7}, {"gain", 3}, {"level", -1.5f}}}};
     for (const auto& [name, settings] : presets)
     {
         const double db = rmsDb(instance(settings)->process(input, 128), 48000);
@@ -274,10 +281,10 @@ TEST_F(JaysTwin, AliasingOfTheStagesAtHighGain)
             std::cout << "[ twin     ] gain " << gain << ", " << f0 << " Hz at -12 dBFS: harmonics "
                       << 10.0 * std::log10(harmonics) << " dB, aliases " << 10.0 * std::log10(aliasAll)
                       << " dB (below 5 kHz " << 10.0 * std::log10(aliasLow) << " dB) re fundamental\n";
-            // at 1.3 kHz the aliases stay 30 dB and more below the harmonics up to eleven. At 3.1 kHz
-            // they are at -41 dB (gain 7) to -28 dB (gain 11), above the few harmonics below Nyquist
-            // that the cabinet leaves (-36 to -39 dB): reported (no oversampling needed for now, the
-            // author, 2026-12-03)
+            // at 1.3 kHz the aliases stay 27 dB and more below the harmonics up to eleven. At 3.1 kHz
+            // they are at -46 dB (gain 7) to -30 dB (gain 11), at 10 and 11 above the few harmonics
+            // below Nyquist that the Jensen cabinet leaves (-33 to -35 dB): reported (no oversampling
+            // needed for now, the author, 2026-12-03)
             if (f0 < 2000.0)
             {
                 EXPECT_LT(10.0 * std::log10(aliasAll), 10.0 * std::log10(harmonics)) << gain << " " << f0;

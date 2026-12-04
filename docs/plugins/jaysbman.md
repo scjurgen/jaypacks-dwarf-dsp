@@ -56,7 +56,7 @@ flowchart LR
   Jensen's product page (1.15 dB rms from 30 Hz to 8 kHz, at most 4.5 dB off up to 6 kHz): the
   speaker's resonance near 105 Hz, a dip at 405 Hz, the broad presence region around 2.7 kHz
   (+10 dB), the fall above 4 kHz. The open back is an assumed first-order low cut at 80 Hz, the
-  Twin's assumption, not a measurement. The curve is the speaker on axis on a baffle, not a miked
+  value Jays Twin assumed up to 0.3.0, not a measurement. The curve is the speaker on axis on a baffle, not a miked
   cabinet in a room; the four speakers are taken as one.
 - **Level.** In dB after the cabinet, with a fixed trim of -3.6 dB: at the defaults (gain 3,
   level 0) the output is as loud as the input (a bass chord peaking at -12 dBFS: 0.005 dB
@@ -72,7 +72,7 @@ flowchart LR
 - **Low notes.** The cabinet and the assumed open back take the low end down: at the defaults
   a small signal at 98 Hz (a G2) is +8.0 dB, at 55 Hz -10.9 dB, at 41 Hz (the low E) -21.6 dB
   and at 31 Hz (the low B of a five-string) -33.0 dB, measured through the binary and equal to
-  the designed chain within 0.003 dB. That is the P10R curve with the Twin's 80 Hz open-back
+  the designed chain within 0.003 dB. That is the P10R curve with the 80 Hz open-back
   assumption; whether it sounds right for a bass is what the listening test decides, and the
   open-back corner is the first thing to change if it does not.
 - **Latency.** None. **Memory.** No buffers; see the table below.

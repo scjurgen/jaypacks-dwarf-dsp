@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Fits a chain of cookbook biquads to the Jensen P10R response (p10r_8ohm.csv).
 
-Same method as documentation/JaysTwin/fit_cabinet.py (read its header for the reasoning), with the
-bounds and start values of the P10R: two second-order highpasses (the speaker's resonance near
-100 Hz and the steeper fall below it on the finite baffle), a peak for the dip near 400 Hz, a
+The method of Jays Twin's former C12K fit (documentation/JaysTwin/fit_cabinet.py up to Jays Twin
+0.3.0, in git history), with the bounds and start values of the P10R: two second-order
+highpasses (the speaker's resonance near 100 Hz and the steeper fall below it on the finite
+baffle), a peak for the dip near 400 Hz, a
 broad peak for the presence region from 2 to 4 kHz, a peak for the cut above 5 kHz and two
 second-order lowpasses, plus a level offset within 6 dB of the 500 Hz to 2 kHz mean. The designs
 are those of dsp/Filters/Biquad.h (BiquadCoefficients), computed here in double. Least squares in

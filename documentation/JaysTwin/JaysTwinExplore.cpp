@@ -1,7 +1,7 @@
 // Charts of the Jays Twin DSP blocks for documentation/JaysTwin: the Fender AB763 tone stack
 // (dsp/Filters/FenderToneStack.h) per knob, the bright cap per volume
-// (dsp/Filters/VolumeBright.h), the cabinet against the Jensen C12K datasheet curve
-// (dsp/Filters/TwinCabinet.h), the linear chain of the pedal at the default settings, and the
+// (dsp/Filters/VolumeBright.h), the two cabinets against their targets (dsp/Filters/TwinCabinet.h,
+// ../fm3_jensen.csv and ../fm3_bludotone.csv), the linear chain of the pedal at the default settings, and the
 // pedal's tube stages (plugins/jaystwin/JaysTwinPedal.h on dsp/NonLinear/TriodeStage.h and
 // PushPullPowerStage.h): distortion per stage against Gain, a loud burst and the recovery, the
 // level against Gain and the intermodulation of a fifth, each against the previous pedal (0.1.1,
@@ -11,8 +11,8 @@
 // fast repeat (a short damped note through the tank alone, with and without the diffuser), and the kick
 // (dsp/Generators/TankKick.h: the pulses of one kick and the crash at the output). Filter responses are those
 // of the designed digital sections at 48 kHz (the unit tests check them against the running filters and the circuit).
-// Writes documentation/Plot/PyConPlot.py text files into the directory given as argument; reads ../c12k_8ohm.csv
-// relative to it.
+// Writes documentation/Plot/PyConPlot.py text files into the directory given as argument; reads ../fm3_jensen.csv
+// and ../fm3_bludotone.csv relative to it.
 
 #include <algorithm>
 #include <array>
@@ -161,58 +161,86 @@ std::vector<std::pair<double, double>> readCurve(const std::string& path)
     return curve;
 }
 
-std::complex<double> speakerResponse(const double f)
-{
-    std::complex<double> h{1.0, 0.0};
-    for (const auto& d : jp::c_jensenC12KSections)
-    {
-        h *= jp::biquadSectionResponse(jp::designBiquad(d, c_fs), f, c_fs);
-    }
-    return h;
-}
-
 void writeCabinet(const std::string& dir, std::ofstream& summary)
 {
-    const auto curve = readCurve(dir + "/../c12k_8ohm.csv");
-    if (curve.empty())
+    struct Cabinet
     {
-        std::cerr << "c12k_8ohm.csv not found next to " << dir << "\n";
-        return;
-    }
-    // the level that the fit found: the weighted mean of curve - fit (as fit_cabinet.py)
-    double sumW = 0.0;
-    double sumWE = 0.0;
-    for (const auto& [f, db] : curve)
-    {
-        if (f >= 30.0 && f <= 8000.0)
-        {
-            const double w = f > 6000.0 ? 0.3 : 1.0;
-            sumW += w;
-            sumWE += w * (db - toDb(std::abs(speakerResponse(f))));
-        }
-    }
-    const double level = sumWE / sumW;
-    jp::BiquadCascade<jp::c_twinCabinetSections> cabinet;
-    jp::designTwinCabinet(cabinet, c_fs);
+        jp::TwinCabinetType type;
+        const char* name;
+        const char* target;
+        const char* title;
+    };
+    const Cabinet cabinets[] = {{jp::TwinCabinetType::Jensen, "Jensen", "fm3_jensen.csv",
+                                 "Jensen: FM3 2x12 DOUBLE VERB (4 mics, power average)"},
+                                {jp::TwinCabinetType::Bludotone, "Bludotone", "fm3_bludotone.csv",
+                                 "Bludotone: FM3 2x12 Bludo ASW 57 (4 mics, power average)"}};
     std::ofstream out(dir + "/jt_cabinet.txt");
-    out << "@New plot: title=\"Jensen C12K 8 ohm: datasheet (IEC baffle, level " << std::fixed << std::setprecision(1)
-        << level << std::defaultfloat << std::setprecision(6)
-        << " dB SPL = 0 dB) and the biquad chain\" labelx=\"frequency (Hz)\" labely=\"dB\" logx=true hzticks=true "
-           "miny=-60 maxy=10\n";
-    out << "#C12K datasheet\n";
-    for (const auto& [f, db] : curve)
+    for (const Cabinet& c : cabinets)
     {
-        out << f << " " << db - level << "\n";
+        const auto curve = readCurve(dir + "/../" + c.target);
+        if (curve.empty())
+        {
+            std::cerr << c.target << " not found next to " << dir << "\n";
+            return;
+        }
+        jp::BiquadCascade<jp::c_twinCabinetSections> cabinet;
+        jp::setTwinCabinet(cabinet, jp::designTwinCabinet(c.type, c_fs));
+        const auto chainDb = [&cabinet](const double f) { return toDb(std::abs(cabinet.response(f, c_fs))); };
+        // the target's level where the fit's level puts the chain at 0 dB: its mean from 500 Hz to 2 kHz
+        double passband = 0.0;
+        size_t passbandPoints = 0;
+        for (const auto& [f, db] : curve)
+        {
+            if (f >= 500.0 && f <= 2000.0)
+            {
+                passband += db;
+                ++passbandPoints;
+            }
+        }
+        passband /= static_cast<double>(passbandPoints);
+        double sum8 = 0.0;
+        double sum16 = 0.0;
+        double worst8 = 0.0;
+        double worstAt = 0.0;
+        size_t n8 = 0;
+        size_t n16 = 0;
+        for (const auto& [f, db] : curve)
+        {
+            if (f < 34.6)
+            {
+                continue;
+            }
+            const double e = chainDb(f) - (db - passband);
+            sum16 += e * e;
+            ++n16;
+            if (f <= 8080.0)
+            {
+                sum8 += e * e;
+                ++n8;
+                if (std::abs(e) > worst8)
+                {
+                    worst8 = std::abs(e);
+                    worstAt = f;
+                }
+            }
+        }
+        out << "@New plot: title=\"" << c.title
+            << ": 1/6-octave target and the 8 biquads\" labelx=\"frequency (Hz)\" labely=\"dB\" logx=true "
+               "hzticks=true miny=-60 maxy=10\n";
+        out << "#target (fm3_" << (c.type == jp::TwinCabinetType::Jensen ? "jensen" : "bludotone") << ".csv)\n";
+        for (const auto& [f, db] : curve)
+        {
+            out << f << " " << db - passband << "\n";
+        }
+        writeSeries(out, "8 biquads (dsp/Filters/TwinCabinet.h)",
+                    [&](const double f) { return cabinet.response(f, static_cast<double>(c_fs)); });
+        summary << "cabinet " << c.name << ": 35 Hz to 8 kHz rms " << std::sqrt(sum8 / static_cast<double>(n8))
+                << " dB, worst " << worst8 << " dB at " << worstAt << " Hz; to 16 kHz rms "
+                << std::sqrt(sum16 / static_cast<double>(n16)) << " dB; chain at 20 Hz " << chainDb(20.0)
+                << " dB, 40 Hz " << chainDb(40.0) << " dB, 100 Hz " << chainDb(100.0) << " dB, 1 kHz "
+                << chainDb(1000.0) << " dB, 4 kHz " << chainDb(4000.0) << " dB, 10 kHz " << chainDb(10000.0)
+                << " dB, 16 kHz " << chainDb(16000.0) << " dB\n";
     }
-    writeSeries(out, "7 biquads (fit)", speakerResponse);
-    writeSeries(out, "with open back (80 Hz first order)",
-                [&](const double f) { return cabinet.response(f, static_cast<double>(c_fs)); });
-    summary << "cabinet: level " << level << " dB SPL; with open back 100 Hz "
-            << toDb(std::abs(cabinet.response(100.0, c_fs))) << " dB, 1 kHz "
-            << toDb(std::abs(cabinet.response(1000.0, c_fs))) << " dB, 2.3 kHz "
-            << toDb(std::abs(cabinet.response(2300.0, c_fs))) << " dB, 6 kHz "
-            << toDb(std::abs(cabinet.response(6000.0, c_fs))) << " dB, 10 kHz "
-            << toDb(std::abs(cabinet.response(10000.0, c_fs))) << " dB\n";
 }
 
 constexpr double c_pi{3.14159265358979323846};
@@ -302,7 +330,8 @@ std::vector<float> pedal(const std::vector<float>& in, const float gain)
 }
 
 /// The previous pedal (0.1.1) at fixed knobs: tone stack with 14.2 dB makeup, bright, atan drive of
-/// 10^(3.6 gain / 20), cabinet, -4 dB.
+/// 10^(3.6 gain / 20), cabinet, -4 dB. The cabinet is today's Jensen (0.1.1 had the C12K fit), so both
+/// pedals end in the same cabinet.
 std::vector<float> previousPedal(const std::vector<float>& in, const float gain)
 {
     jp::FenderToneStack stack;
@@ -312,7 +341,7 @@ std::vector<float> previousPedal(const std::vector<float>& in, const float gain)
     jp::AtanDrive drive;
     drive.setDrive(std::pow(10.0f, 3.6f * std::min(gain, 11.0f) / 20.0f));
     jp::BiquadCascade<jp::c_twinCabinetSections> cabinet;
-    jp::designTwinCabinet(cabinet, c_fs);
+    jp::setTwinCabinet(cabinet, jp::designTwinCabinet(jp::TwinCabinetType::Jensen, c_fs));
     cabinet.reset();
     const float makeup = std::pow(10.0f, 14.2f / 20.0f);
     const float trim = std::pow(10.0f, -4.0f / 20.0f);
@@ -533,7 +562,7 @@ void writeChain(const std::string& dir, std::ofstream& summary)
         const std::complex<double> z = std::polar(1.0, -2.0 * c_pi * f / static_cast<double>(c_fs));
         return 0.5 * (1.0 + pole) * (1.0 - z) / (1.0 - pole * z);
     };
-    const double trim = std::pow(10.0, static_cast<double>(jp::JaysTwinPedal::c_outputDb) / 20.0);
+    const double trim = std::pow(10.0, static_cast<double>(jp::JaysTwinPedal::c_outputDb[0]) / 20.0);
     const auto total = [&](const double f)
     {
         return stages * volume * trim * p.getToneStack().response(f) * p.getBright().response(f) * highpass(f) *
@@ -546,7 +575,7 @@ void writeChain(const std::string& dir, std::ofstream& summary)
            "labely=\"dB\" logx=true hzticks=true miny=-70 maxy=10\n";
     writeSeries(out, "tone stack (V2A as source, the 1M pot as load)",
                 [&](const double f) { return p.getToneStack().response(f); });
-    writeSeries(out, "cabinet", [&](const double f) { return p.getCabinet().response(f, c_fs); });
+    writeSeries(out, "cabinet (Jensen)", [&](const double f) { return p.getCabinet().response(f, c_fs); });
     writeSeries(out, "the pedal", total);
     writeSeries(out, "with bright", [&](const double f) { return total(f) * bright.response(f); });
     summary << "linear chain at the defaults: stage gains x divider " << toDb(stages) << " dB, volume " << toDb(volume)
@@ -555,6 +584,27 @@ void writeChain(const std::string& dir, std::ofstream& summary)
             << toDb(std::abs(total(2300.0))) << " dB, 5 kHz " << toDb(std::abs(total(5000.0)))
             << " dB; the ADAA's mean at 5 kHz " << 3.0 * toDb(std::cos(c_pi * 5000.0 / static_cast<double>(c_fs)))
             << " dB (three triodes)\n";
+    // the extremes of the pedal's curve in three bands: the low hump, the scoop, the presence
+    const auto extreme = [&total](const double from, const double to, const bool highest)
+    {
+        std::pair<double, double> best{from, toDb(std::abs(total(from)))};
+        for (double f = from; f <= to; f *= std::pow(2.0, 1.0 / 48.0))
+        {
+            const double db = toDb(std::abs(total(f)));
+            if (highest ? db > best.second : db < best.second)
+            {
+                best = {f, db};
+            }
+        }
+        return best;
+    };
+    const auto hump = extreme(40.0, 500.0, true);
+    const auto scoop = extreme(500.0, 2000.0, false);
+    const auto presence = extreme(2000.0, 6000.0, true);
+    summary << "linear chain at the defaults: low hump " << hump.second << " dB at " << hump.first << " Hz, scoop "
+            << scoop.second << " dB at " << scoop.first << " Hz, presence " << presence.second << " dB at "
+            << presence.first << " Hz; with bright at 1 kHz " << toDb(std::abs(total(1000.0) * bright.response(1000.0)))
+            << " dB, 4 kHz " << toDb(std::abs(total(4000.0) * bright.response(4000.0))) << " dB\n";
 }
 }
 

@@ -49,10 +49,11 @@ over the USB network, as in the device tests. First use: how flat the chain sigg
 
 A Fender Twin Reverb (AB763) for guitar (plan of 2026-10-16): the real tone stack (Yeh closed
 form, AB763 values), the bright cap across the volume pot (follows the gain knob, a setting
-without face control), a 2x12 cabinet fitted to the Jensen C12K datasheet curve with an assumed
-open back, level. Face: bass, mid, treble over gain, level. Steps 1 to 3 built it with an atan
-drive; since 0.2.0 the drive is the amp's tube stages (section "Jays Twin overdrive"). Charts and
-method in `documentation/JaysTwin/README.md`.
+without face control), a 2x12 cabinet, level. Face: bass, mid, treble over gain, level. Steps 1 to
+3 built it with an atan drive and a cabinet fitted to the Jensen C12K datasheet curve with an
+assumed open back; since 0.2.0 the drive is the amp's tube stages (section "Jays Twin overdrive"),
+since 0.4.0 the cabinet is one of two fitted to FM3 measurements (section "Jays Twin cabinets").
+Charts and method in `documentation/JaysTwin/README.md`.
 
 | Step | Content | Status |
 |---|---|---|
@@ -79,8 +80,8 @@ and within 0.001 dB in the drive levels (47 checks). The author asked for the ga
 to eleven (Spinal Tap): 0 to 11, 3.6 dB of drive per step, the bright cap ends at 10.
 
 The drive was replaced by the tube stages (section "Jays Twin overdrive", which also handles
-their aliasing). Later, if needed: the open-back highpass (80 Hz, an assumption) and the
-cabinet target can be replaced by a measurement of a Twin or a modeller (the author's setup).
+their aliasing), the C12K cabinet and its assumed open back by two cabinets fitted to
+measurements of the author's FM3 (section "Jays Twin cabinets").
 
 ## Jays Twin overdrive
 
@@ -201,6 +202,36 @@ Measured in step 7 (same README section): the first five kicks of the default se
 identical); over a fading strum at Reverb 2 a kick stands 14 dB above the playing. With the jolt at the driver's
 swing the kicks were 20 dB lower (-19 dBFS at Reverb 10); at 30 times the recovery tube and V4B clip and the kicks
 sound alike. Before the adapter change 2 of 3 presses were lost on the Dwarf, after it 12 of 12 kicked.
+
+## Jays Twin cabinets
+
+Jays Twin's cabinet (the Jensen C12K datasheet fit with an assumed 80 Hz open back) becomes two cabinets
+fitted to measurements of FM3 cab IRs, selectable in the settings (plan of 2026-12-04,
+`.claude/jaystwin-two-cabinets.md`). Decided by the author (2026-12-04): per cabinet the power average of four
+mic positions, smoothed to 1/6 octave; only the smoothed targets, the scripts and the biquad tables are committed,
+never the IRs or the recordings; one chain of 8 biquads for both (only the values differ), fitted down to 35 Hz;
+the setting Cabinet (settings only, default Jensen); a click when switching is accepted (nobody switches within a
+song). The second cabinet was meant as a Twin with Greenbacks; the Fractal wiki shows the FM3's "2x12 Bludo ASW"
+is a Bludotone oval-back cab with Austin Speaker Works speakers, so the setting carries the name Bludotone (the
+author, 2026-12-04).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Targets: `documentation/JaysTwin/fm3_target.py` (recordings of `documentation/Recorder`, power average, 1/6-octave smoothing), `fm3_jensen.csv` ("2x12 DOUBLE VERB" MIX 091 and 123, R121, M160), `fm3_bludotone.csv` ("2x12 Bludo ASW 57" A, B, B Off-axis, D), chart `jt_fm3_targets.png` | done |
+| 2 | Fit: `fit_cabinet.py` for both (HighPass, HighPass, 4 Peak, LowPass, LowPass; 35 Hz to 16 kHz, bounded roles); 6, 7 and 8 sections compared, 8 chosen; tight bounds chosen over wide ones (no sections working against each other) | done |
+| 3 | Code (0.4.0): `TwinCabinet.h` (two tables, `TwinCabinetType`, `designTwinCabinet`, `setTwinCabinet`; open-back section gone), `JaysTwinPedal.h` (`setCabinet`: coefficients exchanged and the state cleared, both designs made in `setSampleRate`; output trim per cabinet -42.3 and -43.0 dB), port `cabinet` (settings only), preset Scooped re-levelled (-1.5 dB) | done |
+| 4 | Presets and the cabinet: which cabinet suits which preset (research of what players hear in a Twin with Jensens and in a Bludotone cab with ASW speakers), a proposal for the author; until then the presets do not set the cabinet | open |
+| 5 | Tests: `TwinCabinet_test.cpp` rewritten (each table against its target, no subsonic boost, falls above the data, the switch, other rates), pedal test of the switch, host test of both cabinets' levels | done |
+| 6 | Documentation: `documentation/JaysTwin/` (explore program and charts for both cabinets, README), plugin page, references (Fractal wiki cab list with archive, smoothing, Nelder-Mead), `c12k_8ohm.csv` and `trace_chart.py` removed (git keeps them) | done |
+| 7 | Device: `build-dwarf`, `test-device jaystwin` (with the cabinet), `perf` and tables; the author listens on the Dwarf; Krachpedal site refresh prepared locally | open |
+
+Measured in steps 2 and 3 (`documentation/JaysTwin/README.md`, "Cabinet"): Jensen 0.94 dB rms from 35 Hz to 8 kHz
+(worst 4.75 dB at 7.1 kHz), 1.62 dB to 16 kHz; Bludotone 1.07 dB rms (worst 4.37 dB at 1.4 kHz), 1.12 dB to 16 kHz;
+wider bounds fitted the Jensen better only above 12 kHz with a +17.6 dB peak against a 2.1 kHz lowpass. 6, 7 and 8
+sections: Bludotone 1.78, 1.36 and 1.08 dB rms, Jensen 1.19, 1.09 and 1.05 dB (35 Hz to 8 kHz). The defaults are as
+loud as the input with both cabinets (-0.03 and +0.05 dB), the presets within 0.35 dB of the defaults with the
+Jensen. Changed with the cabinet: Reverb 10 is 16.0 dB below the dry amp (16.4 with the C12K), kicks at Reverb 2
+peak at -12 to -20 dBFS (was -11 to -24), aliases at 3.1 kHz -46 dB at gain 7 (was -41 dB).
 
 ## Jays Bman
 
@@ -1240,7 +1271,7 @@ retrofits the existing rows.
 | 1 | Audit: list every row of section 2 by durability (standard, paper, Wikipedia, university, manufacturer, personal site, blog) and every `dsp/` and `plugins/` header brief without a source; result as a table in this section | open |
 | 2 | Link checker `tools/check_references.py` (standard library; HTTP status of every URL in `docs/references.md`, `documentation/*/README.md` and header briefs; non-200 listed, no network use in the unit tests, run by hand and named in the verification routine) | open |
 | 3 | Archive snapshots (archive.org) for every non-durable row, the date of each check in the row; replace forum or blog sources by a paper or a wiki page where one exists | open |
-| 4 | Keep the excerpts of datasheets and charts that targets were traced from in `documentation/<folder>/` where the licence allows (Jensen C12K sheet for Jays Twin first); the row says where it lives or why it does not | open |
+| 4 | Keep the excerpts of datasheets and charts that targets were traced from in `documentation/<folder>/` where the licence allows (Jensen P10R for Jays Bman first; Jays Twin no longer uses a datasheet); the row says where it lives or why it does not | open |
 | 5 | Header briefs without a source get one (from the audit), the table of section 2 is sorted by topic, the header sentence about the HTTP 200 check is replaced by the date column | open |
 
 ## Licence split

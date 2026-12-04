@@ -62,20 +62,21 @@ namespace jp
  * exactly the dry amp. The gain knob is the volume pot from the amp's 1.5 (Gain 0) to 10 with the audio taper of
  * the 1M pot, and from 10 to 11 drives up to 1.5 times harder; it also steers the bright cap. c_inputVolts puts
  * the breakup where the amp has it: a chord peaking at -12 dBFS (250 mV) drives the power section into 10 % THD
- * between Gain 5 and 7. c_outputDb makes the defaults (Reverb 0) as loud as the dry input. Not modelled: vibrato,
- * sag, the screen grids, the output transformer's inductance, the 10 pF across the 3.3M. Antialiasing: the stages'
- * first-order ADAA.
+ * between Gain 5 and 7. The cabinet is one of two fitted biquad chains (TwinCabinet.h: Jensen or Bludotone, from
+ * measured cabinet simulations); c_outputDb, one per cabinet, makes the defaults as loud as the dry input. Not
+ * modelled: vibrato, sag, the screen grids, the output transformer's inductance, the 10 pF across the 3.3M.
+ * Antialiasing: the stages' first-order ADAA.
  *
- * All knobs and the dwell are smoothed per sample (c_smoothingMs); spring type and decay are settings, applied
- * when they change (a new spring type clears the tank). The tone stack and the bright cap are redesigned every
- * c_designInterval samples while their knobs move and ramp to each new design; the volume taper is applied per
- * sample. The countdown runs per sample, so the output does not depend on the host's block size. The stages'
- * tables are built by the constructor and by setSampleRate() at a new rate (allocates, tens of ms); process()
- * is real-time safe.
+ * All knobs and the dwell are smoothed per sample (c_smoothingMs); spring type, decay and cabinet are settings,
+ * applied when they change (a new spring type clears the tank, a new cabinet its filters). The tone stack and the
+ * bright cap are redesigned every c_designInterval samples while their knobs move and ramp to each new design; the
+ * volume taper is applied per sample. The countdown runs per sample, so the output does not depend on the host's block
+ * size. The stages' tables are built by the constructor and by setSampleRate() at a new rate (allocates, tens of ms);
+ * process() is real-time safe.
  *
  * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB, bright 0 or 1,
  * reverb 0 to 10, spring 0 to 2 (two, three, one spring), decay in seconds, dwell in dB, kick 0 or 1 (a rising edge
- * kicks; the port is an LV2 trigger, which the host returns to 0).
+ * kicks; the port is an LV2 trigger, which the host returns to 0), cabinet 0 or 1 (Jensen, Bludotone).
  */
 class JaysTwinPedal
 {
@@ -86,7 +87,8 @@ class JaysTwinPedal
     static constexpr float c_potAtGainZero{0.5f / 9.0f};
     static constexpr float c_elevenGain{1.5f};
     static constexpr float c_maxGain{11.0f};
-    static constexpr float c_outputDb{-38.2f};
+    /// Output trim per cabinet (Jensen, Bludotone): the defaults (Reverb 0) as loud as the dry input.
+    static constexpr std::array<float, c_twinCabinetTypes> c_outputDb{-42.3f, -43.0f};
 
     static constexpr float c_defaultBass{5.0f};
     static constexpr float c_defaultMid{5.0f};
@@ -98,6 +100,7 @@ class JaysTwinPedal
     static constexpr float c_defaultSpring{0.0f};
     static constexpr float c_defaultDecay{3.4f};
     static constexpr float c_defaultDwell{0.0f};
+    static constexpr float c_defaultCabinet{0.0f};
 
     static constexpr size_t c_springTypes{3};
     static constexpr float c_minDecay{1.2f};
@@ -107,7 +110,7 @@ class JaysTwinPedal
     /// Tank output volts per volt on the transformer's secondary (8 ohm coil), not published for any tank. Set by
     /// listening (the author, 2026-12-03): Reverb 2 sounds right where a tank gain of 0.0206 (Reverb 10 as loud as
     /// the dry amp) had it at Reverb 0.3, so the gain is 0.0206 x 0.3 / 2 and Reverb 10 is 16.5 dB below the dry
-    /// amp (documentation/JaysTwin, "Spring reverb").
+    /// amp (with the C12K cabinet of 0.3.0; 16.0 dB with the Jensen cabinet, documentation/JaysTwin, "Spring reverb").
     static constexpr float c_tankGain{0.00309f};
 
     /// Input diffuser: J. Dattorro, "Effect Design, Part 1", JAES 1997, figure 1, the four input diffusers
@@ -124,8 +127,8 @@ class JaysTwinPedal
     static constexpr float c_driverSwingVolts{361.0f};
     /// A full jolt of the kick against the driver's largest swing. A kicked tank moves its springs and transducers
     /// far harder than the drive coil can (the author, 2026-12-03: the kick must be heard at a low Reverb setting);
-    /// 10 makes a kick at Reverb 2 peak at -11 to -24 dBFS on silence, 14 dB above a fading strum, and at Reverb 10
-    /// at -2 to -10 dBFS; from 30 on the recovery tube and V4B clip and the kicks lose their differences
+    /// 10 makes a kick at Reverb 2 peak at -12 to -20 dBFS on silence (Jensen cabinet), above a fading strum, and
+    /// at Reverb 10 at -4 to -7 dBFS; from 30 on the recovery tube and V4B clip and the kicks lose their differences
     /// (documentation/JaysTwin, "Spring reverb").
     static constexpr float c_kickOverDrive{10.0f};
 
@@ -174,6 +177,10 @@ class JaysTwinPedal
         setDwell(c_defaultDwell);
         m_spring.setTank(springType(static_cast<size_t>(c_defaultSpring)));
         m_spring.setDecay(springDecay(c_defaultDecay));
+        for (size_t i = 0; i < c_twinCabinetTypes; ++i)
+        {
+            m_outputGains[i] = std::pow(10.0f, c_outputDb[i] / 20.0f);
+        }
         reset();
     }
 
@@ -207,7 +214,11 @@ class JaysTwinPedal
         m_bright.setRampSamples(c_designInterval);
         m_inverterHighpass.setPole(onePoleLowpassPole(m_inverterHighpassHz, sampleRate));
         m_returnHighpass.setPole(onePoleLowpassPole(m_returnHighpassHz, sampleRate));
-        designTwinCabinet(m_cabinet, sampleRate);
+        for (size_t i = 0; i < c_twinCabinetTypes; ++i)
+        {
+            m_cabinetDesigns[i] = designTwinCabinet(static_cast<TwinCabinetType>(i), sampleRate);
+        }
+        setTwinCabinet(m_cabinet, m_cabinetDesigns[m_cabinetType]);
         m_designedBass = -1.0f;
         m_designedGain = -1.0f;
     }
@@ -287,6 +298,21 @@ class JaysTwinPedal
         m_kickPressed = pressed;
     }
 
+    /// Cabinet: 0 Jensen, 1 Bludotone. A change exchanges the cabinet's coefficients and clears
+    /// its state at once: a click, accepted (nobody switches the cabinet within a song, the author,
+    /// 2026-12-04).
+    void setCabinet(const float value) noexcept
+    {
+        const auto type =
+            static_cast<size_t>(std::clamp(std::lround(value), 0L, static_cast<long>(c_twinCabinetTypes) - 1));
+        if (type != m_cabinetType)
+        {
+            m_cabinetType = type;
+            setTwinCabinet(m_cabinet, m_cabinetDesigns[type]);
+            m_cabinet.reset();
+        }
+    }
+
     /// Snaps the smoothed knobs to their targets, designs the filters for them and puts every stage at rest.
     void reset() noexcept
     {
@@ -346,6 +372,11 @@ class JaysTwinPedal
     [[nodiscard]] const BiquadCascade<c_twinCabinetSections>& getCabinet() const noexcept
     {
         return m_cabinet;
+    }
+
+    [[nodiscard]] TwinCabinetType getCabinetType() const noexcept
+    {
+        return static_cast<TwinCabinetType>(m_cabinetType);
     }
 
     [[nodiscard]] const Stages& getStages() const noexcept
@@ -632,10 +663,11 @@ class JaysTwinPedal
         const float v4b = m_stages.v4b.process(v2b + c_returnWeight * wet);
         const float grid = m_inverterHighpass.process(v4b * m_inverterDivider);
         const float secondary = m_stages.power.process(grid);
-        return m_cabinet.process(secondary) * m_level.next() * m_outputGain;
+        return m_cabinet.process(secondary) * m_level.next() * m_outputGains[m_cabinetType];
     }
 
-    const float m_outputGain{std::pow(10.0f, c_outputDb / 20.0f)};
+    std::array<float, c_twinCabinetTypes> m_outputGains{};
+    std::array<TwinCabinetDesign, c_twinCabinetTypes> m_cabinetDesigns{};
 
     OnePoleSmoother m_bass;
     OnePoleSmoother m_mid;
@@ -661,6 +693,7 @@ class JaysTwinPedal
     float m_inverterHighpassHz{140.0f};
     float m_returnHighpassHz{400.0f};
     size_t m_springType{static_cast<size_t>(c_defaultSpring)};
+    size_t m_cabinetType{static_cast<size_t>(c_defaultCabinet)};
     bool m_kickPressed{false};
     size_t m_countdown{c_designInterval};
     float m_designedBass{-1.0f};

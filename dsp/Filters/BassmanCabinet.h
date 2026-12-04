@@ -30,7 +30,7 @@ inline constexpr std::array<BiquadDesign, 7> c_jensenP10RSections{{
 }};
 
 /// The open back of the Bassman's 4x10 cabinet as a first-order highpass at this frequency. An
-/// assumption, not a measurement, and the value of the Twin's (TwinCabinet.h): the baffle curve
+/// assumption, not a measurement, and the value Jays Twin assumed up to 0.3.0: the baffle curve
 /// has no rear wave, and an open back loses low end where the rear wave reaches the front in
 /// antiphase. To be replaced by a measurement.
 inline constexpr double c_bassmanOpenBackHighpassHz{80.0};

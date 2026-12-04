@@ -6,8 +6,10 @@ Mono in, mono out. A model of the Fender Twin Reverb (AB763 blackface, vibrato c
 guitar: its three preamp triodes, the tone stack with its real component values, the bright
 switch, the phase inverter and the four 6L6GC power tubes with the amp's feedback, all with the
 component values of the amp and the states that make a tube amp react to the playing, the spring
-reverb with its 12AT7 driver and recovery tube, and a 2x12 open-back cabinet fitted to the
-measured response of the Jensen C12K speaker. No tremolo. The gain goes up to eleven.
+reverb with its 12AT7 driver and recovery tube, and a 2x12 open-back cabinet (a Twin with
+Jensen speakers or a Bludotone oval back), each a few filters fitted to measured cabinet
+responses. No tremolo. The gain
+goes up to eleven.
 
 ![jaystwin pedal face in mod-ui](images/jaystwin.png)
 
@@ -18,7 +20,7 @@ flowchart LR
     input([in, 1 V per full scale]) --> v2a["V2A 12AX7"] --> stack["tone stack (AB763 TMB)"]
     stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"] --> v4b["dry mix, V4B 12AX7"]
     v4b --> pi["channel mix, 1 nF (141 Hz)"] --> power["phase inverter + 4 x 6L6GC, feedback"]
-    power --> cabinet["cabinet (C12K, open back)"] --> level["output trim, level"] --> output([out])
+    power --> cabinet["cabinet (Jensen or Bludotone)"] --> level["output trim, level"] --> output([out])
     v2b --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"] --> tank["spring tank"]
     tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b
 ```
@@ -26,7 +28,8 @@ flowchart LR
 - **Signal in volts.** Full scale at the input is 1 V peak at the guitar jack: a chord peaking at
   -12 dBFS is 250 mV, a normal guitar. Every stage works in volts with the amp's component values
   (R. Robinette's AB763 layout), from the input to the 4 ohm secondary of the output transformer;
-  a fixed trim of -38.2 dB brings the secondary back to the output.
+  a fixed trim per cabinet (-42.3 dB Jensen, -43.0 dB Bludotone) brings the secondary back to the
+  output.
 - **Tube stages.** Koren's 12AX7, 12AT7 and 6L6GC equations, solved once when the plugin is created
   and tabulated (4097 points per curve); per sample each stage is a table lookup and one or two
   states. A triode (`jp::TriodeStage`) has its plate on the AC load line through its operating
@@ -35,7 +38,7 @@ flowchart LR
   their 0.1 uF coupling caps, the push-pull 6L6GC pair and the 820 / 47 ohm feedback, solved per
   sample without a delay in the loop. The caps make the drive depend on what came before: grid
   current on loud peaks charges the power grids' caps, the tubes bias colder, a quiet note right
-  after a loud chord comes out up to 19 dB quieter and recovers over about 100 ms (22 ms leaks).
+  after a loud chord comes out 10 to 15 dB quieter and recovers over about 100 ms (22 ms leaks).
   Antialiasing: first-order ADAA (the mean of the curve between two samples), no oversampling.
   The stages were built and verified in AbacDsp (`documentation/NonLinear/TubeStages/` there).
 - **V2A and the tone stack.** V2A is DC-coupled (68k stopper, the guitar's 1M at the jack) and
@@ -61,8 +64,8 @@ flowchart LR
 - **Where it distorts.** As on the amp, the power section first: for 250 mV at the input it
   reaches 10 % THD from Gain 5.5 (2.1 % at 3, 19 % at 7), V4B joins at high gain (1.8 % at 7,
   7.2 % at 10), V2B stays nearly clean (3.4 % at 10). A chord gets louder with the gain until
-  the power tubes saturate and then hardly more: +8.6 dB against the input at Gain 5, +13.9 dB
-  at 10, +14.1 dB at 11 (small signals +3.5 dB from 10 to 11).
+  the power tubes saturate and then hardly more: +8.6 dB against the input at Gain 5, +13.7 dB
+  at 10, +14.0 dB at 11 (small signals +3.5 dB from 10 to 11).
 - **Spring reverb.** The AB763's send and return: V2B's plate through 22 nF and the 500 pF
   reverb filter (a highpass near 315 Hz) into the 12AT7 driver (both halves in parallel, 28 dB,
   with grid current and bias shift like the other stages) on the 25k:8 ohm reverb transformer;
@@ -79,12 +82,13 @@ flowchart LR
   Each echo returns after a spring's round trip (56 and 60 ms); on short damped notes their
   clean onsets were heard as a fast repeat. Four allpasses in front of the tank with the values
   of Dattorro's input diffuser, lengths doubled (9.5, 7.2, 25.5, 18.6 ms), spread each onset over
-  about 61 ms: the repeat of a muted note's tail falls from 0.60 to 0.18 on a 0 to 1 scale. The
+  about 61 ms: the repeat of a muted note's tail in the tank falls from 0.73 to 0.19 on a 0 to 1
+  scale (0.07 at the pedal's output). The
   diffuser is a choice by listening, not part of the circuit. No tank datasheet gives an
-  efficiency; the tank's gain is set by the author's listening on the Dwarf: Reverb 10 is 16.5 dB
+  efficiency; the tank's gain is set by the author's listening on the Dwarf: Reverb 10 is 16 dB
   below the dry amp on a clean chord, the default Reverb 2 about 30 dB below. The driver hardly
   clips at dwell 0 with a clean chord; Dwell +12 dB drives it into clipping on loud playing (at
-  gain 7, on a chord at -12 dBFS, the reverb then rises 7.2 dB instead of 12). Reverb 0 is
+  gain 7, on a chord at -12 dBFS, the reverb then rises 7.0 dB instead of 12). Reverb 0 is
   bit-exact the dry amp. Not modelled: the transformer's core saturation (no core data), the
   drive coil's inductance.
 - **Kick.** A momentary switch (Kick, in the settings; assign it to a footswitch) that kicks the
@@ -93,20 +97,31 @@ flowchart LR
   Dwarf), each a short half-sine pushed into the springs after the diffuser. The springs crash, and
   the crash takes the wet path like every echo, so Reverb 0 silences it, as on the amp. A full jolt
   is 10 times the driver's largest swing, because a kicked tank moves far harder than the drive
-  coil can push: at Reverb 2 a kick peaks at -11 to -24 dBFS on silence, clearly above the
-  playing; at Reverb 10 at -2 to -10 dBFS. The shape of the jolt is a choice by listening; no source
+  coil can push: at Reverb 2 a kick peaks at -12 to -20 dBFS on silence, clearly above the
+  playing; at Reverb 10 at -4 to -7 dBFS. The shape of the jolt is a choice by listening; no source
   gives it. It is a trigger, not a toggle: a switch left on would keep the amp rocking.
-- **Cabinet.** Seven cookbook biquads fitted by least squares to the Jensen C12K 8 ohm curve
-  of the Jensen specification sheet (0.68 dB rms from 30 Hz to 8 kHz): resonance near 125 Hz,
-  a dip at 410 Hz, the narrow presence peak at 2.3 kHz, the steep fall above 4 kHz. The open
-  back is an assumed first-order low cut at 80 Hz. The curve is the speaker on axis on a
-  baffle, not a miked cabinet in a room.
+- **Cabinet.** Two 2x12 open-back cabinets in the setting Cabinet, each eight biquads in the same
+  chain (two highpasses, four peaks, two lowpasses; only the values differ), fitted by least
+  squares to the smoothed response (1/6 octave) of cabinet simulations of a Fractal Audio FM3,
+  recorded through the Dwarf, four mic positions per cabinet averaged. **Jensen** (default; the
+  FM3's "2x12 DOUBLE VERB" cabs, a Twin Reverb with Jensen speakers): deep bass (-1 dB at 40 Hz, a hump at
+  83 Hz), a dip at 1.6 kHz, presence near 3 kHz, a soft fall above 4 kHz; 0.94 dB rms from
+  35 Hz to 8 kHz. **Bludotone** (the "2x12 Bludo ASW 57" cabs: a Bludotone open oval-back 2x12
+  with two Austin Speaker Works speakers, not a Fender cabinet): the bass
+  falls off below 150 Hz (-19 dB at 40 Hz, a notch at 115 Hz under a hump at 155 Hz), a peak at
+  790 Hz, open up to 5 kHz, then a dip at 6.8 kHz and a shelf at 8 to 10 kHz (-17 dB at 10 kHz
+  against -26 dB for the Jensen); 1.07 dB rms. The curves hold the speakers, the open back, the
+  microphones and the room. Switching exchanges the coefficients and clears the filters at once:
+  it clicks (switch between songs). Only the smoothed curves and the filter values are in the
+  repository, not the recordings or the FM3's IRs.
 - **Level.** In dB after the cabinet and the trim: at the defaults (Gain 3, Level 0, Reverb 2)
-  the output is as loud as the input (a chord peaking at -12 dBFS: within 0.1 dB in RMS), so
+  the output is as loud as the input with either cabinet (a chord peaking at -12 dBFS: within
+  0.1 dB in RMS), so
   switching the plugin in does not jump. Gain 0 is 22 dB quieter, Gain 10 14 dB louder; turn
-  Level down at high gain. The presets are levelled to the defaults (within 0.5 dB).
-- **Smoothing.** Every knob and the dwell per sample (20 ms); Spring and Decay apply when they
-  change (a new spring type clears the tank). The tone stack and the bright cap are
+  Level down at high gain. The presets are levelled to the defaults with the Jensen (within
+  0.5 dB).
+- **Smoothing.** Every knob and the dwell per sample (20 ms); Spring, Decay and Cabinet apply
+  when they change (a new spring type clears the tank, a new cabinet its filters). The tone stack and the bright cap are
   redesigned every 16 samples while their knobs move, and their coefficients ramp linearly to
   each new design; the volume taper is applied per sample.
 - **Treble and the ADAA.** For small signals the ADAA of a stage is a two-tap mean, -1.6 dB at
@@ -120,7 +135,8 @@ flowchart LR
   allocated while it runs.
 
 The charts in `documentation/JaysTwin/` show the tone stack per knob, the bright lift per
-volume, the cabinet against the datasheet curve, the linear chain at the defaults, THD per stage
+volume, the two cabinets against their measured targets (and the recordings behind them), the
+linear chain at the defaults, THD per stage
 against Gain, a loud burst and the recovery, the level against Gain and the intermodulation of a
 fifth (each against the previous atan pedal), the reverb against the dry amp over the input
 level and the dwell, its tail against the decay, the tank's repeat without and with the input
@@ -135,7 +151,7 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Closed-form tone stack (Yeh and Smith), verified by nodal analysis of the circuit | `dsp/Filters/FenderToneStack.h` | `documentation/JaysTwin/` (tone stack), https://ccrma.stanford.edu/~dtyeh/tonestack/ |
 | Third-order filter split into a first-order section and a biquad: smallest pole by Newton's method, deflation from the constant end, poles mapped to z one by one and kept inside the unit circle | `dsp/Filters/FenderToneStack.h`, `dsp/Filters/BilinearTransform.h` | https://ccrma.stanford.edu/~jos/filters/Bilinear_Transformation.html |
 | Bright cap as a first-order shelf from the divider of the volume pot | `dsp/Filters/VolumeBright.h` | `documentation/JaysTwin/` (bright) |
-| Speaker response as a cascade of cookbook biquads fitted by bounded least squares to a traced datasheet curve | `dsp/Filters/TwinCabinet.h`, `dsp/Filters/BiquadCascade.h`, `documentation/JaysTwin/fit_cabinet.py`, `trace_chart.py` | `documentation/JaysTwin/` (cabinet), https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html |
+| Cabinet response as a cascade of cookbook biquads fitted by bounded least squares to the power average of measured responses, smoothed to 1/6 octave; two tables on one chain, switched by exchanging coefficients | `dsp/Filters/TwinCabinet.h`, `dsp/Filters/BiquadCascade.h`, `documentation/JaysTwin/fit_cabinet.py`, `fm3_target.py`, `documentation/Recorder/` | `documentation/JaysTwin/` (cabinet), https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html |
 | Biquads in transposed Direct Form II with per-type steps | `dsp/Filters/Biquad.h` | https://ccrma.stanford.edu/~jos/filters/Transposed_Direct_Forms.html |
 | Coefficient ramps between control-rate designs (stable by convexity of the stability region) | `dsp/Filters/RampedBiquad.h` | |
 | Koren's triode and pentode equations, operating points and load lines solved by bracketed root finding | `dsp/NonLinear/KorenTube.h` | `documentation/JaysTwin/` (overdrive analysis), AbacDsp `documentation/NonLinear/TubeStages/` |
@@ -160,16 +176,18 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Gain | 0 to 11 | 3 | On the pedal face (lower row); the volume pot from the amp's 1.5 to 10, then up to 1.5 times more; steers the bright cap |
 | Level | -30 to +12 dB | 0 | On the pedal face (lower row) |
 | Bright | off, on | off | Settings only |
-| Reverb | 0 to 10 | 2 | On the pedal face (lower row); the 100k linear Reverb pot: 0 is the dry amp, 10 is 16.5 dB below the dry signal on a clean chord |
+| Reverb | 0 to 10 | 2 | On the pedal face (lower row); the 100k linear Reverb pot: 0 is the dry amp, 10 is 16 dB below the dry signal on a clean chord |
 | Spring | Two springs, Three springs, One spring | Two springs | Settings only; the tank's springs (a change clears the tank) |
 | Decay | 1.2 to 4 s | 3.4 s | Settings only; T60 of the tank at low frequencies |
 | Dwell | -24 to +12 dB | 0 dB | Settings only; send level into the driver, 0 as on the amp |
 | Kick | press | - | Settings only, a momentary switch (LV2 trigger) for a footswitch; each press kicks the amp and the springs crash |
+| Cabinet | Jensen, Bludotone | Jensen | Settings only; the 2x12 cabinet (a change clicks) |
 
 Presets: "Clean" (the defaults), "Bright clean" (bass 4, mid 5, treble 6, gain 2, bright on,
 level +6.5 dB), "Edge" (mid 6, gain 7, level -11.5 dB) and "Scooped" (bass 7, mid 2, treble 7,
-level -0.5 dB), all with Reverb 2 and the reverb settings at their defaults; all equally loud
-within 0.5 dB for a chord.
+level -1.5 dB), all with Reverb 2 and the reverb settings at their defaults; all equally loud
+within 0.5 dB for a chord with the Jensen. The presets do not set the cabinet: loading one keeps
+the cabinet chosen.
 
 ## Using it
 
@@ -193,18 +211,19 @@ Suggestions, not measurements:
 - Dwell up makes the driver clip: the reverb gets denser and more compressed on hard picking.
   Decay sets how long the tail rings; One spring sounds sparser and more metallic than two or
   three.
-- The cabinet already rolls off above 5 kHz: put the plugin last before the output, or turn
-  off the cabinet simulation of any following plugin or amp.
+- The cabinet already rolls off above 4 to 5 kHz: put the plugin last before the output, or turn
+  off the cabinet simulation of any following plugin or amp. Jensen for a full, deep clean sound;
+  Bludotone for a tighter bottom, more low mids and more top.
 
 ## Aliasing
 
 The stages have first-order ADAA, no oversampling. Measured at the output (after the cabinet),
-relative to the fundamental of a -12 dBFS sine, all harmonics and their aliases: at 1.3 kHz the
-aliases stay at -76 dB (gain 7), -44 dB (10) and -39 dB (11), 30 dB and more below the
-harmonics; at 3.1 kHz at -41 dB (gain 7), -33 dB (10) and -28 dB (11), above the few harmonics
-below Nyquist that the cabinet leaves (-36 to -39 dB). The previous atan pedal had -84 dB and
--42 dB at 3.1 kHz for gain 7 and 10: the triodes' even harmonics and the harder power-section
-clipping alias more. The author decided on 2026-12-03 that no oversampling is needed for now;
+relative to the fundamental of a -12 dBFS sine, all harmonics and their aliases, with the Jensen
+cabinet: at 1.3 kHz the aliases stay at -73 dB (gain 7), -41 dB (10) and -37 dB (11), 27 dB and
+more below the harmonics; at 3.1 kHz at -46 dB (gain 7), -32 dB (10) and -30 dB (11), at gain
+10 and 11 above the few harmonics below Nyquist that the cabinet leaves (-33 to -35 dB). The
+previous atan pedal had -84 dB and -42 dB at 3.1 kHz for gain 7 and 10 (with the C12K cabinet of
+0.3.0): the triodes' even harmonics and the harder power-section clipping alias more. The author decided on 2026-12-03 that no oversampling is needed for now;
 a 2x oversampler around the stages stays a later option.
 
 ## Performance on the Dwarf
@@ -212,14 +231,14 @@ a 2x oversampler around the stages stays a later option.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 47.3 | 46.8 to 47.4 |
-| preset Bright clean | 52.7 | 52.6 to 52.8 |
-| preset Edge | 52.5 | 52.1 to 52.5 |
-| preset Scooped | 49.0 | 48.7 to 49.1 |
+| defaults | 47.8 | 47.4 to 47.8 |
+| preset Bright clean | 54.0 | 53.9 to 54.1 |
+| preset Edge | 53.6 | 53.5 to 53.8 |
+| preset Scooped | 49.5 | 49.4 to 49.8 |
 
-Memory: the plugin allocates 992 kB when it is created (at 48 kHz, peak 992 kB, nothing while it runs; counted by its memory probe on 2026-12-03); the binary is 90 kB. Xruns while processing: 0.
+Memory: the plugin allocates 992 kB when it is created (at 48 kHz, peak 992 kB, nothing while it runs; counted by its memory probe on 2026-12-04); the binary is 90 kB. Xruns while processing: 0.
 
-Measured 2026-12-03 with tools/jp.py perf: plugin 0.3.0, commit e88a46f+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-04 with tools/jp.py perf: plugin 0.4.0, commit ec8f84a+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The spring reverb takes about 28 of these points (0.2.0 without it: 17.9 at the defaults, 19.6
@@ -238,7 +257,7 @@ per 128 frames on an Apple M-series core (3.7 % of real time; 0.2.0 took 36 us, 
 stage gains and filters within 0.1 dB, the ADAA's treble loss, the volume mapping, the power
 section distorting first, the probe after a loud burst, eleven louder than ten, exact level,
 bright, block split while knobs and reverb settings move, reset to the rest state, Reverb 0
-bit-exact dry, the wet level at Reverb 10, the linear Reverb pot, the dwell driving the driver
+bit-exact dry, the cabinet switch, the wet level at Reverb 10, the linear Reverb pot, the dwell driving the driver
 into clipping, the settings reaching the tank, the tail's T60 against Decay, the calibration at
 44.1 and 96 kHz, the diffuser's lengths and the repeat of short damped notes, a kick crashing
 through the wet path and silent at Reverb 0, only a rising edge kicking),
@@ -247,16 +266,18 @@ the end of an episode, a kick during a pulse, reset and seeds),
 `tests/unit/Lv2/Lv2AdapterTrigger_test.cpp` (a press written during the run reaches the setter),
 the DSP blocks' unit tests
 (`tests/unit/Filters/Biquad_test.cpp`, `FenderToneStack_test.cpp`, `VolumeBright_test.cpp`,
-`BiquadCascade_test.cpp`, `TwinCabinet_test.cpp`, `RampedBiquad_test.cpp`,
+`BiquadCascade_test.cpp`, `TwinCabinet_test.cpp` (each table against its target, no subsonic
+boost, the switch), `RampedBiquad_test.cpp`,
 `tests/unit/NonLinear/KorenTube_test.cpp`, `GridCoupling_test.cpp`, `TabulatedCurve_test.cpp`,
 `TriodeStage_test.cpp`, `PushPullPowerStage_test.cpp`, `tests/unit/Filters/SpectralDelayFilter_test.cpp`,
 `tests/unit/Reverbs/SpringReverb_test.cpp`)
 and `tests/host/JaysTwin_test.cpp` (through the binary: TTL against the pedal, knob sweeps
 and jumps without clicks (tone and gain on the dry amp, the Reverb knob), level against gain and
-the presets, aliasing, no subnormals in a decaying tail, dry and with the reverb), and on the
-device `tools/jp.py test-device jaystwin` (63 checks with `jaystwin_expected`: bypass exact; band
-gains of white noise at -80 dBFS for five settings at Reverb 0 within 0.078 dB of the Mac from
-250 Hz up and within 0.5 dB at 125 Hz (once 0.57 dB at bass 0, mid 10, treble 0 on 2026-12-03, 0.19 dB in the next
+the presets, both cabinets' levels, aliasing, no subnormals in a decaying tail, dry and with the reverb), and on the
+device `tools/jp.py test-device jaystwin` (67 checks with `jaystwin_expected`: bypass exact; band
+gains of white noise at -80 dBFS for six settings at Reverb 0, one with the Bludotone cabinet,
+within 0.1 dB of the Mac from 250 Hz up (2026-12-04: 0.025 dB with the Jensen, 0.087 dB with the
+Bludotone, at 250 Hz on its low hump) and within 0.5 dB at 125 Hz (once 0.57 dB at bass 0, mid 10, treble 0 on 2026-12-03, 0.19 dB in the next
 run: the scatter of this band; once a coherence of 0.9989 against 0.999 from 250 Hz up), 63 Hz reported only (the meter cannot resolve the steep
 low cut of the cabinet and the 141 Hz highpass there: coherence 0.96 to 0.99, the gain scatters
 by up to 0.8 dB between windows; at 125 Hz the coherence is 0.989 and up); the level of a driven
@@ -276,8 +297,8 @@ not judged).
    https://robrobinette.com/AB763_Model_Differences.htm,
    https://robrobinette.com/images/Guitar/AB763_Models/AB763_Twin_Reverb_Layout_DIYLC.pdf
    (component values, bright cap, mid pot, the reverb send, driver, transformer and return).
-3. Jensen Loudspeakers, C12K specification sheet, https://www.jensentone.com/vintage-ceramic/c12k
-   (the speaker response the cabinet is fitted to).
+3. Fractal Audio Systems, FM3 cabinet library (the factory cabs "2x12 DOUBLE VERB" and
+   "2x12 Bludo ASW 57", measured through the FM3; link and archive in `docs/references.md`).
 4. R. Bristow-Johnson, Audio EQ Cookbook,
    https://webaudio.github.io/Audio-EQ-Cookbook/audio-eq-cookbook.html.
 5. Cabinet simulation using biquad filters (the idea: a few biquads after a measured curve),

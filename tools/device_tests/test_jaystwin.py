@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Device integration test of jaystwin on the Dwarf (Jays Twin step 3, tube stages since 0.2.0, spring reverb
-and kick since 0.3.0).
+and kick since 0.3.0, two cabinets since 0.4.0).
 
 Needs siggen, meter and jaystwin installed (tools/jp.py test-device jaystwin deploys them) and
 the Mac test build for the expected values (build-tests, target jaystwin_expected). Empties
@@ -11,7 +11,7 @@ the graph and builds
     added (reported only: performance is statistics, no ceiling),
   - bypass on gives exactly the input, off does not,
   - the transfer function: band gains of white noise at -80 dBFS (where the stages are linear)
-    for five settings at Reverb 0 (the designed response is the dry amp's; a reverb tail longer
+    for six settings at Reverb 0, one with the Bludotone cabinet (the designed response is the dry amp's; a reverb tail longer
     than the meter's blocks would lower the coherence) against the pedal on the Mac with the meter's analysis
     (jaystwin_expected transfer): within 0.1 dB from 250 Hz up, within 0.5 dB at 125 Hz, the
     63 Hz band reported only (the cabinet's steep low cut, see LOW_BAND_HZ),
@@ -82,6 +82,7 @@ TRANSFER_SETTINGS = [
     {"bass": 0, "mid": 10, "treble": 0, "level": -6, "reverb": 0},
     {"treble": 10, "bright": 1, "gain": 2, "reverb": 0},
     {"gain": 11, "bass": 7, "mid": 2, "treble": 7, "reverb": 0},
+    {"cabinet": 1, "reverb": 0},
 ]
 LEVEL_GAINS = [0, 5, 10, 11]
 # the reverb's level checks: the shortest decay, so that 4 s of silence empty the tank (200 dB) and the second of
@@ -94,7 +95,7 @@ REVERB_SETTINGS = [
 ]
 REVERB_CLEAR = 4.0
 REVERB_TOLERANCE_DB = 0.1
-# the kick: on the Mac the first kicks peak at -2 to -10 dBFS at Reverb 10 (documentation/JaysTwin summary), the
+# the kick: on the Mac the first kicks peak at -4 to -7 dBFS at Reverb 10 (documentation/JaysTwin summary), the
 # weakest main bump is 0.6 of a full one (-4.4 dB); silence in gives exactly 0 out
 KICKS = 3
 KICK_WINDOW = 1.0

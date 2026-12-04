@@ -1,0 +1,64 @@
+# JaysTwin cabinet target "bludotone": power average of FM3 cab IRs 2x12 Bludo ASW 57 A, 2x12 Bludo ASW 57 B, 2x12 Bludo ASW 57 B Off-axis, 2x12 Bludo ASW 57 D.
+# Recorded 2026-12-04 with documentation/Recorder (log sweep 10 Hz to 20 kHz in 10 s, -12 dBFS, 48 kHz) through the Dwarf,
+# the FM3 (cab block only), a mixer and a UMC202HD (that chain flat within 0.53 dB, 30 Hz to 12 kHz).
+# Each recording normalised to its mean power from 200 Hz to 2 kHz; the average smoothed to 1/6 octave
+# (mean power within +-1/12 octave) at the centres 1000 * 2^(k/6) Hz; 0 dB = mean power 500 Hz to 2 kHz.
+# Made by documentation/JaysTwin/fm3_target.py; the recordings are not in the repository.
+# frequency_hz level_db
+24.8 -33.81
+27.8 -30.44
+31.2 -26.93
+35.1 -23.36
+39.4 -19.81
+44.2 -16.35
+49.6 -13.17
+55.7 -10.18
+62.5 -7.52
+70.2 -5.33
+78.7 -3.80
+88.4 -3.28
+99.2 -4.34
+111.4 -7.03
+125.0 -3.14
+140.3 2.92
+157.5 6.29
+176.8 7.25
+198.4 6.38
+222.7 5.11
+250.0 4.45
+280.6 3.62
+315.0 3.20
+353.6 1.24
+396.9 -0.23
+445.4 0.06
+500.0 1.92
+561.2 1.03
+630.0 -2.18
+707.1 1.81
+793.7 3.82
+890.9 0.17
+1000.0 -0.59
+1122.5 -0.92
+1259.9 -2.61
+1414.2 -6.29
+1587.4 -2.74
+1781.8 0.05
+2000.0 -2.30
+2244.9 0.04
+2519.8 -0.98
+2828.4 -0.71
+3174.8 -0.77
+3563.6 0.00
+4000.0 -2.20
+4489.8 -2.24
+5039.7 -2.10
+5656.9 -5.06
+6349.6 -15.77
+7127.2 -17.94
+8000.0 -17.50
+8979.7 -14.29
+10079.4 -16.48
+11313.7 -22.89
+12699.2 -26.81
+14254.4 -31.37
+16000.0 -42.56

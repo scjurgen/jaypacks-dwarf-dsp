@@ -109,20 +109,20 @@ the numbers of the page's chart (not a trace, so no reading error). Jensen's she
 the 5F6-A's speaker from early 1960, is a chart image only; a fit to it would change only the
 CSV and the table.
 
-Fit: `fit_cabinet.py` (the method of the Twin's `fit_cabinet.py`, with the bounds of the P10R)
+Fit: `fit_cabinet.py` (the method of Jays Twin's former C12K fit, with the bounds of the P10R)
 fits seven cookbook sections by least squares in dB (30 Hz to 8 kHz, points above 6 kHz weighted
 0.3): two highpasses (resonance at 105 Hz and the steeper fall of the finite baffle), a cut at
 405 Hz, a broad presence peak at 2.7 kHz, a cut at 10 kHz and two lowpasses. Result: 1.15 dB rms,
 at most 4.5 dB off up to 6 kHz, level 95.4 dB SPL. The 4.5 dB is the measured curve's own
 structure: a 10 dB step between 1.8 kHz and 2 kHz that seven smooth sections cannot follow
-(the Twin's C12K curve has no such step and fits to 0.68 dB rms). The fit is below the curve
+(the C12K curve that Jays Twin used up to 0.3.0 has no such step and fitted to 0.68 dB rms). The fit is below the curve
 under 30 Hz (outside the fit) and from 10 kHz up (6 to 9 dB at 10 to 14 kHz, 21 to 38 dB at 16 to 20
-kHz): the chain falls faster than the speaker, as the Twin's does, and no section has a resonance
+kHz): the chain falls faster than the speaker, as the C12K fit did, and no section has a resonance
 there. Three sections sit on their bounds (the lower highpass at Q 0.5, a lowpass at Q 2, the
 cut at 10 kHz).
 
-The open back is an assumption, the Twin's: a first-order highpass at 80 Hz (-5.3 dB at 100 Hz
-for the whole cabinet of the Twin; here the speaker's own resonance is at 105 Hz, so the whole
+The open back is an assumption, the one Jays Twin made up to 0.3.0: a first-order highpass at
+80 Hz (-5.3 dB at 100 Hz for the Twin's C12K cabinet; here the speaker's own resonance is at 105 Hz, so the whole
 cabinet is +1.4 dB at 100 Hz and -28.2 dB at 40 Hz). The tweed Bassman cabinet is open back
 (Wikipedia, Fender Bassman; Robinette: "a Fender style open back cab and speaker" for the 5F6-A
 tone). A baffle has no rear wave; an open-back cabinet loses low end where the rear wave reaches

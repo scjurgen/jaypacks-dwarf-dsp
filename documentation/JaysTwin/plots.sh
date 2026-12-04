@@ -14,7 +14,7 @@ DATA="$HERE/generated"
     --legendpos "lower right"
 "$PYTHON" "$PLOT" -f "$DATA/jt_bright.txt" -o "$HERE/jt_bright.png" --width 900 --height 300 \
     --legendpos "upper left"
-"$PYTHON" "$PLOT" -f "$DATA/jt_cabinet.txt" -o "$HERE/jt_cabinet.png" --width 900 --height 340 \
+"$PYTHON" "$PLOT" -f "$DATA/jt_cabinet.txt" -o "$HERE/jt_cabinet.png" --width 900 --height 340 --cols 1 \
     --legendpos "lower center"
 "$PYTHON" "$PLOT" -f "$DATA/jt_chain.txt" -o "$HERE/jt_chain.png" --width 900 --height 320 \
     --legendpos "lower center"
