@@ -4,8 +4,8 @@
 recorder: JP Signal Gen (siggen) plays one log sweep on the Dwarf's outputs, the Mac records
 them, and `sweep_analysis.py` turns the recording into the frequency response of the chain,
 optionally with the harmonics or the SNR (sweep mode), or into its impulse response (IR mode),
-as csv or chart in `generated/`. The first measurement, the Dwarf's outputs straight into the
-interface, is below ("Loopback").
+as csv or chart in `generated/`. The first measurement, the Dwarf through an FM3 and a mixer
+into the interface, is below ("Chain check").
 
 Kind: measurement. It needs the hardware, so it is not part of `dev-scripts/dev-docs-plots.sh`.
 
@@ -24,7 +24,8 @@ flowchart LR
   restart on switching On (`docs/plugins/siggen.md`).
 - The Dwarf's outputs 1 and 2 into the inputs 1 and 2 of a Behringer UMC202HD (the input
   device is found by the name "UMC202HD"); the input gains set by hand so that a sweep at
-  -12 dBFS peaks well below 0 dBFS.
+  -12 dBFS peaks well below 0 dBFS. Every device between the Dwarf and the interface is part
+  of the measured chain.
 - The repository venv (`dev-scripts/dev-venv.sh`: numpy, sounddevice).
 
 ## What it does
@@ -94,12 +95,15 @@ the whole sweep overlaps the recording, so its length after the peak is the tail
 the delay of the chain and the websocket (about 1.47 s); both channels share the time reference
 and keep their relative delay.
 
-## Loopback: the Dwarf's outputs into the UMC202HD
+## Chain check: the Dwarf through an FM3 and a mixer into the UMC202HD
 
-Measured 2026-12-04: the Dwarf's outputs 1 and 2 straight into the UMC202HD's inputs 1 and 2,
-siggen at -12 dBFS, the recorder's defaults (10 Hz to 20 kHz in 10 s, stereo, 48 kHz), the
-interface's gains as found. What it shows is the chain siggen -> Dwarf DAC and output stage ->
-cable -> UMC input stage and ADC; it does not tell the two devices apart.
+Measured 2026-12-04: the Dwarf's output 1 into the input of a Fractal Audio FM3 with a neutral
+patch, the FM3's stereo outputs through a mixer into the UMC202HD's inputs 1 and 2 (the Dwarf's
+output 2 not cabled); siggen at -12 dBFS, the recorder's defaults (10 Hz to 20 kHz in 10 s,
+stereo, 48 kHz), all gains as found. What it shows is the whole chain siggen -> Dwarf DAC and
+output stage -> FM3 -> mixer -> UMC input stage and ADC; it does not tell the devices apart.
+Both inputs carry the same Dwarf output, so their differences come after the FM3's input: its
+two outputs, the mixer's channels or the UMC's inputs.
 
 ```
 .venv/bin/python3 documentation/Recorder/recorder.py --format level --distortionmode harmonics-5
@@ -127,15 +131,16 @@ the fundamental.
 
   From 30 Hz to 12 kHz input 1 stays within -0.53 to 0 dB, input 2 within -0.28 to +0.01 dB;
   from 100 Hz to 5 kHz within 0.3 and 0.12 dB. Input 1 falls 0.2 to 0.3 dB more at both ends
-  than input 2. The fall at 10 Hz is the coupling of the chain; the drop to -1.9 and -1.6 dB at
-  exactly 20 kHz is the end of the sweep (the analysis holds up to 0.9 fmax, see below), not
-  the chain.
+  than input 2 (a difference of the two channels after the FM3's input). The fall at 10 Hz is
+  the coupling of the chain; the drop to -1.9 and -1.6 dB at exactly 20 kHz is the end of the
+  sweep (the analysis holds up to 0.9 fmax, see below), not the chain.
 - H2 is flat over frequency at -45.1 dB (input 1) and -48.1 dB (input 2), about 0.56 % and
   0.39 %, far above H3 to H5 (medians -78 to -87 dB). A second harmonic that does not depend on
-  frequency points to a level-dependent stage (the interface's preamplifier at its gain, or the
-  Dwarf's output stage); this loopback cannot tell which. The peaks of H3 to H5 up to -58 dB
-  between 2.5 and 4 kHz are the tone at 12.37 kHz in the noise floor read as harmonic 5, 4 and
-  3, and the H3 peak near 17 Hz is the mains hum at 50 Hz: not distortion.
+  frequency points to a level-dependent stage; that it differs by 3 dB between the inputs puts
+  at least part of it after the split into two channels (FM3 outputs, mixer, UMC inputs). The
+  measurement cannot tell more. The peaks of H3 to H5 up to -58 dB between 2.5 and 4 kHz are
+  the tone at 12.37 kHz in the noise floor read as harmonic 5, 4 and 3, and the H3 peak near
+  17 Hz is the mains hum at 50 Hz: not distortion.
 
 ![level and SNR](rec_level_snr.png)
 
@@ -143,7 +148,8 @@ the fundamental.
 100 Hz to 5 kHz, 47 to 49 dB at 50 Hz (mains hum, 56 dB above the noise floor at 1 to 8 kHz,
 with 100 and 150 Hz) and 54 dB around 10 kHz, where the noise floor carries tones at about
 10.16, 11.06 and 12.37 kHz (16 to 32 dB above it; the band from 12 to 13 kHz lies 16 dB
-above it as a whole). Noise spectrum: the 1.2 s after the sweep of the IR recording.
+above it as a whole). Hum and tones can come from any device of the chain. Noise spectrum: the
+1.2 s after the sweep of the IR recording.
 
 ![impulse response](rec_ir.png)
 
@@ -205,4 +211,4 @@ rotation; only their magnitudes are used.
 | `recorder.py` | Command line, device setup and control, capture, WAV writer, level report, output files and charts |
 | `sweep_analysis.py` | Ideal sweep, deconvolution, windows, response, harmonics, SNR, impulse response, csv |
 | `test_recorder.py`, `test_sweep_analysis.py` | Tests without hardware (ctest `documentation.recorder`, venv Python) |
-| `rec_level_harmonics.png`, `rec_level_snr.png`, `rec_ir.png`, `rec_spectrogram.png` | The loopback charts, copied from `generated/` |
+| `rec_level_harmonics.png`, `rec_level_snr.png`, `rec_ir.png`, `rec_spectrogram.png` | The charts of the chain check, copied from `generated/` |
