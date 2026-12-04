@@ -1,7 +1,9 @@
 """Tests of recorder.py that need no hardware: the command line, the float WAV writer, the level
-report. Run by ctest (documentation.recorder) with the repository venv's Python (numpy)."""
+report, the output files. Run by ctest (documentation.recorder) with the repository venv's
+Python (numpy, matplotlib)."""
 
 import contextlib
+import datetime
 import io
 import os
 import struct
@@ -49,6 +51,14 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(args.sweeptime, 10.0)
         self.assertIsNone(args.outfile)
         self.assertFalse(args.restore)
+        self.assertEqual(args.format, "csv")
+        self.assertEqual((args.harmonics, args.snr), (0, False))
+
+    def test_distortion_mode(self):
+        args = parse_quietly(["--distortionmode", "harmonics-4"])
+        self.assertEqual((args.harmonics, args.snr), (4, False))
+        args = parse_quietly(["--format", "level", "--distortionmode", "SNR"])
+        self.assertEqual((args.format, args.harmonics, args.snr), ("level", 0, True))
 
     def test_options(self):
         args = parse_quietly(["--mono", "--samplerate", "96000", "--fmin", "30", "--fmax", "12000",
@@ -63,7 +73,8 @@ class CommandLine(unittest.TestCase):
     def test_rejected(self):
         for argv in (["--mono", "--stereo"], ["--fmin", "1000", "--fmax", "1000"], ["--fmin", "0.5"],
                      ["--fmax", "21000"], ["--samplerate", "32000"], ["--sweeptime", "0.05"],
-                     ["--sweeptime", "61"]):
+                     ["--sweeptime", "61"], ["--format", "wav"], ["--distortionmode", "harmonics-10"],
+                     ["--distortionmode", "thd"], ["--format", "spectrogram", "--distortionmode", "SNR"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 parse_quietly(argv)
 
@@ -109,6 +120,43 @@ class Levels(unittest.TestCase):
         self.assertIn("input 2", warnings[1])
         self.assertIn("no signal", warnings[1])
         self.assertIn("no signal", recorder.level_warnings([-np.inf])[0])
+
+
+class Output(unittest.TestCase):
+    """The three formats on a synthetic stereo recording (a sweep with pre-roll and tail)."""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import sweep_analysis
+        sweep = sweep_analysis.ideal_sweep(20.0, 20000.0, 1.0, 48000, 10 ** (-12 / 20))
+        mono = np.concatenate((np.zeros(24000), sweep, np.zeros(72000)))
+        self.samples = np.stack((mono, 0.5 * mono), axis=1).astype(np.float32)
+        self.started = datetime.datetime(2026, 12, 4, 9, 8, 7)
+
+    def write(self, argv):
+        args = parse_quietly(["--fmin", "20", "--sweeptime", "1"] + argv)
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JP_SCRATCH_DIR")) as folder:
+            path, gains = recorder.write_output(self.samples, self.started, args, Path(folder))
+            return path.name, path.read_bytes(), gains
+
+    def test_csv(self):
+        name, content, gains = self.write(["--distortionmode", "harmonics-3"])
+        self.assertEqual(name, "2026-12-04-09-08-07.csv")
+        lines = content.decode("ascii").splitlines()
+        self.assertEqual(lines[0], "frequency_hz,level_db_l,level_db_r,h2_db_l,h2_db_r,h3_db_l,h3_db_r")
+        self.assertEqual(lines[1].split(",")[0], "20.000")
+        self.assertAlmostEqual(gains[0], 0.0, delta=0.01)
+        self.assertAlmostEqual(gains[1], 20 * np.log10(0.5), delta=0.01)
+        self.assertEqual(lines[-1].split(",")[-1], "", "H3 of the last point lies above fmax")
+
+    def test_plots(self):
+        for argv in (["--format", "level"], ["--format", "level", "--distortionmode", "harmonics-3"],
+                     ["--format", "level", "--distortionmode", "SNR"], ["--format", "spectrogram"]):
+            with self.subTest(argv=argv):
+                name, content, gains = self.write(argv)
+                self.assertEqual(name, "2026-12-04-09-08-07.png")
+                self.assertEqual(content[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(gains is None, argv[1] == "spectrogram")
 
 
 if __name__ == "__main__":
