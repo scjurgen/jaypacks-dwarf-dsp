@@ -38,8 +38,8 @@ over the USB network, as in the device tests. First use: how flat siggen -> Dwar
 | Step | Content | Status |
 |---|---|---|
 | 1 | siggen 0.1.1: switching `on` from off to on restarts every waveform; port `sweepMode` (continuous as before, or one shot: one sweep, then silence until the next restart); unit and host tests, plugin page; Dwarf build, siggen -> meter device check, one shot silent after the sweep on the device | done |
-| 2 | Recorder: device setup and control, capture (`sounddevice`), `--stereo`/`--mono`, `--samplerate`, `--sweeptime`, `--outfile` (32-bit float WAV) | open |
-| 3 | Sweep analysis: deconvolution, level per frequency (csv, level plot, spectrogram), `--fmin`/`--fmax`, `--distortionmode` (SNR or harmonics-N); tests on synthetic data | open |
+| 2 | Recorder: device setup and control, capture (`sounddevice`), `--stereo`/`--mono`, `--samplerate`, `--sweeptime`, `--fmin`/`--fmax`, `--outfile` (32-bit float WAV), `--restore`, level warnings; tests without hardware (ctest `documentation.recorder`); first recordings on the hardware (48 kHz stereo, 96 kHz mono) | done |
+| 3 | Sweep analysis: deconvolution, level per frequency (csv, level plot, spectrogram), `--distortionmode` (SNR or harmonics-N); tests on synthetic data | open |
 | 4 | IR mode: the linear IR as csv, plot and WAV | open |
 | 5 | First measurement (Dwarf into the UMC at 48 and 96 kHz), charts and README | open |
 

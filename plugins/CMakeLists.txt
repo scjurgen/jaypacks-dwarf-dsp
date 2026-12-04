@@ -309,5 +309,16 @@ if(JP_BUILD_TESTS)
             generator.graphics
             PROPERTIES ENVIRONMENT "JP_SCRATCH_DIR=${CMAKE_BINARY_DIR}/scratch"
         )
+        # the recorder's tests need numpy, so they run with the venv's Python as well
+        add_test(
+            NAME documentation.recorder
+            COMMAND
+                ${JP_GRAPHICS_PYTHON_EXE} -m unittest discover -s
+                ${PROJECT_SOURCE_DIR}/documentation/Recorder -p "test_*.py"
+        )
+        set_tests_properties(
+            documentation.recorder
+            PROPERTIES ENVIRONMENT "JP_SCRATCH_DIR=${CMAKE_BINARY_DIR}/scratch"
+        )
     endif()
 endif()

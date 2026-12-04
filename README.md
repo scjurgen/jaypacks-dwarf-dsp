@@ -230,7 +230,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | `docs/outlook-lua.md` | Lua scripting on the Dwarf: options, measurements, the decided design |
 | `docs/scripting.md`, `docs/scripting-plugins.md` | The scripting core (sandbox, commands, host, reload, logs, the user's loop) and the checklist for adding it to a plugin |
 | `docs/roadmap.md`, `docs/references.md` | Steps, status and outlook; AbacDsp sources and provenance |
-| `documentation/` | Charts and analysis of the algorithms |
+| `documentation/` | Charts and analysis of the algorithms; `Recorder/` measures through the Dwarf's outputs with an audio interface |
 
 ## Layout
 
@@ -249,7 +249,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | `docker/` | Dockerfile of the cross build image (moddwarf-new, GCC 9.4) |
 | `dev-scripts/` | One-step wrappers for configure, build, test, warnings, explore, venv, charts |
 | `docs/` | The documentation above |
-| `documentation/` | Charts and analysis of the algorithms (`dev-scripts/dev-docs-plots.sh`) |
+| `documentation/` | Charts and analysis of the algorithms (`dev-scripts/dev-docs-plots.sh`), the recorder (`Recorder/`) |
 | `CLAUDE.md` | Rules for development sessions |
 | `LICENSE`, `ARTWORK-LICENSE.txt`, `BRANDING.md` | MIT for the code; reserved terms for the pedal artwork; reserved brand names |
 
