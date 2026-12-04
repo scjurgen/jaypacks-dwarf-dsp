@@ -32,6 +32,12 @@ Half-Hann fades over the part before s_n and over the last c_fadeFraction. Value
 24 points per octave as the mean power of the bins within 1/48 octave of the point (linear
 interpolation where no bin falls in it).
 
+Impulse response (IR mode): the linear IR of every channel from c_preMaxS (or half the gap
+to harmonic 2) before the peak of the louder channel to the last lag at which the whole sweep
+overlaps the recording (the tail after the sweep sets the length), with the same fades. Both
+channels share the time reference, so their relative delay stays. Its unit is the chain's
+gain: the division uses the sweep at the generator's amplitude.
+
 SNR: the linear response's power against the power of the deconvolved output in a window of
 the same length and shape that holds no IR (after the linear window, at lags where the whole
 sweep overlaps the recording). It is the SNR of the measurement: it grows with the sweep time
@@ -158,6 +164,34 @@ def analyse_channel(recording, f0, f1, sweep_time, fs, amplitude, points, harmon
         noise = band_power(window_segment(ir, start, pres[0], linear_length), fs, points)
         result["snr_db"] = to_db(linear) - to_db(noise)
     return result
+
+
+def impulse_response(recording, f0, f1, sweep_time, fs, amplitude):
+    """The linear IR of each channel (frames x channels) and the index of the peak in it (the
+    number of samples before the peak)."""
+    data = np.asarray(recording, dtype=np.float64)
+    if data.ndim == 1:
+        data = data[:, np.newaxis]
+    sweep = ideal_sweep(f0, f1, sweep_time, fs, amplitude)
+    irs = [deconvolve(data[:, c], sweep, f0, f1, fs) for c in range(data.shape[1])]
+    valid = len(data) - len(sweep)
+    peak = int(np.argmax(np.max([np.abs(ir[:valid]) for ir in irs], axis=0)))
+    offsets = [int(round(dt * fs)) for dt in harmonic_offsets(f0, f1, sweep_time, 2)]
+    pre = min(int(round(c_preMaxS * fs)), offsets[1] // 2)
+    post = valid - peak
+    if post <= 0:
+        raise ValueError("the recording ends before the impulse response")
+    return np.stack([window_segment(ir, peak, pre, post) for ir in irs], axis=1), pre
+
+
+def write_ir_csv(path, ir, fs, peak_index):
+    """time_s (0 at the peak) and amplitude (_l and _r for two channels)."""
+    names = ["amplitude"] if ir.shape[1] == 1 else ["amplitude_l", "amplitude_r"]
+    lines = [",".join(["time_s"] + names)]
+    for i, row in enumerate(ir):
+        lines.append(",".join([f"{(i - peak_index) / fs:.6f}"] + [f"{v:.9g}" for v in row]))
+    with open(path, "w", encoding="ascii") as handle:
+        handle.write("\n".join(lines) + "\n")
 
 
 def reference_frequency(fmin, fmax):

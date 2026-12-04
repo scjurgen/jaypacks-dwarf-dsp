@@ -52,6 +52,8 @@ class CommandLine(unittest.TestCase):
         self.assertIsNone(args.outfile)
         self.assertFalse(args.restore)
         self.assertEqual(args.format, "csv")
+        self.assertEqual(args.mode, "sweep")
+        self.assertEqual(parse_quietly(["--mode", "ir"]).mode, "ir")
         self.assertEqual((args.harmonics, args.snr), (0, False))
 
     def test_distortion_mode(self):
@@ -74,7 +76,8 @@ class CommandLine(unittest.TestCase):
         for argv in (["--mono", "--stereo"], ["--fmin", "1000", "--fmax", "1000"], ["--fmin", "0.5"],
                      ["--fmax", "21000"], ["--samplerate", "32000"], ["--sweeptime", "0.05"],
                      ["--sweeptime", "61"], ["--format", "wav"], ["--distortionmode", "harmonics-10"],
-                     ["--distortionmode", "thd"], ["--format", "spectrogram", "--distortionmode", "SNR"]):
+                     ["--distortionmode", "thd"], ["--format", "spectrogram", "--distortionmode", "SNR"],
+                     ["--mode", "ir", "--distortionmode", "harmonics-2"], ["--mode", "both"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 parse_quietly(argv)
 
@@ -136,11 +139,12 @@ class Output(unittest.TestCase):
     def write(self, argv):
         args = parse_quietly(["--fmin", "20", "--sweeptime", "1"] + argv)
         with tempfile.TemporaryDirectory(dir=os.environ.get("JP_SCRATCH_DIR")) as folder:
-            path, gains = recorder.write_output(self.samples, self.started, args, Path(folder))
-            return path.name, path.read_bytes(), gains
+            path, gains, ir = recorder.write_output(self.samples, self.started, args, Path(folder))
+            return path.name, path.read_bytes(), gains, ir
 
     def test_csv(self):
-        name, content, gains = self.write(["--distortionmode", "harmonics-3"])
+        name, content, gains, ir = self.write(["--distortionmode", "harmonics-3"])
+        self.assertIsNone(ir)
         self.assertEqual(name, "2026-12-04-09-08-07.csv")
         lines = content.decode("ascii").splitlines()
         self.assertEqual(lines[0], "frequency_hz,level_db_l,level_db_r,h2_db_l,h2_db_r,h3_db_l,h3_db_r")
@@ -153,10 +157,29 @@ class Output(unittest.TestCase):
         for argv in (["--format", "level"], ["--format", "level", "--distortionmode", "harmonics-3"],
                      ["--format", "level", "--distortionmode", "SNR"], ["--format", "spectrogram"]):
             with self.subTest(argv=argv):
-                name, content, gains = self.write(argv)
+                name, content, gains, _ = self.write(argv)
                 self.assertEqual(name, "2026-12-04-09-08-07.png")
                 self.assertEqual(content[:8], b"\x89PNG\r\n\x1a\n")
                 self.assertEqual(gains is None, argv[1] == "spectrogram")
+
+
+    def test_ir(self):
+        name, content, gains, (ir, peak_index) = self.write(["--mode", "ir"])
+        self.assertEqual(name, "2026-12-04-09-08-07.csv")
+        self.assertIsNone(gains)
+        lines = content.decode("ascii").splitlines()
+        self.assertEqual(lines[0], "time_s,amplitude_l,amplitude_r")
+        self.assertEqual(len(lines), len(ir) + 1)
+        self.assertEqual(lines[1 + peak_index].split(",")[0], "0.000000")
+        for argv in (["--mode", "ir", "--format", "level"], ["--mode", "ir", "--format", "spectrogram"]):
+            with self.subTest(argv=argv):
+                name, content, gains, ir = self.write(argv)
+                self.assertEqual(content[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertIsNotNone(ir, "the IR is also computed for --outfile")
+
+    def test_ir_wav_path(self):
+        self.assertEqual(recorder.ir_wav_path(Path("a/b/rec.wav")), Path("a/b/rec-ir.wav"))
+        self.assertEqual(recorder.ir_wav_path(Path("rec")), Path("rec-ir.wav"))
 
 
 if __name__ == "__main__":

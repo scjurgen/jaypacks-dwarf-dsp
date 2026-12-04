@@ -177,6 +177,51 @@ class Response(unittest.TestCase):
         self.assertAlmostEqual(gains[0], 0.0, delta=0.01)
 
 
+class ImpulseResponse(unittest.TestCase):
+    def test_fir_chain(self):
+        # the IR's spectrum is the chain's; the peak sits at the returned index
+        taps = [0.6, 0.3, -0.15, 0.05]
+        x = recording(np.convolve(siggen_sweep(), taps), delay=77)
+        ir, peak_index = sa.impulse_response(x, F0, F1, T, FS, AMPLITUDE)
+        self.assertEqual(ir.shape[1], 1)
+        self.assertEqual(int(np.argmax(np.abs(ir[:, 0]))), peak_index)
+        offsets = sa.harmonic_offsets(F0, F1, T, 2)
+        self.assertEqual(peak_index, min(int(round(sa.c_preMaxS * FS)), int(round(offsets[1] * FS)) // 2))
+        # the IR runs to the last lag at which the whole sweep overlaps the recording; siggen's half-sample
+        # phase lag puts the peak between the first two taps, so it may land on either sample
+        after = len(x) - int(round(T * FS)) - (int(0.5 * FS) + 77)
+        self.assertIn(len(ir) - peak_index, (after, after - 1))
+        points = sa.log_points(F0, F1)
+        measured = sa.to_db(sa.band_power(ir[:, 0], FS, points))
+        z = np.exp(-2j * np.pi * points / FS)
+        expected = 20 * np.log10(np.abs(sum(tap * z ** k for k, tap in enumerate(taps))))
+        error = (measured - expected)[middle(points)]
+        self.assertLess(np.max(np.abs(error)), 0.02)
+
+    def test_stereo_keeps_the_relative_delay(self):
+        sweep = siggen_sweep()
+        left = recording(sweep)
+        right = recording(0.5 * sweep, delay=10)[: len(left)]
+        ir, peak_index = sa.impulse_response(np.stack((left, right), axis=1), F0, F1, T, FS, AMPLITUDE)
+        self.assertEqual(int(np.argmax(np.abs(ir[:, 0]))), peak_index)
+        self.assertEqual(int(np.argmax(np.abs(ir[:, 1]))), peak_index + 10)
+        self.assertAlmostEqual(np.max(np.abs(ir[:, 1])) / np.max(np.abs(ir[:, 0])), 0.5, delta=1e-3)
+
+    def test_too_short(self):
+        x = siggen_sweep()
+        with self.assertRaises(ValueError):
+            sa.impulse_response(x, F0, F1, T, FS, AMPLITUDE)
+
+    def test_csv(self):
+        ir = np.array([[0.0, 0.1], [1.0, 0.5], [-0.25, 0.0]])
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JP_SCRATCH_DIR")) as folder:
+            path = Path(folder) / "x.csv"
+            sa.write_ir_csv(path, ir, 48000, 1)
+            lines = path.read_text().splitlines()
+        self.assertEqual(lines, ["time_s,amplitude_l,amplitude_r", "-0.000021,0,0.1", "0.000000,1,0.5",
+                                 "0.000021,-0.25,0"])
+
+
 class Csv(unittest.TestCase):
     def test_header_values_and_empty_cells(self):
         points = np.array([100.0, 200.0])
