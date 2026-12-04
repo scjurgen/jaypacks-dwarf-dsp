@@ -256,14 +256,14 @@ def plot_level(path, points, columns, gains, args):
 
 
 def plot_spectrogram(path, samples, args):
-    """The raw recording: power over time and log frequency (Hann 4096, hop 512), dBFS."""
+    """The raw recording: power over time and log frequency (Hann 4096, hop 2048), dBFS."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     data = np.asarray(samples, dtype=np.float64)
     if data.ndim == 1:
         data = data[:, np.newaxis]
-    size, hop = 4096, 512
+    size, hop = 4096, 2048
     window = np.hanning(size)
     scale = 2.0 / np.sum(window)
     names = channel_names(data.shape[1])

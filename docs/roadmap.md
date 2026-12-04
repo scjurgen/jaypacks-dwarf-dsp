@@ -33,7 +33,8 @@ A measurement program in `documentation/Recorder/` (plan of 2026-12-04, `.claude
 plays a log sweep, the Mac records the Dwarf's outputs through a Behringer UMC202HD and turns the recording into a
 frequency response (sweep mode) or an impulse response (IR mode) by Farina's deconvolution, as csv or PNG in
 `generated/`, optionally with one column per harmonic or the SNR. The device is controlled through mod-ui's websocket
-over the USB network, as in the device tests. First use: how flat siggen -> Dwarf DAC -> UMC ADC is.
+over the USB network, as in the device tests. First use: how flat siggen -> Dwarf DAC -> UMC ADC is (step 5: within
+0.53 dB from 30 Hz to 12 kHz, -2.9 dB at 10 Hz, a flat H2 of -45 dB, SNR 84 dB; `documentation/Recorder/README.md`).
 
 | Step | Content | Status |
 |---|---|---|
@@ -41,7 +42,7 @@ over the USB network, as in the device tests. First use: how flat siggen -> Dwar
 | 2 | Recorder: device setup and control, capture (`sounddevice`), `--stereo`/`--mono`, `--samplerate`, `--sweeptime`, `--fmin`/`--fmax`, `--outfile` (32-bit float WAV), `--restore`, level warnings; tests without hardware (ctest `documentation.recorder`); first recordings on the hardware (48 kHz stereo, 96 kHz mono) | done |
 | 3 | Sweep analysis (`sweep_analysis.py`, Farina 2000): deconvolution with band edges as a raised cosine over an octave (a hard edge cost 1.1 dB at 2 fmin), windows per IR, level per frequency; `--format` csv, level, spectrogram into `generated/<date-time>`; `--distortionmode` SNR or harmonics-N; 13 tests on synthetic recordings (flat within 0.01 dB from 1.5 fmin, filters 0.02 dB, harmonics 0.05 dB); first charts on the hardware | done |
 | 4 | IR mode (`--mode ir`): the linear IR from up to 100 ms before the peak to the last valid lag (about 1.47 s after it), both channels on one time reference; csv (`time_s`, `amplitude`), chart (around the peak and in dB), `--outfile` adds `FILE-ir.wav`; 6 new tests (a FIR chain's IR within 0.02 dB, stereo delay kept); first IR on the hardware | done |
-| 5 | First measurement (Dwarf into the UMC at 48 and 96 kHz), charts and README | open |
+| 5 | Loopback measurement (Dwarf outputs into the UMC202HD, 48 and 96 kHz, two runs): level within -0.53 to 0 dB (input 1) and -0.28 to +0.01 dB (input 2) from 30 Hz to 12 kHz, H2 -45.1 and -48.1 dB flat over frequency, H3 to H5 -78 to -87 dB, SNR 84 dB (hum at 50 Hz, tones at 10 to 12.4 kHz), runs within 0.011 dB, 96 kHz within 0.04 dB; four charts checked in; the spectrogram's hop 2048 (512 made 549 kB PNGs) | done |
 
 ## Jays Twin
 

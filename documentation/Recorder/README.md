@@ -4,8 +4,8 @@
 recorder: JP Signal Gen (siggen) plays one log sweep on the Dwarf's outputs, the Mac records
 them, and `sweep_analysis.py` turns the recording into the frequency response of the chain,
 optionally with the harmonics or the SNR (sweep mode), or into its impulse response (IR mode),
-as csv or chart in `generated/`. The documented first measurement follows: `docs/roadmap.md`,
-section "Recorder".
+as csv or chart in `generated/`. The first measurement, the Dwarf's outputs straight into the
+interface, is below ("Loopback").
 
 Kind: measurement. It needs the hardware, so it is not part of `dev-scripts/dev-docs-plots.sh`.
 
@@ -64,11 +64,6 @@ pedalboard that was loaded before.
 | `--outfile` | none | Raw recording as a 32-bit float WAV file; in IR mode also the IR as `FILE-ir.wav` (32-bit float, the recording rate) |
 | `--restore` | off | Reload the previous pedalboard afterwards |
 
-Example (2026-12-04, defaults, Dwarf outputs into the UMC202HD): the sweep arrives about 30 ms
-after the pre-roll (the websocket), lasts the sweep time, peaks at -12.7 dBFS on both inputs,
-and is followed by silence at the noise floor (about -74 dBFS RMS); only one sweep is in the
-recording.
-
 ## Output
 
 Sweep mode:
@@ -80,7 +75,7 @@ Sweep mode:
   the cell is empty where N f lies above fmax. `snr_db` is the SNR of the measurement (below).
 - **level**: the level curves, the gain at 1 kHz in the legend; with `--distortionmode` a
   second panel with the harmonics over the fundamental's frequency or the SNR.
-- **spectrogram**: the raw recording per input, Hann window of 4096 samples, hop 512, dBFS
+- **spectrogram**: the raw recording per input, Hann window of 4096 samples, hop 2048, dBFS
   (-140 to 0) over time and log frequency; shows hum, tones and the harmonics as lines above
   the sweep.
 
@@ -99,9 +94,73 @@ the whole sweep overlaps the recording, so its length after the peak is the tail
 the delay of the chain and the websocket (about 1.47 s); both channels share the time reference
 and keep their relative delay.
 
-Example (2026-12-04, defaults, Dwarf outputs into the UMC202HD): 75645 samples, the peak 4800
-samples in (100 ms), -9.5 dB (L) and -9.4 dB (R) at the peak; the ringing around it is the
-band edge at 20 kHz and the converters' filters, the tail falls to the noise at about -100 dB.
+## Loopback: the Dwarf's outputs into the UMC202HD
+
+Measured 2026-12-04: the Dwarf's outputs 1 and 2 straight into the UMC202HD's inputs 1 and 2,
+siggen at -12 dBFS, the recorder's defaults (10 Hz to 20 kHz in 10 s, stereo, 48 kHz), the
+interface's gains as found. What it shows is the chain siggen -> Dwarf DAC and output stage ->
+cable -> UMC input stage and ADC; it does not tell the two devices apart.
+
+```
+.venv/bin/python3 documentation/Recorder/recorder.py --format level --distortionmode harmonics-5
+.venv/bin/python3 documentation/Recorder/recorder.py --format level --distortionmode SNR
+.venv/bin/python3 documentation/Recorder/recorder.py --mode ir --format level
+.venv/bin/python3 documentation/Recorder/recorder.py --format spectrogram
+```
+
+The numbers come from csv runs with the same settings (`--distortionmode harmonics-5`, twice;
+`--distortionmode SNR`; `--samplerate 96000 --distortionmode harmonics-5`).
+
+![level and harmonics](rec_level_harmonics.png)
+
+`rec_level_harmonics.png`: the level relative to 1 kHz and the harmonics 2 to 5 relative to
+the fundamental.
+
+- Gain at 1 kHz -0.75 dB (input 1) and -0.79 dB (input 2): siggen's -12 dBFS arrive at
+  -12.7 dBFS.
+- Level relative to 1 kHz:
+
+  | Input | 10 Hz | 15 Hz | 20 Hz | 30 Hz | 100 Hz | 5 kHz | 10 kHz | 15 kHz |
+  |---|---|---|---|---|---|---|---|---|
+  | 1 | -2.90 | -0.90 | -0.70 | -0.53 | -0.30 | -0.09 | -0.28 | -0.47 |
+  | 2 | -2.66 | -0.65 | -0.45 | -0.29 | -0.13 | +0.01 | -0.07 | -0.20 |
+
+  From 30 Hz to 12 kHz input 1 stays within -0.53 to 0 dB, input 2 within -0.28 to +0.01 dB;
+  from 100 Hz to 5 kHz within 0.3 and 0.12 dB. Input 1 falls 0.2 to 0.3 dB more at both ends
+  than input 2. The fall at 10 Hz is the coupling of the chain; the drop to -1.9 and -1.6 dB at
+  exactly 20 kHz is the end of the sweep (the analysis holds up to 0.9 fmax, see below), not
+  the chain.
+- H2 is flat over frequency at -45.1 dB (input 1) and -48.1 dB (input 2), about 0.56 % and
+  0.39 %, far above H3 to H5 (medians -78 to -87 dB). A second harmonic that does not depend on
+  frequency points to a level-dependent stage (the interface's preamplifier at its gain, or the
+  Dwarf's output stage); this loopback cannot tell which. The peaks of H3 to H5 up to -58 dB
+  between 2.5 and 4 kHz are the tone at 12.37 kHz in the noise floor read as harmonic 5, 4 and
+  3, and the H3 peak near 17 Hz is the mains hum at 50 Hz: not distortion.
+
+![level and SNR](rec_level_snr.png)
+
+`rec_level_snr.png`: the SNR of the measurement (10 s sweep at -12 dBFS): median 84 dB from
+100 Hz to 5 kHz, 47 to 49 dB at 50 Hz (mains hum, 56 dB above the noise floor at 1 to 8 kHz,
+with 100 and 150 Hz) and 54 dB around 10 kHz, where the noise floor carries tones at about
+10.16, 11.06 and 12.37 kHz (16 to 32 dB above it; the band from 12 to 13 kHz lies 16 dB
+above it as a whole). Noise spectrum: the 1.2 s after the sweep of the IR recording.
+
+![impulse response](rec_ir.png)
+
+`rec_ir.png`: the impulse response, 75645 samples, the peak 4800 samples in (100 ms) at
+-9.5 dB (input 1) and -9.4 dB (input 2); the ringing around it is the band edge at 20 kHz and
+the converters' filters, the tail falls to the noise at about -100 dB.
+
+![spectrogram](rec_spectrogram.png)
+
+`rec_spectrogram.png`: the raw recording. The sweep starts about 30 ms after the pre-roll of
+0.5 s (the websocket), lasts the sweep time, and is followed by silence at the noise floor
+(about -74 dBFS RMS): one sweep only. The second and third harmonics run as fainter lines
+above it; steady lines are mains hum (50 Hz and its multiples) and the tone at 12.37 kHz.
+
+Repeatability and rate: two runs differ by at most 0.011 dB from 15 Hz to 20 kHz (the csv
+rounds to 0.001 dB); at 96 kHz the level is within 0.04 dB of 48 kHz from 30 Hz to 12 kHz and the
+harmonics within 0.5 dB (H2 -45.2 and -48.1 dB).
 
 ## Analysis
 
@@ -146,3 +205,4 @@ rotation; only their magnitudes are used.
 | `recorder.py` | Command line, device setup and control, capture, WAV writer, level report, output files and charts |
 | `sweep_analysis.py` | Ideal sweep, deconvolution, windows, response, harmonics, SNR, impulse response, csv |
 | `test_recorder.py`, `test_sweep_analysis.py` | Tests without hardware (ctest `documentation.recorder`, venv Python) |
+| `rec_level_harmonics.png`, `rec_level_snr.png`, `rec_ir.png`, `rec_spectrogram.png` | The loopback charts, copied from `generated/` |
