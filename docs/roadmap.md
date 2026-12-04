@@ -27,6 +27,22 @@ own section below (Jays Twin); "Jays Twin step 1" names a step of such a plan.
 | 15 | Eigenghost pedal (mono in, stereo out), JSON, host tests, charts in `documentation/Eigenghost/` | done |
 | 16 | Eigenghost: Dwarf build, tank optimisation, performance, device test, plugin page, snapshot (listening in Reaper by the author open) | done |
 
+## Recorder
+
+A measurement program in `documentation/Recorder/` (plan of 2026-12-04, `.claude/recorder.md`): siggen on the Dwarf
+plays a log sweep, the Mac records the Dwarf's outputs through a Behringer UMC202HD and turns the recording into a
+frequency response (sweep mode) or an impulse response (IR mode) by Farina's deconvolution, as csv or PNG in
+`generated/`, optionally with one column per harmonic or the SNR. The device is controlled through mod-ui's websocket
+over the USB network, as in the device tests. First use: how flat siggen -> Dwarf DAC -> UMC ADC is.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | siggen 0.1.1: switching `on` from off to on restarts every waveform; port `sweepMode` (continuous as before, or one shot: one sweep, then silence until the next restart); unit and host tests, plugin page; Dwarf build, siggen -> meter device check, one shot silent after the sweep on the device | done |
+| 2 | Recorder: device setup and control, capture (`sounddevice`), `--stereo`/`--mono`, `--samplerate`, `--sweeptime`, `--outfile` (32-bit float WAV) | open |
+| 3 | Sweep analysis: deconvolution, level per frequency (csv, level plot, spectrogram), `--fmin`/`--fmax`, `--distortionmode` (SNR or harmonics-N); tests on synthetic data | open |
+| 4 | IR mode: the linear IR as csv, plot and WAV | open |
+| 5 | First measurement (Dwarf into the UMC at 48 and 96 kHz), charts and README | open |
+
 ## Jays Twin
 
 A Fender Twin Reverb (AB763) for guitar (plan of 2026-10-16): the real tone stack (Yeh closed

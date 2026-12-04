@@ -31,6 +31,8 @@ using Settings = std::map<std::string, float>;
 // menu indices (siggen.json)
 constexpr float c_sine{1.0f};
 constexpr float c_whiteNoise{4.0f};
+constexpr float c_logSweep{6.0f};
+constexpr float c_oneShot{1.0f};
 
 double toDb(const double x)
 {
@@ -164,6 +166,29 @@ TEST_F(TestPlugins, MeterReadsTheSiggenSine)
     std::cout << "[ sine     ] peak " << m_meter->output("peak") << " dB, rms " << m_meter->output("rms")
               << " dB, frequency " << m_meter->output("frequency") << " Hz, tone residual "
               << m_meter->output("toneResidual") << " dB\n";
+}
+
+TEST_F(TestPlugins, SiggenOneShotSweepEndsInSilenceAndOnRestartsIt)
+{
+    Plugin::set(*m_siggen, {{"waveform", c_logSweep},
+                            {"frequency", 100.0f},
+                            {"sweepEnd", 10000.0f},
+                            {"sweepTime", 0.1f},
+                            {"sweepMode", c_oneShot},
+                            {"level", -6.0f}});
+    m_siggen->setControl("on", 0.0f);
+    std::ignore = m_siggen->process(std::vector<float>(c_blockSize, 0.0f), c_blockSize);
+    m_siggen->setControl("on", 1.0f);
+    const size_t length = 9600; // two sweep times
+    const auto first = m_siggen->process(std::vector<float>(length, 0.0f), c_blockSize);
+    const auto isZero = [](const float x) { return x == 0.0f; };
+    EXPECT_EQ(first[0], 0.0f) << "the sweep starts at phase 0";
+    EXPECT_FALSE(std::all_of(first.begin(), first.begin() + 4800, isZero));
+    EXPECT_TRUE(std::all_of(first.begin() + 4800, first.end(), isZero)) << "one sweep, then silence";
+    m_siggen->setControl("on", 0.0f);
+    std::ignore = m_siggen->process(std::vector<float>(c_blockSize, 0.0f), c_blockSize);
+    m_siggen->setControl("on", 1.0f);
+    EXPECT_EQ(m_siggen->process(std::vector<float>(length, 0.0f), c_blockSize), first) << "on plays it again";
 }
 
 TEST_F(TestPlugins, RestartGivesTheSameNoiseAndTheSameResult)

@@ -1,5 +1,5 @@
-// Unit tests of the siggen test plugin's pedal: every waveform, restart, on/off and the RMS
-// report. Measurements use the analysis blocks.
+// Unit tests of the siggen test plugin's pedal: every waveform, restart, on/off, the sweep mode
+// and the RMS report. Measurements use the analysis blocks.
 
 #include <algorithm>
 #include <cmath>
@@ -162,16 +162,62 @@ TEST(SigGenPedal, LogSweepMovesFromStartToEndAndRepeats)
     EXPECT_EQ(secondPass, firstPass);
 }
 
-TEST(SigGenPedal, OffIsSilentAndKeepsTheTiming)
+TEST(SigGenPedal, OffIsSilentAndOnRestarts)
 {
-    auto running = make(SigGenPedal::Waveform::Sine, 440.0f, 0.0f);
+    auto fresh = make(SigGenPedal::Waveform::Sine, 440.0f, 0.0f);
     auto switched = make(SigGenPedal::Waveform::Sine, 440.0f, 0.0f);
+    const auto start = run(fresh, 1000);
+    std::ignore = run(switched, 777);
     switched.setOn(0.0f);
     const auto silent = run(switched, 1000);
     EXPECT_TRUE(std::all_of(silent.begin(), silent.end(), [](const float x) { return x == 0.0f; }));
-    std::ignore = run(running, 1000);
     switched.setOn(1.0f);
-    EXPECT_EQ(run(switched, 1000), run(running, 1000));
+    EXPECT_EQ(run(switched, 1000), start) << "on starts the sine again at phase 0";
+    switched.setOn(1.0f); // already on: no restart
+    EXPECT_NE(run(switched, 1000), start);
+}
+
+TEST(SigGenPedal, OnRestartsEveryWaveform)
+{
+    for (const auto waveform : {SigGenPedal::Waveform::Sine, SigGenPedal::Waveform::Square, SigGenPedal::Waveform::Saw,
+                                SigGenPedal::Waveform::WhiteNoise, SigGenPedal::Waveform::Impulses,
+                                SigGenPedal::Waveform::LogSweep, SigGenPedal::Waveform::Step})
+    {
+        auto fresh = make(waveform, 333.0f, -3.0f);
+        auto switched = make(waveform, 333.0f, -3.0f);
+        const auto start = run(fresh, 4800);
+        std::ignore = run(switched, 1234);
+        switched.setOn(0.0f);
+        std::ignore = run(switched, 100);
+        switched.setOn(1.0f);
+        EXPECT_EQ(run(switched, 4800), start) << static_cast<int>(waveform);
+    }
+}
+
+TEST(SigGenPedal, OneShotSweepPlaysOnceThenSilenceUntilARestart)
+{
+    auto continuous = make(SigGenPedal::Waveform::LogSweep, 100.0f, 0.0f);
+    continuous.setSweepEnd(10000.0f);
+    continuous.setSweepTime(0.5f);
+    auto oneShot = make(SigGenPedal::Waveform::LogSweep, 100.0f, 0.0f);
+    oneShot.setSweepEnd(10000.0f);
+    oneShot.setSweepTime(0.5f);
+    oneShot.setSweepMode(static_cast<float>(SigGenPedal::SweepMode::OneShot));
+    const auto repeated = run(continuous, 48000);
+    const auto once = run(oneShot, 48000);
+    const std::vector<float> firstPass(repeated.begin(), repeated.begin() + 24000);
+    EXPECT_EQ(std::vector<float>(once.begin(), once.begin() + 24000), firstPass) << "the sweep itself is unchanged";
+    EXPECT_TRUE(std::all_of(once.begin() + 24000, once.end(), [](const float x) { return x == 0.0f; }));
+    EXPECT_NE(std::vector<float>(repeated.begin() + 24000, repeated.end()),
+              std::vector<float>(once.begin() + 24000, once.end()))
+        << "continuous starts again";
+    oneShot.setRestart(1.0f);
+    EXPECT_EQ(run(oneShot, 24000), firstPass) << "a restart plays it once more";
+    oneShot.setOn(0.0f);
+    oneShot.setOn(1.0f);
+    EXPECT_EQ(run(oneShot, 24000), firstPass) << "so does switching on";
+    const auto after = run(oneShot, 24000);
+    EXPECT_TRUE(std::all_of(after.begin(), after.end(), [](const float x) { return x == 0.0f; }));
 }
 
 TEST(SigGenPedal, RmsReportsTheLastFullSecond)

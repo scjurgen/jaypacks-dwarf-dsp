@@ -69,7 +69,8 @@ The meter measures in windows of `window` seconds, back to back. A client measur
 
 Settings changed without a new `measure` value take effect at the next window; a window that is
 already running keeps its settings. siggen's `restart` works the same way: any new value
-restarts its waveform.
+restarts its waveform, and so does switching its `on` from 0 to 1; with `sweepMode` one shot a
+log sweep plays once and then stays silent.
 
 ## Wiring
 

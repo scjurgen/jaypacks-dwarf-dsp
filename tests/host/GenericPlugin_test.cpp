@@ -285,6 +285,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // siggen's sweep mode acts only after one sweep (5 s by default, longer than this test's second):
+        // tests/host/TestPlugins_test.cpp checks it with a short sweep
+        if (m_bundle.uri.find("/siggen") != std::string::npos && port.symbol == "sweepMode")
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {

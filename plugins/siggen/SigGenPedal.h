@@ -16,19 +16,22 @@ namespace jp
  *
  * Every waveform is a function of a sample count since the last restart, a phase accumulator
  * in double (frequency / fs per sample) and a seeded Random, so the output does not depend on
- * how the host splits the blocks, and a restart (a new value on the restart port, or reset())
- * repeats it exactly: phase 0, sweep at its start, noise from the same seed. Waveforms
+ * how the host splits the blocks, and a restart (a new value on the restart port, switching On
+ * from off to on, or reset()) repeats it exactly: phase 0, sweep at its start, noise from the
+ * same seed. Waveforms
  * at phase p in [0, 1):
  *   sine      level sin(2 pi p), starting at 0 and rising
  *   square    +level for p < 0.5, -level after; saw 2 level p - level (neither band limited)
  *   noise     level (2 u - 1), u uniform from Random (2^24 steps)
  *   impulses  level on the first sample of every period, 0 elsewhere
  *   sweep     sine whose frequency moves exponentially from frequency to sweepEnd in sweepTime,
- *             f(k) = f0 (f1 / f0)^(k / N) for sample k of N, then starts again at phase 0
+ *             f(k) = f0 (f1 / f0)^(k / N) for sample k of N; then, by the sweep mode, starts
+ *             again at phase 0 (continuous) or stays silent until the next restart (one shot)
  *   step      0 for one period of the frequency, then level
  * A frequency change keeps the phase, so tones change without a jump; level and on/off take
  * effect at the next sample without smoothing (a test source must not add its own ramps).
- * Off writes silence while the generator keeps running. rms reports the output RMS of the last
+ * Off writes silence while the generator keeps running; On (off to on) restarts it, so a
+ * measurement that switches On gets the waveform from its start. rms reports the output RMS of the last
  * complete second in dBFS (floor c_floorDb, which it also shows until the first second ends).
  * Real-time safe: no allocation; one exp per sample only while sweeping.
  */
@@ -47,6 +50,11 @@ class SigGenPedal
         Step,
     };
     static constexpr size_t c_waveformCount{8};
+    enum class SweepMode
+    {
+        Continuous,
+        OneShot,
+    };
     static constexpr uint64_t c_seed{0x7369676e616c3031ULL};
     static constexpr float c_floorDb{-240.0f};
 
@@ -96,9 +104,20 @@ class SigGenPedal
         updateSweep();
     }
 
+    /// Switching from off to on restarts the waveform.
     void setOn(const float value) noexcept
     {
-        m_on = value >= 0.5f;
+        const bool on = value >= 0.5f;
+        if (on && !m_on)
+        {
+            restart();
+        }
+        m_on = on;
+    }
+
+    void setSweepMode(const float value) noexcept
+    {
+        m_sweepMode = value >= 0.5f ? SweepMode::OneShot : SweepMode::Continuous;
     }
 
     /// Any value different from the last one applied restarts the waveform.
@@ -187,6 +206,10 @@ class SigGenPedal
             case Waveform::LogSweep:
                 if (m_count >= m_sweepLength)
                 {
+                    if (m_sweepMode == SweepMode::OneShot)
+                    {
+                        break;
+                    }
                     m_count = 0;
                     m_phase = 0.0;
                 }
@@ -209,6 +232,7 @@ class SigGenPedal
     double m_level{0.1};
     double m_sweepEnd{20000.0};
     double m_sweepTime{5.0};
+    SweepMode m_sweepMode{SweepMode::Continuous};
     bool m_on{true};
     float m_restartId{0.0f};
 
