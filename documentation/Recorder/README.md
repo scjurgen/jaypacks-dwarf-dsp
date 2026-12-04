@@ -41,6 +41,8 @@ flowchart LR
    the impulse response, `FILE-ir.wav`).
 5. Analyses the recording and writes `generated/<YYYY-MM-DD-HH-MM-SS>.csv` or `.png`, named
    by the start of the recording (the folder is gitignored), and prints the gain at 1 kHz.
+   With `--name` the output is named after the recording instead and a document collects the
+   runs (below, "Named recordings").
 
 The graph stays loaded so it can be looked at in the web UI; `--restore` reloads the
 pedalboard that was loaded before.
@@ -50,7 +52,7 @@ pedalboard that was loaded before.
 ```
 .venv/bin/python3 documentation/Recorder/recorder.py [--stereo | --mono] [--samplerate HZ]
     [--fmin HZ] [--fmax HZ] [--sweeptime SECONDS] [--mode sweep|ir] [--format csv|level|spectrogram]
-    [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--restore]
+    [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--name NAME] [--restore]
 ```
 
 | Option | Default | Meaning |
@@ -63,6 +65,7 @@ pedalboard that was loaded before.
 | `--format` | csv | `csv`, `level` (chart of the level, PNG) or `spectrogram` (chart of the raw recording, PNG) |
 | `--distortionmode` | none | `harmonics-N` (N from 2 to 9): columns `h2_db` to `hN_db`; `SNR`: column `snr_db`; sweep mode, for `csv` and `level` (a second panel) |
 | `--outfile` | none | Raw recording as a 32-bit float WAV file; in IR mode also the IR as `FILE-ir.wav` (32-bit float, the recording rate) |
+| `--name` | none | Name of the recording (printable ASCII): output and document in `generated/<slug>/` instead of the timestamp name (below) |
 | `--restore` | off | Reload the previous pedalboard afterwards |
 
 ## Output
@@ -94,6 +97,29 @@ peak (half the gap to the harmonic 2 IR when that is shorter) and ends at the la
 the whole sweep overlaps the recording, so its length after the peak is the tail of 1.5 s minus
 the delay of the chain and the websocket (about 1.47 s); both channels share the time reference
 and keep their relative delay.
+
+### Named recordings
+
+`--name` names a recording, for example a cabinet in the chain:
+
+```
+.venv/bin/python3 documentation/Recorder/recorder.py --name "2x12 '59 Tweed Dbl 57-R A" --format level
+.venv/bin/python3 documentation/Recorder/recorder.py --name "2x12 '59 Tweed Dbl 57-R A" --mode ir \
+    --outfile "documentation/Recorder/generated/2x12-59-Tweed-Dbl-57-R-A/2x12-59-Tweed-Dbl-57-R-A.wav"
+```
+
+- The slug is the name with every run of characters other than letters, digits, `.` and `_`
+  replaced by one `-` (`2x12-59-Tweed-Dbl-57-R-A`); names that differ only there share it.
+- The output goes to `generated/<slug>/<slug>-<mode>.csv` or `<slug>-<mode>-<format>.png`
+  (`-sweep.csv`, `-sweep-level.png`, `-ir.csv`, `-ir-level.png`, ...); a rerun with the same
+  mode and format replaces the file.
+- The document `generated/<slug>/<slug>.md` has one section per output file: time of the
+  recording, mode, format and distortion mode, sweep settings, peak per input and the level
+  warnings, the gain at 1 kHz (sweep mode) or the IR's length and peak (IR mode), the
+  `--outfile` WAV files (linked when they lie in the document's folder), and the chart
+  embedded or the csv linked. A rerun replaces its section
+  in place, the others stay.
+- `--outfile` is independent of `--name`: the WAV files go where it says.
 
 ## Chain check: the Dwarf through an FM3 and a mixer into the UMC202HD
 

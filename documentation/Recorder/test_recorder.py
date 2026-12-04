@@ -55,6 +55,13 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(args.mode, "sweep")
         self.assertEqual(parse_quietly(["--mode", "ir"]).mode, "ir")
         self.assertEqual((args.harmonics, args.snr), (0, False))
+        self.assertEqual((args.name, args.slug), (None, None))
+
+    def test_name(self):
+        args = parse_quietly(["--name", "2x12 '59 Tweed Dbl 57-R A"])
+        self.assertEqual(args.name, "2x12 '59 Tweed Dbl 57-R A")
+        self.assertEqual(args.slug, "2x12-59-Tweed-Dbl-57-R-A")
+        self.assertEqual(recorder.slug("  a.b_c  (d)"), "a.b_c-d")
 
     def test_distortion_mode(self):
         args = parse_quietly(["--distortionmode", "harmonics-4"])
@@ -77,7 +84,9 @@ class CommandLine(unittest.TestCase):
                      ["--fmax", "21000"], ["--samplerate", "32000"], ["--sweeptime", "0.05"],
                      ["--sweeptime", "61"], ["--format", "wav"], ["--distortionmode", "harmonics-10"],
                      ["--distortionmode", "thd"], ["--format", "spectrogram", "--distortionmode", "SNR"],
-                     ["--mode", "ir", "--distortionmode", "harmonics-2"], ["--mode", "both"]):
+                     ["--mode", "ir", "--distortionmode", "harmonics-2"], ["--mode", "both"],
+                     ["--name", ""], ["--name", "' !"], ["--name", ".."], ["--name", "caf\u00e9"],
+                     ["--name", "a\nb"]):
             with self.subTest(argv=argv), self.assertRaises(SystemExit):
                 parse_quietly(argv)
 
@@ -176,6 +185,61 @@ class Output(unittest.TestCase):
                 name, content, gains, ir = self.write(argv)
                 self.assertEqual(content[:8], b"\x89PNG\r\n\x1a\n")
                 self.assertIsNotNone(ir, "the IR is also computed for --outfile")
+
+    def test_named_outputs(self):
+        slug = "2x12-59-Tweed-Dbl-57-R-A"
+        expected = {("sweep", "csv"): "-sweep.csv", ("sweep", "level"): "-sweep-level.png",
+                    ("sweep", "spectrogram"): "-sweep-spectrogram.png", ("ir", "csv"): "-ir.csv",
+                    ("ir", "level"): "-ir-level.png", ("ir", "spectrogram"): "-ir-spectrogram.png"}
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JP_SCRATCH_DIR")) as folder:
+            for (mode, fmt), suffix in expected.items():
+                with self.subTest(mode=mode, format=fmt):
+                    args = parse_quietly(["--name", "2x12 '59 Tweed Dbl 57-R A", "--mode", mode, "--format", fmt])
+                    path = recorder.output_path(self.started, args, "x", Path(folder))
+                    self.assertEqual(path, Path(folder) / slug / (slug + suffix[:suffix.rindex(".")] + ".x"))
+                    self.assertTrue(path.parent.is_dir())
+            self.assertEqual(recorder.document_path(args, Path(folder)), Path(folder) / slug / (slug + ".md"))
+        args = parse_quietly([])
+        self.assertEqual(recorder.output_path(self.started, args, "csv", Path("g")),
+                         Path("g/2026-12-04-09-08-07.csv"))
+
+    def test_document(self):
+        name = "2x12 '59 Tweed Dbl 57-R A"
+        peaks = [-14.25, -14.5]
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JP_SCRATCH_DIR")) as folder:
+            sweep = parse_quietly(["--name", name, "--format", "level", "--distortionmode", "harmonics-3"])
+            ir = parse_quietly(["--name", name, "--mode", "ir"])
+            document = recorder.document_path(sweep, Path(folder))
+            sweep_path = recorder.output_path(self.started, sweep, "png", Path(folder))
+            ir_path = recorder.output_path(self.started, ir, "csv", Path(folder))
+            response = np.zeros((10, 2))
+            response[4] = [0.5, 0.25]
+            recorder.write_document(document, name, recorder.document_section(
+                sweep, self.started, sweep_path, peaks, [-0.75, -0.79], None, []))
+            recorder.write_document(document, name, recorder.document_section(
+                ir, self.started, ir_path, peaks, None, (response, 4),
+                [Path("rec.wav"), ir_path.parent / "rec-ir.wav"]))
+            first = document.read_text(encoding="ascii")
+            later = self.started + datetime.timedelta(minutes=5)
+            recorder.write_document(document, name, recorder.document_section(
+                sweep, later, sweep_path, [-0.5, -14.5], [-0.70, -0.79], None, []))
+            second = document.read_text(encoding="ascii")
+        self.assertTrue(first.startswith(f"# {name}\n"))
+        headings = [line for line in second.splitlines() if line.startswith("## ")]
+        self.assertEqual(headings, ["## 2x12-59-Tweed-Dbl-57-R-A-sweep-level.png",
+                                    "## 2x12-59-Tweed-Dbl-57-R-A-ir.csv"], "a rerun replaces its section in place")
+        self.assertIn("- Mode: sweep, format: level, distortion mode: harmonics-3", first)
+        self.assertIn("- Peak per input: -14.2 dBFS, -14.5 dBFS", first)
+        self.assertIn("- Gain at 1000 Hz: -0.75 dB, -0.79 dB", first)
+        self.assertIn("![2x12-59-Tweed-Dbl-57-R-A-sweep-level](2x12-59-Tweed-Dbl-57-R-A-sweep-level.png)", first)
+        self.assertIn("- Impulse response: 10 samples, peak at sample 4 (0.1 ms), -6.02 dB peak, -12.04 dB peak", first)
+        self.assertIn("- WAV: `rec.wav`\n- WAV: [rec-ir.wav](rec-ir.wav)", first, "a link only inside the folder")
+        self.assertIn("[2x12-59-Tweed-Dbl-57-R-A-ir.csv](2x12-59-Tweed-Dbl-57-R-A-ir.csv)", first)
+        self.assertIn("- Recorded: 2026-12-04 09:13:07", second)
+        self.assertNotIn("09:08:07\n- Mode: sweep", second)
+        self.assertIn("- Warning: input 1: peak -0.5 dBFS, close to clipping", second)
+        self.assertIn("- Gain at 1000 Hz: -0.70 dB", second)
+        self.assertEqual(second.count("- Recorded:"), 2)
 
     def test_ir_wav_path(self):
         self.assertEqual(recorder.ir_wav_path(Path("a/b/rec.wav")), Path("a/b/rec-ir.wav"))

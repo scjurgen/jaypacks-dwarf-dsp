@@ -26,6 +26,12 @@ IR mode (--mode ir), the linear impulse response of the chain:
 --outfile keeps the raw recording as a 32-bit float WAV file; in IR mode the IR goes to a
 second file next to it, FILE-ir.wav.
 
+--name names the recording instead of the timestamp: the output goes to
+generated/<slug>/<slug>-<mode>.csv or <slug>-<mode>-<format>.png (slug: the name with every run
+of characters other than letters, digits, '.' and '_' replaced by one '-'), and the document
+generated/<slug>/<slug>.md gets one section per output file (time, settings, levels, results,
+the chart or a link to the csv, the WAV files). A rerun replaces its file and its section.
+
 The graph stays loaded afterwards so it can be looked at in the web UI; --restore reloads the
 pedalboard that was loaded before. Needs siggen 0.1.1 or later on the device
 (tools/jp.py deploy siggen) and the repository venv (dev-scripts/dev-venv.sh: numpy,
@@ -34,12 +40,13 @@ sounddevice).
 Usage:
   .venv/bin/python3 documentation/Recorder/recorder.py [--stereo | --mono] [--samplerate HZ]
       [--fmin HZ] [--fmax HZ] [--sweeptime SECONDS] [--mode sweep|ir] [--format csv|level|spectrogram]
-      [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--restore]
+      [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--name NAME] [--restore]
 """
 
 import argparse
 import datetime
 import json
+import re
 import struct
 import sys
 import time
@@ -75,9 +82,15 @@ MODES = ("sweep", "ir")
 FORMATS = ("csv", "level", "spectrogram")
 # the IR chart's zoom around the peak
 IR_ZOOM_S = (-0.005, 0.02)
-# figures as in documentation/ (about 900 pixels per column at 150 dpi)
+# 1200 x 600 pixels per panel at 150 dpi
 DPI = 150
-PANEL_SIZE = (6.0, 3.0)
+PANEL_SIZE = (8.0, 4.0)
+
+
+def slug(name):
+    """File name of a recording's name: every run of characters other than letters, digits, '.'
+    and '_' becomes one '-', none at the ends."""
+    return re.sub(r"[^A-Za-z0-9._]+", "-", name).strip("-")
 
 
 def parse_args(argv=None):
@@ -98,8 +111,17 @@ def parse_args(argv=None):
                         "and a panel to the level plot")
     parser.add_argument("--outfile", type=Path, help="write the raw recording to this WAV file (32-bit float); "
                         "in IR mode also the IR to FILE-ir.wav")
+    parser.add_argument("--name", help="name of the recording (printable ASCII): output files named after "
+                        "its slug in generated/<slug>/ instead of the timestamp, with a document <slug>.md")
     parser.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
     args = parser.parse_args(argv)
+    args.slug = None
+    if args.name is not None:
+        if not (args.name.isascii() and args.name.isprintable()):
+            parser.error("--name must be printable ASCII")
+        args.slug = slug(args.name)
+        if not args.slug.strip("."):
+            parser.error(f"--name '{args.name}' gives no file name")
     low, high = FREQUENCY_RANGE
     if not low <= args.fmin < args.fmax <= high:
         parser.error(f"need {low:g} <= fmin < fmax <= {high:g} Hz (siggen's range)")
@@ -206,10 +228,87 @@ def record(ws, args):
     return samples, started
 
 
-def output_path(started, extension, folder=GENERATED):
-    """generated/<YYYY-MM-DD-HH-MM-SS>.<extension>, the folder created when missing."""
+def output_path(started, args, extension, folder=GENERATED):
+    """generated/<YYYY-MM-DD-HH-MM-SS>.<extension>, or with --name
+    generated/<slug>/<slug>-<mode>[-<format>].<extension> (no format for csv); the folder
+    created when missing."""
+    if args.slug is None:
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder / f"{started:%Y-%m-%d-%H-%M-%S}.{extension}"
+    folder = folder / args.slug
     folder.mkdir(parents=True, exist_ok=True)
-    return folder / f"{started:%Y-%m-%d-%H-%M-%S}.{extension}"
+    kind = args.mode if args.format == "csv" else f"{args.mode}-{args.format}"
+    return folder / f"{args.slug}-{kind}.{extension}"
+
+
+def document_path(args, folder=GENERATED):
+    """generated/<slug>/<slug>.md, the document of a named recording."""
+    return folder / args.slug / f"{args.slug}.md"
+
+
+def gain_summary(gains, args):
+    reference = sweep_analysis.reference_frequency(args.fmin, args.fmax)
+    return f"gain at {reference:g} Hz: " + ", ".join(f"{gain:+.2f} dB" for gain in gains)
+
+
+def ir_summary(response, peak_index, samplerate):
+    return (f"impulse response: {len(response)} samples, peak at sample {peak_index} "
+            f"({1000.0 * peak_index / samplerate:.1f} ms), "
+            + ", ".join(f"{20 * np.log10(np.max(np.abs(response[:, c]))):+.2f} dB peak"
+                        for c in range(response.shape[1])))
+
+
+def wav_reference(wav, folder):
+    """A WAV file in the document: a link when it lies in the document's folder, else the path
+    as given."""
+    try:
+        relative = Path(wav).resolve().relative_to(Path(folder).resolve()).as_posix()
+    except ValueError:
+        return f"`{wav}`"
+    return f"[{relative}]({relative})"
+
+
+def document_section(args, started, path, peaks, gains, ir, wavs):
+    """The document's section for one output file: time, settings, levels, results, the chart
+    embedded or the csv linked."""
+    channels = "stereo" if args.channels == 2 else "mono"
+    lines = [f"## {path.name}", "",
+             f"- Recorded: {started:%Y-%m-%d %H:%M:%S}",
+             f"- Mode: {args.mode}, format: {args.format}"
+             + (f", distortion mode: {args.distortionmode}" if args.distortionmode else ""),
+             f"- Sweep: {args.fmin:g} to {args.fmax:g} Hz in {args.sweeptime:g} s at {LEVEL_DB:g} dBFS, "
+             f"{args.samplerate} Hz, {channels}",
+             "- Peak per input: " + ", ".join(f"{peak:.1f} dBFS" for peak in peaks)]
+    lines += [f"- Warning: {warning}" for warning in level_warnings(peaks)]
+    if gains is not None:
+        summary = gain_summary(gains, args)
+        lines.append(f"- {summary[0].upper()}{summary[1:]}")
+    if ir is not None:
+        summary = ir_summary(ir[0], ir[1], args.samplerate)
+        lines.append(f"- {summary[0].upper()}{summary[1:]}")
+    lines += [f"- WAV: {wav_reference(wav, path.parent)}" for wav in wavs]
+    lines += ["", f"![{path.stem}]({path.name})" if path.suffix == ".png" else f"[{path.name}]({path.name})", ""]
+    return "\n".join(lines)
+
+
+def write_document(path, name, section):
+    """Write the section into the document at path (created with the title when missing): a
+    section with the same heading is replaced in place, a new one appended."""
+    heading = section.split("\n", 1)[0]
+    if path.exists():
+        parts = re.split(r"(?m)^(?=## )", path.read_text(encoding="ascii"))
+        head, sections = parts[0], parts[1:]
+    else:
+        head = (f"# {name}\n\nRecordings of `documentation/Recorder/recorder.py --name`, one section per "
+                "output file; a rerun replaces its section.\n")
+        sections = []
+    keys = [part.split("\n", 1)[0] for part in sections]
+    if heading in keys:
+        sections[keys.index(heading)] = section
+    else:
+        sections.append(section)
+    text = head.rstrip("\n") + "\n\n" + "\n".join(part.rstrip("\n") + "\n" for part in sections)
+    path.write_text(text, encoding="ascii")
 
 
 def channel_names(count):
@@ -322,12 +421,12 @@ def plot_ir(path, ir, peak_index, args):
 
 
 def write_output(samples, started, args, folder=GENERATED):
-    """Analyse and write generated/<start>.<ext>. Returns the path, the gains at the reference
+    """Analyse and write the output (output_path). Returns the path, the gains at the reference
     per channel (sweep mode with csv or level, else None) and the IR with its peak index (IR
     mode, else None)."""
     amplitude = 10.0 ** (LEVEL_DB / 20.0)
     if args.format == "spectrogram":
-        path = output_path(started, "png", folder)
+        path = output_path(started, args, "png", folder)
         plot_spectrogram(path, samples, args)
         ir = sweep_analysis.impulse_response(samples, args.fmin, args.fmax, args.sweeptime, args.samplerate,
                                              amplitude) if args.mode == "ir" else None
@@ -336,19 +435,19 @@ def write_output(samples, started, args, folder=GENERATED):
         ir, peak_index = sweep_analysis.impulse_response(samples, args.fmin, args.fmax, args.sweeptime,
                                                          args.samplerate, amplitude)
         if args.format == "csv":
-            path = output_path(started, "csv", folder)
+            path = output_path(started, args, "csv", folder)
             sweep_analysis.write_ir_csv(path, ir, args.samplerate, peak_index)
         else:
-            path = output_path(started, "png", folder)
+            path = output_path(started, args, "png", folder)
             plot_ir(path, ir, peak_index, args)
         return path, None, (ir, peak_index)
     points, columns, gains = sweep_analysis.analyse(samples, args.fmin, args.fmax, args.sweeptime,
                                                     args.samplerate, amplitude, args.harmonics, args.snr)
     if args.format == "csv":
-        path = output_path(started, "csv", folder)
+        path = output_path(started, args, "csv", folder)
         sweep_analysis.write_csv(path, points, columns)
     else:
-        path = output_path(started, "png", folder)
+        path = output_path(started, args, "png", folder)
         plot_level(path, points, columns, gains, args)
     return path, gains, None
 
@@ -370,23 +469,27 @@ def main(argv=None):
     print("peak per input: " + ", ".join(f"{peak:.1f} dBFS" for peak in peaks))
     for warning in level_warnings(peaks):
         print("warning: " + warning)
+    wavs = []
     if args.outfile:
         write_wav_float32(args.outfile, samples, args.samplerate)
+        wavs.append(args.outfile)
         print(f"wrote {args.outfile}")
     path, gains, ir = write_output(samples, started, args)
     if gains is not None:
-        reference = sweep_analysis.reference_frequency(args.fmin, args.fmax)
-        print(f"gain at {reference:g} Hz: " + ", ".join(f"{gain:+.2f} dB" for gain in gains))
+        print(gain_summary(gains, args))
     print(f"wrote {path}")
     if ir is not None:
         response, peak_index = ir
-        print(f"impulse response: {len(response)} samples, peak at sample {peak_index}, "
-              + ", ".join(f"{20 * np.log10(np.max(np.abs(response[:, c]))):+.2f} dB peak"
-                          for c in range(response.shape[1])))
+        print(ir_summary(response, peak_index, args.samplerate))
         if args.outfile:
             ir_path = ir_wav_path(args.outfile)
             write_wav_float32(ir_path, response, args.samplerate)
+            wavs.append(ir_path)
             print(f"wrote {ir_path}")
+    if args.slug is not None:
+        document = document_path(args)
+        write_document(document, args.name, document_section(args, started, path, peaks, gains, ir, wavs))
+        print(f"wrote {document}")
     print("graph left loaded" if not args.restore else "previous pedalboard restored")
     return 0
 
