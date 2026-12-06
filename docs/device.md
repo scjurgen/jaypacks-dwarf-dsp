@@ -132,7 +132,13 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   - *Cause*: mod-ttymidi, the program behind the DIN jack, skips every JACK event longer than 3 bytes and discards
     SysEx from the serial port (source in `docs/references.md`). Channel and real-time messages pass. A SysEx over the
     DIN jack needs another ttymidi or a USB MIDI interface on the Dwarf (which takes the first path); neither was
-    tried (USB MIDI controllers work as inputs, a USB MIDI interface used as an output for SysEx was not tried). The Mac's output port that is cabled is Port 2 of the interface, its input Port 1.
+    tried (USB MIDI controllers work as inputs, a USB MIDI interface used as an output for SysEx was not tried).
+    The Mac's output port that is cabled is Port 2 of the interface, its input Port 1.
+  - *USB MIDI output, the wiring* (read-only look, 2026-12-06, LinnStrument plugged in, enabled in mod-ui): the
+    device is the ALSA client 20 and the JACK ports `system:midi_capture_176` (connected to `mod-midi-merger:in`) and
+    `system:midi_playback_3` (connected from `mod-midi-broadcaster:out`, the same source that feeds `ttymidi:MIDI_out`).
+    So anything a plugin writes into `midi_broadcaster_in` reaches an enabled USB MIDI device as well as the DIN jack;
+    the port numbers change with the device. Whether the SysEx then leaves the USB port whole was not measured.
   - Throughput and arrival jitter on the Mac could not be measured: nothing arrived there.
 - Tried and abandoned: a Python client with ctypes (libjack) as the sender, and a read-only
   `param_get` on mod-host's command socket (no answer). Control stays with mod-ui.

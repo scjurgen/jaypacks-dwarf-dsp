@@ -52,7 +52,8 @@ pedalboard that was loaded before.
 ```
 .venv/bin/python3 documentation/Recorder/recorder.py [--stereo | --mono] [--samplerate HZ]
     [--fmin HZ] [--fmax HZ] [--sweeptime SECONDS] [--mode sweep|ir] [--format csv|level|spectrogram]
-    [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--name NAME] [--restore]
+    [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--name NAME] [--midi PORT]
+    [--restore]
 ```
 
 | Option | Default | Meaning |
@@ -66,6 +67,7 @@ pedalboard that was loaded before.
 | `--distortionmode` | none | `harmonics-N` (N from 2 to 9): columns `h2_db` to `hN_db`; `SNR`: column `snr_db`; sweep mode, for `csv` and `level` (a second panel) |
 | `--outfile` | none | Raw recording as a 32-bit float WAV file; in IR mode also the IR as `FILE-ir.wav` (32-bit float, the recording rate) |
 | `--name` | none | Name of the recording (printable ASCII): output and document in `generated/<slug>/` instead of the timestamp name (below) |
+| `--midi` | none | Also record siggen's SysEx status messages on the Mac MIDI input port whose name contains this text (siggen 0.2.0; needs a USB MIDI interface on the Dwarf, below) |
 | `--restore` | off | Reload the previous pedalboard afterwards |
 
 ## Output
@@ -120,6 +122,41 @@ and keep their relative delay.
   embedded or the csv linked. A rerun replaces its section
   in place, the others stay.
 - `--outfile` is independent of `--name`: the WAV files go where it says.
+
+## MIDI status: `--midi`
+
+siggen 0.2.0 reports its start, its progress every 100 ms, the end of the sweep and its switching off as SysEx
+messages (`docs/midi-sysex.md`). With `--midi PORT` the recorder connects siggen's MIDI output to the Dwarf's MIDI
+output (`midi_broadcaster_in`, which feeds every enabled MIDI device) and records these messages on the Mac input
+port whose name contains `PORT`, next to the audio.
+
+```mermaid
+flowchart LR
+    siggen["Dwarf: siggen"] -- "audio" --> out["outputs 1 and 2"] --> umc["UMC202HD"]
+    siggen -- "SysEx" --> usb["USB MIDI interface on the Dwarf"] -- "DIN cable" --> mac["Mac MIDI interface"]
+    umc --> rec["recorder.py"]
+    mac --> rec
+```
+
+- Needs a USB MIDI interface on the Dwarf's USB host port (enabled in mod-ui), its MIDI out cabled to a MIDI input
+  of the Mac. The Dwarf's DIN jack cannot be used: mod-ttymidi drops SysEx (`docs/device.md`, MIDI, SysEx). The
+  Mac port is found by the name, as the audio device is (`.venv/bin/python3 -c "import rtmidi;
+  print(rtmidi.MidiIn().get_ports())"` lists them).
+- Compared with the recording: the sweep's onset is where the louder input first comes within 40 dB of its peak (its
+  end likewise). The latency of a message is its arrival minus that onset minus the time its sample count stands for
+  (siggen counts at the Dwarf's 48 kHz); positive is later than the audio. Reported: Start, the mean, standard
+  deviation and extremes of the Progress messages, and the Sweep end. The standard deviation is the jitter of the
+  whole path (siggen's block timing, USB, the DIN cable, CoreMIDI); the mean also holds the audio interface's input
+  buffer and the wire time of the messages (Start 34 bytes about 11 ms on a DIN cable, Progress 27 bytes about 9 ms),
+  so it is a latency to compare between setups, not an absolute figure.
+- Warnings, in the console and the document: a missing or a doubled Start or Sweep end, Progress messages missing
+  (by their sample counts), a pause of more than 150 ms between two of them, a Sweep end that is not at the sweep
+  length, and a Start whose settings differ from what the recorder set.
+- The messages go to `<output name>-midi.csv` next to the other output (arrival, type, restart id, samples,
+  frequency, latency); with `--name` the document section lists the port, the counts, the latencies, the warnings
+  and links the csv.
+- Not measured yet on the real hardware (no USB MIDI interface on the Dwarf so far); the comparison is tested on
+  synthetic recordings and messages (`test_recorder.py`).
 
 ## Chain check: the Dwarf through an FM3 and a mixer into the UMC202HD
 
@@ -234,7 +271,7 @@ rotation; only their magnitudes are used.
 
 | File | Content |
 |---|---|
-| `recorder.py` | Command line, device setup and control, capture, WAV writer, level report, output files and charts |
+| `recorder.py` | Command line, device setup and control, capture, WAV writer, level report, output files and charts, the MIDI status capture and its comparison with the audio (`--midi`) |
 | `sweep_analysis.py` | Ideal sweep, deconvolution, windows, response, harmonics, SNR, impulse response, csv |
 | `test_recorder.py`, `test_sweep_analysis.py` | Tests without hardware (ctest `documentation.recorder`, venv Python) |
 | `rec_level_harmonics.png`, `rec_level_snr.png`, `rec_ir.png`, `rec_spectrogram.png` | The charts of the chain check, copied from `generated/` |

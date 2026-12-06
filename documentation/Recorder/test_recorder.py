@@ -1,5 +1,5 @@
 """Tests of recorder.py that need no hardware: the command line, the float WAV writer, the level
-report, the output files. Run by ctest (documentation.recorder) with the repository venv's
+report, the output files, the comparison of siggen's SysEx status messages with the recording. Run by ctest (documentation.recorder) with the repository venv's
 Python (numpy, matplotlib)."""
 
 import contextlib
@@ -15,7 +15,9 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "tools"))
 import recorder  # noqa: E402
+import sysex  # noqa: E402
 
 
 def parse_quietly(argv):
@@ -56,6 +58,10 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(parse_quietly(["--mode", "ir"]).mode, "ir")
         self.assertEqual((args.harmonics, args.snr), (0, False))
         self.assertEqual((args.name, args.slug), (None, None))
+
+    def test_midi(self):
+        self.assertIsNone(parse_quietly([]).midi)
+        self.assertEqual(parse_quietly(["--midi", "MIDIMATE"]).midi, "MIDIMATE")
 
     def test_name(self):
         args = parse_quietly(["--name", "2x12 '59 Tweed Dbl 57-R A"])
@@ -244,6 +250,122 @@ class Output(unittest.TestCase):
     def test_ir_wav_path(self):
         self.assertEqual(recorder.ir_wav_path(Path("a/b/rec.wav")), Path("a/b/rec-ir.wav"))
         self.assertEqual(recorder.ir_wav_path(Path("rec")), Path("rec-ir.wav"))
+
+
+class MidiStatus(unittest.TestCase):
+    """siggen's status messages against a synthetic recording: a 1 s sweep with a pre-roll of 0.5 s, the messages
+    arriving with known delays behind the audio."""
+
+    def setUp(self):
+        import sweep_analysis
+        sweep = sweep_analysis.ideal_sweep(20.0, 20000.0, 1.0, 48000, 10 ** (-12 / 20))
+        mono = np.concatenate((np.zeros(24000), sweep, np.zeros(72000)))
+        self.samples = np.stack((0.5 * mono, mono), axis=1).astype(np.float32)
+        self.args = parse_quietly(["--fmin", "20", "--sweeptime", "1", "--midi", "port"])
+        self.edges = recorder.sweep_edges(self.samples, 48000)
+
+    def events(self, delays_ms=(12,) * 9, drop=(), end_samples=48000, start=None):
+        """The messages of a whole sweep, each delay_ms behind the audio; the Progress messages in drop are left out."""
+        onset = self.edges[0]
+        start = start or sysex.Start(0, 6, 1, -12.0, 20.0, 20000.0, 1.0)
+        events = [(onset + 0.012, start)]
+        for k, delay in enumerate(delays_ms, start=1):
+            if k not in drop:
+                events.append((onset + k * 0.1 + delay / 1000, sysex.Progress(0, 4800 * k, 20.0 * 1000 ** (k / 10))))
+        events.append((onset + end_samples / 48000 + 0.012, sysex.SweepEnd(0, end_samples)))
+        events.append((onset + 1.1, sysex.Off(0, 52800)))
+        return events
+
+    def test_sweep_edges(self):
+        onset, end = self.edges
+        self.assertAlmostEqual(onset, 0.5, delta=0.001)
+        self.assertAlmostEqual(end, 1.5, delta=0.001)
+        self.assertIsNone(recorder.sweep_edges(np.zeros((1000, 2), dtype=np.float32), 48000))
+        mono = self.samples[:, 1]
+        self.assertEqual(recorder.sweep_edges(mono, 48000), self.edges, "a one-dimensional recording works too")
+
+    def test_events_of_the_recording_only(self):
+        raw = [(99.0, sysex.to_bytes(sysex.Off(0, 5))), (100.5, sysex.to_bytes(sysex.Restart(3))),
+               (100.6, [0x90, 60, 100]), (100.7, sysex.to_bytes(sysex.Start(0, 6, 1, -12.0, 20.0, 20000.0, 1.0))),
+               (100.8, [0xF0, 0x7D, 0x01, 0xF7]), (101.0, sysex.to_bytes(sysex.Progress(0, 4800, 20.0)))]
+        events = recorder.midi_events(raw, 100.0)
+        self.assertEqual([(round(t, 3), type(m).__name__) for t, m in events], [(0.7, "Start"), (1.0, "Progress")])
+
+    def test_a_clean_run(self):
+        lines, warnings = recorder.midi_report(self.events(), self.edges, self.args)
+        self.assertEqual(warnings, [])
+        self.assertEqual(lines[0], "Messages: 1 Start, 9 Progress (expected 9), 1 Sweep end, 1 Off")
+        self.assertIn("Start +12.0 ms; Progress mean +12.0 ms, standard deviation 0.0 ms, min +12.0 ms, max +12.0 ms; "
+                      "Sweep end +12.0 ms", lines[-1])
+
+    def test_jitter_is_the_standard_deviation(self):
+        lines, warnings = recorder.midi_report(self.events((10, 12, 14, 12, 10, 12, 14, 12, 12)), self.edges, self.args)
+        self.assertEqual(warnings, [])
+        self.assertIn("Progress mean +12.0 ms, standard deviation 1.3 ms, min +10.0 ms, max +14.0 ms", lines[-1])
+
+    def test_lost_messages_are_reported(self):
+        lines, warnings = recorder.midi_report(self.events(drop=(3,)), self.edges, self.args)
+        self.assertEqual(lines[0], "Messages: 1 Start, 8 Progress (expected 9), 1 Sweep end, 1 Off")
+        self.assertIn("Progress messages missing at samples [14400]", warnings)
+        self.assertTrue(any("between two Progress messages before sample 19200" in text for text in warnings), warnings)
+        events = [event for event in self.events() if not isinstance(event[1], (sysex.Start, sysex.SweepEnd))]
+        _, warnings = recorder.midi_report(events, self.edges, self.args)
+        self.assertIn("0 Start messages (expected 1)", warnings)
+        self.assertIn("0 Sweep end messages (expected 1)", warnings)
+
+    def test_wrong_content_is_reported(self):
+        _, warnings = recorder.midi_report(self.events(end_samples=47000), self.edges, self.args)
+        self.assertIn("Sweep end at sample 47000 (expected 48000)", warnings)
+        quieter = sysex.Start(0, 6, 1, -6.0, 20.0, 20000.0, 1.0)
+        _, warnings = recorder.midi_report(self.events(start=quieter), self.edges, self.args)
+        self.assertEqual(len(warnings), 1)
+        self.assertIn("Start says", warnings[0])
+        other_id = sysex.Start(5, 6, 1, -12.0, 20.0, 20000.0, 1.0)
+        self.assertEqual(len(recorder.midi_report(self.events(start=other_id), self.edges, self.args)[1]), 1)
+
+    def test_no_sweep_in_the_recording(self):
+        lines, warnings = recorder.midi_report(self.events(), None, self.args)
+        self.assertEqual(warnings, [])
+        self.assertEqual(len(lines), 2)
+        self.assertIn("no sweep found", lines[1])
+
+    def test_csv(self):
+        with tempfile.TemporaryDirectory(dir=os.environ.get("JP_SCRATCH_DIR")) as folder:
+            path = Path(folder) / "rec-midi.csv"
+            events = self.events()
+            recorder.write_midi_csv(path, events, self.edges)
+            rows = path.read_text(encoding="ascii").splitlines()
+            recorder.write_midi_csv(path, events, None)
+            without = path.read_text(encoding="ascii").splitlines()
+        self.assertEqual(rows[0], "arrival_s,type,restart_id,samples,frequency_hz,latency_ms")
+        self.assertEqual(len(rows), len(events) + 1)
+        start = rows[1].split(",")
+        self.assertEqual(start[1:5], ["Start", "0", "0", "20"])
+        self.assertAlmostEqual(float(start[5]), 12.0, places=2)
+        self.assertEqual(rows[2].split(",")[1:4], ["Progress", "0", "4800"])
+        self.assertEqual(rows[-1].split(",")[1:], ["Off", "0", "52800", "", ""])
+        self.assertEqual(without[1].split(",")[5], "", "no onset, no latency")
+
+    def test_document_section(self):
+        path = Path("g/rec-sweep-level.png")
+        lines, warnings = recorder.midi_report(self.events(drop=(3,)), self.edges, self.args)
+        midi = ("Port 1", lines, warnings, recorder.midi_csv_path(path))
+        self.assertEqual(recorder.midi_csv_path(path), Path("g/rec-sweep-level-midi.csv"))
+        section = recorder.document_section(self.args, datetime.datetime(2026, 12, 6, 9, 0, 0), path, [-14.0, -14.5],
+                                            [0.0, -6.0], None, [], midi)
+        self.assertIn("- MIDI port: Port 1\n- Messages: 1 Start, 8 Progress (expected 9)", section)
+        self.assertIn("- Warning: Progress messages missing at samples [14400]", section)
+        self.assertIn("- MIDI messages: [rec-sweep-level-midi.csv](rec-sweep-level-midi.csv)", section)
+        plain = recorder.document_section(self.args, datetime.datetime(2026, 12, 6, 9, 0, 0), path, [-14.0, -14.5],
+                                          [0.0, -6.0], None, [])
+        self.assertNotIn("MIDI", plain)
+
+    def test_find_midi_port(self):
+        ports = ["IAC Driver Bus 1", "ESI MIDIMATE eX Port 1", "ESI MIDIMATE eX Port 2"]
+        self.assertEqual(recorder.find_midi_port(ports, "MIDIMATE"), 1)
+        self.assertEqual(recorder.find_midi_port(ports, "Port 2"), 2)
+        self.assertIsNone(recorder.find_midi_port(ports, "Linn"))
+        self.assertIsNone(recorder.find_midi_port([], "x"))
 
 
 if __name__ == "__main__":

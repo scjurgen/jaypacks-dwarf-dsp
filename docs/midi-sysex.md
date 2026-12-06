@@ -85,6 +85,9 @@ jp::sysex::Restart restart;
 if (jp::sysex::decode(msg, size, frame) && jp::sysex::decodeMessage(frame, restart)) { ... }
 ```
 
+Mac side of a measurement: `documentation/Recorder/recorder.py --midi PORT` records siggen's messages with the audio
+and compares them (`documentation/Recorder/README.md`, "MIDI status").
+
 Python:
 
 ```python

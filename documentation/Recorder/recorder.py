@@ -32,20 +32,29 @@ of characters other than letters, digits, '.' and '_' replaced by one '-'), and 
 generated/<slug>/<slug>.md gets one section per output file (time, settings, levels, results,
 the chart or a link to the csv, the WAV files). A rerun replaces its file and its section.
 
+--midi PORT also records siggen's SysEx status stream (docs/midi-sysex.md, siggen 0.2.0) on the
+Mac MIDI input port whose name contains PORT: siggen's MIDI output goes to the Dwarf's MIDI output
+(mod-midi-broadcaster), so a USB MIDI interface on the Dwarf, cabled to a MIDI input of the Mac, carries
+it (the DIN jack drops SysEx, docs/device.md). The messages are compared with the recording: the
+latency of Start, every Progress and the Sweep end against the sweep's onset in the audio (mean,
+standard deviation, extremes), missing and misplaced messages as warnings, all of it in the document
+section and the messages in a csv file next to the output (<output>-midi.csv).
+
 The graph stays loaded afterwards so it can be looked at in the web UI; --restore reloads the
-pedalboard that was loaded before. Needs siggen 0.1.1 or later on the device
-(tools/jp.py deploy siggen) and the repository venv (dev-scripts/dev-venv.sh: numpy,
-sounddevice).
+pedalboard that was loaded before. Needs siggen 0.1.1 or later on the device (0.2.0 for --midi;
+tools/jp.py deploy siggen) and the repository venv (dev-scripts/dev-venv.sh: numpy, sounddevice,
+python-rtmidi).
 
 Usage:
   .venv/bin/python3 documentation/Recorder/recorder.py [--stereo | --mono] [--samplerate HZ]
       [--fmin HZ] [--fmax HZ] [--sweeptime SECONDS] [--mode sweep|ir] [--format csv|level|spectrogram]
-      [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--name NAME] [--restore]
+      [--distortionmode SNR|harmonics-N] [--outfile FILE.wav] [--name NAME] [--midi PORT] [--restore]
 """
 
 import argparse
 import datetime
 import json
+import math
 import re
 import struct
 import sys
@@ -59,6 +68,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modui  # noqa: E402
 import sweep_analysis  # noqa: E402
+import sysex  # noqa: E402
 
 SIGGEN_URI = "https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/siggen"
 INSTANCE = "recsig"
@@ -70,6 +80,19 @@ FREQUENCY_RANGE = (1.0, 20000.0)
 SWEEP_TIME_RANGE = (0.1, 60.0)
 
 LEVEL_DB = -12.0
+# siggen counts the samples in its messages at the rate of the Dwarf's jackd, which the recording rate need not equal
+DWARF_RATE = 48000.0
+# siggen's progress message every 100 ms
+PROGRESS_STEP_S = 0.1
+# the sweep starts and ends where the louder channel crosses this level below its peak
+EDGE_DB = -40.0
+# a longer pause between two Progress messages is reported
+GAP_WARNING_S = 0.15
+# time after switching siggen off for its Off message to arrive
+MIDI_SETTLE_S = 0.3
+# the restart id siggen has: the recorder never sets it
+RESTART_ID = 0
+MESSAGE_NAMES = {sysex.Start: "Start", sysex.Progress: "Progress", sysex.SweepEnd: "Sweep end", sysex.Off: "Off"}
 PREROLL_S = 0.5
 TAIL_S = 1.5
 # time for mod-ui to apply the settings before the recording starts
@@ -113,6 +136,8 @@ def parse_args(argv=None):
                         "in IR mode also the IR to FILE-ir.wav")
     parser.add_argument("--name", help="name of the recording (printable ASCII): output files named after "
                         "its slug in generated/<slug>/ instead of the timestamp, with a document <slug>.md")
+    parser.add_argument("--midi", metavar="PORT", help="also record siggen's SysEx status messages on the Mac MIDI "
+                        "input port whose name contains PORT (siggen 0.2.0; a USB MIDI interface on the Dwarf)")
     parser.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
     args = parser.parse_args(argv)
     args.slug = None
@@ -189,8 +214,8 @@ def find_input_device(sd, name):
                      + ", ".join(device["name"] for device in sd.query_devices()))
 
 
-def check_siggen():
-    """siggen must be installed with the sweepMode port (0.1.1 or later)."""
+def check_siggen(midi=False):
+    """siggen must be installed with the sweepMode port (0.1.1 or later), with midi also the MIDI output (0.2.0)."""
     if not modui.plugin_installed(SIGGEN_URI):
         raise SystemExit("siggen is not installed on the device: tools/jp.py deploy siggen")
     info = json.loads(modui.http_get("/effect/get?" + urllib.parse.urlencode({"uri": SIGGEN_URI})))
@@ -198,14 +223,21 @@ def check_siggen():
     if "sweepMode" not in symbols:
         raise SystemExit(f"siggen {info.get('version', '?')} on the device has no sweepMode: "
                          "tools/jp.py build-dwarf siggen && tools/jp.py deploy siggen")
+    outputs = [port["symbol"] for port in info["ports"].get("midi", {}).get("output", [])]
+    if midi and "midiOut" not in outputs:
+        raise SystemExit(f"siggen {info.get('version', '?')} on the device has no MIDI output (--midi needs 0.2.0): "
+                         "tools/jp.py build-dwarf siggen && tools/jp.py deploy siggen")
 
 
 def setup_graph(ws, args):
-    """Empty graph, siggen to both outputs, a one-shot sweep, switched off."""
+    """Empty graph, siggen to both outputs (with --midi its MIDI output to the Dwarf's MIDI output), a one-shot
+    sweep, switched off."""
     modui.reset()
     modui.add_plugin(INSTANCE, SIGGEN_URI, x=300, y=200)
     modui.connect(f"{INSTANCE}/out", "playback_1")
     modui.connect(f"{INSTANCE}/out", "playback_2")
+    if args.midi:
+        modui.connect(f"{INSTANCE}/midiOut", "midi_broadcaster_in")
     settings = {"on": 0, "waveform": LOG_SWEEP, "frequency": args.fmin, "sweepEnd": args.fmax,
                 "sweepTime": args.sweeptime, "sweepMode": ONE_SHOT, "level": LEVEL_DB}
     for symbol, value in settings.items():
@@ -213,19 +245,175 @@ def setup_graph(ws, args):
     ws.drain(SETTLE_S)
 
 
-def record(ws, args):
+def record(ws, args, capture=None):
     """Record pre-roll, sweep and tail; siggen is switched on after the pre-roll. Returns the
-    samples (frames x channels, float32) and the local start time."""
+    samples (frames x channels, float32) and the local start time. A MidiCapture is marked at the start
+    of the recording and keeps running until siggen's Off message has had time to arrive."""
     import sounddevice as sd
     device = find_input_device(sd, INPUT_DEVICE)
     frames = int(round((PREROLL_S + args.sweeptime + TAIL_S) * args.samplerate))
     started = datetime.datetime.now()
     samples = sd.rec(frames, samplerate=args.samplerate, channels=args.channels, dtype="float32", device=device)
+    if capture is not None:
+        capture.mark_start()
     time.sleep(PREROLL_S)
     ws.param_set(INSTANCE, "on", 1)
     sd.wait()
     ws.param_set(INSTANCE, "on", 0)
+    if capture is not None:
+        time.sleep(MIDI_SETTLE_S)
     return samples, started
+
+
+class MidiCapture:
+    """A Mac MIDI input port that keeps every message, SysEx included, with its arrival time
+    (time.monotonic()); mark_start() forgets what came before and notes the start of the recording."""
+
+    def __init__(self, name):
+        import rtmidi
+        self.midi = rtmidi.MidiIn()
+        index = find_midi_port(self.midi.get_ports(), name)
+        if index is None:
+            ports = self.midi.get_ports()
+            self.midi.delete()
+            raise SystemExit(f"no MIDI input port with '{name}' in its name; found: " + (", ".join(ports) or "none"))
+        self.port = self.midi.get_ports()[index]
+        self.midi.ignore_types(sysex=False, timing=True, active_sense=True)
+        self.midi.set_callback(self.arrived)
+        self.midi.open_port(index)
+        self.messages = []
+        self.start = time.monotonic()
+
+    def arrived(self, event, _data=None):
+        self.messages.append((time.monotonic(), list(event[0])))
+
+    def mark_start(self):
+        self.messages.clear()
+        self.start = time.monotonic()
+
+    def close(self):
+        self.midi.cancel_callback()
+        self.midi.close_port()
+        self.midi.delete()
+
+
+def find_midi_port(ports, name):
+    """Index of the first MIDI port whose name contains `name`, None if there is none."""
+    for index, port in enumerate(ports):
+        if name in port:
+            return index
+    return None
+
+
+def sweep_edges(samples, samplerate, threshold_db=EDGE_DB):
+    """(onset, end) of the sweep in seconds from the start of the recording: the first sample of the louder channel
+    that reaches threshold_db below its peak and the one after the last. None for silence."""
+    channels = samples.reshape(len(samples), -1)
+    magnitude = np.abs(channels[:, int(np.argmax(np.max(np.abs(channels), axis=0)))])
+    peak = float(magnitude.max()) if len(magnitude) else 0.0
+    if peak == 0.0:
+        return None
+    above = np.flatnonzero(magnitude >= peak * 10.0 ** (threshold_db / 20.0))
+    return above[0] / samplerate, (above[-1] + 1) / samplerate
+
+
+def midi_events(raw, start):
+    """The status messages of siggen in raw, [(time.monotonic() of the arrival, bytes)]: [(seconds after start,
+    message)], messages that arrived before start and everything that is not one of siggen's messages left out."""
+    events = []
+    for arrival, data in raw:
+        message = sysex.parse(data)
+        if message is not None and arrival >= start and type(message) in MESSAGE_NAMES:
+            events.append((arrival - start, message))
+    return events
+
+
+def latency_ms(arrival, message, onset):
+    """How much later than the audio a message arrived, in ms: its arrival minus the sweep's onset in the recording
+    minus the time that its sample count stands for (a Start has none: the sweep begins with it)."""
+    return 1000.0 * (arrival - onset - getattr(message, "samples", 0) / DWARF_RATE)
+
+
+def midi_report(events, edges, args):
+    """What the status messages say against the recording and the settings: (lines, warnings), both text. edges is
+    sweep_edges() of the recording."""
+    count = {name: 0 for name in MESSAGE_NAMES.values()}
+    for _, message in events:
+        count[MESSAGE_NAMES[type(message)]] += 1
+    length = int(round(args.sweeptime * DWARF_RATE))
+    step = int(round(PROGRESS_STEP_S * DWARF_RATE))
+    expected = (length - 1) // step
+    lines = [f"Messages: {count['Start']} Start, {count['Progress']} Progress (expected {expected}), "
+             f"{count['Sweep end']} Sweep end, {count['Off']} Off"]
+    warnings = []
+    starts = [(t, m) for t, m in events if isinstance(m, sysex.Start)]
+    progress = [(t, m) for t, m in events if isinstance(m, sysex.Progress)]
+    ends = [(t, m) for t, m in events if isinstance(m, sysex.SweepEnd)]
+    if len(starts) != 1:
+        warnings.append(f"{len(starts)} Start messages (expected 1)")
+    if len(ends) != 1:
+        warnings.append(f"{len(ends)} Sweep end messages (expected 1)")
+    got = [m.samples for _, m in progress]
+    wanted = [step * k for k in range(1, expected + 1)]
+    if got != wanted:
+        missing = [samples for samples in wanted if samples not in got]
+        warnings.append(f"Progress messages missing at samples {missing[:5]}{' ...' if len(missing) > 5 else ''}"
+                        if missing else f"Progress samples not as expected: {got[:5]}")
+    for (before, _), (after, later) in zip(progress, progress[1:]):
+        if after - before > GAP_WARNING_S:
+            warnings.append(f"{1000 * (after - before):.0f} ms between two Progress messages before sample "
+                            f"{later.samples}")
+            break
+    if ends and abs(ends[0][1].samples - length) > 1:
+        warnings.append(f"Sweep end at sample {ends[0][1].samples} (expected {length})")
+    if starts:
+        start = starts[0][1]
+        wanted_fields = (RESTART_ID, LOG_SWEEP, ONE_SHOT, LEVEL_DB, args.fmin, args.fmax, args.sweeptime)
+        found_fields = (start.restart_id, start.waveform, start.sweep_mode, start.level, start.frequency,
+                        start.sweep_end, start.sweep_time)
+        if not all(math.isclose(a, b, rel_tol=1e-6, abs_tol=1e-9) for a, b in zip(found_fields, wanted_fields)):
+            warnings.append(f"Start says {found_fields}, the settings are {wanted_fields} (restart id, waveform, "
+                            "sweep mode, level, frequency, sweep end, sweep time)")
+    if edges is None:
+        lines.append("Audio: no sweep found in the recording, no latencies")
+        return lines, warnings
+    onset, end = edges
+    lines.append(f"Audio: sweep from {onset:.3f} s to {end:.3f} s of the recording (where the louder input is "
+                 f"within {-EDGE_DB:g} dB of its peak)")
+    parts = []
+    if starts:
+        parts.append(f"Start {latency_ms(starts[0][0], starts[0][1], onset):+.1f} ms")
+    if progress:
+        values = np.array([latency_ms(t, m, onset) for t, m in progress])
+        parts.append(f"Progress mean {values.mean():+.1f} ms, standard deviation {values.std():.1f} ms, "
+                     f"min {values.min():+.1f} ms, max {values.max():+.1f} ms")
+    if ends:
+        parts.append(f"Sweep end {latency_ms(ends[0][0], ends[0][1], onset):+.1f} ms")
+    if parts:
+        lines.append("Latency of the messages behind the audio (arrival minus sweep onset minus samples / "
+                     f"{DWARF_RATE:g}; the audio interface's buffer, a few ms, is in the offset, not in the "
+                     "standard deviation): " + "; ".join(parts))
+    return lines, warnings
+
+
+def write_midi_csv(path, events, edges):
+    """Every status message: arrival_s (after the start of the recording), type, restart_id, samples, frequency_hz,
+    latency_ms (empty where there is none)."""
+    onset = None if edges is None else edges[0]
+    rows = ["arrival_s,type,restart_id,samples,frequency_hz,latency_ms"]
+    for arrival, message in events:
+        frequency = getattr(message, "frequency", None)
+        samples = getattr(message, "samples", 0 if isinstance(message, sysex.Start) else None)
+        latency = None if onset is None or isinstance(message, sysex.Off) else latency_ms(arrival, message, onset)
+        rows.append(",".join(["%.6f" % arrival, MESSAGE_NAMES[type(message)], str(message.restart_id),
+                              "" if samples is None else str(samples), "" if frequency is None else "%g" % frequency,
+                              "" if latency is None else "%.3f" % latency]))
+    Path(path).write_text("\n".join(rows) + "\n", encoding="ascii")
+
+
+def midi_csv_path(path):
+    """The csv of the status messages next to an output file: <output name without extension>-midi.csv."""
+    return path.with_name(path.stem + "-midi.csv")
 
 
 def output_path(started, args, extension, folder=GENERATED):
@@ -268,9 +456,9 @@ def wav_reference(wav, folder):
     return f"[{relative}]({relative})"
 
 
-def document_section(args, started, path, peaks, gains, ir, wavs):
+def document_section(args, started, path, peaks, gains, ir, wavs, midi=None):
     """The document's section for one output file: time, settings, levels, results, the chart
-    embedded or the csv linked."""
+    embedded or the csv linked. midi: (port, lines, warnings, csv path) of --midi."""
     channels = "stereo" if args.channels == 2 else "mono"
     lines = [f"## {path.name}", "",
              f"- Recorded: {started:%Y-%m-%d %H:%M:%S}",
@@ -287,6 +475,11 @@ def document_section(args, started, path, peaks, gains, ir, wavs):
         summary = ir_summary(ir[0], ir[1], args.samplerate)
         lines.append(f"- {summary[0].upper()}{summary[1:]}")
     lines += [f"- WAV: {wav_reference(wav, path.parent)}" for wav in wavs]
+    if midi is not None:
+        port, midi_lines, midi_warnings, midi_csv = midi
+        lines += [f"- MIDI port: {port}"] + [f"- {line}" for line in midi_lines]
+        lines += [f"- Warning: {warning}" for warning in midi_warnings]
+        lines.append(f"- MIDI messages: {wav_reference(midi_csv, path.parent)}")
     lines += ["", f"![{path.stem}]({path.name})" if path.suffix == ".png" else f"[{path.name}]({path.name})", ""]
     return "\n".join(lines)
 
@@ -454,14 +647,19 @@ def write_output(samples, started, args, folder=GENERATED):
 
 def main(argv=None):
     args = parse_args(argv)
-    check_siggen()
-    with modui.preserved_pedalboard(args.restore):
-        ws = modui.WebSocket()
-        try:
-            setup_graph(ws, args)
-            samples, started = record(ws, args)
-        finally:
-            ws.close()
+    check_siggen(args.midi is not None)
+    capture = MidiCapture(args.midi) if args.midi is not None else None
+    try:
+        with modui.preserved_pedalboard(args.restore):
+            ws = modui.WebSocket()
+            try:
+                setup_graph(ws, args)
+                samples, started = record(ws, args, capture)
+            finally:
+                ws.close()
+    finally:
+        if capture is not None:
+            capture.close()
     channels = "stereo" if args.channels == 2 else "mono"
     print(f"recorded {started:%Y-%m-%d %H:%M:%S}: {len(samples)} frames, {channels}, {args.samplerate} Hz, "
           f"sweep {args.fmin:g} to {args.fmax:g} Hz in {args.sweeptime:g} s at {LEVEL_DB:g} dBFS")
@@ -486,9 +684,22 @@ def main(argv=None):
             write_wav_float32(ir_path, response, args.samplerate)
             wavs.append(ir_path)
             print(f"wrote {ir_path}")
+    midi = None
+    if capture is not None:
+        events = midi_events(capture.messages, capture.start)
+        edges = sweep_edges(samples, args.samplerate)
+        lines, warnings = midi_report(events, edges, args)
+        csv_path = midi_csv_path(path)
+        write_midi_csv(csv_path, events, edges)
+        for line in lines:
+            print(line)
+        for warning in warnings:
+            print("warning: " + warning)
+        print(f"wrote {csv_path}")
+        midi = (capture.port, lines, warnings, csv_path)
     if args.slug is not None:
         document = document_path(args)
-        write_document(document, args.name, document_section(args, started, path, peaks, gains, ir, wavs))
+        write_document(document, args.name, document_section(args, started, path, peaks, gains, ir, wavs, midi))
         print(f"wrote {document}")
     print("graph left loaded" if not args.restore else "previous pedalboard restored")
     return 0

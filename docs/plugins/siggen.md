@@ -44,7 +44,8 @@ Optional: with nothing connected to the MIDI ports the plugin behaves as before.
 Nothing else is accepted: channel messages, other SysEx, the probe's test messages, damaged or cut messages and the
 status messages themselves are ignored, so a controller on the same MIDI connection cannot disturb a measurement. A
 message that does not fit the host's output buffer is lost. The Dwarf's DIN jack drops SysEx (`docs/device.md`), so the
-stream needs a USB MIDI device on the Dwarf; inside the device it was tested with the probe (`tools/device_tests/test_siggen.py`).
+stream needs a USB MIDI device on the Dwarf; inside the device it was tested with the probe (`tools/device_tests/test_siggen.py`),
+and the Recorder reads it on the Mac with `--midi` (`documentation/Recorder/README.md`).
 
 ## Waveforms
 
