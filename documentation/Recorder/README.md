@@ -30,9 +30,9 @@ flowchart LR
 
 ## What it does
 
-1. Empties the current graph (the device tests do the same), adds siggen as `recsig`, connects
-   it to `playback_1` and `playback_2`, and sets a one-shot log sweep from fmin to fmax in the
-   sweep time at -12 dBFS, switched off.
+1. Empties the current graph, adds siggen as `recsig`, connects it to `playback_1` and 
+  `playback_2`, and sets a one-shot log sweep from fmin to fmax in the sweep time at 
+   -12 dBFS, switched off.
 2. Starts the recording, switches siggen on after a pre-roll of 0.5 s (the sweep starts at
    fmin), and records until 1.5 s after the sweep.
 3. Reports the peak per input and warns above -1 dBFS (close to clipping) and below -60 dBFS
