@@ -82,7 +82,8 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
 - **The graph.** `jackd` runs with `-X seq`: an ALSA sequencer client `jack_midi` (client 128,
   port `port`) is bridged to the JACK ports `system:midi_capture_1` and `system:midi_playback_1`
   and subscribed to the kernel's `Midi Through` (client 14, port 0). A USB MIDI controller
-  appears there. `ttymidi:MIDI_in` is the DIN input. `mod-midi-merger:in` collects the enabled
+  appears there (the author plays a LinnStrument, an MPE controller, into morphexsynth through the Dwarf's USB host
+  port). `ttymidi:MIDI_in` is the DIN input. `mod-midi-merger:in` collects the enabled
   inputs, `mod-midi-merger:out` is what mod-ui calls "All MIDI In" (`/graph/midi_merger_out`),
   `mod-midi-broadcaster` the MIDI output. All of these are internal clients of `jackd`
   (`/etc/jack-internal-session.conf`).
@@ -131,7 +132,7 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   - *Cause*: mod-ttymidi, the program behind the DIN jack, skips every JACK event longer than 3 bytes and discards
     SysEx from the serial port (source in `docs/references.md`). Channel and real-time messages pass. A SysEx over the
     DIN jack needs another ttymidi or a USB MIDI interface on the Dwarf (which takes the first path); neither was
-    tried. The Mac's output port that is cabled is Port 2 of the interface, its input Port 1.
+    tried (USB MIDI controllers work as inputs, a USB MIDI interface used as an output for SysEx was not tried). The Mac's output port that is cabled is Port 2 of the interface, its input Port 1.
   - Throughput and arrival jitter on the Mac could not be measured: nothing arrived there.
 - Tried and abandoned: a Python client with ctypes (libjack) as the sender, and a read-only
   `param_get` on mod-host's command socket (no answer). Control stays with mod-ui.
