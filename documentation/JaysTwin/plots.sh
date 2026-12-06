@@ -28,6 +28,8 @@ DATA="$HERE/generated"
     --legendpos "lower left"
 "$PYTHON" "$PLOT" -f "$DATA/jt_reverb.txt" -o "$HERE/jt_reverb.png" --width 900 --height 960 --cols 2 \
     --legendpos "upper right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_quality.txt" -o "$HERE/jt_quality.png" --width 1200 --height 360 --cols 1 \
+    --legendpos "upper right"
 "$PYTHON" "$HERE/twin_stages.py" "$DATA" >/dev/null
 "$PYTHON" "$PLOT" -f "$DATA/jt_od_levels.txt" -o "$HERE/jt_od_levels.png" --width 900 --height 340 --cols 2 \
     --legendpos "lower left"

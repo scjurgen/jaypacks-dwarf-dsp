@@ -16,13 +16,22 @@ goes up to eleven.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     input([in, 1 V per full scale]) --> v2a["V2A 12AX7"] --> stack["tone stack (AB763 TMB)"]
     stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"] --> v4b["dry mix, V4B 12AX7"]
+    v2b --> reverb["spring reverb"] --> v4b
     v4b --> pi["channel mix, 1 nF (141 Hz)"] --> power["phase inverter + 4 x 6L6GC, feedback"]
     power --> cabinet["cabinet (Jensen or Bludotone)"] --> level["output trim, level"] --> output([out])
-    v2b --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"] --> tank["spring tank"]
-    tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b
+```
+
+The spring reverb box, from V2B to V4B:
+
+```mermaid
+flowchart TD
+    v2b([from V2B]) --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"]
+    driver --> diffuser["input diffuser"] --> tank["spring tank"]
+    kick["kick (TankKick)"] --> tank
+    tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b([to V4B])
 ```
 
 - **Signal in volts.** Full scale at the input is 1 V peak at the guitar jack: a chord peaking at
@@ -100,6 +109,16 @@ flowchart LR
   coil can push: at Reverb 2 a kick peaks at -12 to -20 dBFS on silence, clearly above the
   playing; at Reverb 10 at -4 to -7 dBFS. The shape of the jolt is a choice by listening; no source
   gives it. It is a trigger, not a toggle: a switch left on would keep the amp rocking.
+- **Reverb quality.** A setting to save CPU on the Dwarf, where the tank is most of the cost.
+  **High** (default) is the tank as described. **Econ** runs the diffuser, the kick and the tank at
+  half the sample rate between a half-band decimator and interpolator (23 taps: flat to 5 kHz, -89 dB
+  from 19 kHz; the tank returns nothing above its 4.3 kHz lowpass) with 50 allpass sections per
+  spring instead of 100: on the Dwarf 29.4 points at the defaults instead of 49.0. Its chirps are
+  about half as long, and at half the rate the chirps of all springs peak at 4.0 kHz (at High 4.3,
+  4.0 and 4.5 kHz: the spectral delay filter cannot place the peak just below a whole stretch); the
+  level, the decay and the diffused onset stay (wet within 0.01 dB of High, trimmed by 0.8 dB).
+  **Off** skips the whole wet path (18.9 points): the output is exactly that of Reverb 0, Reverb
+  and Kick do nothing. A change stops the tail.
 - **Cabinet.** Two 2x12 open-back cabinets in the setting Cabinet, each eight biquads in the same
   chain (two highpasses, four peaks, two lowpasses; only the values differ), fitted by least
   squares to the smoothed response (1/6 octave) of cabinet simulations of a Fractal Audio FM3,
@@ -120,8 +139,9 @@ flowchart LR
   switching the plugin in does not jump. Gain 0 is 22 dB quieter, Gain 10 14 dB louder; turn
   Level down at high gain. The presets are levelled to the defaults with the Jensen (within
   0.5 dB).
-- **Smoothing.** Every knob and the dwell per sample (20 ms); Spring, Decay and Cabinet apply
-  when they change (a new spring type clears the tank, a new cabinet its filters). The tone stack and the bright cap are
+- **Smoothing.** Every knob and the dwell per sample (20 ms); Spring, Decay, Cabinet and Reverb
+  quality apply when they change (a new spring type clears the tank, a new cabinet its filters, a
+  new quality the wet path). The tone stack and the bright cap are
   redesigned every 16 samples while their knobs move, and their coefficients ramp linearly to
   each new design; the volume taper is applied per sample.
 - **Treble and the ADAA.** For small signals the ADAA of a stage is a two-tap mean, -1.6 dB at
@@ -160,6 +180,7 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Triode stage with cathode bypass; push-pull power stage with delay-free feedback by safeguarded Newton | `dsp/NonLinear/TriodeStage.h`, `PushPullPowerStage.h` | `documentation/JaysTwin/` (tube stages in the pedal) |
 | Audio (log) pot taper | `dsp/Filters/FenderToneStack.h` (`audioTaper()`) | |
 | Spring tank: per spring a feedback loop with a spectral delay filter (stretched allpass cascade, fractional stretch through a Thiran allpass), DC blocker, lowpass at fC; springs on Givens rotations | `dsp/Reverbs/SpringReverb.h`, `dsp/Filters/SpectralDelayFilter.h` | AbacDsp `documentation/Reverbs/Spring/`, `documentation/JaysTwin/` (spring reverb) |
+| Reverb quality Econ: the tank at half the rate between a linear-phase half-band FIR decimator and interpolator (Kaiser window, polyphase), fewer allpass sections | `dsp/Filters/HalfbandFir.h`, `plugins/jaystwin/JaysTwinPedal.h` | `documentation/Filters/Halfband/`, `documentation/JaysTwin/` (reverb quality), https://en.wikipedia.org/wiki/Half-band_filter |
 | Input diffuser: four Schroeder allpasses in series with Dattorro's input diffuser values, lengths doubled | `plugins/jaystwin/JaysTwinPedal.h`, `dsp/Diffuser/SchroederAllpass.h` | `documentation/JaysTwin/` (spring reverb), https://ccrma.stanford.edu/~jos/pasp/Schroeder_Allpass_Sections.html |
 | Kick: seeded random episodes of half-sine pulses (main bump, rattles, rock back) added at the tank's input | `dsp/Generators/TankKick.h`, `dsp/Numbers/Random.h` | `documentation/JaysTwin/` (spring reverb) |
 | Trigger ports read again at the end of `run()`, so a press that lands while the pedal runs survives mod-host's reset after the run | `lv2/Lv2Adapter.h`, `lv2/PortTable.h` | `tests/unit/Lv2/Lv2AdapterTrigger_test.cpp` |
@@ -182,12 +203,13 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Dwell | -24 to +12 dB | 0 dB | Settings only; send level into the driver, 0 as on the amp |
 | Kick | press | - | Settings only, a momentary switch (LV2 trigger) for a footswitch; each press kicks the amp and the springs crash |
 | Cabinet | Jensen, Bludotone | Jensen | Settings only; the 2x12 cabinet (a change clicks) |
+| Reverb quality | Off, Econ, High | High | Settings only; Econ saves about two thirds of the reverb's CPU, Off all of it (Reverb and Kick then do nothing); a change stops the tail |
 
 Presets: "Clean" (the defaults), "Bright clean" (bass 4, mid 5, treble 6, gain 2, bright on,
 level +6.5 dB), "Edge" (mid 6, gain 7, level -11.5 dB) and "Scooped" (bass 7, mid 2, treble 7,
 level -1.5 dB), all with Reverb 2 and the reverb settings at their defaults; all equally loud
-within 0.5 dB for a chord with the Jensen. The presets do not set the cabinet: loading one keeps
-the cabinet chosen.
+within 0.5 dB for a chord with the Jensen. The presets set neither the cabinet nor the reverb
+quality: loading one keeps those chosen.
 
 ## Using it
 
@@ -231,25 +253,32 @@ a 2x oversampler around the stages stays a later option.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 47.8 | 47.4 to 47.8 |
-| preset Bright clean | 54.0 | 53.9 to 54.1 |
-| preset Edge | 53.6 | 53.5 to 53.8 |
-| preset Scooped | 49.5 | 49.4 to 49.8 |
+| defaults | 49.0 | 49.0 to 49.2 |
+| preset Bright clean | 55.4 | 54.6 to 55.5 |
+| preset Edge | 54.5 | 54.3 to 54.6 |
+| preset Scooped | 51.1 | 50.8 to 51.2 |
+| defaults, reverb quality econ | 29.4 | 29.2 to 29.6 |
+| defaults, reverb quality off | 18.9 | 18.9 to 18.9 |
 
-Memory: the plugin allocates 992 kB when it is created (at 48 kHz, peak 992 kB, nothing while it runs; counted by its memory probe on 2026-12-04); the binary is 90 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1084 kB when it is created (at 48 kHz, peak 1084 kB, nothing while it runs; counted by its memory probe on 2026-12-05); the binary is 102 kB. Xruns while processing: 0.
 
-Measured 2026-12-04 with tools/jp.py perf: plugin 0.4.0, commit ec8f84a+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-05 with tools/jp.py perf: plugin 0.5.0, commit d28f0c2+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
-The spring reverb takes about 28 of these points (0.2.0 without it: 17.9 at the defaults, 19.6
-to 22.9 for the presets): two springs of 100 stretched allpass sections each, run all the time,
-also at Reverb 0, so that the tail is there when the knob comes up. With the tank's wide-band
+The spring reverb takes about 30 of these points at High (Reverb quality Off: 18.9 at the
+defaults): two springs of 100 stretched allpass sections each, run all the time, also at
+Reverb 0, so that the tail is there when the knob comes up. Econ (half the rate, 50 sections)
+takes 10.5 points for it, 29.4 in all: it saves two thirds of the reverb's cost, less than the
+cascade's three quarters, as the half-band pair, the recovery tube and the return stay (on the
+Mac: 458 ns per sample for the reverb at High, 141 ns at Econ). Both tanks are made when the
+plugin is created: 1084 kB in all, 92 kB more than 0.4.0. The defaults at High read 49.0 points
+on 2026-12-05 against 47.8 for 0.4.0 the day before. With the tank's wide-band
 series as well (200 more sections per spring) the pedal overran the Dwarf (36 to 62 xruns in 6 s),
-so that series is left out (the author, 2026-12-03); the efficient form of the tank (chirp
-straightening, multirate) stays a later option. The tube stages cost about eight times the
+so that series is left out (the author, 2026-12-03); chirp straightening stays a later option. The tube stages cost about eight times the
 previous pedal (0.1.1, atan drive: 2.4 to 2.5 points). The presets with more gain cost more: the
-power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 98 us
-per 128 frames on an Apple M-series core (3.7 % of real time; 0.2.0 took 36 us, 0.1.1 1.9 us).
+power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 85 us
+per 128 frames at High, 45 us at Econ and 27 us at Off on an Apple M-series core (0.2.0 took 36 us, 0.1.1
+1.9 us; the explore summary, chord at the defaults).
 
 ## Tests
 
@@ -260,7 +289,9 @@ bright, block split while knobs and reverb settings move, reset to the rest stat
 bit-exact dry, the cabinet switch, the wet level at Reverb 10, the linear Reverb pot, the dwell driving the driver
 into clipping, the settings reaching the tank, the tail's T60 against Decay, the calibration at
 44.1 and 96 kHz, the diffuser's lengths and the repeat of short damped notes, a kick crashing
-through the wet path and silent at Reverb 0, only a rising edge kicking),
+through the wet path and silent at Reverb 0, only a rising edge kicking; reverb quality: Off
+bit-exact Reverb 0 and deaf to the kick, Econ's sections and rate, its wet level within 0.2 dB of
+High at 44.1, 48 and 96 kHz, its T60 and repeat, its kick, switches that stop the tail),
 `tests/unit/Generators/TankKick_test.cpp` (the episodes' ranges over 500 seeds, half-sine pulses,
 the end of an episode, a kick during a pulse, reset and seeds),
 `tests/unit/Lv2/Lv2AdapterTrigger_test.cpp` (a press written during the run reaches the setter),
@@ -270,20 +301,22 @@ the DSP blocks' unit tests
 boost, the switch), `RampedBiquad_test.cpp`,
 `tests/unit/NonLinear/KorenTube_test.cpp`, `GridCoupling_test.cpp`, `TabulatedCurve_test.cpp`,
 `TriodeStage_test.cpp`, `PushPullPowerStage_test.cpp`, `tests/unit/Filters/SpectralDelayFilter_test.cpp`,
-`tests/unit/Reverbs/SpringReverb_test.cpp`)
+`tests/unit/Reverbs/SpringReverb_test.cpp`, `tests/unit/Filters/HalfbandFir_test.cpp`)
 and `tests/host/JaysTwin_test.cpp` (through the binary: TTL against the pedal, knob sweeps
 and jumps without clicks (tone and gain on the dry amp, the Reverb knob), level against gain and
-the presets, both cabinets' levels, aliasing, no subnormals in a decaying tail, dry and with the reverb), and on the
-device `tools/jp.py test-device jaystwin` (67 checks with `jaystwin_expected`: bypass exact; band
-gains of white noise at -80 dBFS for six settings at Reverb 0, one with the Bludotone cabinet,
+the presets, both cabinets' levels, Econ's level and Off against Reverb 0, aliasing, no subnormals in a decaying
+tail, dry and with the reverb at High and Econ), and on the
+device `tools/jp.py test-device jaystwin` (72 checks with `jaystwin_expected`: bypass exact; band
+gains of white noise at -80 dBFS for seven settings at Reverb 0 or with reverb quality Off at
+Reverb 10, one with the Bludotone cabinet,
 within 0.1 dB of the Mac from 250 Hz up (2026-12-04: 0.025 dB with the Jensen, 0.087 dB with the
 Bludotone, at 250 Hz on its low hump) and within 0.5 dB at 125 Hz (once 0.57 dB at bass 0, mid 10, treble 0 on 2026-12-03, 0.19 dB in the next
 run: the scatter of this band; once a coherence of 0.9989 against 0.999 from 250 Hz up), 63 Hz reported only (the meter cannot resolve the steep
 low cut of the cabinet and the 141 Hz highpass there: coherence 0.96 to 0.99, the gain scatters
 by up to 0.8 dB between windows; at 125 Hz the coherence is 0.989 and up); the level of a driven
 237 Hz sine at -12 dBFS at gain 0, 5, 10 and 11 within 0.001 dB of the Mac; the same sine with the
-reverb (Reverb 10 and 5, dwell +12 at gain 7, three springs; decay 1.2 s, after the tank has
-emptied) within 0.001 dB of the Mac; three kicks on silence at Reverb 10, each crashing (the same
+reverb (Reverb 10 and 5, dwell +12 at gain 7, three springs, reverb quality Econ; decay 1.2 s,
+after the tank has emptied) within 0.001 dB of the Mac; three kicks on silence at Reverb 10, each crashing (the same
 peaks as on the Mac); treble, gain and reverb jumps within 1.3 times the steady
 step; extremes, silence after noise without denormals, addressing, xruns; the CPU is reported,
 not judged).

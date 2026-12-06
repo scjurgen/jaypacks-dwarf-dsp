@@ -15,6 +15,7 @@ jp_docs_explore(OrnsteinUhlenbeckExplore OrnsteinUhlenbeck/OrnsteinUhlenbeckExpl
 jp_docs_explore(PoleMixingExplore Filters/PoleMixing/PoleMixingExplore.cpp)
 jp_docs_explore(ChebyshevExplore Filters/Chebyshev/ChebyshevExplore.cpp)
 jp_docs_explore(PinkFilterExplore Filters/PinkFilter/PinkFilterExplore.cpp)
+jp_docs_explore(HalfbandExplore Filters/Halfband/HalfbandExplore.cpp)
 jp_docs_explore(DissanovaExplore Dissanova/DissanovaExplore.cpp)
 jp_docs_explore(ShipAhoyExplore ShipAhoy/ShipAhoyExplore.cpp)
 jp_docs_explore(AnalysisExplore Analysis/AnalysisExplore.cpp)

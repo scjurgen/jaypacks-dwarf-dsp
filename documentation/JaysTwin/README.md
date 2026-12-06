@@ -22,14 +22,22 @@ analyses the amp's gain stages for the overdrive (section "Overdrive: what the a
 ## Signal flow of the plugin
 
 ```mermaid
-flowchart LR
+flowchart TD
     input([in, 1 V per full scale]) --> v2a["V2A 12AX7"] --> stack["tone stack (AB763 TMB)"]
     stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"] --> v4b["dry mix, V4B 12AX7"]
+    v2b --> reverb["spring reverb"] --> v4b
     v4b --> pi["channel mix, 1 nF (141 Hz)"] --> power["phase inverter + 4 x 6L6GC, feedback"]
     power --> cabinet["cabinet (2x12, Jensen or Bludotone)"] --> level["output trim, level"] --> output([out])
-    v2b --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"] --> diffuser["input diffuser"] --> tank["spring tank"]
+```
+
+The spring reverb box, from V2B to V4B:
+
+```mermaid
+flowchart TD
+    v2b([from V2B]) --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"]
+    driver --> diffuser["input diffuser"] --> tank["spring tank"]
     kick["kick (TankKick)"] --> tank
-    tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b
+    tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b([to V4B])
 ```
 
 The order and the component values are the amp's (section "Overdrive: what the amp does"). The
@@ -317,6 +325,57 @@ a note falling with 10 ms, envelope in 2 ms windows: without the diffuser an ech
 pulses of the first kick of the default seed (main bump -0.68, a rattle at 33 ms, the rock back at
 0.42 s). Bottom: the output for that kick on silence at the defaults, Reverb 10 and 2, in 2 ms
 windows: the crash, the rock back, and the tail falling at the Decay setting.
+
+## Reverb quality
+
+The tank is the pedal's largest cost: about 28 of 48 points of mod-ui's DSP load on the Dwarf at the
+defaults. The setting Reverb quality (settings only, default High) offers a cheaper tank and none:
+
+- **High**: the tank as above, at the host rate, 100 sections per spring.
+- **Econ**: the input diffuser, the kick and the tank at half the rate, between a half-band decimator
+  and interpolator (`dsp/Filters/HalfbandFir.h`, 23 taps, Kaiser 90 dB: flat within 0.0003 dB to
+  5 kHz, -89 dB from 19 kHz; `documentation/Filters/Halfband/`), and 50 sections per spring (the
+  author's choice, 2026-12-05). What the tank returns is lowpassed at its fC of 4.3 kHz, so half
+  the rate loses nothing it plays; the pair adds 21 samples (0.44 ms) to the tank's delay. Half the
+  sections at half the rate are a quarter of the cascade's work.
+- **Off**: the wet path (driver, diffuser, kick, tank, recovery, return) is not run. The output is
+  exactly that of Reverb 0, whatever Reverb and Kick say (unit test
+  `QualityOffIsExactlyReverbZeroAndIgnoresTheKick`).
+
+Both tanks are made when the sample rate is set, so a switch allocates nothing; a switch clears the
+whole wet path, the tail stops (unit test `QualitySwitchStopsTheTailAndStaysFinite`: nothing is
+left 0.1 s after it).
+
+![Reverb quality: one pass of the cascade, the wet of a short note, the tail](jt_quality.png)
+
+Top: the group delay of one pass through the first spring's cascade, in theory. Per section the
+delay in seconds stays (High 2.76 ms at DC for 100 sections, Econ 1.47 ms for 50); fewer sections
+disperse less: the chirp's peak is 26.6 ms long in Econ against 48.5 ms in High. The peak of Econ
+sits at 4.0 kHz, not at fC: at 24 kHz the stretch that puts the peak at 4.3 kHz (2.8 samples) is not
+reachable with the spectral delay filter's whole delay plus a first-order Thiran allpass for the
+fraction between 1 and 2 samples: its phase falls short below a stretch of 3 and jumps at 3, so
+`stretchForTransition()` ends at 3, and theta = pi at fs / 6 = 4.0 kHz. All three springs of Econ
+therefore share one dispersion (they still differ in their round trips). High has the same effect
+on its second spring (fC 4085 Hz set, stretch 6, peak at 4.0 kHz); the first (4295 Hz) and the
+third (4515 Hz) are where they are set. Middle: the wet of a note falling with 10 ms at Reverb 10,
+in 2 ms windows: the same level and envelope. Bottom: the output after 1 s of the chord (gain 3,
+Reverb 10, Decay 2 s): T60 1.93 s (High) and 1.96 s (Econ).
+
+Measured (explore summary, unit tests `EconWetLevelIsHighs`, `EconTailDecaysAtTheDecaySettingWithoutFastRepeat`):
+
+| | High | Econ |
+|---|---|---|
+| Wet at Reverb 10 against the dry, chord at -12 dBFS, gain 3 | -16.00 dB | -16.01 dB |
+| T60 at Decay 2 s | 1.93 s | 1.96 s |
+| Echo periodicity, note falling with 10, 30, 80 ms | 0.07, 0.07, 0.25 | 0.04, 0.04, 0.32 |
+| Time per sample on the Mac (Off: 208 ns) | 666 ns | 349 ns |
+
+Half the rate made the wet 0.80 dB louder (the tank alone on band-limited noise: 0.1 dB with one
+spring, 0.5 to 0.7 dB with two; the cause is not isolated), so Econ's tank output is trimmed by
+`c_econTrimDb`, -0.8 dB. On the Mac the reverb costs 458 ns per sample in High and 141 ns in Econ
+(Off is the rest of the pedal), so Econ saves 69 % of it: less than the cascade's three quarters,
+as the half-band pair, the recovery tube and the return stay. The Dwarf's numbers are in
+`docs/plugins/jaystwin.md`.
 
 ## Overdrive: what the amp does
 

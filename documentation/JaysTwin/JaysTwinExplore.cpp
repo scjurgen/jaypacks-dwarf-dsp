@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <complex>
 #include <fstream>
@@ -610,13 +611,14 @@ void writeChain(const std::string& dir, std::ofstream& summary)
 
 /// The pedal with the reverb (bass, mid, treble 5, level 0).
 std::vector<float> reverbPedal(const std::vector<float>& in, const float gain, const float reverb, const float dwell,
-                               const float decay)
+                               const float decay, const float quality = jp::JaysTwinPedal::c_defaultQuality)
 {
     jp::JaysTwinPedal p;
     p.setGain(gain);
     p.setReverb(reverb);
     p.setDwell(dwell);
     p.setDecay(decay);
+    p.setQuality(quality);
     p.reset();
     std::vector<float> out(in.size());
     p.process(in.data(), out.data(), in.size());
@@ -656,7 +658,7 @@ std::vector<float> tankAlone(const std::vector<float>& in, const bool diffused)
     using P = jp::JaysTwinPedal;
     using Stage = jp::SchroederAllPassSoftTransition<1280, 16>;
     jp::SpringReverb tank{c_fs, {0.1f, 4000.0f, 100, 0}};
-    tank.setTank(P::springType(0));
+    tank.setTank(P::springType(0, P::c_highSections));
     tank.setDecay(P::springDecay(P::c_defaultDecay));
     std::vector<Stage> diffuser;
     for (size_t i = 0; i < P::c_diffuserStages; ++i)
@@ -776,10 +778,11 @@ double peakDb(const std::vector<float>& y, const size_t from, const size_t to)
 }
 
 /// The pedal's wet tail of a note: the output at Reverb 10 minus the dry output (gain 3).
-std::vector<float> pedalWet(const std::vector<float>& in)
+std::vector<float> pedalWet(const std::vector<float>& in, const float quality = jp::JaysTwinPedal::c_defaultQuality,
+                            const float decay = jp::JaysTwinPedal::c_defaultDecay)
 {
-    const auto dry = reverbPedal(in, 3.0f, 0.0f, 0.0f, jp::JaysTwinPedal::c_defaultDecay);
-    auto wet = reverbPedal(in, 3.0f, 10.0f, 0.0f, jp::JaysTwinPedal::c_defaultDecay);
+    const auto dry = reverbPedal(in, 3.0f, 0.0f, 0.0f, decay, quality);
+    auto wet = reverbPedal(in, 3.0f, 10.0f, 0.0f, decay, quality);
     for (size_t i = 0; i < wet.size(); ++i)
     {
         wet[i] -= dry[i];
@@ -910,6 +913,134 @@ void writeReverb(const std::string& dir, std::ofstream& summary)
     }
 }
 
+/// Time per sample of the pedal on the Mac (the chord at gain 3, reverb 2), in ns: the best of five runs of 4 s.
+double nanosecondsPerSample(const float quality)
+{
+    const auto in = chord(4 * 48000);
+    std::vector<float> out(in.size());
+    double best = 1e30;
+    for (int run = 0; run < 5; ++run)
+    {
+        jp::JaysTwinPedal p;
+        p.setQuality(quality);
+        p.reset();
+        const auto start = std::chrono::steady_clock::now();
+        for (size_t i = 0; i < in.size(); i += 128)
+        {
+            p.process(in.data() + i, out.data() + i, std::min<size_t>(128, in.size() - i));
+        }
+        const std::chrono::duration<double, std::nano> took = std::chrono::steady_clock::now() - start;
+        best = std::min(best, took.count() / static_cast<double>(in.size()));
+    }
+    return best;
+}
+
+void writeQuality(const std::string& dir, std::ofstream& summary)
+{
+    using P = jp::JaysTwinPedal;
+    constexpr float c_econ{1.0f};
+    constexpr float c_high{2.0f};
+    std::ofstream out(dir + "/jt_quality.txt");
+    // 1. one pass through the main cascade of the first spring, in theory: High at 48 kHz, Econ at 24 kHz
+    const P pedal;
+    out << "@New plot: title=\"One pass of the cascade (first spring)\" logx=true hzticks=true "
+           "labelx=\"frequency (Hz)\" labely=\"group delay (ms)\" miny=0 maxy=60\n";
+    const std::array<std::pair<const jp::SpringReverb*, double>, 2> tanks{
+        {{&pedal.getSpring(), 48000.0}, {&pedal.getEconSpring(), 24000.0}}};
+    for (size_t t = 0; t < tanks.size(); ++t)
+    {
+        const auto& [tank, rate] = tanks[t];
+        const jp::SpectralDelayFilter& cascade = tank->lowFilter(0);
+        out << (t == 0 ? "#High, " : "#Econ, ") << cascade.sections() << " sections at " << rate / 1000.0 << " kHz\n";
+        for (const double f : frequencies(48))
+        {
+            if (f > 6000.0)
+            {
+                break;
+            }
+            out << f << " " << 1000.0 * cascade.groupDelay(2.0 * c_pi * f / rate) / rate << "\n";
+        }
+        double top = 0.0;
+        double topHz = 0.0;
+        for (double f = 3000.0; f < 5000.0; f += 5.0)
+        {
+            const double ms = 1000.0 * cascade.groupDelay(2.0 * c_pi * f / rate) / rate;
+            if (ms > top)
+            {
+                top = ms;
+                topHz = f;
+            }
+        }
+        summary << "quality " << (t == 0 ? "high" : "econ") << ": one pass of the cascade " << cascade.sections()
+                << " sections at " << rate << " Hz, stretch " << cascade.stretch() << ": group delay at DC "
+                << 1000.0 * cascade.groupDelay(0.0) / rate << " ms, 1 kHz "
+                << 1000.0 * cascade.groupDelay(2.0 * c_pi * 1000.0 / rate) / rate << " ms, largest " << top << " ms at "
+                << topHz << " Hz; loop line " << tank->lowLineSamples(0) << " samples\n";
+    }
+    // 2. the wet of a short damped note (10 ms) at Reverb 10: envelope of High and Econ
+    out << "@New plot: title=\"Wet of a note falling with 10 ms, reverb 10\" labelx=\"time (s)\" "
+           "labely=\"wet (dBFS)\" miny=-90 maxy=-20\n";
+    const auto note = dampedNote(2 * 48000, 0.01);
+    for (const float quality : {c_high, c_econ})
+    {
+        const auto e = envelopeDb(pedalWet(note, quality), 0.0, 0.6);
+        out << (quality == c_high ? "#High\n" : "#Econ\n");
+        for (size_t i = 0; i < e.size(); ++i)
+        {
+            out << static_cast<double>(i) * 0.002 << " " << e[i] << "\n";
+        }
+    }
+    for (const double fall : {0.01, 0.03, 0.08})
+    {
+        const auto in = dampedNote(2 * 48000, fall);
+        summary << "echo periodicity, note falling with " << fall * 1000.0 << " ms: high "
+                << echoPeriodicity(pedalWet(in, c_high)) << ", econ " << echoPeriodicity(pedalWet(in, c_econ)) << "\n";
+    }
+    // 3. the tail after 1 s of the chord (decay 2 s): level and fall of both
+    std::vector<float> in = chord(4 * 48000);
+    std::fill(in.begin() + 48000, in.end(), 0.0f);
+    out << "@New plot: title=\"Tail after 1 s of the chord (gain 3, reverb 10, decay 2 s)\" labelx=\"time (s)\" "
+           "labely=\"output level (dBFS)\" miny=-110 maxy=-10\n";
+    for (const float quality : {c_high, c_econ})
+    {
+        const auto y = reverbPedal(in, 3.0f, 10.0f, 0.0f, 2.0f, quality);
+        const auto level = [&y](const size_t from)
+        {
+            double sum = 0.0;
+            for (size_t i = from; i < from + 960; ++i)
+            {
+                sum += static_cast<double>(y[i]) * y[i];
+            }
+            return 10.0 * std::log10(std::max(sum / 960.0, 1e-14));
+        };
+        out << (quality == c_high ? "#High\n" : "#Econ\n");
+        for (size_t i = 0; i + 960 <= y.size(); i += 960)
+        {
+            out << static_cast<double>(i) / 48000.0 << " " << level(i) << "\n";
+        }
+        summary << "quality " << (quality == c_high ? "high" : "econ") << ", decay 2 s: T60 "
+                << 60.0 / (level(72000) - level(120000)) << " s\n";
+    }
+    // wet level against the dry for the clean chord at Reverb 10, and the cost on the Mac
+    const auto chordIn = chord(6 * 48000);
+    for (const float quality : {c_high, c_econ})
+    {
+        const auto dry = reverbPedal(chordIn, 3.0f, 0.0f, 0.0f, P::c_defaultDecay, quality);
+        const auto wet = reverbPedal(chordIn, 3.0f, 10.0f, 0.0f, P::c_defaultDecay, quality);
+        double d = 0.0;
+        double w = 0.0;
+        for (size_t i = 3 * 48000; i < chordIn.size(); ++i)
+        {
+            d += static_cast<double>(dry[i]) * dry[i];
+            w += static_cast<double>(wet[i] - dry[i]) * (wet[i] - dry[i]);
+        }
+        summary << "quality " << (quality == c_high ? "high" : "econ") << ": wet at reverb 10 "
+                << 10.0 * std::log10(w / d) << " dB re dry (chord at -12 dBFS, gain 3)\n";
+    }
+    summary << "time per sample on the Mac (chord, defaults): off " << nanosecondsPerSample(0.0f) << " ns, econ "
+            << nanosecondsPerSample(c_econ) << " ns, high " << nanosecondsPerSample(c_high) << " ns\n";
+}
+
 int main(int argc, char** argv)
 {
     if (argc < 2)
@@ -928,5 +1059,6 @@ int main(int argc, char** argv)
     writeBurst(dir, summary);
     writeImd(dir, summary);
     writeReverb(dir, summary);
+    writeQuality(dir, summary);
     return 0;
 }

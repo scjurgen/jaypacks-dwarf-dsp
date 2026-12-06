@@ -237,7 +237,7 @@ author, 2026-12-04).
 | 1 | Targets: `documentation/JaysTwin/fm3_target.py` (recordings of `documentation/Recorder`, power average, 1/6-octave smoothing), `fm3_jensen.csv` ("2x12 DOUBLE VERB" MIX 091 and 123, R121, M160), `fm3_bludotone.csv` ("2x12 Bludo ASW 57" A, B, B Off-axis, D), chart `jt_fm3_targets.png` | done |
 | 2 | Fit: `fit_cabinet.py` for both (HighPass, HighPass, 4 Peak, LowPass, LowPass; 35 Hz to 16 kHz, bounded roles); 6, 7 and 8 sections compared, 8 chosen; tight bounds chosen over wide ones (no sections working against each other) | done |
 | 3 | Code (0.4.0): `TwinCabinet.h` (two tables, `TwinCabinetType`, `designTwinCabinet`, `setTwinCabinet`; open-back section gone), `JaysTwinPedal.h` (`setCabinet`: coefficients exchanged and the state cleared, both designs made in `setSampleRate`; output trim per cabinet -42.3 and -43.0 dB), port `cabinet` (settings only), preset Scooped re-levelled (-1.5 dB) | done |
-| 4 | Presets and the cabinet: which cabinet suits which preset (research of what players hear in a Twin with Jensens and in a Bludotone cab with ASW speakers), a proposal for the author; until then the presets do not set the cabinet | open |
+| 4 | Presets and the cabinet: no research, the presets do not set the cabinet (the author, 2026-12-05) | dropped |
 | 5 | Tests: `TwinCabinet_test.cpp` rewritten (each table against its target, no subsonic boost, falls above the data, the switch, other rates), pedal test of the switch, host test of both cabinets' levels | done |
 | 6 | Documentation: `documentation/JaysTwin/` (explore program and charts for both cabinets, README), plugin page, references (Fractal wiki cab list with archive, smoothing, Nelder-Mead), `c12k_8ohm.csv` and `trace_chart.py` removed (git keeps them) | done |
 | 7 | Device: `build-dwarf`, `test-device jaystwin` (with the cabinet), `perf` and tables; the author listens on the Dwarf; Krachpedal site refresh prepared locally | open |
@@ -249,6 +249,30 @@ sections: Bludotone 1.78, 1.36 and 1.08 dB rms, Jensen 1.19, 1.09 and 1.05 dB (3
 loud as the input with both cabinets (-0.03 and +0.05 dB), the presets within 0.35 dB of the defaults with the
 Jensen. Changed with the cabinet: Reverb 10 is 16.0 dB below the dry amp (16.4 with the C12K), kicks at Reverb 2
 peak at -12 to -20 dBFS (was -11 to -24), aliases at 3.1 kHz -46 dB at gain 7 (was -41 dB).
+
+## Jays Twin reverb quality
+
+A setting to save CPU on the Dwarf, where the tank was about 28 of 48 points (plan of 2026-12-05,
+`.claude/jaystwin-reverb-quality.md`). Decided by the author (2026-12-05): Reverb quality Off | Econ | High in the
+settings, default High, the presets do not set it; Econ runs the tank at half the rate with fewer sections (both);
+the tool `perf` measures settings beyond the presets.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | `dsp/Filters/HalfbandFir.h` (Kaiser half-band FIR, polyphase decimator and interpolator, amplitude in theory), 6 unit tests, `documentation/Filters/Halfband/` (three lengths, the pair) | done |
+| 2 | Jays Twin 0.5.0: port `quality`; Econ: diffuser, kick and tank at half the rate, 50 sections, trim -0.8 dB; Off: no wet path; both tanks made when the rate is set, a switch clears the wet path; 6 new pedal tests, 1 new host test, the subnormal test at Econ | done |
+| 3 | Documentation: `documentation/JaysTwin/` ("Reverb quality", `jt_quality.png`), plugin page, README, references (half-band, Kaiser's formulas) | done |
+| 4 | Device: `build-dwarf`, `test-device` (72 checks: Off at Reverb 10 against the dry amp, Econ's reverb level), `perf` with `EXTRA_SETTINGS` in `tools/device_tests/perf.py` (Econ and Off) and the tables; the author listens on the Dwarf (Econ against High, the number of sections); Krachpedal site after that | done except the listening and the site |
+
+Measured (`documentation/JaysTwin/README.md`, "Reverb quality"; `docs/plugins/jaystwin.md`): on the Dwarf at the
+defaults High 49.0, Econ 29.4, Off 18.9 points (Econ saves two thirds of the reverb's cost; the half-band pair, the
+recovery and the return stay), memory 1084 kB (+92 kB for the second tank); on the Mac 666, 349 and 208 ns per
+sample. Econ's wet is within 0.01 dB of High's after a -0.8 dB trim (half the rate made it 0.80 dB louder, cause not
+isolated), T60 1.96 s against 1.93 s at Decay 2 s, echo periodicity 0.04 (10 and 30 ms notes) against 0.07. Found on
+the way: at half the rate the spectral delay filter cannot put the chirp's peak at 4.3 kHz (its whole delay plus a
+first-order Thiran allpass for a fraction of 1 to 2 samples falls short below a stretch of 3 and jumps at 3), so all
+springs of Econ peak at 4.0 kHz; High has the same on its second spring (4085 Hz set, 4000 Hz). A change to
+`SpectralDelayFilter` (an AbacDsp port) is the author's decision.
 
 ## Jays Bman
 

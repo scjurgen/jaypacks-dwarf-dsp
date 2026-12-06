@@ -13,7 +13,8 @@ Method, per plugin, repeated for a number of cycles:
     about one per second) over one window;
   - the plugin is added and connected (a plugin with a MIDI input also to mod-ui's MIDI input);
   - CPU with the plugin, one window per setting: the defaults, then every preset that differs
-    from them; for a plugin with scenarios in MIDI_SCENARIOS (an instrument or a MIDI processor)
+    from them, then the plugin's entries in EXTRA_SETTINGS (settings that change the cost but
+    no preset uses, such as a quality setting); for a plugin with scenarios in MIDI_SCENARIOS (an instrument or a MIDI processor)
     the defaults without a note, then those scenarios (a number of notes held on the channel 1
     with the settings of a patch, played the way a USB controller does and released after the
     window); an effect with a MIDI input and no scenarios (chronochroma) is measured as any effect;
@@ -73,14 +74,24 @@ MIDI_SCENARIOS = {
     ],
 }
 
+# per effect: (label, settings over the defaults) measured after the presets, for settings that change the cost but no
+# preset uses
+EXTRA_SETTINGS = {
+    "jaystwin": [
+        ("defaults, reverb quality econ", {"quality": 1}),
+        ("defaults, reverb quality off", {"quality": 0}),
+    ],
+}
+
 
 def plugin_spec(name):
     return json.loads((REPO_DIR / "plugins" / name / f"{name}.json").read_text())
 
 
 def settings_list(name, spec):
-    """[(label, {symbol: value}, notes)]: the defaults, then each preset that differs from them; for a
-    plugin with MIDI_SCENARIOS the defaults without a note ("idle"), then those scenarios."""
+    """[(label, {symbol: value}, notes)]: the defaults, then each preset that differs from them, then the
+    plugin's EXTRA_SETTINGS; for a plugin with MIDI_SCENARIOS the defaults without a note ("idle"), then
+    those scenarios."""
     defaults = {port["symbol"]: port["default"] for port in spec.get("ports-control", [])}
     if spec.get("midi-in") and name in MIDI_SCENARIOS:
         result = [("idle (no note)", defaults, 0)]
@@ -92,6 +103,8 @@ def settings_list(name, spec):
         values = dict(defaults, **preset["values"])
         if values != defaults:
             result.append((f"preset {preset['name']}", values, 0))
+    for label, values in EXTRA_SETTINGS.get(name, []):
+        result.append((label, dict(defaults, **values), 0))
     return result
 
 

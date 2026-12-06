@@ -8,6 +8,7 @@
 #include "dsp/Diffuser/SchroederAllpass.h"
 #include "dsp/Filters/BiquadCascade.h"
 #include "dsp/Filters/FenderToneStack.h"
+#include "dsp/Filters/HalfbandFir.h"
 #include "dsp/Filters/OnePoleHighpass.h"
 #include "dsp/Filters/OnePoleLowpass.h"
 #include "dsp/Filters/TwinCabinet.h"
@@ -67,8 +68,19 @@ namespace jp
  * modelled: vibrato, sag, the screen grids, the output transformer's inductance, the 10 pF across the 3.3M.
  * Antialiasing: the stages' first-order ADAA.
  *
- * All knobs and the dwell are smoothed per sample (c_smoothingMs); spring type, decay and cabinet are settings,
- * applied when they change (a new spring type clears the tank, a new cabinet its filters). The tone stack and the
+ * The reverb quality saves CPU on the Dwarf (the tank is about 28 of 48 points at the defaults): High runs diffuser,
+ * kick and tank at the host rate with c_highSections per spring. Econ runs them at half the rate between a
+ * half-band decimator and interpolator (HalfbandFir.h, c_halfbandTaps; what the tank returns is lowpassed at its fC
+ * of 4.3 kHz, so half the rate loses nothing it plays; the pair adds 21 samples of delay at 48 kHz), with
+ * c_econSections per spring: half the cascade at half the rate, a quarter of the work; fewer sections disperse
+ * less, the chirp of a pass is about half as long, and at 24 kHz (a 48 kHz host) every spring's chirp peaks at 4.0 kHz
+ * (SpectralDelayFilter's stretch ends at 3 samples there; documentation/JaysTwin, "Reverb quality"). Both tanks are
+ * made when the rate is set, so a switch allocates nothing. Off skips the wet path (driver, diffuser, kick, tank,
+ * recovery): the output is that of Reverb 0, and the Reverb knob and the kick do nothing.
+ *
+ * All knobs and the dwell are smoothed per sample (c_smoothingMs); spring type, decay, cabinet and reverb quality are
+ * settings, applied when they change (a new spring type clears the tank, a new cabinet its filters, a new quality
+ * the whole wet path: the tail stops). The tone stack and the
  * bright cap are redesigned every c_designInterval samples while their knobs move and ramp to each new design; the
  * volume taper is applied per sample. The countdown runs per sample, so the output does not depend on the host's block
  * size. The stages' tables are built by the constructor and by setSampleRate() at a new rate (allocates, tens of ms);
@@ -76,7 +88,8 @@ namespace jp
  *
  * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB, bright 0 or 1,
  * reverb 0 to 10, spring 0 to 2 (two, three, one spring), decay in seconds, dwell in dB, kick 0 or 1 (a rising edge
- * kicks; the port is an LV2 trigger, which the host returns to 0), cabinet 0 or 1 (Jensen, Bludotone).
+ * kicks; the port is an LV2 trigger, which the host returns to 0), cabinet 0 or 1 (Jensen, Bludotone), quality 0 to 2
+ * (off, econ, high).
  */
 class JaysTwinPedal
 {
@@ -101,6 +114,29 @@ class JaysTwinPedal
     static constexpr float c_defaultDecay{3.4f};
     static constexpr float c_defaultDwell{0.0f};
     static constexpr float c_defaultCabinet{0.0f};
+    static constexpr float c_defaultQuality{2.0f};
+
+    /// The reverb quality setting, in the order of the plugin's port.
+    enum class ReverbQuality : size_t
+    {
+        Off = 0,
+        Econ = 1,
+        High = 2,
+    };
+    static constexpr size_t c_reverbQualities{3};
+    /// Allpass sections per spring: High as Gamper et al.'s calibrated spring; Econ half, a choice for CPU (the
+    /// author's listening decides).
+    static constexpr size_t c_highSections{100};
+    static constexpr size_t c_econSections{50};
+    /// Half-band filter of Econ: 23 taps at Kaiser's 90 dB give 0.0003 dB of ripple up to 5 kHz and -89 dB from
+    /// 19 kHz, what folds below 5 kHz at half the rate (documentation/Filters/Halfband).
+    static constexpr size_t c_halfbandTaps{23};
+    static constexpr double c_halfbandAttenuationDb{90.0};
+    /// Econ's tank output against High's: half the rate made the wet 0.80 dB louder for the clean chord at
+    /// Reverb 10 (48 kHz; the cause is not isolated: the tank alone on band-limited noise is 0.1 dB louder at half
+    /// the rate with one spring and 0.5 to 0.7 dB with two, documentation/JaysTwin, "Reverb quality"); measured, so
+    /// that Econ and High sit at the same Reverb level.
+    static constexpr float c_econTrimDb{-0.8f};
 
     static constexpr size_t c_springTypes{3};
     static constexpr float c_minDecay{1.2f};
@@ -149,6 +185,10 @@ class JaysTwinPedal
                    TriodeStage{v4bCircuit(), c_buildRate},    PushPullPowerStage{powerCircuit(), c_buildRate}}
         , m_spring{c_buildRate, c_springLimits}
         , m_diffuser{makeDiffuser(c_buildRate)}
+        , m_econSpring{0.5f * c_buildRate, c_econSpringLimits}
+        , m_econDiffuser{makeDiffuser(0.5f * c_buildRate)}
+        , m_decimator{designHalfband<c_halfbandTaps>(c_halfbandAttenuationDb)}
+        , m_interpolator{designHalfband<c_halfbandTaps>(c_halfbandAttenuationDb)}
         , m_kick{c_buildRate}
     {
         for (auto* smoother : smoothers())
@@ -175,12 +215,15 @@ class JaysTwinPedal
         setBright(c_defaultBright);
         setReverb(c_defaultReverb);
         setDwell(c_defaultDwell);
-        m_spring.setTank(springType(static_cast<size_t>(c_defaultSpring)));
+        m_spring.setTank(springType(static_cast<size_t>(c_defaultSpring), c_highSections));
         m_spring.setDecay(springDecay(c_defaultDecay));
+        m_econSpring.setTank(springType(static_cast<size_t>(c_defaultSpring), c_econSections));
+        m_econSpring.setDecay(springDecay(c_defaultDecay));
         for (size_t i = 0; i < c_twinCabinetTypes; ++i)
         {
             m_outputGains[i] = std::pow(10.0f, c_outputDb[i] / 20.0f);
         }
+        m_econTrim = std::pow(10.0f, c_econTrimDb / 20.0f);
         reset();
     }
 
@@ -205,8 +248,12 @@ class JaysTwinPedal
             m_spring.setTank(tank);
             m_spring.setDecay(decay);
             m_diffuser = makeDiffuser(sampleRate);
-            m_kick.setSampleRate(sampleRate);
+            m_econSpring = SpringReverb{0.5f * sampleRate, c_econSpringLimits};
+            m_econSpring.setTank(springType(m_springType, c_econSections));
+            m_econSpring.setDecay(decay);
+            m_econDiffuser = makeDiffuser(0.5f * sampleRate);
             m_stageRate = sampleRate;
+            m_kick.setSampleRate(tankRate());
         }
         m_toneStack.setSampleRate(sampleRate);
         m_toneStack.setRampSamples(c_designInterval);
@@ -266,7 +313,8 @@ class JaysTwinPedal
         if (type != m_springType)
         {
             m_springType = type;
-            m_spring.setTank(springType(type));
+            m_spring.setTank(springType(type, c_highSections));
+            m_econSpring.setTank(springType(type, c_econSections));
             clearDiffuser();
         }
     }
@@ -278,6 +326,7 @@ class JaysTwinPedal
         if (clamped != m_spring.decay().seconds)
         {
             m_spring.setDecay(springDecay(clamped));
+            m_econSpring.setDecay(springDecay(clamped));
         }
     }
 
@@ -291,7 +340,7 @@ class JaysTwinPedal
     void setKick(const float value) noexcept
     {
         const bool pressed = value >= 0.5f;
-        if (pressed && !m_kickPressed)
+        if (pressed && !m_kickPressed && m_quality != ReverbQuality::Off)
         {
             m_kick.kick();
         }
@@ -313,6 +362,20 @@ class JaysTwinPedal
         }
     }
 
+    /// Reverb quality: 0 off, 1 econ, 2 high. A change clears the whole wet path (the tail stops; a click is
+    /// possible, as with the cabinet: not a setting to change within a song).
+    void setQuality(const float value) noexcept
+    {
+        const auto quality =
+            static_cast<ReverbQuality>(std::clamp(std::lround(value), 0L, static_cast<long>(c_reverbQualities) - 1));
+        if (quality != m_quality)
+        {
+            m_quality = quality;
+            m_kick.setSampleRate(tankRate());
+            resetWet();
+        }
+    }
+
     /// Snaps the smoothed knobs to their targets, designs the filters for them and puts every stage at rest.
     void reset() noexcept
     {
@@ -326,14 +389,9 @@ class JaysTwinPedal
         m_bright.reset();
         m_cabinet.reset();
         m_inverterHighpass.reset();
-        m_returnHighpass.reset();
-        m_spring.reset();
-        clearDiffuser();
-        m_kick.reset();
+        resetWet();
         m_stages.v2a.reset();
         m_stages.v2b.reset();
-        m_stages.driver.reset();
-        m_stages.recovery.reset();
         m_stages.v4b.reset();
         m_stages.power.reset();
         m_countdown = c_designInterval;
@@ -379,6 +437,11 @@ class JaysTwinPedal
         return static_cast<TwinCabinetType>(m_cabinetType);
     }
 
+    [[nodiscard]] ReverbQuality getQuality() const noexcept
+    {
+        return m_quality;
+    }
+
     [[nodiscard]] const Stages& getStages() const noexcept
     {
         return m_stages;
@@ -411,9 +474,16 @@ class JaysTwinPedal
         return m_returnHighpassHz;
     }
 
+    /// The tank of High, at the host rate.
     [[nodiscard]] const SpringReverb& getSpring() const noexcept
     {
         return m_spring;
+    }
+
+    /// The tank of Econ, at half the host rate.
+    [[nodiscard]] const SpringReverb& getEconSpring() const noexcept
+    {
+        return m_econSpring;
     }
 
     [[nodiscard]] const TankKick& getKick() const noexcept
@@ -434,15 +504,16 @@ class JaysTwinPedal
             std::lround(c_diffuserDattorroSamples[stage] * c_diffuserStretch * sampleRate / c_dattorroRate));
     }
 
-    /// The tank of a spring type: 0 two springs (the Twin's 4AB3C1B is a long two-spring tank), 1 three springs,
-    /// 2 one spring. The spring is the one calibrated spring in the literature, a Leem Pro KA-1210 (Gamper et al.,
-    /// DAFx-11, table 1, manual column: 56 ms, 4300 Hz, 100 sections at 0.62); the second is 7 % longer with fC 5 %
-    /// lower, the third 7 % shorter with fC 5 % higher, coupled by 0.1 rad (the spread of AbacDsp
-    /// documentation/Reverbs/Spring, chosen there, not measured). No wide-band series: with it the pedal overran the
-    /// Dwarf (the author, 2026-12-03: dropped).
-    [[nodiscard]] static SpringReverb::Tank springType(const size_t type) noexcept
+    /// The tank of a spring type with sections allpass sections per spring: 0 two springs (the Twin's 4AB3C1B is a long
+    /// two-spring tank), 1 three springs, 2 one spring. The spring is the one calibrated spring in the literature, a
+    /// Leem Pro KA-1210 (Gamper et al., DAFx-11, table 1, manual column: 56 ms, 4300 Hz, 100 sections at 0.62); the
+    /// second is 7 % longer with fC 5 % lower, the third 7 % shorter with fC 5 % higher, coupled by 0.1 rad (the spread
+    /// of AbacDsp documentation/Reverbs/Spring, chosen there, not measured). No wide-band series: with it the pedal
+    /// overran the Dwarf (the author, 2026-12-03: dropped).
+    [[nodiscard]] static SpringReverb::Tank springType(const size_t type, const size_t sections) noexcept
     {
         SpringReverb::Spring first{};
+        first.lowSections = sections;
         first.highSections = 0;
         SpringReverb::Spring longer = first;
         longer.roundTripSeconds = first.roundTripSeconds * 1.07f;
@@ -544,7 +615,8 @@ class JaysTwinPedal
     static constexpr float c_turnsRatio{0.01788854f};
     /// V4B's source resistance over the return's 470k: the wiper's weight against V2B's plate at the grid node.
     static constexpr float c_returnWeight{static_cast<float>((3.3e6 + 32.2e3) / c_reverbAttenuation)};
-    static constexpr SpringReverb::Limits c_springLimits{0.1f, 4000.0f, 100, 0};
+    static constexpr SpringReverb::Limits c_springLimits{0.1f, 4000.0f, c_highSections, 0};
+    static constexpr SpringReverb::Limits c_econSpringLimits{0.1f, 4000.0f, c_econSections, 0};
     /// A full jolt at the tank's input.
     static constexpr float c_kickVolts{c_kickOverDrive * c_driverSwingVolts * c_turnsRatio * c_tankGain};
     /// Longest diffuser stage at 48 kHz with a margin (1223 samples); the buffers scale with the rate.
@@ -571,16 +643,66 @@ class JaysTwinPedal
         {
             stage.clear();
         }
+        for (auto& stage : m_econDiffuser)
+        {
+            stage.clear();
+        }
     }
 
-    [[nodiscard]] float diffuse(const float in) noexcept
+    [[nodiscard]] static float diffuse(Diffuser& diffuser, const float in) noexcept
     {
         float x = in;
-        for (auto& stage : m_diffuser)
+        for (auto& stage : diffuser)
         {
             x = stage.step(x);
         }
         return x;
+    }
+
+    /// Rate of the tank, the diffuser and the kick: half the host rate for Econ.
+    [[nodiscard]] float tankRate() const noexcept
+    {
+        return m_quality == ReverbQuality::Econ ? 0.5f * m_stageRate : m_stageRate;
+    }
+
+    /// Puts the wet path at rest: driver, diffusers, kick, both tanks, the half-band pair, recovery, return.
+    void resetWet() noexcept
+    {
+        m_stages.driver.reset();
+        clearDiffuser();
+        m_kick.reset();
+        m_spring.reset();
+        m_econSpring.reset();
+        m_decimator.reset();
+        m_interpolator.reset();
+        m_econHeld = 0.0f;
+        m_econNext = 0.0f;
+        m_econOdd = false;
+        m_stages.recovery.reset();
+        m_returnHighpass.reset();
+    }
+
+    /// The tank's output for its input at the host rate (secondary volts times c_tankGain, the kick added after the
+    /// diffuser). Econ decimates every second sample, runs the tank once, and hands out the two interpolated
+    /// samples in turn.
+    [[nodiscard]] float tank(const float send) noexcept
+    {
+        if (m_quality == ReverbQuality::High)
+        {
+            return m_spring.process(diffuse(m_diffuser, send) + m_kick.next() * c_kickVolts);
+        }
+        if (!m_econOdd)
+        {
+            m_econOdd = true;
+            m_econHeld = send;
+            return m_econNext;
+        }
+        m_econOdd = false;
+        const float low = m_decimator.process(m_econHeld, send);
+        const float out = m_econTrim * m_econSpring.process(diffuse(m_econDiffuser, low) + m_kick.next() * c_kickVolts);
+        float first = 0.0f;
+        m_interpolator.process(out, first, m_econNext);
+        return first;
     }
 
     /// Plate resistance in parallel with the plate resistor, at the stage's operating point.
@@ -656,10 +778,15 @@ class JaysTwinPedal
         const float v2a = m_stages.v2a.process(in * c_inputVolts);
         const float wiper = m_bright.process(m_toneStack.process(v2a)) * volumeForTravel(gain);
         const float v2b = m_stages.v2b.process(wiper);
-        const float driver = m_stages.driver.process(v2b * m_dwell.next());
-        const float jolt = m_kick.next() * c_kickVolts;
-        const float tank = m_spring.process(diffuse(driver * c_turnsRatio * c_tankGain) + jolt);
-        const float wet = m_returnHighpass.process(m_stages.recovery.process(tank)) * m_reverb.next();
+        const float dwell = m_dwell.next();
+        const float reverb = m_reverb.next();
+        float wet = 0.0f;
+        if (m_quality != ReverbQuality::Off)
+        {
+            const float driver = m_stages.driver.process(v2b * dwell);
+            const float returned = tank(driver * c_turnsRatio * c_tankGain);
+            wet = m_returnHighpass.process(m_stages.recovery.process(returned)) * reverb;
+        }
         const float v4b = m_stages.v4b.process(v2b + c_returnWeight * wet);
         const float grid = m_inverterHighpass.process(v4b * m_inverterDivider);
         const float secondary = m_stages.power.process(grid);
@@ -685,6 +812,10 @@ class JaysTwinPedal
     OnePoleHighpass m_returnHighpass;
     SpringReverb m_spring;
     Diffuser m_diffuser;
+    SpringReverb m_econSpring;
+    Diffuser m_econDiffuser;
+    HalfbandDecimator<c_halfbandTaps> m_decimator;
+    HalfbandInterpolator<c_halfbandTaps> m_interpolator;
     TankKick m_kick;
     BiquadCascade<c_twinCabinetSections> m_cabinet;
 
@@ -694,6 +825,11 @@ class JaysTwinPedal
     float m_returnHighpassHz{400.0f};
     size_t m_springType{static_cast<size_t>(c_defaultSpring)};
     size_t m_cabinetType{static_cast<size_t>(c_defaultCabinet)};
+    ReverbQuality m_quality{static_cast<ReverbQuality>(static_cast<size_t>(c_defaultQuality))};
+    float m_econTrim{1.0f};
+    float m_econHeld{0.0f};
+    float m_econNext{0.0f};
+    bool m_econOdd{false};
     bool m_kickPressed{false};
     size_t m_countdown{c_designInterval};
     float m_designedBass{-1.0f};

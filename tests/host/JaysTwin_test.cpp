@@ -130,7 +130,8 @@ TEST_F(JaysTwin, TtlDefaultsAreThePedalDefaults)
                                                 {"decay", P::c_defaultDecay},
                                                 {"dwell", P::c_defaultDwell},
                                                 {"kick", 0.0f},
-                                                {"cabinet", P::c_defaultCabinet}};
+                                                {"cabinet", P::c_defaultCabinet},
+                                                {"quality", P::c_defaultQuality}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {
@@ -310,19 +311,46 @@ TEST_F(JaysTwin, DecayingTailHasNoSubnormals)
 TEST_F(JaysTwin, ReverbTailHasNoSubnormals)
 {
     // the shortest decay, 1 s of the chord, then 11 s of silence: about 500 dB of decay, so the tank's
-    // anti-subnormal offset is all that is left
+    // anti-subnormal offset is all that is left; High and Econ
     std::vector<float> input = chord(48000 * 12);
     std::fill(input.begin() + 48000, input.end(), 0.0f);
-    const auto out = instance({{"gain", 11.0f}, {"bass", 10.0f}, {"reverb", 10.0f}, {"decay", 1.2f}, {"spring", 1.0f}})
-                         ->process(input, 128);
-    size_t subnormals = 0;
-    for (const float y : out)
+    for (const float quality : {2.0f, 1.0f})
     {
-        subnormals += std::fpclassify(y) == FP_SUBNORMAL ? 1u : 0u;
+        const auto out = instance({{"gain", 11.0f},
+                                   {"bass", 10.0f},
+                                   {"reverb", 10.0f},
+                                   {"decay", 1.2f},
+                                   {"spring", 1.0f},
+                                   {"quality", quality}})
+                             ->process(input, 128);
+        size_t subnormals = 0;
+        for (const float y : out)
+        {
+            subnormals += std::fpclassify(y) == FP_SUBNORMAL ? 1u : 0u;
+        }
+        std::cout << "[ twin     ] quality " << quality << ", reverb tail after 11 s: " << std::abs(out.back()) << "\n";
+        EXPECT_EQ(subnormals, 0u) << quality;
+        EXPECT_LT(std::abs(out.back()), 1e-12f) << quality;
     }
-    std::cout << "[ twin     ] reverb tail after 11 s: " << std::abs(out.back()) << "\n";
-    EXPECT_EQ(subnormals, 0u);
-    EXPECT_LT(std::abs(out.back()), 1e-12f);
+}
+
+TEST_F(JaysTwin, ReverbQualityKeepsTheLevelAndOffIsReverbZero)
+{
+    // the clean chord at Reverb 10: Econ as loud as High, Off exactly the output of Reverb 0. The wet alone agrees
+    // within 0.01 dB (c_econTrimDb, JaysTwinPedal_test); the sum with the dry differs by 0.28 dB, as the wet adds to
+    // the dry at another phase (21 samples more delay through the half-band pair, other echo phases)
+    const auto input = chord(48000 * 4);
+    const auto level = [&](const Settings& settings)
+    {
+        const auto out = instance(settings)->process(input, 128);
+        return rmsDb(std::vector<float>(out.begin() + 2 * 48000, out.end()), 48000);
+    };
+    const double high = level({{"reverb", 10.0f}});
+    const double econ = level({{"reverb", 10.0f}, {"quality", 1.0f}});
+    std::cout << "[ twin     ] chord at reverb 10: high " << high << " dBFS rms, econ " << econ << " dBFS rms\n";
+    EXPECT_NEAR(econ, high, 0.5);
+    EXPECT_EQ(instance({{"reverb", 10.0f}, {"quality", 0.0f}})->process(input, 128),
+              instance({{"reverb", 0.0f}})->process(input, 128));
 }
 
 }

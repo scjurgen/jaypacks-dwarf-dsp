@@ -99,13 +99,14 @@ A Fender Twin Reverb amp and 2x12 cabinet for guitar: the AB763's three preamp t
 bright switch, phase inverter and 6L6GC power tubes with their feedback and the bias shift after loud chords (the
 gain goes up to eleven), the spring reverb with its tube driver and recovery (chirping springs, mixed in before the
 power tubes, and a kick switch that makes the springs crash), and two cabinets (a Twin with Jensens, a Bludotone
-oval back) fitted to measured cabinet responses.
+oval back) fitted to measured cabinet responses. A Reverb quality setting (High, Econ, Off) trades the reverb's
+detail for CPU.
 
 Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
 
 **Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaystwin`); the spring reverb (0.3.0)
-has the level and diffuser from the author's listening; the kick's stronger level waits for the next listening test
-on the Dwarf.
+has the level and diffuser from the author's listening; the kick's stronger level, the two cabinets (0.4.0) and the
+reverb quality Econ (0.5.0) wait for the next listening test on the Dwarf.
 
 <br clear="left">
 
@@ -172,7 +173,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
-| `jaystwin` | 0.4.0 | 55 % (preset Bright clean) | 992 kB | 90 kB |
+| `jaystwin` | 0.5.0 | 56 % (preset Bright clean) | 1084 kB | 102 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.1 | 50 % (12 notes, Section Brass) | 2498 kB | 513 kB |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Device integration test of jaystwin on the Dwarf (Jays Twin step 3, tube stages since 0.2.0, spring reverb
-and kick since 0.3.0, two cabinets since 0.4.0).
+and kick since 0.3.0, two cabinets since 0.4.0, reverb quality since 0.5.0).
 
 Needs siggen, meter and jaystwin installed (tools/jp.py test-device jaystwin deploys them) and
 the Mac test build for the expected values (build-tests, target jaystwin_expected). Empties
@@ -11,14 +11,15 @@ the graph and builds
     added (reported only: performance is statistics, no ceiling),
   - bypass on gives exactly the input, off does not,
   - the transfer function: band gains of white noise at -80 dBFS (where the stages are linear)
-    for six settings at Reverb 0, one with the Bludotone cabinet (the designed response is the dry amp's; a reverb tail longer
+    for seven settings at Reverb 0 or with reverb quality off (Reverb 10: must be the dry amp), one with the
+    Bludotone cabinet (the designed response is the dry amp's; a reverb tail longer
     than the meter's blocks would lower the coherence) against the pedal on the Mac with the meter's analysis
     (jaystwin_expected transfer): within 0.1 dB from 250 Hz up, within 0.5 dB at 125 Hz, the
     63 Hz band reported only (the cabinet's steep low cut, see LOW_BAND_HZ),
   - the drive: level of a driven 237 Hz sine at -12 dBFS relative to the input at gain 0, 5, 10 and
     11, Reverb 0, against the Mac (jaystwin_expected level),
-  - the reverb: the same sine's level at four reverb settings (Reverb 10 and 5, dwell +12 at gain 7,
-    three springs; decay 1.2 s) after the tank has emptied in silence, against the Mac,
+  - the reverb: the same sine's level at five reverb settings (Reverb 10 and 5, dwell +12 at gain 7,
+    three springs, reverb quality econ; decay 1.2 s) after the tank has emptied in silence, against the Mac,
   - the kick: on silence at Reverb 10, three presses of the trigger port, each followed by a crash (which also
     shows that the host returns the trigger to 0 after a press: the pedal kicks on a rising edge only), no
     non-finite and no denormal samples,
@@ -83,6 +84,7 @@ TRANSFER_SETTINGS = [
     {"treble": 10, "bright": 1, "gain": 2, "reverb": 0},
     {"gain": 11, "bass": 7, "mid": 2, "treble": 7, "reverb": 0},
     {"cabinet": 1, "reverb": 0},
+    {"reverb": 10, "quality": 0},
 ]
 LEVEL_GAINS = [0, 5, 10, 11]
 # the reverb's level checks: the shortest decay, so that 4 s of silence empty the tank (200 dB) and the second of
@@ -92,6 +94,7 @@ REVERB_SETTINGS = [
     {"gain": 3, "reverb": 5, "decay": 1.2},
     {"gain": 7, "reverb": 10, "decay": 1.2, "dwell": 12},
     {"gain": 3, "reverb": 10, "decay": 1.2, "spring": 1},
+    {"gain": 3, "reverb": 10, "decay": 1.2, "quality": 1},
 ]
 REVERB_CLEAR = 4.0
 REVERB_TOLERANCE_DB = 0.1

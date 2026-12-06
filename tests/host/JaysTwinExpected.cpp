@@ -87,6 +87,10 @@ bool apply(jp::JaysTwinPedal& pedal, const char* setting)
     {
         pedal.setCabinet(value);
     }
+    else if (symbol == "quality")
+    {
+        pedal.setQuality(value);
+    }
     else
     {
         return false;

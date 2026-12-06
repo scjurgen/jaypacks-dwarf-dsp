@@ -8,6 +8,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | Header | Used by | CMake target |
 |---|---|---|
 | `dsp/Filters/ChebyshevBiquad.h` (with `RampedBiquad.h`, `Biquad.h`) | `Filters/Chebyshev/ChebyshevExplore.cpp` | `ChebyshevExplore` |
+| `dsp/Filters/HalfbandFir.h` | `Filters/Halfband/HalfbandExplore.cpp` | `HalfbandExplore` |
 | `dsp/Generators/DissanovaCarrier.h`, `RingModulator.h`, `PulseCarrierSource.h`, `CarrierPhase.h`, `dsp/Wavetables/BankCarrierSource.h`, `WaveTableBank.h`, `WaveTableOscillator.h`, `dsp/Filters/ChebyshevBiquad.h` (through the chain) | `Dissanova/DissanovaExplore.cpp` | `DissanovaExplore` |
 | `dsp/Filters/PinkFilter.h` | `Filters/PinkFilter/PinkFilterExplore.cpp` | `PinkFilterExplore` |
 | `dsp/Filters/OnePoleLowpass.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Analysis/AnalysisExplore.cpp` | `PoleMixingExplore`, `AnalysisExplore` |
@@ -20,7 +21,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Reverbs/FdnTank.h` | `Eigenghost/EigenghostExplore.cpp` | `EigenghostExplore` |
 | `plugins/siggen/SigGenPedal.h` (as the plugin on the Dwarf, not included) | `Recorder/recorder.py` | none (Python, needs the hardware) |
 | `plugins/eigenghost/EigenghostPedal.h`, `dsp/BlockProcessors/BlockProcVibrato.h`, `dsp/Analysis/ZeroCrossingFrequency.h` | `Eigenghost/EigenghostExplore.cpp` | `EigenghostExplore` |
-| `plugins/jaystwin/JaysTwinPedal.h` with `dsp/NonLinear/TriodeStage.h`, `PushPullPowerStage.h` (with `KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`), `dsp/Reverbs/SpringReverb.h` (with `dsp/Filters/SpectralDelayFilter.h`, `Biquad.h`), `dsp/Diffuser/SchroederAllpass.h` (the input diffuser), `dsp/Generators/TankKick.h` (the kick, with `dsp/Numbers/Random.h`), `dsp/Filters/FenderToneStack.h`, `VolumeBright.h`, `OnePoleHighpass.h`, `BiquadCascade.h`, `TwinCabinet.h` (with `Biquad.h`), `dsp/NonLinear/AtanDrive.h` (the previous pedal, for comparison) | `JaysTwin/JaysTwinExplore.cpp` | `JaysTwinExplore` |
+| `plugins/jaystwin/JaysTwinPedal.h` with `dsp/NonLinear/TriodeStage.h`, `PushPullPowerStage.h` (with `KorenTube.h`, `GridCoupling.h`, `TabulatedCurve.h`), `dsp/Reverbs/SpringReverb.h` (with `dsp/Filters/SpectralDelayFilter.h`, `Biquad.h`), `dsp/Diffuser/SchroederAllpass.h` (the input diffuser), `dsp/Generators/TankKick.h` (the kick, with `dsp/Numbers/Random.h`), `dsp/Filters/HalfbandFir.h` (reverb quality Econ), `dsp/Filters/FenderToneStack.h`, `VolumeBright.h`, `OnePoleHighpass.h`, `BiquadCascade.h`, `TwinCabinet.h` (with `Biquad.h`), `dsp/NonLinear/AtanDrive.h` (the previous pedal, for comparison) | `JaysTwin/JaysTwinExplore.cpp` | `JaysTwinExplore` |
 | `dsp/Filters/FenderToneStack.h` (with `RampedBiquad.h`, `Biquad.h`, `BilinearTransform.h`), `BassmanCabinet.h`, `BiquadCascade.h`, `dsp/NonLinear/AtanDrive.h` | `JaysBman/JaysBmanExplore.cpp` | `JaysBmanExplore` |
 | `dsp/Dynamics/Compressor.h`, `dsp/Analysis/EnvelopeFollower.h` (with `dsp/Filters/Biquad.h`) | `Compressor/CompressorExplore.cpp` | `CompressorExplore` |
 | `dsp/Wavetables/WaveTableBank.h`, `WaveTableOscillator.h` | `Wavetables/WavetablesExplore.cpp` | `WavetablesExplore` |
