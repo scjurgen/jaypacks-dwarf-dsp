@@ -7,8 +7,8 @@ analysis code the Mac tests use (`dsp/Analysis/`).
 
 | Plugin | Bundle | Role | Reference |
 |---|---|---|---|
-| probe | `jaypacks-probe.lv2` | Smallest plugin with control outputs: echo of an input, audio time, and counters of the MIDI messages it receives, passes them on to its MIDI output and sends every note on through the host's worker thread and back. Checks the readback path, the MIDI path and the worker | `docs/plugins/probe.md` |
-| siggen | `jaypacks-siggen.lv2` | Deterministic test signals | `docs/plugins/siggen.md` |
+| probe | `jaypacks-probe.lv2` | Smallest plugin with control outputs: echo of an input, audio time, and counters of the MIDI messages it receives, passes them on to its MIDI output and sends every note on through the host's worker thread and back; checks SysEx against a test format, passes it on and sends bursts of test messages. Checks the readback path, the MIDI path, SysEx and the worker | `docs/plugins/probe.md` |
+| siggen | `jaypacks-siggen.lv2` | Deterministic test signals; reports its start, progress, sweep end and off by SysEx and takes a restart command | `docs/plugins/siggen.md` |
 | meter | `jaypacks-meter.lv2` | Measures a signal against a reference in windows | `docs/plugins/meter.md` |
 
 ## The readback path (measured on the device, 2026-10-15)
@@ -44,8 +44,8 @@ counted, mask 0xFFFF), an MPE-style burst of note on, pitch bend, channel pressu
 channels 2 to 16 (60 of 60, mask 0xFFFE, the last message intact), 500 messages one
 millisecond apart (500 of 500), and a program change and a timing clock (both arrive). The
 sender, `tools/device_tests/alsa_midi_send.py`, runs on the device, so a test only calls
-`modui.midi_send([(milliseconds, [status, data1, data2]), ...])`; the timing is good to about
-a millisecond, not sample accurate.
+`modui.midi_send([(milliseconds, [status, data1, data2]), ...])` (a complete SysEx message, F0 ... F7, is one entry of
+any length); the timing is good to about a millisecond, not sample accurate.
 
 The probe also passes every message on to its MIDI output (`midiSent`, `midiDropped`) and sends every note on to the
 host's worker thread (`workerJobs` counts the jobs worked, `workerAnswers` the answers back on the audio thread,
@@ -53,6 +53,25 @@ host's worker thread (`workerJobs` counts the jobs worked, `workerAnswers` the a
 output to a second one: all 16 channels (16 of 16), a burst of 500 messages (500 of 500) and 200 note ons one
 millisecond apart arrive in the second probe, and the first probe's worker works and answers every note on (16 of 16,
 200 of 200). The worker figures of the host are in `docs/device.md`.
+
+Since 0.2.0 the probe also checks system exclusive data against a test format with sequence number and checksum
+(`sysexGood`, `sysexBad`, `sysexGaps`, format in `docs/plugins/probe.md`), passes it on, and sends bursts of test
+messages on a press of `sysexBurst`, so a check can send SysEx into the device and read what arrived, and send it
+out of the device and compare on the Mac. `tools/device_tests/sysex_check.py` measures three paths with it, each run
+on a freshly loaded probe: A inside the device (ALSA sequencer, jackd's bridge, merger, probe), B from the Mac through
+the interface and the DIN jack, C from the probe through the DIN jack to the Mac (python-rtmidi, found by trying which
+port of the ESI MIDIMATE eX is cabled). Sizes 10 to 4096 bytes at three spacings (A: 100, 10, 1 ms; B and C: 2, 1 and
+0.5 times the time on a DIN cable, C at most the probe's 1000 ms), 40 messages per run (fewer for the slow ones). The
+table (events, good, bad, gaps, dropped, bytes/s, jitter, verdict clean, split, lost or damaged) is also written to
+`build-dwarf/scratch/sysex_check.txt`. It is a measurement: the only check is that 10 and 64 byte messages arrive on
+path A. Results: `docs/device.md`, MIDI, SysEx (up to 1024 bytes inside the device; nothing through the DIN jack).
+
+siggen 0.2.0 writes its status as SysEx (`docs/midi-sysex.md`) and takes a restart command. `tools/device_tests/test_siggen.py`
+wires the board's MIDI input to siggen and siggen's MIDI output to a probe, which counts the messages (they are not its
+test format, so only events, bytes and the last length are used): a one second one shot sweep at 48 kHz gives exactly 11
+events and 299 bytes (Start 34, nine Progress of 27, Sweep end 22), a note, a controller, other SysEx, the probe's test
+message, a Progress message, a Restart with an id that is too large and one with a damaged checksum change nothing, and
+the Restart command restarts it. The Mac end (a USB MIDI device on the Dwarf, `tools/sysex.py`) is not tried yet.
 
 ## Measurement protocol
 

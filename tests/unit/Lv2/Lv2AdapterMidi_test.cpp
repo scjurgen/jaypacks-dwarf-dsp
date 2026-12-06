@@ -1,5 +1,5 @@
 // The MIDI input of lv2/Lv2Adapter.h without a plugin binary: a recording pedal shows in which
-// order the adapter calls process() and midi() for a block with events.
+// order the adapter calls process(), midi() and sysex() for a block with events.
 
 #include <array>
 #include <cstdint>
@@ -55,6 +55,21 @@ class RecordingPedal
     }
 };
 
+/// Also takes system exclusive data: logs every byte it was given.
+class SysexPedal : public RecordingPedal<1>
+{
+  public:
+    void sysex(const uint8_t* msg, const uint32_t size) noexcept
+    {
+        std::string entry = "s";
+        for (uint32_t i = 0; i < size; ++i)
+        {
+            entry += (i == 0 ? "" : ",") + number(msg[i]);
+        }
+        g_log.push_back(entry);
+    }
+};
+
 struct MonoPorts
 {
     using Pedal = RecordingPedal<1>;
@@ -85,6 +100,21 @@ struct StereoPorts
     static constexpr bool c_worker{false};
 };
 
+struct SysexPorts
+{
+    using Pedal = SysexPedal;
+    static constexpr const char* c_uri{"urn:test:sysex"};
+    static constexpr uint32_t c_audioInputs{0};
+    static constexpr uint32_t c_audioOutputs{1};
+    static constexpr std::array<ControlInput<Pedal>, 0> c_controlInputs{};
+    static constexpr std::array<ControlOutput<Pedal>, 0> c_controlOutputs{};
+    static constexpr bool c_midiInput{true};
+    static constexpr uint32_t c_midiIndex{1};
+    static constexpr bool c_midiOutput{false};
+    static constexpr uint32_t c_midiOutIndex{0};
+    static constexpr bool c_worker{false};
+};
+
 LV2_URID mapUri(LV2_URID_Map_Handle, const char* uri)
 {
     return std::strcmp(uri, LV2_MIDI__MidiEvent) == 0 ? c_midiEventUrid : c_otherUrid;
@@ -95,7 +125,7 @@ class Sequence
 {
   public:
     Sequence()
-        : m_bytes(4096, 0)
+        : m_bytes(8192, 0)
     {
         auto* sequence = reinterpret_cast<LV2_Atom_Sequence*>(m_bytes.data());
         sequence->atom.type = c_otherUrid;
@@ -241,6 +271,55 @@ TEST(Lv2AdapterMidi, ShortMessagesAreZeroPaddedAndLongOnesAndOtherAtomsAreDroppe
     adapted.connectMidi(sequence.data());
     adapted.run(16);
     EXPECT_EQ(g_log, (Log{"p0:1", "m208,77,0/2", "p1:1", "m248,0,0/1", "p2:3", "m192,5,0/2", "p5:11"}));
+}
+
+TEST(Lv2AdapterMidi, WithoutSysexAShortSystemExclusiveStillGoesToMidi)
+{
+    Adapted<MonoPorts> adapted;
+    Sequence sequence;
+    sequence.add(2, {0xF0, 0x7D, 0xF7}).add(4, {0xF0, 0x7D, 1, 0xF7});
+    adapted.connectMidi(sequence.data());
+    adapted.run(8);
+    EXPECT_EQ(g_log, (Log{"p0:2", "m240,125,247/3", "p2:6"}));
+}
+
+TEST(Lv2AdapterMidi, SystemExclusiveGoesToSysexAtItsFrameWithAllItsBytes)
+{
+    Adapted<SysexPorts> adapted;
+    Sequence sequence;
+    sequence.add(0, {0x90, 60, 100})
+        .add(10, {0xF0, 0x7D, 1, 2, 3, 0xF7})
+        .add(10, {0xB0, 7, 99})
+        .add(20, {0xF0, 0x7D, 0xF7})
+        .add(30, {0xF0, 0x7D, 4, 5})
+        .add(40, {6, 7, 8, 0xF7})
+        .add(50, {0xF8})
+        .add(60, {0xF0, 0x7D, 9, 0xF7}, c_otherUrid);
+    adapted.connectMidi(sequence.data());
+    adapted.run(64);
+    EXPECT_EQ(g_log, (Log{"m144,60,100/3", "p0:10", "s240,125,1,2,3,247", "m176,7,99/3", "p10:10", "s240,125,247",
+                          "p20:10", "s240,125,4,5", "p30:10", "s6,7,8,247", "p40:10", "m248,0,0/1", "p50:14"}))
+        << "the short F0 ... F7, an unterminated start and a continuation reach sysex() unchanged";
+}
+
+TEST(Lv2AdapterMidi, ALongSystemExclusiveArrivesWhole)
+{
+    Adapted<SysexPorts> adapted;
+    std::vector<uint8_t> message(1024, 0x55);
+    message.front() = 0xF0;
+    message.back() = 0xF7;
+    Sequence sequence;
+    sequence.add(5, message);
+    adapted.connectMidi(sequence.data());
+    adapted.run(16);
+    ASSERT_EQ(g_log.size(), 3u);
+    std::string expected = "s240";
+    for (size_t i = 1; i + 1 < message.size(); ++i)
+    {
+        expected += ",85";
+    }
+    EXPECT_EQ(g_log[1], expected + ",247");
+    EXPECT_EQ(g_log[2], "p5:11");
 }
 
 TEST(Lv2AdapterMidi, EveryAudioOutputIsOffsetAlike)

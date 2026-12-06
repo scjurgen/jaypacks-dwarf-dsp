@@ -1,5 +1,6 @@
 // Tests of the probe test plugin through its built LV2 binary (<build>/lv2/jaypacks-probe.lv2):
-// audio passes unchanged, the control outputs report the echo and the audio time.
+// audio passes unchanged, the control outputs report the echo and the audio time, the MIDI and SysEx counters,
+// the MIDI and SysEx pass-through, the worker round trip and the SysEx burst.
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -7,6 +8,7 @@
 
 #include "Lv2Host.h"
 #include "dsp/Numbers/Random.h"
+#include "plugins/probe/ProbePedal.h"
 
 namespace jp::host
 {
@@ -255,6 +257,174 @@ TEST_F(Probe, ActivateClearsTheWorkerAndMidiOutputCounters)
     EXPECT_EQ(probe->output("workerAnswers"), 0.0f);
     EXPECT_EQ(probe->output("workerNote"), 0.0f);
     EXPECT_EQ(probe->output("midiSent"), 0.0f);
+}
+
+namespace
+{
+using SysexTest = ProbePedal::SysexTest;
+
+std::vector<uint8_t> testMessage(const uint32_t sequence, const uint32_t length)
+{
+    std::vector<uint8_t> message(length);
+    SysexTest::make(sequence, length, message.data());
+    return message;
+}
+
+void pressBurst(Instance& probe, const float count, const float length, const float intervalMs)
+{
+    probe.setControl("burstCount", count);
+    probe.setControl("burstLength", length);
+    probe.setControl("burstInterval", intervalMs);
+    probe.setControl("sysexBurst", 1.0f);
+}
+}
+
+TEST_F(Probe, SysexTestMessagesAreCountedAndChecked)
+{
+    auto probe = instance();
+    probe->sendSysex(0, testMessage(5, 10));
+    probe->sendSysex(100, testMessage(6, 64));
+    probe->sendSysex(100, testMessage(7, 4096));
+    std::ignore = probe->process(std::vector<float>(256, 0.0f), 128);
+    EXPECT_EQ(probe->output("sysexEvents"), 3.0f);
+    EXPECT_EQ(probe->output("sysexBytes"), 10.0f + 64.0f + 4096.0f);
+    EXPECT_EQ(probe->output("sysexLength"), 4096.0f);
+    EXPECT_EQ(probe->output("sysexGood"), 3.0f);
+    EXPECT_EQ(probe->output("sysexBad"), 0.0f);
+    EXPECT_EQ(probe->output("sysexGaps"), 0.0f);
+    EXPECT_EQ(probe->output("sysexSeq"), 7.0f);
+    EXPECT_EQ(probe->output("midiEvents"), 0.0f) << "SysEx is not counted as a MIDI message";
+}
+
+TEST_F(Probe, FragmentsAndDamagedMessagesCountAsBad)
+{
+    auto probe = instance();
+    const auto good = testMessage(9, 40);
+    auto damaged = good;
+    damaged[20] = static_cast<uint8_t>((damaged[20] + 1) & 0x7F);
+    probe->sendSysex(0, {good.begin(), good.begin() + 20});    // a start without F7
+    probe->sendSysex(1, {good.begin() + 20, good.end()});      // the rest
+    probe->sendSysex(2, damaged);                              // a changed payload byte
+    probe->sendSysex(3, {0xF0, 0x7D, 0xF7});                   // too short for a test message
+    probe->sendSysex(4, {0xF0, 0x7D, 0x01, 0x02, 0x03, 0xF7}); // another format
+    probe->sendSysex(5, good);
+    std::ignore = probe->process(std::vector<float>(64, 0.0f), 64);
+    EXPECT_EQ(probe->output("sysexEvents"), 6.0f);
+    EXPECT_EQ(probe->output("sysexBad"), 5.0f);
+    EXPECT_EQ(probe->output("sysexGood"), 1.0f);
+    EXPECT_EQ(probe->output("sysexSeq"), 9.0f);
+}
+
+TEST_F(Probe, MissingSequenceNumbersCountAsGapsAcrossTheWrap)
+{
+    auto probe = instance();
+    const uint32_t last = SysexTest::c_sequenceModulo - 1u;
+    uint64_t sample = 0;
+    for (const uint32_t sequence : {1u, 2u, 5u, 6u, last - 1u, last, 0u, 1u})
+    {
+        probe->sendSysex(sample++, testMessage(sequence, 16));
+    }
+    std::ignore = probe->process(std::vector<float>(64, 0.0f), 64);
+    EXPECT_EQ(probe->output("sysexGood"), 8.0f);
+    // 2 -> 5 misses 2, 6 -> last - 1 misses last - 8, the wrap from last to 0 misses none
+    EXPECT_EQ(probe->output("sysexGaps"), static_cast<float>(2u + last - 8u));
+}
+
+TEST_F(Probe, EverySysexLeavesAtTheSampleItCameInWhateverTheBlockSize)
+{
+    const std::vector<SysexMessage> messages{{0, testMessage(1, 12)},
+                                             {127, testMessage(2, 300)},
+                                             {128, {0xF0, 0x7D, 1, 2, 0xF7}},
+                                             {1999, testMessage(3, 4096)}};
+    for (const size_t block : {1u, 7u, 128u, 513u, 2000u})
+    {
+        auto probe = instance();
+        for (const auto& message : messages)
+        {
+            probe->sendSysex(message.sample, message.bytes);
+        }
+        probe->sendSysex(500, {0xF0, 0x7D, 0xF7});
+        std::ignore = probe->process(std::vector<float>(2000, 0.0f), block);
+        EXPECT_EQ(probe->takeSysexOut(), messages) << "block " << block;
+        const auto shortOnes = probe->takeMidiOut();
+        ASSERT_EQ(shortOnes.size(), 1u) << "a 3-byte F0 7D F7 is passed on as a short message";
+        EXPECT_EQ(shortOnes[0].sample, 500u);
+        EXPECT_EQ(shortOnes[0].status, 0xF0);
+        EXPECT_EQ(probe->output("sysexSent"), 5.0f);
+        EXPECT_EQ(probe->output("midiDropped"), 0.0f);
+    }
+}
+
+TEST_F(Probe, ABurstSendsNumberedTestMessagesAtTheirIntervalWhateverTheBlockSize)
+{
+    for (const size_t block : {1u, 7u, 64u, 2000u})
+    {
+        auto probe = instance();
+        pressBurst(*probe, 5, 100, 1.0f); // 48 samples apart at 48 kHz
+        std::ignore = probe->process(std::vector<float>(2000, 0.0f), block);
+        const auto out = probe->takeSysexOut();
+        ASSERT_EQ(out.size(), 5u) << "block " << block;
+        for (uint32_t k = 0; k < 5; ++k)
+        {
+            EXPECT_EQ(out[k].sample, 48u * k) << "block " << block;
+            EXPECT_EQ(out[k].bytes, testMessage(k, 100)) << "block " << block;
+        }
+        EXPECT_EQ(probe->output("sysexSent"), 5.0f);
+    }
+}
+
+TEST_F(Probe, ABurstSpansBlocksAndTheNextOneNumbersOn)
+{
+    auto probe = instance();
+    pressBurst(*probe, 3, 10, 100.0f); // 4800 samples apart
+    std::ignore = probe->process(std::vector<float>(12000, 0.0f), 128);
+    auto out = probe->takeSysexOut();
+    ASSERT_EQ(out.size(), 3u);
+    EXPECT_EQ(out[1].sample, 4800u);
+    EXPECT_EQ(out[2].sample, 9600u);
+    probe->setControl("sysexBurst", 0.0f);
+    std::ignore = probe->process(std::vector<float>(128, 0.0f), 128);
+    EXPECT_TRUE(probe->takeSysexOut().empty()) << "holding the trigger does not repeat the burst";
+    probe->setControl("burstCount", 2);
+    probe->setControl("sysexBurst", 1.0f);
+    std::ignore = probe->process(std::vector<float>(128, 0.0f), 128);
+    out = probe->takeSysexOut();
+    ASSERT_EQ(out.size(), 1u);
+    EXPECT_EQ(out[0].sample, 0u) << "at the start of the block that saw the press";
+    EXPECT_EQ(SysexTest::check(out[0].bytes.data(), static_cast<uint32_t>(out[0].bytes.size())), 3);
+}
+
+TEST_F(Probe, ABurstArrivesWholeInASecondProbe)
+{
+    auto first = instance();
+    auto second = instance();
+    pressBurst(*first, 20, 1000, 2.0f);
+    std::ignore = first->process(std::vector<float>(4800, 0.0f), 128);
+    for (const auto& message : first->takeSysexOut())
+    {
+        second->sendSysex(message.sample, message.bytes);
+    }
+    std::ignore = second->process(std::vector<float>(4800, 0.0f), 128);
+    EXPECT_EQ(second->output("sysexGood"), 20.0f);
+    EXPECT_EQ(second->output("sysexBad"), 0.0f);
+    EXPECT_EQ(second->output("sysexGaps"), 0.0f);
+    EXPECT_EQ(second->output("sysexSeq"), 19.0f);
+    EXPECT_EQ(second->output("sysexBytes"), 20000.0f);
+}
+
+TEST_F(Probe, ActivateClearsTheSysexCounters)
+{
+    auto probe = instance();
+    probe->sendSysex(0, testMessage(4, 20));
+    probe->sendSysex(1, {0xF0, 0x7D, 1, 0xF7});
+    std::ignore = probe->process(std::vector<float>(64, 0.0f), 64);
+    ASSERT_EQ(probe->output("sysexEvents"), 2.0f);
+    probe->reactivate();
+    for (const char* symbol :
+         {"sysexEvents", "sysexBytes", "sysexLength", "sysexGood", "sysexBad", "sysexGaps", "sysexSeq", "sysexSent"})
+    {
+        EXPECT_EQ(probe->output(symbol), 0.0f) << symbol;
+    }
 }
 
 }

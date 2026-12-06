@@ -4,7 +4,7 @@
   "plugintype": "UtilityPlugin",
   "color": "Mixer",
   "major": 0,
-  "minor": 1,
+  "minor": 2,
   "micro": 0,
   "shortdescription": "Test plugin: checks that a host reads control outputs and delivers MIDI",
   "description": [
@@ -12,6 +12,7 @@
     "Echo out repeats Echo in after the next audio block; Seconds counts the audio time since the plugin was activated.",
     "The MIDI input is counted: MIDI events, the channels seen (bit n for channel n+1) and the last message.",
     "Every MIDI message is passed on to the MIDI output (MIDI sent), and every note on goes to the host's worker thread and back (Worker jobs, Worker answers, Worker note).",
+    "System exclusive messages are counted and checked against a test format (SysEx good, bad, gaps), and passed on to the MIDI output; SysEx burst sends Burst count test messages of Burst length bytes, Burst interval apart (docs/plugins/probe.md).",
     "Used to check that mod-ui reports control output values and that MIDI reaches a plugin (docs/test-plugins.md)."
   ],
   "midi-in": true,
@@ -24,7 +25,11 @@
     {"name": "Out", "symbol": "out"}
   ],
   "ports-control": [
-    {"hasUI": 1, "display": "Echo in", "symbol": "echoIn", "default": 0, "minimum": -1000, "maximum": 1000}
+    {"hasUI": 1, "display": "Echo in", "symbol": "echoIn", "default": 0, "minimum": -1000, "maximum": 1000},
+    {"hasUI": 0, "display": "Burst count", "symbol": "burstCount", "default": 10, "minimum": 1, "maximum": 1000, "property": "integer"},
+    {"hasUI": 0, "display": "Burst length", "symbol": "burstLength", "default": 64, "minimum": 10, "maximum": 4096, "property": "integer"},
+    {"hasUI": 0, "display": "Burst interval", "symbol": "burstInterval", "default": 10, "minimum": 1, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "SysEx burst", "symbol": "sysexBurst", "default": 0, "minimum": 0, "maximum": 1, "property": "trigger"}
   ],
   "ports-control-out": [
     {"display": "Echo out", "symbol": "echoOut", "minimum": -1000, "maximum": 1000},
@@ -38,7 +43,15 @@
     {"display": "MIDI dropped", "symbol": "midiDropped", "minimum": 0, "maximum": 16777216, "property": "integer"},
     {"display": "Worker jobs", "symbol": "workerJobs", "minimum": 0, "maximum": 16777216, "property": "integer"},
     {"display": "Worker answers", "symbol": "workerAnswers", "minimum": 0, "maximum": 16777216, "property": "integer"},
-    {"display": "Worker note", "symbol": "workerNote", "minimum": 0, "maximum": 127, "property": "integer"}
+    {"display": "Worker note", "symbol": "workerNote", "minimum": 0, "maximum": 127, "property": "integer"},
+    {"display": "SysEx events", "symbol": "sysexEvents", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "SysEx bytes", "symbol": "sysexBytes", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "SysEx length", "symbol": "sysexLength", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "SysEx good", "symbol": "sysexGood", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "SysEx bad", "symbol": "sysexBad", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "SysEx gaps", "symbol": "sysexGaps", "minimum": 0, "maximum": 16777216, "property": "integer"},
+    {"display": "SysEx seq", "symbol": "sysexSeq", "minimum": 0, "maximum": 2097151, "property": "integer"},
+    {"display": "SysEx sent", "symbol": "sysexSent", "minimum": 0, "maximum": 16777216, "property": "integer"}
   ],
   "CPP": {
     "CLASS_NAME": "jp::ProbePedal",

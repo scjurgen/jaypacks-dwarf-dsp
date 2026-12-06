@@ -4,15 +4,18 @@
   "plugintype": "GeneratorPlugin",
   "color": "Synth",
   "major": 0,
-  "minor": 1,
-  "micro": 1,
+  "minor": 2,
+  "micro": 0,
   "shortdescription": "Test plugin: deterministic test signals",
   "description": [
     "Test plugin of jaypacks-dwarf-dsp: a signal source for measurements on the device (docs/plugins/siggen.md).",
     "Waveforms: silence, sine, square, saw, white noise (seeded, the same sequence after every restart), impulses (one sample per period), log sweep (from Frequency to Sweep end in Sweep time, repeated or once by Sweep mode), step (silence for one period, then the level).",
     "Level is the peak value in dBFS. Square and saw are not band limited.",
-    "Changing Restart (any new value) or switching On from off to on starts the waveform again at phase 0; Restart id reports the last value applied, RMS the output level of the last full second."
+    "Changing Restart (any new value) or switching On from off to on starts the waveform again at phase 0; Restart id reports the last value applied, RMS the output level of the last full second.",
+    "MIDI out sends SysEx status messages (docs/midi-sysex.md): Start with the settings at every restart, Progress every 100 ms with the sample count and the current frequency, Sweep end, Off. MIDI in takes only the SysEx Restart command (like a new value on Restart); all other MIDI is ignored."
   ],
+  "midi-in": true,
+  "midi-out": true,
   "audio-ports-in": [],
   "audio-ports-out": [
     {"name": "Out", "symbol": "out"}

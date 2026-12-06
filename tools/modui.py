@@ -17,7 +17,6 @@ import contextlib
 import io
 import json
 import os
-import shlex
 import socket
 import struct
 import subprocess
@@ -259,14 +258,19 @@ def midi_send(messages, timeout=60):
     device_tests/alsa_midi_send.py with the device's python3 (ALSA sequencer, jackd's bridge,
     mod-midi-merger; see that file). The graph must connect "midi_merger_out" to the MIDI input of
     the plugin under test (connect()). messages: [(milliseconds, [status, data1, data2]), ...]
-    sorted by time, counted from the moment the routing is in place; the timing is good to about
-    a millisecond, not sample accurate. Returns the sender's one-line report."""
-    schedule = json.dumps([[ms, [int(byte) for byte in message]] for ms, message in messages],
-                          separators=(",", ":"))
+    sorted by time, counted from the moment the routing is in place; a complete system exclusive
+    message (F0 ... F7) is one entry of any length. The timing is good to about a millisecond, not
+    sample accurate. Returns the sender's one-line report."""
+    entries = [[ms, [int(byte) for byte in message]] if len(message) <= 3 else [ms, bytes(message).hex()]
+               for ms, message in messages]
+    schedule = json.dumps(entries, separators=(",", ":"))
     with open(MIDI_SENDER, encoding="ascii") as handle:
         script = handle.read()
-    result = subprocess.run(["ssh", *SSH_OPTS, f"root@{HOST}", f"python3 - {shlex.quote(schedule)}"], input=script,
-                            capture_output=True, text=True, timeout=timeout)
+    # the schedule goes in front of the script on its standard input: a burst of SysEx messages is longer than a
+    # command line may be
+    result = subprocess.run(["ssh", *SSH_OPTS, f"root@{HOST}", "python3 -"],
+                            input=f"SCHEDULE_JSON = {schedule!r}\n" + script, capture_output=True, text=True,
+                            timeout=timeout)
     if result.returncode != 0:
         raise DeviceError(f"midi_send failed ({result.returncode}): {result.stdout.strip()} {result.stderr.strip()}")
     return result.stdout.strip()

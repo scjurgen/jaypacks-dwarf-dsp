@@ -12,13 +12,16 @@ mod-midi-merger:in, the connection mod-ui makes for an enabled MIDI device, and 
 controller that is plugged in appears as another JACK port, system:midi_capture_14 for a LinnStrument).
 
 Usage on the device:
-  python3 - SCHEDULE_JSON
-SCHEDULE_JSON: list of [milliseconds, [status, data1, data2]] sorted by time, counted from the
-moment the routing is in place (bytes beyond the length of the message, which the status byte
-gives, are ignored, so a channel pressure message may carry a third 0). The events
-are sent when their time comes, with a timing error of about a millisecond (no queue is used),
-and the JACK bridge stamps them with the next period: this is not sample accurate. Prints
-"sent N".
+  python3 - [SCHEDULE_JSON]
+SCHEDULE_JSON: list of [milliseconds, message] sorted by time, counted from the moment the routing
+is in place. A message is a list [status, data1, data2] (bytes beyond the length of the message,
+which the status byte gives, are ignored, so a channel pressure message may carry a third 0) or a
+complete system exclusive message, F0 ... F7, as a list of bytes or a string of hex digits (two
+per byte, shorter in the schedule). The schedule is the argument or, for one too long for a
+command line (a burst of SysEx messages), the line SCHEDULE_JSON = '...' in front of this script on
+the standard input (modui.midi_send() does that). The events are sent when their time comes, with a
+timing error of about a millisecond (no queue is used), and the JACK bridge stamps them with the
+next period: this is not sample accurate. Prints "sent N failed M".
 
 libasound is used through ctypes: the device has no python-alsa and no aplaymidi.
 """
@@ -38,6 +41,8 @@ ADDRESS_SUBSCRIBERS = 254
 ADDRESS_UNKNOWN = 253
 QUEUE_DIRECT = 253
 EVENT_NONE = 255  # snd_midi_event_encode() leaves this type while a message is incomplete
+EVENT_SYSEX = 130
+CODER_BYTES = 8192  # the longest system exclusive message that the encoder assembles into one event
 MIDI_THROUGH = (14, 0)
 CAPTURE = "system:midi_capture_1"
 MERGER = "mod-midi-merger:in"
@@ -55,7 +60,7 @@ class Event(ctypes.Structure):
 
 
 def message_length(status):
-    """Bytes of the MIDI message that starts with this status byte (system exclusive is not sent)."""
+    """Bytes of the MIDI message that starts with this status byte (a system exclusive message is as long as it is)."""
     if status >= 0xF8:
         return 1
     if status in (0xF1, 0xF3):
@@ -63,6 +68,13 @@ def message_length(status):
     if status == 0xF2:
         return 3
     return 2 if status in range(0xC0, 0xE0) else 3
+
+
+def message_bytes(message):
+    """The bytes of a schedule entry's message: a list, or a string of hex digits."""
+    if isinstance(message, str):
+        return list(bytearray.fromhex(message))
+    return list(message)
 
 
 def jack_connected():
@@ -81,7 +93,7 @@ def jack_connected():
 
 
 def main(argv):
-    schedule = json.loads(argv[1])
+    schedule = json.loads(argv[1] if len(argv) > 1 else globals()["SCHEDULE_JSON"])
     asound = ctypes.CDLL("libasound.so.2")
     seq = ctypes.c_void_p()
     if asound.snd_seq_open(ctypes.byref(seq), b"default", SEQ_OPEN_OUTPUT, 0) < 0:
@@ -94,7 +106,7 @@ def main(argv):
         print("cannot connect to Midi Through")
         return 2
     coder = ctypes.c_void_p()
-    asound.snd_midi_event_new(256, ctypes.byref(coder))
+    asound.snd_midi_event_new(CODER_BYTES, ctypes.byref(coder))
     asound.snd_midi_event_init(coder)
 
     added = not jack_connected()
@@ -109,11 +121,15 @@ def main(argv):
             wait = start + milliseconds / 1000.0 - time.time()
             if wait > 0:
                 time.sleep(wait)
-            length = message_length(message[0])
-            data = (ctypes.c_ubyte * length)(*(list(message) + [0, 0])[:length])
+            message = message_bytes(message)
+            sysex = message[0] == 0xF0
+            length = len(message) if sysex else message_length(message[0])
+            data = (ctypes.c_ubyte * length)(*(message + [0, 0])[:length])
             event = Event()
             consumed = asound.snd_midi_event_encode(coder, data, length, ctypes.byref(event))
-            if consumed <= 0 or event.type == EVENT_NONE:
+            incomplete = consumed != length if sysex else consumed <= 0
+            if incomplete or event.type == EVENT_NONE or (sysex and event.type != EVENT_SYSEX):
+                asound.snd_midi_event_init(coder)  # forget a half-assembled message
                 failed += 1
                 continue
             event.source.port = port

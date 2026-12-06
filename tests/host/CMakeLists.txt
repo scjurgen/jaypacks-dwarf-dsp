@@ -55,10 +55,14 @@ target_include_directories(eigenghost_expected PRIVATE ${PROJECT_SOURCE_DIR})
 # expected values for the jaystwin device test (tools/device_tests/test_jaystwin.py)
 add_executable(jaystwin_expected ${CMAKE_CURRENT_SOURCE_DIR}/JaysTwinExpected.cpp)
 target_include_directories(jaystwin_expected PRIVATE ${PROJECT_SOURCE_DIR})
+# SigGenPedal.h (the signal source of this program) includes the LV2 headers for its MIDI output
+target_include_directories(jaystwin_expected SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2)
 
 # expected values for the jaysbman device test (tools/device_tests/test_jaysbman.py)
 add_executable(jaysbman_expected ${CMAKE_CURRENT_SOURCE_DIR}/JaysBmanExpected.cpp)
 target_include_directories(jaysbman_expected PRIVATE ${PROJECT_SOURCE_DIR})
+# SigGenPedal.h (the signal source of this program) includes the LV2 headers for its MIDI output
+target_include_directories(jaysbman_expected SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2)
 
 # expected values for the morphexsynth device test (tools/device_tests/test_morphexsynth.py)
 add_executable(morphexsynth_expected ${CMAKE_CURRENT_SOURCE_DIR}/MorphexsynthExpected.cpp)

@@ -2,7 +2,7 @@
 
 `plugins/siggen/` (`jp::SigGenPedal`), bundle `jaypacks-siggen.lv2`, URI
 `https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/siggen`. No audio input, one audio
-output. Part of the test plugins (`docs/test-plugins.md`).
+output, a MIDI input and a MIDI output (SysEx, below). Part of the test plugins (`docs/test-plugins.md`).
 
 ## Inputs
 
@@ -27,6 +27,24 @@ always set the waveform they need.
 |---|---|
 | `restartId` | The last `restart` value applied |
 | `rms` | Output RMS of the last complete second in dBFS (-240 until the first second ends and for silence) |
+
+## MIDI (SysEx)
+
+Optional: with nothing connected to the MIDI ports the plugin behaves as before. The messages are the ones of
+`docs/midi-sysex.md` (`lv2/JpSysex.h`; Python: `tools/sysex.py`), at most 127 bytes each.
+
+| Direction | Message | When |
+|---|---|---|
+| out | Start (34 bytes): restart id, waveform, sweep mode, level, frequency, sweep end, sweep time | At every restart while on (restart port, command, `on` from 0 to 1, activation), at the first sample of the restarted waveform |
+| out | Progress (27 bytes): restart id, samples since the restart, current frequency | Every 100 ms (4800 samples at 48 kHz) while on, at the sample it names; the frequency is the sweep's at that sample, else the set one |
+| out | Sweep end (22 bytes): restart id, samples | Once, at the first silent sample of a one shot sweep; Progress stops until the next restart |
+| out | Off (22 bytes): restart id, samples | When `on` goes from 1 to 0, at the first sample after the control changed |
+| in | Restart (13 bytes): restart id | Restarts like a new value on the `restart` port: the same id as the current one does nothing, and the id shows on `restartId`. Ids above 16777215 do not fit the port and are ignored |
+
+Nothing else is accepted: channel messages, other SysEx, the probe's test messages, damaged or cut messages and the
+status messages themselves are ignored, so a controller on the same MIDI connection cannot disturb a measurement. A
+message that does not fit the host's output buffer is lost. The Dwarf's DIN jack drops SysEx (`docs/device.md`), so the
+stream needs a USB MIDI device on the Dwarf; inside the device it was tested with the probe (`tools/device_tests/test_siggen.py`).
 
 ## Waveforms
 
@@ -58,6 +76,7 @@ smoothing: a test source must not add ramps of its own.
 | Uniform white noise from a seeded xoshiro256** (24-bit floats), repeatable after a restart | `dsp/Numbers/Random.h` |
 | Restart by counter or by switching on: resets phase, sweep and seed, so a measurement can be repeated exactly | `plugins/siggen/SigGenPedal.h` |
 | Output RMS over whole seconds (sum of squares in double), reported in dBFS with a -240 floor | `plugins/siggen/SigGenPedal.h` |
+| Status messages written at the sample where they happen (the call offset of `MidiOutput`), no allocation: a 127 byte buffer on the stack, 10 messages a second | `plugins/siggen/SigGenPedal.h`, `lv2/JpSysex.h` |
 
 Common to every plugin (the LV2 adapter, `lv2/Lv2Adapter.h`): any host block size,
 flush-to-zero for denormal floats while `run()` executes (`lv2/FlushDenormals.h`), NaN
@@ -69,11 +88,11 @@ I/O in `run()`.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 0.5 | 0.3 to 0.8 |
+| defaults | 2.1 | 2.1 to 2.1 |
 
-Memory: the plugin allocates 0.3 kB when it is created (at 48 kHz, peak 0.3 kB, nothing while it runs; counted by its memory probe on 2026-10-16); the binary is 10 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.4 kB when it is created (at 48 kHz, peak 0.4 kB, nothing while it runs; counted by its memory probe on 2026-12-06); the binary is 18 kB. Xruns while processing: 0.
 
-Measured 2026-10-15 with tools/jp.py perf: plugin 0.1.0, commit e816f12+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-06 with tools/jp.py perf: plugin 0.2.0, commit d28f0c2+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
@@ -81,5 +100,11 @@ Measured 2026-10-15 with tools/jp.py perf: plugin 0.1.0, commit e816f12+changes,
 `tests/unit/Plugins/SigGenPedal_test.cpp` (level and frequency of the sine, square, saw and impulse
 timing, step, noise statistics and repetition, restart, sweep frequency over time and
 repetition, on/off, on restarting every waveform, the one-shot sweep, RMS, block size
-independence), the generic host tests (which skip `sweepMode`: it acts only after a whole
-sweep), and `tests/host/TestPlugins_test.cpp` (with the one-shot sweep through the LV2 binary).
+independence; `SigGenMidi` tests with a rig that cuts the block at the input events as the adapter does: Start with
+the settings, Progress at the sample it names for block sizes 1 to 4096 and the frequency of the sweep, the sweep end
+once, Off and Start on switching, the restart port, the Restart command at its frame, everything else ignored, no
+output connected), the generic host tests (which skip `sweepMode`: it acts only after a whole sweep),
+`tests/host/TestPlugins_test.cpp` (with the one-shot sweep through the LV2 binary), `tests/host/SigGenMidi_test.cpp`
+(the status messages in the host's output sequence and the command in the input) and the device test
+`tools/device_tests/test_siggen.py` (`tools/jp.py test-device siggen`; needs the probe installed: siggen -> probe,
+commands from the ALSA sequencer, exactly 11 events and 299 bytes for a one second one shot sweep).

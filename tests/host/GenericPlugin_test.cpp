@@ -249,6 +249,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // the probe's burst settings act only on a press of SysEx burst: tests/host/Probe_test.cpp presses it with them
+        if (m_bundle.uri.find("/probe") != std::string::npos &&
+            (port.symbol == "burstCount" || port.symbol == "burstLength" || port.symbol == "burstInterval"))
+        {
+            continue;
+        }
         // shipahoy's transport state acts on the clock only with Sync = Transport
         // (tests/unit/Plugins/ShipAhoyPedal_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos &&

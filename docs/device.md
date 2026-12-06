@@ -116,6 +116,23 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   feedback repeats were gone after a bypass on and off): when a plugin is bypassed, mod-host sends all-notes-off
   (CC 123) and all-sound-off (CC 120) on all 16 channels to its MIDI input, so an instrument must handle them, and an
   effect that handles CC 120 is cleared by every bypass.
+- **SysEx** (measured 2026-12-06, jackd at 256 frames, probe 0.2.0, `tools/device_tests/sysex_check.py`; test messages
+  of `docs/plugins/probe.md`, 10 to 4096 bytes, 40 per run, three spacings per size).
+  - *Inside the device* (ALSA sequencer, jackd's bridge, mod-midi-merger, probe): every message of 10, 64, 256, 512,
+    1000 and 1024 bytes arrived whole, once, in order, at 100, 10 and 1 ms spacing (40 of 40 in each of the 18 runs, no
+    gap, nothing dropped). 1025 bytes and everything above (1100, 1200, 1500, 2000, 2048, 4096) never arrived: not
+    split, not damaged, lost whole. The limit is exactly 1024 bytes on this path.
+  - *DIN input* (Mac, MIDIMATE eX, `ttymidi:MIDI_in`, merger, probe): nothing arrived at any size, not even the
+    10-byte message (24 runs, 0 events). The same cable carried notes (3 of 3).
+  - *DIN output* (probe, `mod-midi-broadcaster`, `ttymidi:MIDI_out`, MIDIMATE eX, Mac): nothing arrived at any size
+    (24 runs, 0 events; in one run the burst did not start, the repeat lost all 10), although the probe wrote the messages and `mod-midi-broadcaster:out` carried them
+    (`jack_midi_dump`); notes through the same path arrived (3 of 3). The Mac side receives SysEx up to 4096 bytes
+    (checked over the IAC bus).
+  - *Cause*: mod-ttymidi, the program behind the DIN jack, skips every JACK event longer than 3 bytes and discards
+    SysEx from the serial port (source in `docs/references.md`). Channel and real-time messages pass. A SysEx over the
+    DIN jack needs another ttymidi or a USB MIDI interface on the Dwarf (which takes the first path); neither was
+    tried. The Mac's output port that is cabled is Port 2 of the interface, its input Port 1.
+  - Throughput and arrival jitter on the Mac could not be measured: nothing arrived there.
 - Tried and abandoned: a Python client with ctypes (libjack) as the sender, and a read-only
   `param_get` on mod-host's command socket (no answer). Control stays with mod-ui.
 
@@ -158,7 +175,9 @@ Dwarf at 128 frames, 48 kHz (one period 2.67 ms).
   `mod-midi-broadcaster:out` with the frames the plugin wrote (a note off 127 samples after its note on arrived 127
   samples later). Through the adapter's MIDI output (`lv2/PedalServices.h`) the same holds for the probe plugin: a
   chain of two probes passed 16 note ons on 16 channels, 500 messages and 200 note ons one millisecond apart
-  without loss (`tools/device_tests/midi_check.py`).
+  without loss (`tools/device_tests/midi_check.py`). System exclusive messages pass from plugin to plugin whole
+  (2026-12-05, probe 0.2.0: two bursts of 20 test messages of 64 and 1000 bytes, 40 of 40 valid, no gap, nothing
+  dropped); the way through the Dwarf's MIDI ports is in the MIDI section above (SysEx).
 - **Tempo.** A control input with the designation `time:beatsPerMinute` (and `time:speed` for the transport state)
   is set by mod-ui from the pedalboard's tempo; a websocket message `transport-bpm 90` (or `transport-rolling 1`)
   from a client changed the port within the next block. An atom input that supports `time:Position` receives a

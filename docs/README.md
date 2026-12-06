@@ -15,6 +15,7 @@
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
 | `plugins/images/` | Pedal face snapshots (`tools/jp.py snapshot`) |
+| `midi-sysex.md` | The SysEx messages between the test plugins and the Mac: frame, packing, message table, golden messages, the C++ and Python codec |
 | `reaper.md` | Listening and testing in REAPER on the Mac, null tests between builds |
 | `genai-development.md` | How the project is developed with an LLM: the repository as memory, the loop, gates, traps |
 | `working-with-claude-code.md` | How an LLM session continues the work: rules, techniques, traps |

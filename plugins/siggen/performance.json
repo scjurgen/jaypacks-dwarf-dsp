@@ -1,28 +1,28 @@
 {
   "plugin": "siggen",
-  "version": "0.1.0",
-  "date": "2026-10-15",
-  "commit": "e816f12+changes",
+  "version": "0.2.0",
+  "date": "2026-12-06",
+  "commit": "d28f0c2+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
-    "jack": "48000 Hz, 128 frames"
+    "jack": "48000 Hz, 256 frames"
   },
-  "source": "none (no audio input)",
+  "source": "MIDI notes from the ALSA sequencer (see the settings)",
   "cycles": 3,
   "window_s": 6.0,
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 0.47,
-      "min": 0.3,
-      "max": 0.83
+      "median": 2.13,
+      "min": 2.08,
+      "max": 2.15
     }
   ],
   "memory_kb": {
-    "allocated": 0.3,
-    "peak": 0.3,
-    "counted": "2026-10-16",
-    "binary": 10
+    "allocated": 0.4,
+    "peak": 0.4,
+    "counted": "2026-12-06",
+    "binary": 18
   },
   "xruns": 0
 }

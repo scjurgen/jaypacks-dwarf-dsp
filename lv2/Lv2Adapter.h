@@ -38,6 +38,19 @@ struct WantsBundlePath<Pedal,
 {
 };
 
+/// Whether a pedal takes system exclusive messages: sysex(const uint8_t*, uint32_t).
+template <typename Pedal, typename = void>
+struct WantsSysex : std::false_type
+{
+};
+
+template <typename Pedal>
+struct WantsSysex<
+    Pedal, std::void_t<decltype(std::declval<Pedal&>().sysex(static_cast<const uint8_t*>(nullptr), uint32_t{0}))>>
+    : std::true_type
+{
+};
+
 }
 
 /**
@@ -72,13 +85,19 @@ struct WantsBundlePath<Pedal,
  * are 0); events of 1 to 3 bytes are forwarded (channel voice and system messages), longer ones
  * (system exclusive) are dropped. Controls are applied once per block, before the first event.
  *
+ * A pedal that also has sysex(const uint8_t* msg, uint32_t size) receives system exclusive data there, at the
+ * event's frame like midi(): every event that starts with F0 and every event longer than 3 bytes, as the host
+ * delivered it (msg points into the host's buffer, valid for the call only, size bytes). The adapter does not
+ * check that the message ends with F7: a transport that splits long messages shows up in the pedal, which
+ * validates what it reads. Pedals without sysex() keep the behaviour above, so a short F0 ... F7 still goes to midi().
+ *
  * A pedal that has setBundlePath(const char* folder) is told the folder of its bundle (with the trailing slash the host
  * gives, valid for the call only: the pedal copies it) before setSampleRate(), for the files it ships.
  *
  * A plugin with a MIDI output needs setMidiOutput(MidiOutput&), called once after construction: the pedal
- * writes messages from process() and midi() through it (lv2/PedalServices.h), at frames counted from the start of
- * the call, and the adapter empties the output sequence at the start of every run(). The sequence is in the order
- * of the frames written.
+ * writes messages from process(), midi() and sysex() through it (lv2/PedalServices.h), at frames counted from the start
+ * of the call, and the adapter empties the output sequence at the start of every run(). The sequence is in the order of
+ * the frames written.
  *
  * A plugin with c_worker (the host feature work:schedule is required, instantiate() fails without it) needs
  * setWorkScheduler(WorkScheduler&), called once after construction, work(const void* data, uint32_t size,
@@ -375,7 +394,13 @@ class Lv2Adapter
             LV2_ATOM_SEQUENCE_FOREACH(m_midiIn, event)
             {
                 const uint32_t size = event->body.size;
-                if (event->body.type != m_midiEventUrid || size == 0 || size > 3)
+                if (event->body.type != m_midiEventUrid || size == 0)
+                {
+                    continue;
+                }
+                const auto* body = static_cast<const uint8_t*>(LV2_ATOM_BODY_CONST(&event->body));
+                const bool toSysex = detail::WantsSysex<Pedal>::value && (body[0] == 0xF0 || size > 3);
+                if (!toSysex && size > 3)
                 {
                     continue;
                 }
@@ -387,12 +412,20 @@ class Lv2Adapter
                 frame = frame < done ? done : frame;
                 processRange(done, frame - done);
                 done = frame;
-                std::array<uint8_t, 3> message{};
-                std::memcpy(message.data(), LV2_ATOM_BODY_CONST(&event->body), size);
                 if constexpr (c_midiOutput)
                 {
                     m_midiOut.setCallOffset(frame);
                 }
+                if constexpr (detail::WantsSysex<Pedal>::value)
+                {
+                    if (toSysex)
+                    {
+                        m_pedal.sysex(body, size);
+                        continue;
+                    }
+                }
+                std::array<uint8_t, 3> message{};
+                std::memcpy(message.data(), body, size);
                 m_pedal.midi(message.data(), size);
             }
         }

@@ -268,10 +268,23 @@ struct MidiMessage
     }
 };
 
+/// One system exclusive message (or what a plugin was given as one) at an absolute sample position, all its bytes.
+struct SysexMessage
+{
+    uint64_t sample{0};
+    std::vector<uint8_t> bytes;
+
+    bool operator==(const SysexMessage& other) const
+    {
+        return sample == other.sample && bytes == other.bytes;
+    }
+};
+
 /// One plugin instance with every port connected: control inputs start at the TTL defaults,
 /// control outputs are read with output(); process() gives every audio input the same signal,
 /// processChannels() one signal per input. The host provides urid:map and the worker; a MIDI input is fed
-/// from the messages queued with sendMidi(), the messages a MIDI output wrote are collected by takeMidiOut().
+/// from the messages queued with sendMidi() and sendSysex(), the messages a MIDI output wrote are collected by
+/// takeMidiOut() (1 to 3 bytes) and takeSysexOut() (system exclusive messages longer than 3 bytes).
 ///
 /// The worker behaves like mod-host's: schedule_work() queues a copy of the job, the plugin's work() runs after
 /// the run() that scheduled it (on a thread of its own with startWorkerThread(), otherwise at the end of that
@@ -397,7 +410,20 @@ class Instance
         {
             throw std::runtime_error("the plugin has no MIDI input");
         }
-        m_midiQueue.push_back({sample, status, data1, data2, size});
+        std::vector<uint8_t> bytes{status, data1, data2};
+        bytes.resize(size, 0);
+        m_midiQueue.push_back({sample, std::move(bytes)});
+    }
+
+    /// Queues an event of any bytes (normally a system exclusive message F0 ... F7) like sendMidi(); events at the
+    /// same sample keep the order in which they were queued.
+    void sendSysex(const uint64_t sample, const std::vector<uint8_t>& bytes)
+    {
+        if (m_midiIndex < 0)
+        {
+            throw std::runtime_error("the plugin has no MIDI input");
+        }
+        m_midiQueue.push_back({sample, bytes});
     }
 
     [[nodiscard]] bool hasMidiInput() const
@@ -415,12 +441,20 @@ class Instance
         return m_workerInterface != nullptr;
     }
 
-    /// The messages a MIDI output wrote since the last call, at their absolute sample (counted from the first sample
-    /// of the first process() call after the instance was made).
+    /// The messages a MIDI output wrote since the last call, at their sample counted from the first sample of the
+    /// process() or processChannels() call that wrote them.
     std::vector<MidiMessage> takeMidiOut()
     {
         std::vector<MidiMessage> messages;
         messages.swap(m_midiOutMessages);
+        return messages;
+    }
+
+    /// The system exclusive messages longer than 3 bytes a MIDI output wrote since the last call, as takeMidiOut().
+    std::vector<SysexMessage> takeSysexOut()
+    {
+        std::vector<SysexMessage> messages;
+        messages.swap(m_sysexOutMessages);
         return messages;
     }
 
@@ -529,6 +563,13 @@ class Instance
   private:
     static constexpr size_t c_midiBufferBytes{16384};
     static constexpr size_t c_midiOutBufferBytes{65536};
+
+    /// An event queued for the MIDI input: its absolute sample and its bytes.
+    struct QueuedEvent
+    {
+        uint64_t sample{0};
+        std::vector<uint8_t> bytes;
+    };
 
     static LV2_Worker_Status scheduleWork(LV2_Worker_Schedule_Handle handle, const uint32_t size, const void* data)
     {
@@ -662,13 +703,21 @@ class Instance
         while (cursor < end)
         {
             const auto* event = reinterpret_cast<const LV2_Atom_Event*>(cursor);
-            if (event->time.frames < previous || event->time.frames >= static_cast<int64_t>(n) ||
-                event->body.size == 0 || event->body.size > 3 || event->body.type != mapUri(this, LV2_MIDI__MidiEvent))
+            const uint8_t* body = cursor + sizeof(LV2_Atom_Event);
+            const uint32_t size = event->body.size;
+            const bool sysex = size > 3 && body[0] == 0xF0 && body[size - 1] == 0xF7;
+            if (event->time.frames < previous || event->time.frames >= static_cast<int64_t>(n) || size == 0 ||
+                (size > 3 && !sysex) || event->body.type != mapUri(this, LV2_MIDI__MidiEvent))
             {
                 throw std::runtime_error("the MIDI output has an invalid event");
             }
             previous = event->time.frames;
-            const uint8_t* body = cursor + sizeof(LV2_Atom_Event);
+            if (sysex)
+            {
+                m_sysexOutMessages.push_back({pos + static_cast<uint64_t>(event->time.frames), {body, body + size}});
+                cursor += (sizeof(LV2_Atom_Event) + size + 7u) & ~size_t{7};
+                continue;
+            }
             MidiMessage message;
             message.sample = pos + static_cast<uint64_t>(event->time.frames);
             message.size = event->body.size;
@@ -703,26 +752,25 @@ class Instance
         auto* sequence = reinterpret_cast<LV2_Atom_Sequence*>(m_midiBuffer.data());
         uint8_t* cursor = reinterpret_cast<uint8_t*>(m_midiBuffer.data()) + sizeof(LV2_Atom_Sequence);
         std::stable_sort(m_midiQueue.begin(), m_midiQueue.end(),
-                         [](const MidiMessage& a, const MidiMessage& b) { return a.sample < b.sample; });
-        for (const MidiMessage& message : m_midiQueue)
+                         [](const QueuedEvent& a, const QueuedEvent& b) { return a.sample < b.sample; });
+        for (const QueuedEvent& message : m_midiQueue)
         {
             if (message.sample < pos || message.sample >= pos + n)
             {
                 continue;
             }
-            auto* event = reinterpret_cast<LV2_Atom_Event*>(cursor);
-            event->time.frames = static_cast<int64_t>(message.sample - pos);
-            event->body.type = mapUri(this, LV2_MIDI__MidiEvent);
-            event->body.size = message.size;
-            uint8_t* body = cursor + sizeof(LV2_Atom_Event);
-            body[0] = message.status;
-            body[1] = message.data1;
-            body[2] = message.data2;
-            cursor += (sizeof(LV2_Atom_Event) + message.size + 7u) & ~7u;
-            if (static_cast<size_t>(cursor - reinterpret_cast<uint8_t*>(m_midiBuffer.data())) + 32 > c_midiBufferBytes)
+            const size_t padded = (sizeof(LV2_Atom_Event) + message.bytes.size() + 7u) & ~size_t{7};
+            if (static_cast<size_t>(cursor - reinterpret_cast<uint8_t*>(m_midiBuffer.data())) + padded >
+                c_midiBufferBytes)
             {
                 throw std::runtime_error("too many MIDI messages in one block");
             }
+            auto* event = reinterpret_cast<LV2_Atom_Event*>(cursor);
+            event->time.frames = static_cast<int64_t>(message.sample - pos);
+            event->body.type = mapUri(this, LV2_MIDI__MidiEvent);
+            event->body.size = static_cast<uint32_t>(message.bytes.size());
+            std::copy(message.bytes.begin(), message.bytes.end(), cursor + sizeof(LV2_Atom_Event));
+            cursor += padded;
         }
         sequence->atom.type = mapUri(this, LV2_ATOM__Sequence);
         sequence->atom.size = static_cast<uint32_t>(cursor - reinterpret_cast<uint8_t*>(&sequence->body));
@@ -742,9 +790,10 @@ class Instance
     const LV2_Feature* m_features[3]{};
     std::vector<std::string> m_uris;
     std::vector<uint64_t> m_midiBuffer; ///< 8-byte aligned storage of the atom sequence
-    std::vector<MidiMessage> m_midiQueue;
+    std::vector<QueuedEvent> m_midiQueue;
     std::vector<uint64_t> m_midiOutBuffer;
     std::vector<MidiMessage> m_midiOutMessages;
+    std::vector<SysexMessage> m_sysexOutMessages;
     int64_t m_midiIndex{-1};
     int64_t m_midiOutIndex{-1};
     LV2_Handle m_handle{nullptr};

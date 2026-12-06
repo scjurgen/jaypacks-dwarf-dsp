@@ -1,11 +1,14 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 
 #include "dsp/Numbers/Random.h"
+#include "lv2/JpSysex.h"
+#include "lv2/PedalServices.h"
 
 namespace jp
 {
@@ -33,7 +36,15 @@ namespace jp
  * Off writes silence while the generator keeps running; On (off to on) restarts it, so a
  * measurement that switches On gets the waveform from its start. rms reports the output RMS of the last
  * complete second in dBFS (floor c_floorDb, which it also shows until the first second ends).
- * Real-time safe: no allocation; one exp per sample only while sweeping.
+ *
+ * Status out (SysEx messages of lv2/JpSysex.h, docs/midi-sysex.md, at the frame where it happens): Start
+ * at every restart while on (the restart id and the settings), Progress every 100 ms of samples since the
+ * restart while on (the sample count and the current frequency), SweepEnd once when a one shot sweep has
+ * ended (Progress stops until the next restart), Off when switched off. A message that does not fit the
+ * host's buffer is lost (the MidiOutput counts it). Command in: only the Restart message, with the same
+ * effect as the value on the restart port (ids above 16777215 do not fit the port and are ignored); every
+ * other MIDI event and every other SysEx is ignored, so a controller on the same input cannot disturb
+ * a measurement. Real-time safe: no allocation; one exp per sample only while sweeping.
  */
 class SigGenPedal
 {
@@ -57,11 +68,14 @@ class SigGenPedal
     };
     static constexpr uint64_t c_seed{0x7369676e616c3031ULL};
     static constexpr float c_floorDb{-240.0f};
+    static constexpr double c_progressSeconds{0.1};
+    static constexpr uint32_t c_maxRestartId{16777215};
 
     void setSampleRate(const float sampleRate) noexcept
     {
         m_sampleRate = static_cast<double>(sampleRate);
         m_rmsLength = static_cast<uint64_t>(std::lround(m_sampleRate));
+        m_progressLength = std::max<uint64_t>(1, static_cast<uint64_t>(std::lround(m_sampleRate * c_progressSeconds)));
         updateIncrement();
         updateSweep();
     }
@@ -89,6 +103,7 @@ class SigGenPedal
 
     void setLevel(const float db) noexcept
     {
+        m_levelDb = db;
         m_level = std::pow(10.0, static_cast<double>(db) / 20.0);
     }
 
@@ -112,6 +127,11 @@ class SigGenPedal
         {
             restart();
         }
+        if (!on && m_on)
+        {
+            m_pendingOff = true;
+            m_offSamples = m_sinceRestart;
+        }
         m_on = on;
     }
 
@@ -130,10 +150,36 @@ class SigGenPedal
         }
     }
 
+    void setMidiOutput(MidiOutput& output) noexcept
+    {
+        m_output = &output;
+    }
+
+    /// The input is only for the restart command (sysex()): channel messages are ignored.
+    void midi(const uint8_t* /*msg*/, const uint32_t /*size*/) noexcept {}
+
+    /// A Restart message restarts like a new value on the restart port; anything else is ignored.
+    void sysex(const uint8_t* msg, const uint32_t size) noexcept
+    {
+        sysex::Frame frame;
+        sysex::Restart restart;
+        if (sysex::decode(msg, size, frame) && sysex::decodeMessage(frame, restart) &&
+            restart.restartId <= c_maxRestartId)
+        {
+            setRestart(static_cast<float>(restart.restartId));
+        }
+    }
+
     void process(float* out, const size_t n) noexcept
     {
+        sendPending();
         for (size_t i = 0; i < n; ++i)
         {
+            if (m_on)
+            {
+                report(static_cast<uint32_t>(i));
+            }
+            ++m_sinceRestart;
             const double generated = next();
             const double x = m_on ? generated : 0.0;
             out[i] = static_cast<float>(x);
@@ -165,6 +211,81 @@ class SigGenPedal
         m_phase = 0.0;
         m_count = 0;
         m_random.seed(c_seed);
+        m_sinceRestart = 0;
+        m_nextProgress = m_progressLength;
+        m_sweepEndSent = false;
+        m_pendingStart = true;
+    }
+
+    [[nodiscard]] bool oneShotSweepOver() const noexcept
+    {
+        return m_waveform == Waveform::LogSweep && m_sweepMode == SweepMode::OneShot && m_count >= m_sweepLength;
+    }
+
+    /// The frequency of the sample that next() produces next.
+    [[nodiscard]] float currentFrequency() const noexcept
+    {
+        if (m_waveform != Waveform::LogSweep)
+        {
+            return static_cast<float>(m_frequency);
+        }
+        const uint64_t k = m_count >= m_sweepLength ? 0 : m_count;
+        return static_cast<float>(m_frequency * std::exp(m_sweepLogRatio * static_cast<double>(k)));
+    }
+
+    [[nodiscard]] uint32_t restartIdValue() const noexcept
+    {
+        return static_cast<uint32_t>(std::lround(std::max(m_restartId, 0.0f)));
+    }
+
+    template <typename Message>
+    void send(const uint32_t frame, const Message& message) noexcept
+    {
+        if (m_output == nullptr)
+        {
+            return;
+        }
+        std::array<uint8_t, sysex::c_maxLength> bytes{};
+        const uint32_t length = sysex::encodeMessage(message, bytes.data(), static_cast<uint32_t>(bytes.size()));
+        m_output->send(frame, bytes.data(), length);
+    }
+
+    /// At the start of a process() call: what the controls (or a Restart message) did since the last one.
+    void sendPending() noexcept
+    {
+        if (m_pendingOff)
+        {
+            m_pendingOff = false;
+            send(0, sysex::Off{restartIdValue(), m_offSamples});
+        }
+        if (m_pendingStart)
+        {
+            m_pendingStart = false;
+            if (m_on)
+            {
+                send(0, sysex::Start{restartIdValue(), static_cast<uint8_t>(m_waveform),
+                                     static_cast<uint8_t>(m_sweepMode), m_levelDb, static_cast<float>(m_frequency),
+                                     static_cast<float>(m_sweepEnd), static_cast<float>(m_sweepTime)});
+            }
+        }
+    }
+
+    /// Before the sample at this frame (while on): the end of a one shot sweep, the 100 ms progress.
+    void report(const uint32_t frame) noexcept
+    {
+        if (oneShotSweepOver())
+        {
+            if (!m_sweepEndSent)
+            {
+                m_sweepEndSent = true;
+                send(frame, sysex::SweepEnd{restartIdValue(), m_sinceRestart});
+            }
+        }
+        else if (m_sinceRestart >= m_nextProgress)
+        {
+            m_nextProgress = m_sinceRestart + m_progressLength;
+            send(frame, sysex::Progress{restartIdValue(), m_sinceRestart, currentFrequency()});
+        }
     }
 
     void updateIncrement() noexcept
@@ -230,6 +351,7 @@ class SigGenPedal
     Waveform m_waveform{Waveform::LogSweep};
     double m_frequency{1000.0};
     double m_level{0.1};
+    float m_levelDb{-20.0f};
     double m_sweepEnd{20000.0};
     double m_sweepTime{5.0};
     SweepMode m_sweepMode{SweepMode::Continuous};
@@ -242,6 +364,15 @@ class SigGenPedal
     double m_phase{0.0};
     uint64_t m_count{0};
     Random m_random{c_seed};
+
+    MidiOutput* m_output{nullptr};
+    uint64_t m_progressLength{4800};
+    uint64_t m_sinceRestart{0};
+    uint64_t m_nextProgress{4800};
+    uint64_t m_offSamples{0};
+    bool m_pendingStart{true};
+    bool m_pendingOff{false};
+    bool m_sweepEndSent{false};
 
     uint64_t m_rmsLength{48000};
     double m_rmsSum{0.0};

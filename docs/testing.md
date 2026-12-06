@@ -34,8 +34,10 @@ loads the binary with `dlopen`, connects every port and runs `process()` /
 `processChannels()` in host blocks; `output(symbol)` reads control outputs. It provides `urid:map` and the
 worker like mod-host (a job is worked after the `run()` that scheduled it, its answer reaches `work_response()` at
 the start of the next one; `startWorkerThread()` works the jobs on a thread of their own, `refuseJobs()` makes the
-host refuse them), and collects the events of a MIDI output (`takeMidiOut()`), which it checks in every block:
-a sequence of the right type, events of 1 to 3 bytes, frames in order and inside the block. It finds every
+host refuse them), feeds a MIDI input (`sendMidi()`, and `sendSysex()` for events of any bytes) and collects the
+events of a MIDI output (`takeMidiOut()`, system exclusive messages longer than 3 bytes with `takeSysexOut()`), which
+it checks in every block: a sequence of the right type, events of 1 to 3 bytes or complete system exclusive messages
+(F0 ... F7), frames in order and inside the block. It finds every
 `jaypacks-*.lv2` in `<build>/lv2/`. ctest lists the host tests when it runs
 (`DISCOVERY_MODE PRE_TEST`), so a newly added bundle gets its generic tests without a change
 to `host_tests` itself.
@@ -112,7 +114,11 @@ the CPU is reported and not judged. A carrier that follows a detected pitch is m
 not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a line a few tenths of a hertz off.
 
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
-`docs/test-plugins.md`: MIDI on the device).
+`docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it
+(needs the MIDI interface on the Mac and `python-rtmidi`; its test message has Python tests in
+`tools/test_sysex_test_message.py`, tied to the C++ ones by the same golden bytes). `tools/jp.py test-device siggen` runs
+`tools/device_tests/test_siggen.py` (siggen 0.2.0's SysEx status and restart command, read by the probe; the probe has
+to be installed: `tools/jp.py deploy probe`).
 
 `tools/jp.py perf` measures the CPU of every plugin on the device (`docs/device.md`) and takes
 the memory from the memory probes (below); `tools/performance.py memory` refreshes only the

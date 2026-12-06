@@ -40,6 +40,7 @@ struct Script
     bool thru{false};             ///< midi() sends what it receives at frame 0 of its call
     int processFrame{-1};         ///< process() sends one note on at this frame of its call when it is >= 0
     std::vector<uint8_t> sizes{}; ///< process() sends one message of each size (bytes 1, 2, 3, ...) at frame 0
+    std::vector<std::vector<uint8_t>> raw{}; ///< process() sends each of these as it is, at frame 0
     bool lastSendWorked{true};
     uint32_t droppedAfter{0};
     std::vector<size_t> processCalls{};
@@ -87,6 +88,11 @@ class ServicePedal
         }
     }
 
+    void sysex(const uint8_t* msg, const uint32_t size) noexcept
+    {
+        midi(msg, size);
+    }
+
     void setWorkScheduler(WorkScheduler& scheduler) noexcept
     {
         m_scheduler = &scheduler;
@@ -119,6 +125,10 @@ class ServicePedal
         {
             const std::array<uint8_t, 4> bytes{1, 2, 3, 4};
             g_script.lastSendWorked = m_output->send(0, bytes.data(), size);
+        }
+        for (const auto& message : g_script.raw)
+        {
+            g_script.lastSendWorked = m_output->send(0, message.data(), static_cast<uint32_t>(message.size()));
         }
         g_script.droppedAfter = m_output != nullptr ? m_output->dropped() : 0;
         if (g_script.scheduleOnProcess)
@@ -533,6 +543,74 @@ TEST(Lv2AdapterMidiOut, MessagesOfOtherSizesThanOneToThreeBytesAreDropped)
     rig.run(8);
     EXPECT_EQ(out.read(), (Messages{{0, {1}}, {0, {1, 2}}, {0, {1, 2, 3}}}));
     EXPECT_EQ(g_script.droppedAfter, 2u);
+}
+
+TEST(Lv2AdapterMidiOut, ACompleteSystemExclusiveIsOneEventOfAnyLength)
+{
+    Rig<MidiProcessorPorts> rig;
+    std::vector<uint8_t> big(2000, 0x11);
+    big.front() = 0xF0;
+    big.back() = 0xF7;
+    g_script.raw = {{0xF0, 0x7D, 1, 0xF7}, big, {0xF0, 0x7D, 0xF7}};
+    Sequence in;
+    Sequence out(8192);
+    out.prepareOutput();
+    rig.connectInput(in);
+    rig.connectOutput(out);
+    rig.run(8);
+    EXPECT_EQ(out.read(), (Messages{{0, {0xF0, 0x7D, 1, 0xF7}}, {0, big}, {0, {0xF0, 0x7D, 0xF7}}}));
+    EXPECT_EQ(g_script.droppedAfter, 0u);
+}
+
+TEST(Lv2AdapterMidiOut, AnIncompleteSystemExclusiveIsDropped)
+{
+    Rig<MidiProcessorPorts> rig;
+    g_script.raw = {{0xF0, 0x7D, 1, 2}, {1, 2, 3, 0xF7}, {0x90, 60, 100, 0xF7}, {0xF0, 0x7D, 2, 0xF7}};
+    Sequence in;
+    Sequence out;
+    out.prepareOutput();
+    rig.connectInput(in);
+    rig.connectOutput(out);
+    rig.run(8);
+    EXPECT_EQ(out.read(), (Messages{{0, {0xF0, 0x7D, 2, 0xF7}}}));
+    EXPECT_EQ(g_script.droppedAfter, 3u);
+}
+
+TEST(Lv2AdapterMidiOut, ASystemExclusiveLargerThanTheBufferIsDroppedAndSmallerOnesStillFit)
+{
+    Rig<MidiProcessorPorts> rig;
+    std::vector<uint8_t> huge(100000, 0x22);
+    huge.front() = 0xF0;
+    huge.back() = 0xF7;
+    std::vector<uint8_t> almost(sizeof(LV2_Atom_Sequence_Body) + 1, 0x33); // fits the capacity, not with the header
+    almost.front() = 0xF0;
+    almost.back() = 0xF7;
+    g_script.raw = {huge, almost, {0xF0, 0x7D, 3, 0xF7}};
+    Sequence in;
+    Sequence out(sizeof(LV2_Atom_Sequence) + 24);
+    out.prepareOutput();
+    rig.connectInput(in);
+    rig.connectOutput(out);
+    rig.run(8);
+    EXPECT_EQ(out.read(), (Messages{{0, {0xF0, 0x7D, 3, 0xF7}}}));
+    EXPECT_EQ(g_script.droppedAfter, 2u);
+}
+
+TEST(Lv2AdapterMidiOut, ASystemExclusiveIsPassedOnFromSysexAtItsFrame)
+{
+    Rig<MidiThruPorts> rig;
+    g_script.thru = true;
+    Sequence in;
+    Sequence out;
+    std::vector<uint8_t> message(300, 0x44);
+    message.front() = 0xF0;
+    message.back() = 0xF7;
+    in.add(3, {0x90, 60, 100}).add(17, message);
+    out.prepareOutput();
+    rig.connectInput(in);
+    rig.connectOutput(out);
+    rig.run(32);
+    EXPECT_EQ(out.read(), (Messages{{3, {0x90, 60, 100}}, {17, message}}));
 }
 
 TEST(Lv2AdapterMidiOut, AnUnconnectedOutputDropsEverythingAndStillRuns)

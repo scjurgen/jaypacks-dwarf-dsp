@@ -45,6 +45,23 @@ over the USB network, as in the device tests. First use: how flat the chain sigg
 | 5 | Chain check (Dwarf output 1 through an FM3 with a neutral patch and a mixer into the UMC202HD, 48 and 96 kHz, two runs): level within -0.53 to 0 dB (input 1) and -0.28 to +0.01 dB (input 2) from 30 Hz to 12 kHz, H2 -45.1 and -48.1 dB flat over frequency, H3 to H5 -78 to -87 dB, SNR 84 dB (hum at 50 Hz, tones at 10 to 12.4 kHz), runs within 0.011 dB, 96 kHz within 0.04 dB; four charts checked in; the spectrogram's hop 2048 (512 made 549 kB PNGs) | done |
 | 6 | `--name` (plan of 2026-12-04, `.claude/recorder-name-option.md`): output named after the recording in `generated/<slug>/` instead of the timestamp, a document `<slug>.md` with one section per output file (settings, levels, gain or IR peak, chart or csv link, WAV files; a rerun replaces its section); 3 new tests; charts 1200 px wide per panel (were 900); first use: an FM3 cabinet in the chain, frequency response and IR (results not committed) | in progress |
 
+## MIDI SysEx
+
+System exclusive data between the Mac and plugins on the Dwarf (plan of 2026-12-05, `.claude/midi-sysex-probe-and-siggen.md`):
+first measure how SysEx travels through the Dwarf's MIDI path in both directions (the Mac's USB MIDI interface is an ESI
+MIDIMATE eX, a USB to DIN interface; Mac side through `python-rtmidi`), then give siggen an optional status output and
+restart input by SysEx. Without MIDI connections siggen stays as it is, so the Recorder, `perf.py` and the device tests
+need no change. Decisions by the author: a pedal opts in with a `sysex()` method, siggen reports progress every 100 ms.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Adapter: a pedal with `sysex(msg, size)` receives every event that starts with F0 or is longer than 3 bytes, unchanged, at its frame (pedals without it unchanged); `MidiOutput::send()` takes complete SysEx messages (F0 ... F7) of any length that fit the buffer; host harness `sendSysex()` and `takeSysexOut()`; 7 new unit tests | done |
+| 2 | Probe 0.2.0: SysEx test message (`F0 7C 4A 50 7F`, sequence number, position-dependent payload, checksum, 10 to 4096 bytes), counters (events, bytes, last length, good, bad, gaps, last sequence, sent), SysEx passed on at its frame, a burst on the trigger `sysexBurst` (count, length, interval in ms, sample exact across blocks); 5 unit and 8 new host tests; generic host test exempts the burst settings; probe page, `docs/test-plugins.md`; on the Dwarf `midi_check.py` passes and a burst from probe to probe arrives whole (40 of 40 test messages of 64 and 1000 bytes) | done |
+| 3 | Device check `tools/device_tests/sysex_check.py` (Mac side `python-rtmidi`, test message in `tools/sysex_test_message.py` with tests; `alsa_midi_send.py` and `modui.midi_send()` take SysEx): inside the device, Mac -> MIDIMATE eX -> Dwarf DIN -> probe, probe -> Dwarf DIN -> Mac; sizes 10 to 4096 bytes at three spacings. Result (2026-12-06, `docs/device.md`): inside the device every message up to 1024 bytes arrives whole at 1 ms spacing, 1025 and above are lost; nothing at all passes the DIN jack in either direction, because mod-ttymidi skips events longer than 3 bytes and discards incoming SysEx (notes pass) | done |
+| 4 | Message format `F0 7C 4A 50 <version> <type> <data packed 7 in 8> <checksum> F7`, at most 127 bytes, written down in `docs/midi-sysex.md` (types Start, Progress, SweepEnd, Off and the Restart command); C++ codec `lv2/JpSysex.h` (real-time safe) with 11 unit tests, Python codec `tools/sysex.py` with 14 tests, both against the same three golden messages; decided by the author (2026-12-06): USB MIDI as the transport (the DIN jack drops SysEx), no long messages, chunks of fewer than 128 bytes | done |
+| 5 | siggen 0.2.0: `midi-out` with Start (the settings), Progress every 100 ms (samples since the restart, current frequency), Sweep end and Off, at the sample where they happen; `midi-in` that accepts only the Restart command (ids above 16777215, damaged, foreign and channel messages are ignored); `SigGenPedal::sysex()`; 11 unit tests (a rig that cuts the block at the input events like the adapter), 4 host tests through the LV2 binary; Dwarf build; device test `test_siggen.py` (siggen -> probe, commands from the ALSA sequencer: a restart gives exactly 11 events and 299 bytes, foreign messages change nothing, the Restart command works); perf rerun (2.1 points; 0.5 for 0.1.0 measured at 128 frames without MIDI: whether MIDI or the 256 frame buffer of the new run causes the difference was not separated). Not tried: a USB MIDI device on the Dwarf and the Mac end of the stream (no test plugin has a snapshot, so none was made) | done |
+| 6 | Optional: Recorder `--midi` records siggen's status with the audio | open |
+
 ## Jays Twin
 
 A Fender Twin Reverb (AB763) for guitar (plan of 2026-10-16): the real tone stack (Yeh closed
@@ -569,7 +586,8 @@ instructions per handler instead of 2,000,000, a command reaches the audio threa
 
 Measured in step 2: the adapter takes the JSON keys `midi-out` and `worker` (the generator writes the output atom port,
 `work:schedule` as required feature and `work:interface` as extension data; a plugin with `midi-out` may have no audio
-ports and then has `process(n)`). A pedal gets a `MidiOutput&` (messages of 1 to 3 bytes at a frame counted from the
+ports and then has `process(n)`). A pedal gets a `MidiOutput&` (messages of 1 to 3 bytes, since MIDI SysEx step 1 also
+complete system exclusive messages, at a frame counted from the
 start of its `process()` or `midi()` call; the sequence is emptied at every `run()`, frames are raised to the previous
 one and lowered to the block, what does not fit is dropped and counted) and a `WorkScheduler&`, and implements `work()`
 (host worker thread) and `workResponse()` (audio thread, a later `run()`). 16 new unit tests of the adapter's services

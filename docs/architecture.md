@@ -95,11 +95,16 @@ order, then the MIDI input and the MIDI output if the plugin has them. The adapt
   before the event is processed, then `midi()` is called, so events act sample accurately and
   the output does not depend on the block size (a generic host test checks this). `msg`
   points at 3 readable bytes (bytes beyond `size` are 0); events of 1 to 3 bytes are
-  forwarded, system exclusive is dropped. Controls are applied once per block, before the first
+  forwarded, longer ones are dropped. Controls are applied once per block, before the first
   event.
+- A pedal that also has `sysex(const uint8_t* msg, uint32_t size)` receives system exclusive data there, at the
+  event's frame like `midi()`: every event that starts with F0 and every event longer than 3 bytes, unchanged (`msg`
+  points into the host's buffer, valid for the call only). The adapter does not check for the closing F7, so a
+  transport that splits long messages shows up in the pedal, which validates what it reads (the messages of the test
+  plugins and their codec: `docs/midi-sysex.md`, `lv2/JpSysex.h`). Pedals without `sysex()` keep the behaviour above.
 - A plugin with a MIDI output (`"midi-out": true`) gets a `MidiOutput&` once through `setMidiOutput()`
-  (`lv2/PedalServices.h`) and writes messages of 1 to 3 bytes with `send(frame, bytes, size)` from `process()` and
-  `midi()`. `frame` counts from the start of the call, so a pedal answering an input event in `midi()` uses 0 and
+  (`lv2/PedalServices.h`) and writes messages of 1 to 3 bytes, or a complete system exclusive message (F0 ... F7, any
+  length, one event), with `send(frame, bytes, size)` from `process()`, `midi()` and `sysex()`. `frame` counts from the start of the call, so a pedal answering an input event in `midi()` uses 0 and
   keeps the event's position. The adapter empties the output sequence at the start of every `run()`; a frame before
   the last one written is raised to it and a frame past the block lowered to the last sample (the sequence is always
   in order and inside the block); a message that does not fit, has another size or has no connected port is dropped

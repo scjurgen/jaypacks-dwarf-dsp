@@ -1,28 +1,28 @@
 {
   "plugin": "probe",
-  "version": "0.1.0",
-  "date": "2026-10-17",
-  "commit": "2552992+changes",
+  "version": "0.2.0",
+  "date": "2026-12-05",
+  "commit": "d28f0c2+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
-    "jack": "48000 Hz, 128 frames"
+    "jack": "48000 Hz, 256 frames"
   },
   "source": "siggen white noise at -12 dBFS",
   "cycles": 3,
   "window_s": 6.0,
   "cpu_points": [
     {
-      "settings": "idle (no note)",
-      "median": 8.72,
-      "min": 8.72,
-      "max": 8.88
+      "settings": "defaults",
+      "median": 4.47,
+      "min": 4.37,
+      "max": 4.72
     }
   ],
   "memory_kb": {
-    "allocated": 0.2,
-    "peak": 0.2,
-    "counted": "2026-10-17",
-    "binary": 10
+    "allocated": 4.5,
+    "peak": 4.5,
+    "counted": "2026-12-05",
+    "binary": 22
   },
   "xruns": 0
 }

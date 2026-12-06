@@ -11,8 +11,9 @@ namespace jp
 {
 
 /**
- * @brief The MIDI output port of a plugin, as the pedal sees it: a sink for messages of 1 to 3 bytes that the
- * adapter turns into atom events of the port's sequence.
+ * @brief The MIDI output port of a plugin, as the pedal sees it: a sink for messages of 1 to 3 bytes and for
+ * complete system exclusive messages (F0 ... F7, any length) that the adapter turns into atom events of the port's
+ * sequence.
  *
  * The adapter empties the sequence at the start of every run() (an output sequence that is not written each cycle
  * would repeat old events), and tells the sink where the current process() or midi() call starts in the block. A
@@ -20,8 +21,10 @@ namespace jp
  * event's position, and a pedal that decides inside process() may place a message at any later sample of the call or
  * of the block. Events are stored in the order of their frames: a frame before the last one written is raised to it
  * and a frame past the end of the block is lowered to the last sample, so the sequence is always valid. A message
- * that does not fit into the host's buffer, has a size other than 1 to 3 bytes or has no connected port is dropped
- * and counted in dropped(), never blocking. Real-time safe; audio thread only.
+ * that does not fit into the host's buffer, is empty, is longer than 3 bytes without being a complete system
+ * exclusive message (first byte F0, last byte F7), or has no connected port is dropped and counted in dropped(),
+ * never blocking. A system exclusive message is one event (LV2 MIDI: one complete message per event); splitting it
+ * for a slow transport is the host's job. Real-time safe; audio thread only.
  */
 class MidiOutput
 {
@@ -57,8 +60,10 @@ class MidiOutput
     bool send(const uint32_t frame, const uint8_t* message, const uint32_t size) noexcept
     {
         constexpr uint32_t c_eventHeader{static_cast<uint32_t>(sizeof(LV2_Atom_Event))};
-        const uint32_t padded = (c_eventHeader + size + 7u) & ~7u;
-        if (m_sequence == nullptr || size == 0 || size > 3 || m_blockFrames == 0 ||
+        const bool sysex = size > 3 && message[0] == 0xF0 && message[size - 1] == 0xF7;
+        // size is checked against the capacity first, so the sums below cannot wrap
+        const uint32_t padded = size > m_capacity ? 0u : (c_eventHeader + size + 7u) & ~7u;
+        if (m_sequence == nullptr || size == 0 || (size > 3 && !sysex) || m_blockFrames == 0 || size > m_capacity ||
             m_capacity < m_sequence->atom.size + padded)
         {
             ++m_dropped;
