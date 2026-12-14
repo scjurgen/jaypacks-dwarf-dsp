@@ -159,9 +159,11 @@ from the same table that checks the calls, so it is always what the plugin does)
 
 Channel voice messages on the master channel and on the member channels of the zone: note on and off, pitch bend,
 channel pressure, poly pressure and CC 11 (all Z; poly pressure for the one note it names), CC 2 (X, see below), CC 1 and CC 74 (Y), CC 64
-(sustain pedal), CC 123 (all notes off). Program change and the rest are ignored. A keyboard on channel 1 plays like any synth; an MPE controller (the zone defaults are
-the MPE lower zone: master 1, members 2 to 16) bends and shapes each note on its own. The plugin face has a MIDI
-input jack: connect it to the pedalboard's MIDI input in the web UI.
+(sustain pedal), CC 123 (all notes off) and program change 0 to 7 (the user slots, see "Switching while playing").
+Program change 8 to 127 reaches only a script's `OnProgramChange`; the synth ignores everything else. A keyboard on
+channel 1 plays like any synth; an MPE controller (the zone defaults are the MPE lower zone: master 1, members 2 to
+16) bends and shapes each note on its own. The plugin face has a MIDI input jack: connect it to the pedalboard's MIDI
+input in the web UI.
 
 **CC 2 and CC 11** stand in for the bend and the pressure of a note channel, for a player that sends those instead
 (a breath controller, an expression pedal). CC 2 bends upwards only: 0 is no bend, 127 is the pitch bend 9557, which
@@ -236,10 +238,10 @@ Measured 2026-12-14 with tools/jp.py perf: plugin 0.1.2, commit 1c36b91+changes,
 <!-- perf:end -->
 
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test), on the Dwarf an idle plugin (the bus runs
-all the time) costs 7 points, one note about 4 points more and twelve about 34 points more; the voices and the bus
-together measured 46 % of the period in the isolated benchmark with the tank of 32 lines, before it was cut to 16
-(`docs/roadmap.md`, Morphexsynth steps 5, 6 and 8). Scripts cost nothing measurable: the idle plugin measured
-7.1 points with the script host (7.0 before) and twelve notes 39.6 (40.6), a user script that defines no hook sends the worker no event.
+all the time) costs about 10 points, one note about 4 points more and twelve notes of Retro Poly about 36 points
+more; the voices and the bus together measured 46 % of the period in the isolated benchmark with the tank of 32
+lines, before it was cut to 16 (`docs/roadmap.md`, Morphexsynth steps 5, 6 and 8). Scripts cost nothing measurable
+(compared when the script host was added); a user script that defines no hook sends the worker no event.
 
 ## Tests
 
@@ -248,15 +250,16 @@ sustain, 12 voices and the steal, blocks cut at 1 to 24000 samples give the same
 `tests/unit/Plugins/MorphexScript_test.cpp` (the commands with AbacDsp's ranges and defaults, the constants with its
 numbers, the filter type names, the hooks, the ten factory scripts against the compiled patches),
 `tests/unit/Plugins/MorphexsynthScript_test.cpp` (user scripts in the pedal: every file of `scripts/examples/` sounds and survives its hooks, takeover, reload, a broken file, hooks, the
-zone, the Patch port, twelve held notes under a reload), the script part of `tests/host/Morphexsynth_test.cpp` (the bundle
-contents; a user script loaded by the host's worker, inline and on a thread, reloaded, broken),
+zone, the Patch port, program change, twelve held notes under a reload), the script part of
+`tests/host/Morphexsynth_test.cpp` (the bundle contents; a user script loaded by the host's worker, inline and on a
+thread, reloaded, broken; a program change on a host with and without the request for the Script setting),
 the unit tests of the DSP blocks (`tests/unit/Synthesizer/`, `Wavetables/`, `Generators/`, `NonLinear/`,
 `SynthHandling/`, `Filters/`, `Delays/`), `tests/host/Morphexsynth_test.cpp` (through the binary: MIDI,
 every patch, the bend of one channel, 12 voices for 10 s, the steal without a click, the zone ports), and on the
 device `tools/jp.py test-device morphexsynth` (MIDI from the ALSA sequencer like a USB controller; level of both channels
 against the same pedal on the Mac within 0.06 dB, the zero-crossing frequency of single notes and of the bends within
 0.2 %, the zone ports, the sustain pedal, every control at its extremes and all patches in turn without a non-finite
-or denormal sample, CPU, xruns, journal).
+or denormal sample, user scripts and program change with the Script setting following, CPU, xruns, journal).
 
 ## Sources
 
