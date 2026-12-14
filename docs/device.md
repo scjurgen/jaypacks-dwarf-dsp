@@ -23,7 +23,7 @@ websocket), never through mod-host's sockets, which would desynchronise the web 
 | CPU, RAM | 4 x Cortex-A35, 993 MB, no swap |
 | Kernel | 6.1.15-rt7-moddwarf, PREEMPT_RT |
 | Firmware | MOD OS v1.13.5 |
-| Audio | `jackd` at 48 kHz, 128 frames, 2 periods, RT priority 80: one `run()` is 2.67 ms |
+| Audio | `jackd` at 48 kHz, 128 frames (the web UI can set 256), 2 periods, RT priority 80: one `run()` is 2.67 ms. The size is read with `jack_bufsize`: the `-p` of jackd's command line is the one it was started with and stays after a change |
 | Plugin host | `mod-host`, an internal JACK client inside `jackd`; command sockets on localhost 5555/5556 only |
 | LV2 path | `/root/.lv2:/usr/lib/lv2`; user bundles go to `/root/.lv2` |
 | Services | `jack2.service` (jackd and mod-host), `mod-ui.service`, `mod-system-control.service` |
@@ -133,7 +133,6 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
     SysEx from the serial port (source in `docs/references.md`). Channel and real-time messages pass. A SysEx over the
     DIN jack needs another ttymidi or a USB MIDI interface on the Dwarf (which takes the first path); neither was
     tried (USB MIDI controllers work as inputs, a USB MIDI interface used as an output for SysEx was not tried).
-    The Mac's output port that is cabled is Port 2 of the interface, its input Port 1.
   - *USB MIDI output, the wiring* (read-only look, 2026-12-06, LinnStrument plugged in, enabled in mod-ui): the
     device is the ALSA client 20 and the JACK ports `system:midi_capture_176` (connected to `mod-midi-merger:in`) and
     `system:midi_playback_3` (connected from `mod-midi-broadcaster:out`, the same source that feeds `ttymidi:MIDI_out`).

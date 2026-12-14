@@ -17,6 +17,7 @@
 #include "dsp/Numbers/PanLaw.h"
 #include "dsp/Numbers/Random.h"
 #include "dsp/Parameters/FixedSmoothing.h"
+#include "dsp/Synthesizer/MpeCurve.h"
 #include "dsp/Synthesizer/MpeRouting.h"
 #include "dsp/Synthesizer/PitchQuantize.h"
 #include "dsp/Synthesizer/ValueConnector.h"
@@ -545,8 +546,6 @@ class MorphexsynthVoice
         m_decayModify = 0.0f;
         m_releaseModify = 0.0f;
         m_dimensionSeen.fill(false);
-        applyCtrl(CtrlDimension::Note, note * 128);
-        applyCtrl(CtrlDimension::Velocity, velocity * 128);
 
         if (silent)
         {
@@ -588,6 +587,11 @@ class MorphexsynthVoice
         m_connectors.pitchBend.setForced(CtrlSource::BaseValue, 0.0f);
         m_connectors.pitchBend.setForced(CtrlSource::EnvelopePitch, 0.0f);
         m_connectors.pitchBend.setForced(CtrlSource::EnvelopeGlide, m_envGlide.isDone() ? 0.0f : m_envGlide.step());
+
+        // the note's own sources, after everything above has been reset: what they route stays. The envelope times
+        // below already use what they set.
+        applyCtrl(CtrlDimension::Note, mpeValueFrom7Bit(note));
+        applyCtrl(CtrlDimension::Velocity, mpeValueFrom7Bit(velocity));
 
         const float fA = noteIntervalToRatio(static_cast<float>(note - 60) * m_attackModify);
         const float fD = noteIntervalToRatio(static_cast<float>(note - 60) * m_decayModify);

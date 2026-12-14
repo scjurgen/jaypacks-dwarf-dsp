@@ -105,7 +105,9 @@ TEST(MpeCurve, SevenBitValuesReachFullScale)
 {
     EXPECT_EQ(mpeValueFrom7Bit(0), 0);
     EXPECT_EQ(mpeValueFrom7Bit(127), c_mpeMaxValue);
-    EXPECT_EQ(mpeValueFrom7Bit(64), (64 << 7) | 64);
+    EXPECT_EQ(mpeValueFrom7Bit(64), 8192) << "the centre stays the centre";
+    EXPECT_EQ(mpeValueFrom7Bit(63), 63 << 7) << "a shift up to the centre";
+    EXPECT_EQ(mpeValueFrom7Bit(96), 12353) << "above it the low bits are repeated";
     EXPECT_EQ(mpeValueFrom7Bit(-3), 0);
     EXPECT_EQ(mpeValueFrom7Bit(300), c_mpeMaxValue);
     int previous = -1;

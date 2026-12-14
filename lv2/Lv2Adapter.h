@@ -51,6 +51,20 @@ struct WantsSysex<
 {
 };
 
+/// Whether a pedal changes one of its own settings and wants the host told: setControlRequest(ControlRequest&) and a
+/// static c_requestedControl that holds the setter of that control.
+template <typename Pedal, typename = void>
+struct WantsControlRequest : std::false_type
+{
+};
+
+template <typename Pedal>
+struct WantsControlRequest<
+    Pedal, std::void_t<decltype(std::declval<Pedal&>().setControlRequest(std::declval<ControlRequest&>()))>>
+    : std::true_type
+{
+};
+
 }
 
 /**
@@ -98,6 +112,10 @@ struct WantsSysex<
  * writes messages from process(), midi() and sysex() through it (lv2/PedalServices.h), at frames counted from the start
  * of the call, and the adapter empties the output sequence at the start of every run(). The sequence is in the order of
  * the frames written.
+ *
+ * A pedal that has setControlRequest(ControlRequest&) and c_requestedControl (the setter of one of its controls) may
+ * ask the host to change that control (the optional feature of lv2/ControlInputPortChangeRequest.h). The host writes
+ * the port, so the setter is then called with the value the pedal asked for: it must accept that without acting twice.
  *
  * A plugin with c_worker (the host feature work:schedule is required, instantiate() fails without it) needs
  * setWorkScheduler(WorkScheduler&), called once after construction, work(const void* data, uint32_t size,
@@ -178,6 +196,7 @@ class Lv2Adapter
         LV2_URID sequence{0};
         const LV2_Worker_Schedule* schedule{nullptr};
         const char* bundlePath{""};
+        const LV2_ControlInputPort_Change_Request* controlRequest{nullptr};
     };
 
     explicit Lv2Adapter(const double sampleRate, const HostFeatures& features)
@@ -197,6 +216,17 @@ class Lv2Adapter
         {
             m_scheduler.setSchedule(features.schedule);
             m_pedal.setWorkScheduler(m_scheduler);
+        }
+        if constexpr (detail::WantsControlRequest<Pedal>::value)
+        {
+            for (const auto& port : Ports::c_controlInputs)
+            {
+                if (port.setter == Pedal::c_requestedControl)
+                {
+                    m_controlRequest.bind(features.controlRequest, port.index);
+                }
+            }
+            m_pedal.setControlRequest(m_controlRequest);
         }
     }
 
@@ -222,6 +252,12 @@ class Lv2Adapter
             {
                 return nullptr; // work:schedule is a required feature of this plugin
             }
+        }
+        if constexpr (detail::WantsControlRequest<Pedal>::value)
+        {
+            // optional: without it the pedal still works, the host's user interface does not follow
+            host.controlRequest = static_cast<const LV2_ControlInputPort_Change_Request*>(
+                lv2_features_data(features, LV2_CONTROL_INPUT_PORT_CHANGE_REQUEST_URI));
         }
         return new (std::nothrow) Lv2Adapter(sampleRate, host);
     }
@@ -486,6 +522,7 @@ class Lv2Adapter
     LV2_Atom_Sequence* m_midiOutPort{nullptr};
     MidiOutput m_midiOut;
     WorkScheduler m_scheduler;
+    ControlRequest m_controlRequest;
     LV2_URID m_midiEventUrid{0};
     LV2_URID m_sequenceUrid{0};
 };

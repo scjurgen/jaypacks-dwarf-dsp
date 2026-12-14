@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstring>
 
+#include "lv2/ControlInputPortChangeRequest.h"
 #include "lv2/atom/atom.h"
 #include "lv2/urid/urid.h"
 #include "lv2/worker/worker.h"
@@ -97,6 +98,34 @@ class MidiOutput
     uint32_t m_lastFrame{0};
     uint32_t m_capacity{0};
     uint32_t m_dropped{0};
+};
+
+/**
+ * @brief Asks the host to set one control input of the plugin itself, so that its user interface shows what the plugin
+ * has done on its own (lv2/ControlInputPortChangeRequest.h; mod-host has the feature, most hosts do not).
+ *
+ * The adapter binds it to the port of the setter that the pedal names. request() returns false if the host has no such
+ * feature or refused; the port then keeps its old value and the pedal its own state. To be called from run() only
+ * (process() or midi()). Real-time safe as far as the host's function is.
+ */
+class ControlRequest
+{
+  public:
+    void bind(const LV2_ControlInputPort_Change_Request* feature, const uint32_t port) noexcept
+    {
+        m_feature = feature;
+        m_port = port;
+    }
+
+    bool request(const float value) noexcept
+    {
+        return m_feature != nullptr && m_feature->request_change != nullptr &&
+               m_feature->request_change(m_feature->handle, m_port, value) == LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS;
+    }
+
+  private:
+    const LV2_ControlInputPort_Change_Request* m_feature{nullptr};
+    uint32_t m_port{0};
 };
 
 /**

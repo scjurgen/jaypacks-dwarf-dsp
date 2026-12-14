@@ -23,6 +23,18 @@ SETTLE = 0.3
 JOURNAL_PROBLEMS = ("xrun", "error", "segfault", "assert", "crash", "killed")
 
 
+def select_steps(wanted, names):
+    """The steps of a device test to run, in the test's order: all of names for None, else those named in the comma
+    separated text wanted. ValueError for a name the test does not have, or for no name at all."""
+    if wanted is None:
+        return list(names)
+    chosen = [part.strip() for part in wanted.split(",") if part.strip()]
+    unknown = [part for part in chosen if part not in names]
+    if unknown or not chosen:
+        raise ValueError(f"unknown step '{', '.join(unknown)}'; the steps are {', '.join(names)}")
+    return [name for name in names if name in chosen]
+
+
 class Check:
     """Collects pass/fail lines and informational lines."""
 

@@ -204,6 +204,41 @@ TEST_F(Morphexsynth, AThirteenthNoteStealsAVoiceWithoutAClick)
     EXPECT_LT(around, 3.0f * before) << "before " << before << ", around the steal " << around;
 }
 
+TEST_F(Morphexsynth, TheBreathControllerBendsANoteUpByTwoSemitones)
+{
+    auto synth = instance();
+    synth->setControl("patch", 2);
+    synth->setControl("reverb", -60);
+    synth->setControl("chorus", 0);
+    synth->setControl("phaser", 0);
+    synth->sendMidi(0, 0x91, 69, 100);
+    synth->sendMidi(24000, 0xB1, 2, 127);
+    const auto out = synth->process(silence(72000), 128);
+    const std::vector<float> window(out.begin() + 36000, out.begin() + 60000);
+    const double up = 440.0 * std::pow(2.0, 2.0 / 12.0);
+    EXPECT_NEAR(1200.0 * std::log2(peakNear(window, up) / up), 0.0, 8.0);
+}
+
+TEST_F(Morphexsynth, TheExpressionControllerPressesLikeChannelPressure)
+{
+    const auto play = [](const bool expression)
+    {
+        auto synth = instance();
+        synth->setControl("patch", 8);
+        synth->sendMidi(0, 0x91, 60, 100);
+        if (expression)
+        {
+            synth->sendMidi(10, 0xB1, 11, 127);
+        }
+        else
+        {
+            synth->sendMidi(10, 0xD1, 127, 0, 2);
+        }
+        return synth->process(silence(48000), 128);
+    };
+    EXPECT_TRUE(play(true) == play(false));
+}
+
 TEST_F(Morphexsynth, ThePressureSettingScalesTheEffectOfChannelPressure)
 {
     // Section Brass: Z opens the cutoff
@@ -378,4 +413,31 @@ TEST_F(Morphexsynth, TheSameOnTheHostsWorkerThreadWithNotesAndHooks)
     EXPECT_EQ(synth->output("scriptStatus"), 1.0f);
     ::unsetenv("JP_SCRIPT_DIR");
 }
+
+/// A program change through the bundle: the sound is that of the user slot, with and without a host that lets the
+/// plugin set its Script port.
+TEST_F(Morphexsynth, AProgramChangeSelectsAUserSlotAndMovesTheScriptSettingWhereTheHostAllows)
+{
+    const fs::path folder = fs::current_path() / ("morphex-program-" + std::to_string(::getpid()));
+    fs::create_directories(folder / "morphexsynth");
+    {
+        std::ofstream script(folder / "morphexsynth" / "user-3.lua");
+        script << "function OnStart() end";
+    }
+    ::setenv("JP_SCRIPT_DIR", folder.c_str(), 1);
+    for (const bool canRequest : {true, false})
+    {
+        auto synth = std::make_unique<Instance>(s_library->descriptor(), *s_bundle, c_rate, canRequest);
+        synth->sendMidi(0, 0xC0, 2);
+        synth->process(silence(4800), 128);
+        synth->sendMidi(0, 0x90, 60, 110);
+        const auto out = synth->process(silence(9600), 128);
+        EXPECT_EQ(synth->output("scriptStatus"), 1.0f) << canRequest;
+        EXPECT_LT(rms(out, 4800, 9600), 1e-6) << "the script makes a blank patch, which is silent; " << canRequest;
+        EXPECT_EQ(synth->inputValue("script"), canRequest ? 3.0f : 0.0f);
+    }
+    ::unsetenv("JP_SCRIPT_DIR");
+    fs::remove_all(folder);
+}
+
 }

@@ -6,9 +6,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import performance  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "device_tests"))
+import perf  # noqa: E402
 
 SAMPLE = {
     "plugin": "demo",
@@ -70,6 +74,16 @@ class TablesTest(unittest.TestCase):
             self.assertEqual(len(performance.stale_docs(repo)), 2)
             self.assertEqual(len(performance.update_docs(repo)), 2)
             self.assertEqual(performance.stale_docs(repo), [])
+
+
+class DeviceInfoTest(unittest.TestCase):
+    def test_the_buffer_size_is_the_running_one_not_the_one_jackd_was_started_with(self):
+        # the web UI changes the size while jackd runs: the command line keeps the old value
+        replies = {"head": "v1.13.5.3315\n", "tr": "/usr/bin/jackd -R -d alsa -r 48000 -p 256 -n 2 ",
+                   "jack_bufsize": "128\n"}
+        with mock.patch.object(perf.modui, "ssh", side_effect=lambda command: replies[command.split()[0]]):
+            info = perf.device_info()
+        self.assertEqual(info["jack"], "48000 Hz, 128 frames")
 
 
 class RepositoryTest(unittest.TestCase):

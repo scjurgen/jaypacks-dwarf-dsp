@@ -20,12 +20,20 @@ enum class CtrlCurve
 /// Largest 14-bit controller value (pitch bend range 0 to 16383, centre 8192).
 constexpr int c_mpeMaxValue{16383};
 
-/// A 7-bit controller value (0 to 127) on the 14-bit scale: the bits repeated, so 0 stays 0 and 127 reaches
-/// c_mpeMaxValue (a plain shift by 7 stops at 16256, 0.8 % short of full scale).
+/// A 7-bit controller value (0 to 127) on the 14-bit scale by the min-center-max scaling of MIDI 2.0 (M2-115-U): 0
+/// stays 0, the centre 64 becomes the centre 8192 and 127 reaches c_mpeMaxValue. Up to the centre it is a shift by 7,
+/// above it the six bits below the top one are also repeated into the new low bits. (A plain shift stops at 16256, 0.8
+/// % short of full scale; repeating all bits would move the centre.)
 [[nodiscard]] constexpr int mpeValueFrom7Bit(const int value7Bit) noexcept
 {
     const int value = std::clamp(value7Bit, 0, 127);
-    return (value << 7) | value;
+    const int shifted = value << 7;
+    if (value <= 64)
+    {
+        return shifted;
+    }
+    const int repeat = value & 0x3F;
+    return shifted | (repeat << 1) | (repeat >> 5);
 }
 
 /**

@@ -113,8 +113,9 @@ When the change ships to the device (any C++ in a plugin, the adapter, the
 generator or its templates, modgui):
 - `tools/jp.py build-dwarf <name>` passes (GCC 9.4, export and symbol checks,
   modgui check).
-- Device integration test for the plugin passes (`tools/jp.py test-device`),
-  and a change to what the web UI shows is looked at in the web UI.
+- Device integration test for the plugin passes (`tools/jp.py test-device`): the full run before a commit,
+  while developing only the steps the change touches (`--steps`, table in `docs/testing.md`, L3); and a change
+  to what the web UI shows is looked at in the web UI.
 
 When the change can affect CPU or memory (DSP, process loop, adapter, scripting):
 - `tools/jp.py perf <name>` rerun, `plugins/<name>/performance.json` and the
@@ -157,6 +158,8 @@ a whole: whatever a session needs from it belongs in this file or a skill.
   not callers).
 - Real-time code (`process`, `run`): no allocation, no locks, no file or
   console I/O, no exceptions. Smoothing per sample inside the pedal.
+- A value widened to a finer range keeps its ends and its centre (7 bit: 0, 64 and 127 give 0, the centre and the
+  maximum; `mpeValueFrom7Bit()`, never `<< 7`), with a unit test.
 - Randomness only through `dsp/Numbers/Random.h` (seeded, identical on Mac and Dwarf);
   never `std::random_device` or the `std::` distributions in DSP code.
 - ASCII only in code, comments, config, JSON, docs and commit messages. No
@@ -184,7 +187,7 @@ dev-scripts/dev-lua-editor.sh [--local]  lua-editor: repo/ scripts + device/ ove
 tools/jp.py build-mac [name] [--install]  release LV2 bundles, optionally into ~/Library/Audio/Plug-Ins/LV2
 tools/jp.py build-dwarf [name]      cross-build in docker, checks, device bundles in build-dwarf/bundles/
 tools/jp.py deploy [name] [--unload]  install on the Dwarf
-tools/jp.py test-device <name> [--build] [--no-deploy] [--restore]  device integration test
+tools/jp.py test-device <name> [--build] [--no-deploy] [--restore] [--steps LIST] [--mute]  device integration test
 tools/jp.py perf [name] [--cycles N] [--restore]  CPU/memory on the Dwarf -> plugins/<name>/performance.json, tables
 tools/jp.py snapshot [name]         modgui screenshot -> docs/plugins/images/<name>.png
 tools/performance.py update         rewrite the performance tables from the JSON files

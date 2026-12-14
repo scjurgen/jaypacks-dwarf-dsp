@@ -107,6 +107,21 @@ so the theory exists once. `tools/jp.py test-device eigenghost` does the same fo
 reverb with two meters (left against the input, right against left); its expected wet
 levels come from `eigenghost_expected`, which runs the pedal itself.
 
+**Which part of a device test to run.** The full run belongs before a commit of a change that ships. While developing,
+`test_morphexsynth.py` runs only the steps named with `--steps` (comma separated; `tools/jp.py test-device morphexsynth
+--steps zone,envelope`), in the order of the full run. The steps are `cpu`, `silence`, `tones`, `zone`, `envelope`,
+`extremes`, `patches`, `scripts` and `morph`; the xrun and journal checks and the board for playing are always part of
+the run, and a partial run says so at its end. The synth under test also plays on the audio outputs, so that a dropout can
+be heard (`--mute` stops that; `extremes` gets loud; a gap where a step replaces the instance is no dropout).
+
+| What changed | Steps |
+|---|---|
+| A sound (a Lua script) | none: the script's log and listening |
+| MIDI handling | `zone`, and the step with the check of the new behaviour (CC 2 is in `tones`) |
+| Voice or oscillator code | `tones`, and `morph` if the wavetable morph changed (only `tones` compares the sound with the Mac's) |
+| The Attack and Release knobs, factory patches | `envelope` (it tests the two knobs on Warm Bass, not a sound of your own) |
+| Script handling | `scripts` |
+
 `tools/jp.py test-device dissanova` runs `tools/device_tests/test_dissanova.py` (162 checks): the lines of a sine times a
 carrier of every family, the knobs of the first script, the played-note scripts and the gate are compared with the Mac's
 `dissanova_expected` (the engine measured with the meter's blocks: the RMS and the level of the fitted sine at each line),

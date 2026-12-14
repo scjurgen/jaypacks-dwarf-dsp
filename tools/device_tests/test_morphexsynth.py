@@ -6,7 +6,7 @@ the Mac test build for the expected values (build-tests, target morphexsynth_exp
 the graph and builds
   morphexsynth/outL -> meter/signal, morphexsynth/outR -> meter/reference,
   mod-ui's MIDI input (mod-midi-merger) -> morphexsynth/midiIn
-(nothing goes to the audio outputs during the test), plays MIDI the way a USB controller does
+(and to the audio outputs, unless --mute), plays MIDI the way a USB controller does
 (ALSA sequencer, tools/device_tests/alsa_midi_send.py) and checks with the meter's readings:
   - silence before a note,
   - CPU: mean mod-ui CPU with the plugin idle and with a chord of 12 notes held for 10 s against
@@ -56,6 +56,9 @@ SYNTH_JSON = REPO_DIR / "plugins" / SYNTH / f"{SYNTH}.json"
 # the script knows the notes are on: levels are compared after the envelopes have settled
 SETTLE = 3.0
 WINDOW = 1.0
+# the steps of the run, in this order; --steps picks some of them (docs/testing.md says which for which change)
+STEPS = ("cpu", "silence", "tones", "zone", "envelope", "extremes", "patches", "scripts", "morph")
+audible = True  # the synth under test plays on the audio outputs too, so dropouts can be heard; --mute stops that
 CPU_WINDOW = 5.0
 CPU_IDLE_CEILING_POINTS = 20.0
 CPU_CHORD_CEILING_POINTS = 70.0
@@ -67,7 +70,7 @@ CHORD = [(36 + 4 * i, 1, 100) for i in range(12)]
 SUSTAINED_PATCHES = {0: "4 Ever Mini", 1: "Airy Pad", 3: "Cutting Lead", 7: "Retro Poly", 8: "Section Brass",
                      9: "Warm Bass"}
 EFFECTS_OFF = {"reverb": -60, "chorus": 0, "phaser": 0}
-NOTE_ON, NOTE_OFF, CONTROL_CHANGE, PITCH_BEND = 0x90, 0x80, 0xB0, 0xE0
+NOTE_ON, NOTE_OFF, CONTROL_CHANGE, PROGRAM_CHANGE, PITCH_BEND = 0x90, 0x80, 0xB0, 0xC0, 0xE0
 
 
 def synth_controls():
@@ -115,6 +118,9 @@ def wire_synth():
     modui.connect(f"{SYNTH}/outL", "meter/signal")
     modui.connect(f"{SYNTH}/outR", "meter/reference")
     modui.connect("midi_merger_out", f"{SYNTH}/midiIn")
+    if audible:
+        modui.connect(f"{SYNTH}/outL", "playback_1")
+        modui.connect(f"{SYNTH}/outR", "playback_2")
 
 
 def readings(graph):
@@ -175,7 +181,7 @@ def power_mean_db(left, right):
 
 
 def compare_tone(graph, check, label, controls, notes, bends=(), level_tolerance=LEVEL_TOLERANCE_DB, settle=SETTLE,
-                 frequency=True, moving_effects=False):
+                 frequency=True, moving_effects=False, messages=None):
     """Plays the notes on a fresh instance with the controls and compares the meter's readings with the Mac's.
     The zero-crossing frequency is only compared for a single note without moving effects or noise (frequency). With
     moving effects (the chorus sweeps the two channels in opposite phase from the start of the plugin, which the
@@ -184,7 +190,7 @@ def compare_tone(graph, check, label, controls, notes, bends=(), level_tolerance
     graph.set("meter", {"window": WINDOW})
     graph.set(SYNTH, controls)
     graph.reader.poll(0.5)
-    modui.midi_send(note_messages(notes, bends))
+    modui.midi_send(note_messages(notes, bends) if messages is None else messages)
     graph.reader.poll(settle)
     graph.measure(WINDOW)
     device = readings(graph)
@@ -216,6 +222,9 @@ def check_tones(graph, check):
                           dict(EFFECTS_OFF, patch=7), [(57, 2, 100)], [(2, 16383)])
     if bent["frequency"] and octave["frequency"]:
         check.info(f"bend frequencies {bent['frequency']:.2f} Hz (range 2) and {octave['frequency']:.2f} Hz (range 12)")
+    # CC 2 at 127 is the pitch bend 9557, 2 semitones at the default range: the Mac plays the bend, the device the CC
+    compare_tone(graph, check, "Retro Poly A3 on channel 2, CC 2 at 127", dict(EFFECTS_OFF, patch=7), [(57, 2, 100)],
+                 [(2, 9557)], messages=[(20, [CONTROL_CHANGE | 1, 2, 127]), (25, [NOTE_ON | 1, 57, 100])])
     # a tritone: no simple ratio, so the level does not depend on the relative phase of the two notes
     compare_tone(graph, check, "Cutting Lead, two notes a tritone apart, effects off", dict(EFFECTS_OFF, patch=3),
                  [(48, 1, 100), (54, 1, 80)], level_tolerance=0.5, frequency=False)
@@ -414,6 +423,7 @@ def check_user_scripts(graph, check):
         graph.reader.poll(0.5)
         check.near("script status back with the Patch menu", graph.out(SYNTH, "scriptStatus"), 1.0, 0.0)
         check.near("the Patch menu sounds as before (dB)", played_level(graph), factory, 0.3)
+        check_program_change(graph, check, factory)
     finally:
         if saved:
             write_remote(TEST_SCRIPT, saved)
@@ -421,6 +431,38 @@ def check_user_scripts(graph, check):
                 write_remote(TEST_LOG, saved_log)
         else:
             modui.ssh(f"rm -f {TEST_SCRIPT} {TEST_LOG}; true")
+
+
+def program_change(graph, program):
+    """Sends a program change on channel 1; returns the values the plugin had the host set the Script setting to."""
+    since = time.monotonic()
+    modui.midi_send([(20, [PROGRAM_CHANGE, program])])
+    graph.reader.poll(RELOAD_WAIT)
+    prefix = f"param_set /graph/{SYNTH} script "
+    return [float(message.split()[-1]) for arrival, message in graph.reader.log
+            if arrival >= since and message.startswith(prefix)]
+
+
+def check_program_change(graph, check, factory):
+    """Program change 7 selects user-8, the test's slot, and the Script setting follows (mod-host's change request)."""
+    write_remote(TEST_SCRIPT, script_text(-6))
+    shown = program_change(graph, TEST_SLOT - 1)
+    check.record(shown == [TEST_SLOT], f"program change 7 sets Script to User 8 in mod-ui (param_set {shown})")
+    check.near("script status after the program change", graph.out(SYNTH, "scriptStatus"), 1.0, 0.0)
+    selected = played_level(graph)
+    check.record(abs(selected - factory) > 1.0, f"the user script sounds ({selected:.1f} dB, patch {factory:.1f} dB)")
+    shown = program_change(graph, 8)
+    check.record(shown == [], f"program change 8 changes nothing (param_set {shown})")
+    check.near("the user script still sounds (dB)", played_level(graph), selected, 0.3)
+
+    graph.set(SYNTH, {"script": 0})  # the Script setting wins over the program change before it
+    graph.reader.poll(0.5)
+    check.near("the Script setting goes back to the Patch menu (dB)", played_level(graph), factory, 0.3)
+    shown = program_change(graph, TEST_SLOT - 1)
+    check.record(shown == [TEST_SLOT], f"and the program change wins again (param_set {shown})")
+    check.near("the user script sounds again (dB)", played_level(graph), selected, 0.3)
+    graph.set(SYNTH, {"script": 0})
+    graph.reader.poll(0.5)
 
 
 def morph_script(first, extra="", oscillators=1):
@@ -509,7 +551,7 @@ def check_addressing(check):
     check.record((SYNTH, "vol", "/hmi/knob3") in maps, "hw_map: knob 3 -> vol")
 
 
-def run(restore):
+def run(restore, selected):
     missing = devicetest.missing_plugins(["meter", SYNTH])
     if missing:
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device {SYNTH} deploys them)")
@@ -527,20 +569,25 @@ def run(restore):
         step_starts = []
         try:
             graph.reader.poll(1.0)
-            print(f"{PREFIX}: cpu ...", flush=True)
-            check_cpu(graph, check)
+            if "cpu" in selected:
+                print(f"{PREFIX}: cpu ...", flush=True)
+                check_cpu(graph, check)
+            else:  # the cpu step is the one that adds the synth to the graph
+                wire_synth()
+                graph.set("meter", {"window": WINDOW})
+                graph.reader.poll(1.5)
             processing = time.monotonic()
-            steps = [
-                ("silence", lambda: check_silence(graph, check)),
-                ("tones against the Mac", lambda: check_tones(graph, check)),
-                ("zone and sustain pedal", lambda: check_zone_and_pedal(graph, check)),
-                ("attack and release", lambda: check_envelope_offsets(graph, check)),
-                ("extremes", lambda: check_extremes(graph, check, ranges, defaults)),
-                ("patch sweep", lambda: check_patch_sweep(graph, check)),
-                ("user scripts", lambda: check_user_scripts(graph, check)),
-                ("wavetable morph", lambda: check_morph(graph, check)),
-            ]
-            for name, step in steps:
+            steps = {
+                "silence": lambda: check_silence(graph, check),
+                "tones": lambda: check_tones(graph, check),
+                "zone": lambda: check_zone_and_pedal(graph, check),
+                "envelope": lambda: check_envelope_offsets(graph, check),
+                "extremes": lambda: check_extremes(graph, check, ranges, defaults),
+                "patches": lambda: check_patch_sweep(graph, check),
+                "scripts": lambda: check_user_scripts(graph, check),
+                "morph": lambda: check_morph(graph, check),
+            }
+            for name, step in ((name, steps[name]) for name in selected if name != "cpu"):
                 print(f"{PREFIX}: {name} ...", flush=True)
                 step_starts.append((time.monotonic(), name))
                 try:
@@ -562,7 +609,7 @@ def run(restore):
                     if previous is not None and int(float(parts[2])) != previous:
                         step = [name for began, name in step_starts if began <= arrival]
                         check.info(f"xruns {previous} -> {int(float(parts[2]))} reported at {arrival - start:.1f} s, "
-                                   f"during step '{step[-1] if step else 'cpu'}'")
+                                   f"during step '{step[-1] if step else selected[0]}'")
                     previous = int(float(parts[2]))
             check.record(processing_xruns[-1] == processing_xruns[0],
                          f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]} (expected unchanged)")
@@ -586,6 +633,8 @@ def run(restore):
         except modui.DeviceError as error:
             check.record(False, f"board for playing: {error}")
     check.info(f"raw messages: {log}")
+    if len(selected) < len(STEPS):
+        check.info(f"partial run, steps: {', '.join(selected)} (the full run is without --steps)")
     check.info("previous pedalboard restored" if restore
                else "board left loaded for playing (synth on the outputs, MIDI from the merger, knob 1 = cutoff, "
                     "knob 2 = resonance, knob 3 = vol)")
@@ -593,10 +642,19 @@ def run(restore):
 
 
 def main(argv=None):
+    global audible
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
+    parser.add_argument("--steps", help=f"run only these steps, comma separated: {', '.join(STEPS)}")
+    parser.add_argument("--mute", action="store_true",
+                        help="do not connect the synth under test to the audio outputs (extremes gets loud)")
     args = parser.parse_args(argv)
-    return run(args.restore)
+    audible = not args.mute
+    try:
+        selected = devicetest.select_steps(args.steps, STEPS)
+    except ValueError as error:
+        parser.error(str(error))
+    return run(args.restore, selected)
 
 
 if __name__ == "__main__":

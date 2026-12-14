@@ -21,16 +21,17 @@ controllers (X, Y, Z, velocity) reach the sound, and what each one does to the s
   the note (0.5 an octave down, 2 an octave up), "pwm" is the pulse width of a square (0 is a 50 % square).
 - **Effects** are the patch's own values: phaser rate (Hz), depth, feedback and mix; chorus rate, depth and mix; reverb size
   (m), decay (T60, ms) and mix (dB). The plugin's dials move them: Reverb adds dB to the reverb mix (default -10), Chorus and
-  Phaser scale the mixes (default 100 %).
+  Phaser scale the mixes. Their default is 0 %, so the chorus and phaser named below are heard only when those are
+  turned up (100 %: as the patch).
 - **Level.** Each patch has its own level in dB; the Vol dial (default -6 dB) is added.
 
 ### The controllers
 
 | Controller | MIDI | Reaches the sound as |
 |---|---|---|
-| X | pitch bend of the note's channel (14 bit) | pitch: the Bend range setting (default 12 semitones, 0: the patch's own range) is the range for +-full bend |
+| X | pitch bend of the note's channel (14 bit), or CC 2 (upwards only, 127 is 2 semitones at Bend range 12) | pitch: the Bend range setting (default 12 semitones, 0: the patch's own range) is the range for +-full bend |
 | Y | CC 74 (and CC 1) of the note's channel | what the patch routes it to; 0 to 1 over 0 to 127 |
-| Z | channel pressure or poly pressure | what the patch routes it to; 0 to 1 over 0 to 127; the Pressure setting (default 200 %) scales the depth |
+| Z | channel pressure, poly pressure or CC 11 | what the patch routes it to; 0 to 1 over 0 to 127; the Pressure setting (default 200 %) scales the depth |
 | Velocity | note on velocity | what the patch routes it to, plus the level (see below) |
 
 A routing slot reads one controller through a curve (linear unless stated) and adds `depth` times it to a target. The units

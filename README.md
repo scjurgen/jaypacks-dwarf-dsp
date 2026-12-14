@@ -176,7 +176,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jaystwin` | 0.5.0 | 56 % (preset Bright clean) | 1084 kB | 102 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
-| `morphexsynth` | 0.1.1 | 50 % (12 notes, Section Brass) | 2498 kB | 513 kB |
+| `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
 | `shipahoy` | 0.3.0 | 5 % (preset Slow drift) | 71 kB | 375 kB |
 | `siggen` | 0.2.0 | 3 % (defaults) | 0.4 kB | 18 kB |

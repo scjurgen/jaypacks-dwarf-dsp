@@ -24,6 +24,7 @@
 #include "lv2/midi/midi.h"
 #include "lv2/urid/urid.h"
 #include "lv2/worker/worker.h"
+#include "lv2/ControlInputPortChangeRequest.h"
 
 namespace jp::host
 {
@@ -292,7 +293,9 @@ struct SysexMessage
 class Instance
 {
   public:
-    Instance(const LV2_Descriptor* descriptor, const BundleInfo& bundle, const double sampleRate)
+    /// canRequestControls: the host offers the ControlInputPort change request, as mod-host does.
+    Instance(const LV2_Descriptor* descriptor, const BundleInfo& bundle, const double sampleRate,
+             const bool canRequestControls = true)
         : m_descriptor(descriptor)
         , m_ports(bundle.ports)
         , m_controls(bundle.ports.size(), 0.0f)
@@ -304,9 +307,12 @@ class Instance
         m_mapFeature = {LV2_URID__map, &m_uridMap};
         m_workSchedule = {this, &Instance::scheduleWork};
         m_workFeature = {LV2_WORKER__schedule, &m_workSchedule};
+        m_changeRequest = {this, &Instance::requestControlChange};
+        m_changeFeature = {LV2_CONTROL_INPUT_PORT_CHANGE_REQUEST_URI, &m_changeRequest};
         m_features[0] = &m_mapFeature;
         m_features[1] = &m_workFeature;
-        m_features[2] = nullptr;
+        m_features[2] = canRequestControls ? &m_changeFeature : nullptr;
+        m_features[3] = nullptr;
         m_handle = descriptor->instantiate(descriptor, sampleRate, bundle.dir.c_str(), m_features);
         if (m_handle == nullptr)
         {
@@ -358,6 +364,32 @@ class Instance
             {
                 m_controls[port.index] = value;
                 return;
+            }
+        }
+        throw std::runtime_error("no control " + symbol);
+    }
+
+    /// As mod-host does it: the port gets the value at once, during run().
+    static LV2_ControlInputPort_Change_Status requestControlChange(LV2_ControlInputPort_Change_Request_Handle handle,
+                                                                   const uint32_t index, const float value)
+    {
+        auto* self = static_cast<Instance*>(handle);
+        if (index >= self->m_controls.size())
+        {
+            return LV2_CONTROL_INPUT_PORT_CHANGE_ERR_INVALID_INDEX;
+        }
+        self->m_controls[index] = value;
+        return LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS;
+    }
+
+    /// The value a control input holds: what setControl() wrote, or what the plugin asked the host to set.
+    [[nodiscard]] float inputValue(const std::string& symbol) const
+    {
+        for (const PortInfo& port : m_ports)
+        {
+            if (port.symbol == symbol)
+            {
+                return m_controls[port.index];
             }
         }
         throw std::runtime_error("no control " + symbol);
@@ -787,7 +819,9 @@ class Instance
     LV2_Feature m_mapFeature{};
     LV2_Worker_Schedule m_workSchedule{};
     LV2_Feature m_workFeature{};
-    const LV2_Feature* m_features[3]{};
+    LV2_ControlInputPort_Change_Request m_changeRequest{};
+    LV2_Feature m_changeFeature{};
+    const LV2_Feature* m_features[4]{};
     std::vector<std::string> m_uris;
     std::vector<uint64_t> m_midiBuffer; ///< 8-byte aligned storage of the atom sequence
     std::vector<QueuedEvent> m_midiQueue;

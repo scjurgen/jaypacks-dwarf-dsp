@@ -14,6 +14,9 @@ next to it, generated from the plugin, and always right. Read them first.
 - After that the plugin calls the hooks the script defines (`OnNoteOn`, `OnNoteOff`, `OnCC`, `OnProgramChange`,
   `OnPitchBend`). A hook that is not defined is not called. Commands called from a hook change the sound later, one at
   a time.
+- Program change 0 to 7 selects the user slots 1 to 8 and never reaches a script; `OnProgramChange` gets 8 to 127.
+- The plugin's Chorus and Phaser settings are 0 % by default and scale the mixes of the patch: what `SetChorus` and
+  `SetPhaser` make is only heard when the player turns those settings up.
 - Files here: `API.md` (every command, hook, constant and limit), `constants.lua` (the named constants such as
   `OscWaveform.Saw`, already global in every script), `examples/` (small patches that run as they are) and the ten
   factory patches (`warm-bass.lua`, `airy-pad.lua`, ...). The factory patches are read only: copy one to start from a

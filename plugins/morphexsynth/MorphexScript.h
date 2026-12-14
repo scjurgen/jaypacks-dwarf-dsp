@@ -354,7 +354,8 @@ inline constexpr std::array<EnumEntry, 8> c_lfoEntries{{
 #undef JP_MORPHEX_ENTRY
 
 inline constexpr std::array<EnumSpec, 6> c_enums{{
-    {"CtrlSource", "What a routing slot reads (X: per-note pitch bend, Y: CC 74 and mod wheel, Z: pressure).",
+    {"CtrlSource",
+     "What a routing slot reads (X: per-note pitch bend or CC 2, Y: CC 74 and mod wheel, Z: pressure or CC 11).",
      c_sourceEntries.data(), 7},
     {"CtrlCurve", "Shape applied to the source before it is scaled.", c_curveEntries.data(), 5},
     {"CtrlTarget", "What a routing slot moves.", c_targetEntries.data(), 17},

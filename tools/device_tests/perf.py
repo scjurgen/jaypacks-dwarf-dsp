@@ -121,7 +121,8 @@ def device_info():
     firmware = modui.ssh("head -n 1 /etc/mod-release/release").strip()
     command = modui.ssh("tr '\\0' ' ' < /proc/$(pidof jackd)/cmdline").split()
     rate = command[command.index("-r") + 1] if "-r" in command else "?"
-    period = command[command.index("-p") + 1] if "-p" in command else "?"
+    # not the -p of the command line: the web UI changes the buffer size while jackd runs
+    period = modui.ssh("jack_bufsize").strip() or "?"
     return {"firmware": f"MOD OS {firmware}", "jack": f"{rate} Hz, {period} frames"}
 
 

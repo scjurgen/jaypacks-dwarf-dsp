@@ -150,6 +150,24 @@ constexpr size_t c_crystalBells{2};
 constexpr size_t c_warmBass{9};
 constexpr size_t c_airyPad{1};
 constexpr size_t c_retroPoly{7};
+constexpr size_t c_sectionBrass{8};
+
+using Messages = std::vector<std::array<uint8_t, 3>>;
+
+/// A note on channel 2 after the messages, at the bend range of 12 semitones, effects off.
+std::vector<float> noteAfter(const size_t patch, const Messages& messages)
+{
+    Player player;
+    player.pedal().setPatch(static_cast<float>(patch));
+    player.pedal().setBendRange(12.0f);
+    player.effectsOff();
+    for (const auto& message : messages)
+    {
+        player.midi(message[0], message[1], message[2]);
+    }
+    player.noteOn(2, 69);
+    return slice(player.render(48000), 12000, 36000);
+}
 }
 
 TEST(MorphexsynthPedal, ThereIsNoSoundUntilANoteArrives)
@@ -275,6 +293,46 @@ TEST(MorphexsynthPedal, AValueBeforeTheNoteOnOfItsChannelIsApplied)
     player.noteOn(2, 69);
     const auto out = player.render(48000);
     EXPECT_NEAR(cents(peakNear(slice(out, 12000, 36000), expected), expected), 0.0, 8.0);
+}
+
+TEST(MorphexsynthPedal, TheBreathControllerBendsUpByUpToTwoSemitones)
+{
+    const double up = 440.0 * std::pow(2.0, 2.0 / 12.0);
+    EXPECT_NEAR(cents(peakNear(noteAfter(c_crystalBells, {{0xB1, 2, 127}}), up), up), 0.0, 8.0);
+    EXPECT_NEAR(cents(peakNear(noteAfter(c_crystalBells, {{0xB1, 2, 0}}), 440.0), 440.0), 0.0, 8.0);
+    // CC 2 127 is the pitch bend 9557, CC 2 64 is 8880, on their own channel only
+    EXPECT_TRUE(noteAfter(c_crystalBells, {{0xB1, 2, 127}}) == noteAfter(c_crystalBells, {{0xE1, 85, 74}}));
+    EXPECT_TRUE(noteAfter(c_crystalBells, {{0xB1, 2, 64}}) == noteAfter(c_crystalBells, {{0xE1, 48, 69}}));
+    EXPECT_TRUE(noteAfter(c_crystalBells, {{0xB2, 2, 127}}) == noteAfter(c_crystalBells, {})) << "channel 3";
+    // the last message wins
+    EXPECT_TRUE(noteAfter(c_crystalBells, {{0xE1, 127, 127}, {0xB1, 2, 127}}) ==
+                noteAfter(c_crystalBells, {{0xB1, 2, 127}}));
+    EXPECT_TRUE(noteAfter(c_crystalBells, {{0xB1, 2, 127}, {0xE1, 0, 64}}) ==
+                noteAfter(c_crystalBells, {{0xE1, 0, 64}}));
+
+    Player sounding;
+    sounding.pedal().setPatch(static_cast<float>(c_crystalBells));
+    sounding.effectsOff();
+    sounding.noteOn(2, 69);
+    (void) sounding.render(4800);
+    sounding.midi(0xB1, 2, 127);
+    const auto out = sounding.render(48000);
+    EXPECT_NEAR(cents(peakNear(slice(out, 12000, 36000), up), up), 0.0, 8.0) << "a note that sounds";
+}
+
+TEST(MorphexsynthPedal, TheExpressionControllerPressesLikeChannelPressure)
+{
+    for (const uint8_t value : {0, 64, 127})
+    {
+        EXPECT_TRUE(noteAfter(c_sectionBrass, {{0xB1, 11, value}}) == noteAfter(c_sectionBrass, {{0xD1, value, 0}}))
+            << static_cast<int>(value);
+    }
+    // the last message wins
+    EXPECT_TRUE(noteAfter(c_sectionBrass, {{0xD1, 0, 0}, {0xB1, 11, 127}}) ==
+                noteAfter(c_sectionBrass, {{0xD1, 127, 0}}));
+    EXPECT_TRUE(noteAfter(c_sectionBrass, {{0xB1, 11, 127}, {0xD1, 0, 0}}) ==
+                noteAfter(c_sectionBrass, {{0xD1, 0, 0}}));
+    EXPECT_FALSE(noteAfter(c_sectionBrass, {{0xB1, 11, 127}}) == noteAfter(c_sectionBrass, {}));
 }
 
 TEST(MorphexsynthPedal, TheSustainPedalHoldsReleasedNotes)

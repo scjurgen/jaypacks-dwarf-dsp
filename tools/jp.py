@@ -23,7 +23,7 @@ Commands:
                                    unloads that board and reloads it afterwards (a saved
                                    pedalboard only: an unsaved graph stays, test-device
                                    empties it)
-  test-device <plugin> [--build] [--no-deploy] [--restore]
+  test-device <plugin> [--build] [--no-deploy] [--restore] [--steps LIST] [--mute]
                                    device integration test: empties the graph, deploys siggen,
                                    meter and the plugin (--build cross-builds them first) and
                                    runs tools/device_tests/test_<plugin>.py, which leaves its
@@ -323,7 +323,7 @@ def cmd_deploy(plugins, unload):
     return 0 if all(results) else 1
 
 
-def cmd_test_device(plugin, build, no_deploy, restore):
+def cmd_test_device(plugin, build, no_deploy, restore, steps=None, mute=False):
     script = REPO_DIR / "tools" / "device_tests" / f"test_{plugin}.py"
     if not script.exists():
         print(f"no device test for {plugin}: {script} is missing")
@@ -336,6 +336,8 @@ def cmd_test_device(plugin, build, no_deploy, restore):
         if not all([deploy(name) for name in plugins]):
             return 1
     command = [sys.executable, str(script)] + (["--restore"] if restore else [])
+    command += ["--steps", steps] if steps is not None else []
+    command += ["--mute"] if mute else []
     return subprocess.run(command).returncode
 
 
@@ -406,6 +408,8 @@ def main():
     test.add_argument("--build", action="store_true", help="cross-build siggen, meter and the plugin first")
     test.add_argument("--no-deploy", action="store_true", help="use what is installed on the device")
     test.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
+    test.add_argument("--steps", help="run only these steps of the test, comma separated (morphexsynth has steps)")
+    test.add_argument("--mute", action="store_true", help="keep the plugin under test off the outputs (morphexsynth)")
     perf = sub.add_parser("perf", help="measure CPU and memory on the device")
     perf.add_argument("plugins", nargs="*")
     perf.add_argument("--build", action="store_true", help="cross-build siggen and the plugins first")
@@ -427,7 +431,8 @@ def main():
     if args.command == "perf":
         return cmd_perf(select_plugins(args.plugins), args.build, args.no_deploy, args.cycles, args.restore)
     if args.command == "test-device":
-        return cmd_test_device(select_plugins([args.plugin])[0], args.build, args.no_deploy, args.restore)
+        return cmd_test_device(select_plugins([args.plugin])[0], args.build, args.no_deploy, args.restore, args.steps,
+                                   args.mute)
     if args.command == "snapshot":
         existing = sorted(p.stem for p in SNAPSHOT_DIR.glob("*.png"))
         if not args.plugins and not existing:

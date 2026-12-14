@@ -826,6 +826,29 @@ samples, about 4 degrees at middle C, remains), a voice test that a retriggered 
 fails when a sounding voice is reset). Not examined: in the first 16 samples a fresh voice ramps up from silence while a voice
 that played before starts higher (a difference of 0.24 of an amplitude of 0.33 in the first block, gone after 20 ms).
 
+## Morphexsynth sounds
+
+More sounds for Morphexsynth, made as scripts in the user slots on the Dwarf and judged by the author's ear.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Playing MPE from the Mac over the DIN cable: `tools/midi_play.py` (Standard MIDI Files, loop, releases the notes on every way out) and `tools/mpe_phrases.py` (test phrases for velocity, X, Y, Z and a chord), with tool tests; on the Dwarf the chord and bend phrases arrived complete at a probe (1496 and 730 messages) | done |
+| 2 | Sounds in the user slots, the author listening; whether some of them ship with the bundle is decided then | open |
+| 3 | morphexsynth 0.1.2: CC 2 bends a note up to 2 semitones, CC 11 presses like channel pressure (the last message wins); 7-bit sources reach 100 % at 127 with 64 in the centre (`mpeValueFrom7Bit()`, before a shift by 7, 99.2 %); unit, host and device tests | done |
+| 4 | A note start no longer undoes what velocity and note number route to pitch bend, the tuning of oscillators 2 and 3 and distortion (they were reset after the routing); the note number reaches 100 % at 127 like the other sources; a test runs every target with both sources | done |
+
+Open: the routing target `LfoLevel` does nothing.
+
+## Morphexsynth program change
+
+Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/morphexsynth-program-change.md`).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Program change 0 to 7 selects User 1 to 8 (`c_requestedControl`); the Script setting follows through the host's change request (`ControlRequest` in `lv2/PedalServices.h`, any pedal can use it for one control) | done |
+| 2 | Chorus and Phaser default to 0 % | done |
+| 3 | Cutoff and Resonance felt slow in the web UI. Measured on the Dwarf: mod-ui passes each step of a drag on within 30 ms, with and without hardware knob assignments, and nothing queues up before the synth; by the code a dial change reaches the filter at once (3 ms smoothing). Nothing changed: the author looks for the patch and settings where it happens | open |
+
 ## Ship Ahoy scripting
 
 Lua control of the Ship Ahoy filter frequency (plan of 2026-10-22): sequenced targets with

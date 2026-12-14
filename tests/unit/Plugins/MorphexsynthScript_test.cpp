@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 #include <unistd.h>
+#include <utility>
 #include <vector>
 
 #include "lv2/PedalServices.h"
@@ -47,6 +48,24 @@ struct WorkerStub
 
     LV2_Worker_Schedule schedule{};
     int jobs{0};
+};
+
+/// The host that sets a control of the plugin on request: keeps what was asked for.
+struct ChangeRequestStub
+{
+    ChangeRequestStub()
+    {
+        feature.handle = this;
+        feature.request_change =
+            [](LV2_ControlInputPort_Change_Request_Handle handle, const uint32_t index, const float value)
+        {
+            static_cast<ChangeRequestStub*>(handle)->requests.push_back({index, value});
+            return LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS;
+        };
+    }
+
+    LV2_ControlInputPort_Change_Request feature{};
+    std::vector<std::pair<uint32_t, float>> requests;
 };
 
 /// A pedal, its scripts folders and the time. work() plays the host's worker thread.
@@ -178,6 +197,69 @@ const char* c_quietPatch = "function OnStart()\n"
                            "    SetFilter({ cutoff = 100, resonance = 0.1 })\n"
                            "end\n";
 
+/// The frequency of a plain tone from its rising zero crossings, interpolated between the samples.
+double zeroCrossingHz(const std::vector<float>& x, const size_t from, const size_t to)
+{
+    double first = 0.0;
+    double last = 0.0;
+    int count = 0;
+    for (size_t i = from + 1; i < to; ++i)
+    {
+        if (x[i - 1] < 0.0f && x[i] >= 0.0f)
+        {
+            last = static_cast<double>(i - 1) + static_cast<double>(x[i - 1] / (x[i - 1] - x[i]));
+            first = count == 0 ? last : first;
+            ++count;
+        }
+    }
+    return count < 2 ? 0.0 : (count - 1) * static_cast<double>(c_rate) / (last - first);
+}
+
+}
+
+/// A source on the pitch bend, over the whole Bend range of 12 semitones: 64 is neutral and 127 is exactly an octave.
+TEST(MorphexsynthScript, ASevenBitSourceReachesFullScaleAt127AndItsCentreAt64)
+{
+    struct Case
+    {
+        const char* source;
+        uint8_t status;
+        uint8_t first;
+    };
+    const std::array<Case, 5> cases{
+        {{"Y", 0xB0, 74}, {"Y", 0xB0, 1}, {"Z", 0xD0, 0}, {"Z", 0xB0, 11}, {"Z", 0xA0, 69}}};
+    for (const auto& test : cases)
+    {
+        for (const int value : {64, 127})
+        {
+            Rig rig("full-scale", false);
+            rig.writeUser(1, std::string("function OnStart()\n"
+                                         "    SetOscillator(0, { waveform = OscWaveform.Triangle, level = 0.7 })\n"
+                                         "    SetAmpEnvelope({ attackMs = 2, sustainLevel = 1 })\n"
+                                         "    SetFilter({ cutoff = 120 })\n"
+                                         "    SetCtrlSlot(0, { source = CtrlSource.") +
+                                 test.source + ", target = CtrlTarget.PitchBend, depth = 1 })\nend\n");
+            rig.pedal().setPressure(100.0f);
+            rig.pedal().setScript(1);
+            rig.pedal().reset();
+            ASSERT_EQ(rig.pedal().getScriptStatus(), 1.0f) << rig.readLog("user-1");
+            rig.noteOn(1, 69);
+            if (test.status == 0xD0)
+            {
+                rig.midi(test.status, static_cast<uint8_t>(value));
+            }
+            else
+            {
+                rig.midi(test.status, test.first, static_cast<uint8_t>(value));
+            }
+            const Stereo out = rig.render(48000);
+            const double expected = value == 64 ? 440.0 : 880.0;
+            const double measured = zeroCrossingHz(out.left, 12000, 48000);
+            EXPECT_NEAR(1200.0 * std::log2(measured / expected), 0.0, 4.0)
+                << test.source << " by status " << static_cast<int>(test.status) << " " << static_cast<int>(test.first)
+                << " at " << value << ": " << measured << " Hz";
+        }
+    }
 }
 
 TEST(MorphexsynthScript, AUserScriptThatIsAFactoryScriptSoundsLikeTheFactoryPatchBitForBit)
@@ -293,7 +375,7 @@ TEST(MorphexsynthScript, AHookActsAfterTheWorkerRanAndOnlyHooksTheScriptDefinesW
     const int baseline = rig.wakeUps();
     rig.midi(0xE1, 0, 64);  // a pitch bend: the script has no OnPitchBend
     rig.midi(0xB1, 74, 30); // a controller: no OnCC
-    rig.midi(0xC1, 5);      // a program change: no OnProgramChange
+    rig.midi(0xC1, 9);      // a program change: no OnProgramChange
     rig.render(512);
     EXPECT_EQ(rig.wakeUps(), baseline) << "no event for a hook that is not there";
     rig.noteOn(1, 60);
@@ -534,7 +616,7 @@ TEST(MorphexsynthScript, EveryExampleLoadsSoundsAndSurvivesItsHooks)
         rig.render(4800);
         rig.midi(0xB0, 1, 100); // the mod wheel, pressure and a program change reach the hooks that want them
         rig.midi(0xD0, 90);
-        rig.midi(0xC0, 1);
+        rig.midi(0xC0, 9);
         rig.work();
         const Stereo played = rig.render(9600);
         rig.work();
@@ -545,6 +627,189 @@ TEST(MorphexsynthScript, EveryExampleLoadsSoundsAndSurvivesItsHooks)
             ASSERT_TRUE(std::isfinite(sample)) << file.filename();
         }
     }
+}
+
+/// Velocity and note number on the pan position: at 127 the left side is silent, at 64 the note is in the middle.
+TEST(MorphexsynthScript, TheVelocityAndNoteSourcesReachFullScaleAt127AndTheirCentreAt64)
+{
+    for (const std::string source : {"Velocity", "Note"})
+    {
+        for (const int value : {64, 127})
+        {
+            Rig rig("pan-scale", false);
+            rig.writeUser(1, "function OnStart()\n"
+                             "    SetOscillator(0, { waveform = OscWaveform.Triangle, level = 0.7 })\n"
+                             "    SetAmpEnvelope({ attackMs = 2, sustainLevel = 1 })\n"
+                             "    SetFilter({ cutoff = 135 })\n"
+                             "    SetCtrlSlot(0, { source = CtrlSource." +
+                                 source +
+                                 ", target = CtrlTarget.Pan,\n"
+                                 "                     valueType = CtrlValueType.BiPolar, depth = 1 })\n"
+                                 "end\n");
+            rig.pedal().setScript(1);
+            rig.pedal().reset();
+            ASSERT_EQ(rig.pedal().getScriptStatus(), 1.0f) << rig.readLog("user-1");
+            rig.noteOn(1, source == "Note" ? value : 69, source == "Note" ? 100 : value);
+            const Stereo out = rig.render(48000);
+            const double ratio = rms(out.left, 12000, 48000) / rms(out.right, 12000, 48000);
+            EXPECT_NEAR(ratio, value == 64 ? 1.0 : 0.0, 1e-3) << source << " " << value;
+        }
+    }
+}
+
+/// A slot from velocity or note is routed at the note start, so nothing the start resets may undo it: every target
+/// that does something (all but None and LfoLevel) changes the sound, and the pitch bend is heard from the first note.
+TEST(MorphexsynthScript, EveryTargetOfVelocityAndNoteSurvivesTheNoteStart)
+{
+    const auto play = [](const std::string& slot)
+    {
+        Rig rig("targets", false);
+        rig.writeUser(1, "function OnStart()\n"
+                         "    SetOscillator(0, { waveform = OscWaveform.Saw, level = 0.4 })\n"
+                         "    SetOscillator(1, { waveform = OscWaveform.Square, level = 0.3 })\n"
+                         "    SetOscillator(2, { waveform = OscWaveform.Triangle, level = 0.3 })\n"
+                         "    SetAmpEnvelope({ attackMs = 20, decayMs = 200, sustainLevel = 0.5, releaseMs = 200 })\n"
+                         "    SetFilter({ cutoff = 80, resonance = 0.3 })\n"
+                         "    SetDistortion(3)\n" +
+                             slot + "end\n");
+        rig.pedal().setScript(1);
+        rig.pedal().reset();
+        EXPECT_EQ(rig.pedal().getScriptStatus(), 1.0f) << rig.readLog("user-1");
+        rig.noteOn(1, 72, 100);
+        Stereo out = rig.render(24000);
+        rig.midi(0x80, 72, 64);
+        const Stereo release = rig.render(24000);
+        out.left.insert(out.left.end(), release.left.begin(), release.left.end());
+        out.right.insert(out.right.end(), release.right.begin(), release.right.end());
+        return out;
+    };
+    const Stereo plain = play("");
+    for (const std::string source : {"Velocity", "Note"})
+    {
+        for (const std::string target : {"PitchBend", "PitchBendSecondary", "FilterCutoff", "FilterResonance", "Pan",
+                                         "OscFreq2", "OscFreq3", "OscLevel1", "OscLevel2", "OscLevel3", "SustainVol",
+                                         "AttackTime", "DecayTime", "ReleaseTime", "Distortion"})
+        {
+            const Stereo routed = play("    SetCtrlSlot(0, { source = CtrlSource." + source + ", target = CtrlTarget." +
+                                       target + ", depth = 0.5 })\n");
+            EXPECT_FALSE(identical(plain, routed)) << source << " on " << target;
+        }
+    }
+
+    Rig rig("velocity-bend", false);
+    rig.writeUser(1, "function OnStart()\n"
+                     "    SetOscillator(0, { waveform = OscWaveform.Triangle, level = 0.7 })\n"
+                     "    SetAmpEnvelope({ attackMs = 2, sustainLevel = 1 })\n"
+                     "    SetFilter({ cutoff = 120 })\n"
+                     "    SetCtrlSlot(0, { source = CtrlSource.Velocity, target = CtrlTarget.PitchBend, depth = 1 })\n"
+                     "end\n");
+    rig.pedal().setScript(1);
+    rig.pedal().reset();
+    rig.noteOn(1, 69, 127);
+    const Stereo out = rig.render(48000);
+    EXPECT_NEAR(1200.0 * std::log2(zeroCrossingHz(out.left, 12000, 48000) / 880.0), 0.0, 4.0) << "an octave up";
+}
+
+
+/// Program change 0 to 7 selects user-1 to user-8 and asks the host to set the Script port to that number.
+TEST(MorphexsynthScript, AProgramChangeSelectsTheUserSlotAndAsksTheHostToShowIt)
+{
+    Rig rig("program-change");
+    ChangeRequestStub host;
+    ControlRequest request;
+    request.bind(&host.feature, 17);
+    rig.pedal().setControlRequest(request);
+    for (int slot = 1; slot <= 8; ++slot)
+    {
+        rig.writeUser(slot, "function OnStart() Log('loaded') SetOscillator(0, { level = 0.5 }) end");
+    }
+    for (int program = 0; program < 8; ++program)
+    {
+        rig.midi(0xC0, static_cast<uint8_t>(program));
+        rig.work();
+        rig.render(512);
+        EXPECT_EQ(rig.pedal().getScriptStatus(), 1.0f) << program;
+        EXPECT_NE(rig.readLog("user-" + std::to_string(program + 1)).find("loaded"), std::string::npos) << program;
+        ASSERT_EQ(host.requests.size(), static_cast<size_t>(program + 1));
+        EXPECT_EQ(host.requests.back().first, 17u);
+        EXPECT_EQ(host.requests.back().second, static_cast<float>(program + 1));
+    }
+}
+
+TEST(MorphexsynthScript, TheSelectedSlotAndOtherProgramsLeaveTheNotesAlone)
+{
+    Rig rig("program-same");
+    ChangeRequestStub host;
+    ControlRequest request;
+    request.bind(&host.feature, 17);
+    rig.pedal().setControlRequest(request);
+    rig.writeUser(2, c_quietPatch);
+    rig.writeUser(3, c_quietPatch);
+    rig.midi(0xC0, 1);
+    rig.work();
+    rig.render(512);
+    rig.noteOn(1, 60);
+    rig.render(4800);
+    rig.midi(0xC0, 1);           // the slot that plays already
+    rig.pedal().setScript(2.0f); // what the adapter does when the host has set the port
+    rig.midi(0xC0, 8);           // not a slot
+    rig.midi(0xC0, 127);         // neither
+    rig.work();
+    EXPECT_GT(rms(rig.render(9600).left, 4800, 9600), 0.005) << "the note goes on";
+    EXPECT_EQ(host.requests.size(), 2u) << "asked again for the selected slot, not for 8 and 127";
+    rig.midi(0xC0, 2);
+    rig.work();
+    rig.render(4 * 48000);
+    EXPECT_EQ(rig.pedal().activeVoices(), 0u) << "another slot releases the notes";
+}
+
+TEST(MorphexsynthScript, AProgramChangeFromOutsideTheZoneSelectsNothing)
+{
+    Rig rig("program-zone");
+    rig.writeUser(1, c_quietPatch);
+    rig.pedal().setMpeUpper(4);
+    const int baseline = rig.wakeUps();
+    rig.midi(0xC7, 0); // channel 8
+    rig.work();
+    EXPECT_EQ(rig.pedal().getScriptStatus(), 1.0f) << "the factory patch, as before";
+    EXPECT_EQ(rig.wakeUps(), baseline);
+    rig.midi(0xC3, 0); // channel 4
+    EXPECT_GT(rig.wakeUps(), baseline);
+}
+
+TEST(MorphexsynthScript, TheScriptGetsProgramChangesFromEightOnOnly)
+{
+    Rig rig("program-hook");
+    rig.writeUser(1, std::string(c_quietPatch) + "function OnProgramChange(ch, p) Log('pc', ch, p) end\n");
+    rig.pedal().setScript(1);
+    rig.work();
+    rig.midi(0xC0, 0); // the slot itself
+    rig.midi(0xC0, 8);
+    rig.render(512);
+    rig.work();
+    const std::string log = rig.readLog("user-1");
+    EXPECT_NE(log.find("pc 0 8"), std::string::npos) << log;
+    EXPECT_EQ(log.find("pc 0 0"), std::string::npos) << log;
+}
+
+/// Chorus and Phaser are off until turned up: the sound at activation is the one with both at 0.
+TEST(MorphexsynthScript, ChorusAndPhaserAreOffByDefault)
+{
+    auto play = [](const float percent)
+    {
+        Rig rig("effects-default", false);
+        if (percent >= 0.0f)
+        {
+            rig.pedal().setChorus(percent);
+            rig.pedal().setPhaser(percent);
+        }
+        rig.pedal().reset();
+        rig.noteOn(1, 60);
+        return rig.render(9600).left;
+    };
+    const std::vector<float> untouched = play(-1.0f);
+    EXPECT_EQ(untouched, play(0.0f));
+    EXPECT_NE(untouched, play(100.0f));
 }
 
 }

@@ -19,6 +19,7 @@
 #include "dsp/SynthHandling/SustainPedalHandler.h"
 #include "dsp/Synthesizer/MorphexsynthEffects.h"
 #include "dsp/Synthesizer/MorphexsynthVoice.h"
+#include "dsp/Synthesizer/MpeCurve.h"
 #include "dsp/Synthesizer/MpeZone.h"
 #include "dsp/Synthesizer/VoiceAllocator.h"
 #include "dsp/Wavetables/WaveTableBank.h"
@@ -51,18 +52,28 @@ namespace jp
  * MPE master, lower, upper; default 1, 2 and 16) play and control; others are ignored. Note on (velocity 0 is a note
  * off) and note off go through a sustain pedal handler (CC 64, 64 and above is down); the voices come from a pool of
  * 12 (a silent voice, else the one assigned longest ago); CC 74 and CC 1 are the per-note Y, channel pressure the Z
- * (poly pressure too, for the one note it names), pitch bend (14 bit, centre 8192) the X of the notes of their channel,
- * which the patch routes to pitch, cutoff, resonance, pan, oscillator levels and others; CC 123 releases all notes. A
- * value of X, Y or Z that arrives before the note on of its channel (an MPE controller sends the bend of a touch first)
- * is kept per channel and applied to the next note on that channel, where AbacDsp lets the first note start without it
- * (poly pressure is not kept: it belongs to one note). Program change is ignored.
+ * (poly pressure too, for the one note it names; CC 11 too, like channel pressure), pitch bend (14 bit, centre 8192)
+ * the X of the notes of their channel, which the patch routes to pitch, cutoff, resonance, pan, oscillator levels and
+ * others. CC 2 writes X as well, upwards only: 0 is the centre, 127 the bend 9557, which is 2 semitones at the Bend
+ * range of 12 (it follows that setting like any bend). Where two messages write one value, the last one wins. A 7-bit
+ * value is widened by mpeValueFrom7Bit(): 64 is the centre, 127 the full scale. CC 123 releases all notes. A value of
+ * X, Y or Z that arrives before the note on of its channel (an MPE controller sends the bend of a touch first) is kept
+ * per channel and applied to the next note on that channel, where AbacDsp lets the first note start without it (poly
+ * pressure is not kept: it belongs to one note).
+ *
+ * Program change 0 to 7 (on a channel of the zone) selects user-1.lua to user-8.lua, as the Script port does; the last
+ * of the two wins. A selected slot is left as it is, so its notes go on. The message reaches neither the voices nor the
+ * script; the host is asked to set the Script port to the slot (ControlRequest, lv2/PedalServices.h), and on a host
+ * without that feature only the sound changes. Program change 8 to 127 changes nothing here and reaches the script's
+ * OnProgramChange.
  *
  * Controls: Patch (the patch applies completely, all notes are released first); Vol in dB, added to the level of the
  * patch; Cutoff as an offset in semitones and Resonance as an offset in percent of the normalised resonance (both
  * added to the patch's values; the patches carry their own cutoff, so a dial value would override them); Attack and
  * Release as offsets in ms added to the times of the patch's amplitude envelope (at least 1 ms remain, so a patch with
  * a short attack can be lengthened and a long one shortened); Reverb as an offset in dB of the patch's reverb mix (the
- * lowest value switches the reverb off), Chorus and Phaser as a percentage of the patch's mixes (clamped to 1); Bend
+ * lowest value switches the reverb off), Chorus and Phaser as a percentage of the patch's mixes (clamped to 1; default
+ * 0, so both are off until turned up); Bend
  * range in semitones (default 12; 0: as the patch) for the PitchBend slots; Glide in ms per octave (0: as the patch);
  * Pressure as a percentage (default 200) of the depth of the slots that read Z; the MPE zone. The defaults of Vol (-6
  * dB) and Reverb (-10 dB) bring the factory patches, which are loud, down.
@@ -246,12 +257,15 @@ class MorphexsynthPedal
     /// 0: the Patch port selects the sound, 1 to 8: the user script user-<n>.lua.
     void setScript(const float value)
     {
-        m_settings.script =
-            static_cast<size_t>(std::clamp(std::lround(value), 0L, static_cast<long>(c_userScriptCount)));
-        if (m_engine)
-        {
-            selectSound();
-        }
+        selectSlot(static_cast<size_t>(std::clamp(std::lround(value), 0L, static_cast<long>(c_userScriptCount))));
+    }
+
+    /// The control that a program change moves, and the way to tell the host (lv2/PedalServices.h).
+    static constexpr void (MorphexsynthPedal::*c_requestedControl)(float){&MorphexsynthPedal::setScript};
+
+    void setControlRequest(ControlRequest& request) noexcept
+    {
+        m_scriptRequest = &request;
     }
 
     // --- scripts ---
@@ -303,6 +317,10 @@ class MorphexsynthPedal
     {
         if (m_engine)
         {
+            if (selectByProgramChange(msg))
+            {
+                return;
+            }
             if (m_settings.script > 0)
             {
                 forwardToScript(msg);
@@ -349,8 +367,8 @@ class MorphexsynthPedal
         float attackOffsetMs{0.0f};
         float releaseOffsetMs{0.0f};
         float reverbOffsetDb{-10.0f};
-        float chorusPercent{100.0f};
-        float phaserPercent{100.0f};
+        float chorusPercent{0.0f};
+        float phaserPercent{0.0f};
         float bendRange{12.0f};
         float pressurePercent{200.0f};
         float glide{0.0f};
@@ -646,7 +664,15 @@ class MorphexsynthPedal
                     }
                     else if (msg[1] == c_ccTimbre || msg[1] == c_ccModWheel)
                     {
-                        setY(channel, msg[2] << 7);
+                        setY(channel, mpeValueFrom7Bit(msg[2]));
+                    }
+                    else if (msg[1] == c_ccBreath)
+                    {
+                        setX(channel, c_bendCentre + (msg[2] * c_breathBendSpan + 63) / 127);
+                    }
+                    else if (msg[1] == c_ccExpression)
+                    {
+                        setZ(channel, mpeValueFrom7Bit(msg[2]));
                     }
                     else if (msg[1] == c_ccAllNotesOff)
                     {
@@ -656,7 +682,7 @@ class MorphexsynthPedal
                 case 0xA0:
                     // poly pressure: the Z of one note (the channel's voices that play it)
                     m_allocator.forNote(channel, msg[1],
-                                        [this, value = msg[2] << 7](const size_t index)
+                                        [this, value = mpeValueFrom7Bit(msg[2])](const size_t index)
                                         {
                                             if (m_voices[index]->isPlaying())
                                             {
@@ -665,7 +691,7 @@ class MorphexsynthPedal
                                         });
                     break;
                 case 0xD0:
-                    setZ(channel, msg[1] << 7);
+                    setZ(channel, mpeValueFrom7Bit(msg[1]));
                     break;
                 case 0xE0:
                     setX(channel, (static_cast<int>(msg[2]) << 7) | msg[1]);
@@ -726,6 +752,11 @@ class MorphexsynthPedal
       private:
         static constexpr uint8_t c_ccSustainPedal{64};
         static constexpr uint8_t c_ccModWheel{1};
+        static constexpr uint8_t c_ccBreath{2};
+        static constexpr uint8_t c_ccExpression{11};
+        static constexpr int c_bendCentre{8192};
+        /// CC 2 at 127: 2 of the 12 semitones of the default bend range, of the 8191 steps above the centre.
+        static constexpr int c_breathBendSpan{1365};
         static constexpr uint8_t c_ccTimbre{74};
         static constexpr uint8_t c_ccAllNotesOff{123};
         static constexpr float c_maxResonance{1.3f};
@@ -1100,7 +1131,40 @@ class MorphexsynthPedal
         }
     }
 
+    /// Program change 0 to 7 on a channel of the zone selects user-1.lua to user-8.lua. True if the message was one:
+    /// it then reaches neither the voices nor the script.
+    bool selectByProgramChange(const uint8_t* msg) noexcept
+    {
+        if ((msg[0] & 0xF0) != 0xC0 || msg[1] >= c_userScriptCount || !m_engine->zoneAccepts(msg[0] & 0x0F))
+        {
+            return false;
+        }
+        const size_t slot = msg[1] + 1u;
+        selectSlot(slot);
+        if (m_scriptRequest != nullptr)
+        {
+            // also when the slot was selected already: the host's setting may show another one
+            m_scriptRequest->request(static_cast<float>(slot));
+        }
+        return true;
+    }
+
+    /// Another slot takes over; the one that is selected already stays as it is, with its notes.
+    void selectSlot(const size_t slot) noexcept
+    {
+        if (slot == m_settings.script)
+        {
+            return;
+        }
+        m_settings.script = slot;
+        if (m_engine)
+        {
+            selectSound();
+        }
+    }
+
     float m_sampleRate{48000.0f};
+    ControlRequest* m_scriptRequest{nullptr};
     Settings m_settings{};
     std::unique_ptr<Engine> m_engine;
     std::string m_factoryDirectory;
