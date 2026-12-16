@@ -2,7 +2,7 @@
   "name": "jaysbman",
   "displayname": "Jays Bman",
   "status": "alpha",
-  "plugintype": "AmplifierPlugin",
+  "plugintype": "SimulatorPlugin",
   "color": "Amp",
   "major": 0,
   "minor": 1,

@@ -2,7 +2,7 @@
   "name": "jaystwin",
   "displayname": "Jays Twin",
   "status": "alpha",
-  "plugintype": "AmplifierPlugin",
+  "plugintype": "SimulatorPlugin",
   "color": "Amp",
   "major": 0,
   "minor": 5,
