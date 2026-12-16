@@ -41,7 +41,7 @@ PLUGIN_TYPES = {
     "CombPlugin", "CompressorPlugin", "ConstantPlugin", "ConverterPlugin", "DelayPlugin",
     "DistortionPlugin", "DynamicsPlugin", "EQPlugin", "EnvelopePlugin", "ExpanderPlugin",
     "FilterPlugin", "FlangerPlugin", "FunctionPlugin", "GatePlugin", "GeneratorPlugin",
-    "HighpassPlugin", "InstrumentPlugin", "LimiterPlugin", "LowpassPlugin", "MixerPlugin",
+    "HighpassPlugin", "InstrumentPlugin", "LimiterPlugin", "LowpassPlugin", "MIDIPlugin", "MixerPlugin",
     "ModulatorPlugin", "MultiEQPlugin", "OscillatorPlugin", "ParaEQPlugin", "PhaserPlugin",
     "PitchPlugin", "ReverbPlugin", "SimulatorPlugin", "SpatialPlugin", "SpectralPlugin",
     "UtilityPlugin", "WaveshaperPlugin",
