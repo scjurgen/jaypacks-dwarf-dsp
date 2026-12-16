@@ -328,7 +328,7 @@ windows: the crash, the rock back, and the tail falling at the Decay setting.
 
 ## Reverb quality
 
-The tank is the pedal's largest cost: about 27 of 48 points of mod-ui's DSP load on the Dwarf at the
+The tank is the pedal's largest cost: about 21 of 42 points of mod-ui's DSP load on the Dwarf at the
 defaults. The setting Reverb quality (settings only, default High) offers a cheaper tank and none:
 
 - **High**: the tank as above, at the host rate, 100 sections per spring.

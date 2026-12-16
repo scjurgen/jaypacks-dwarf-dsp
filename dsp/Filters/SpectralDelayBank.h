@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstddef>
+#include <cstring>
 #include <limits>
 #include <vector>
 
@@ -11,14 +12,33 @@
 namespace jp
 {
 
+namespace detail
+{
+/// Width floats as one value, in the vector extensions of GCC and clang: the same source gives NEON on the device
+/// and the host's vector unit. https://gcc.gnu.org/onlinedocs/gcc/Vector-Extensions.html
+template <size_t Width>
+struct FloatVector;
+template <>
+struct FloatVector<2>
+{
+    typedef float Type __attribute__((vector_size(8)));
+};
+template <>
+struct FloatVector<4>
+{
+    typedef float Type __attribute__((vector_size(16)));
+};
+}
+
 /**
  * @brief Up to Lanes independent SpectralDelayFilter cascades, run section by section side by side.
  *
- * A section waits for the one before it in its own lane only, so the lanes' chains overlap in the CPU. Each
- * lane has its own coefficient, stretch and section count, taken from a configured SpectralDelayFilter; its
- * output is that filter's. There is no path for a stretch in (1, 2): stepStretched() needs every active lane
- * at 2 or above, stepUnit() at 1. A lane without sections returns 0. Call reset() after changing lanes. The
- * constructor allocates, the steps do not. State is stored as [time][section][lane].
+ * A section waits for the one before it in its own lane only, so the lanes of one section run together, as one
+ * vector of 2 or 4 floats: stepStretched() and stepUnit() take Active 2 or 4. Each lane has its own coefficient,
+ * stretch and section count, taken from a configured SpectralDelayFilter; its output is that filter's. There is no
+ * path for a stretch in (1, 2): stepStretched() needs every active lane at 2 or above, stepUnit() at 1. A lane
+ * without sections returns 0. Call reset() after changing lanes. The constructor allocates, the steps do not. State
+ * is stored as [time][section][lane].
  */
 template <size_t Lanes>
 class SpectralDelayBank
@@ -54,43 +74,37 @@ class SpectralDelayBank
     template <size_t Active>
     [[nodiscard]] Frame stepStretched(const Frame& in) noexcept
     {
+        using Vec = typename detail::FloatVector<Active>::Type;
         const size_t stride = m_maxSections * Lanes;
         std::array<size_t, Lanes> read{};
         for (size_t lane = 0; lane < Active; ++lane)
         {
             read[lane] = ((m_write - m_whole[lane]) & (m_capacity - 1)) * stride + lane;
         }
-        const Frame a = m_a;
-        const Frame a2 = m_a2;
-        const Frame oneMinusA2 = m_oneMinusA2;
+        const Vec a = load<Vec>(m_a.data());
+        const Vec a2 = load<Vec>(m_a2.data());
+        const Vec oneMinusA2 = load<Vec>(m_oneMinusA2.data());
         float* const line = m_line.data();
         float* const written = line + m_write * stride;
         State* const states = m_state.data();
-        const Frame out = cascade<Active>(in,
-                                          [=](const size_t s, Frame& x) noexcept
+        const Frame out = cascade<Active>(load<Vec>(in.data()),
+                                          [=](const size_t s, Vec& x) noexcept
                                           {
-                                              Frame v{};
+                                              Vec v{};
                                               for (size_t lane = 0; lane < Active; ++lane)
                                               {
                                                   v[lane] = line[read[lane] + s * Lanes];
                                               }
-                                              State state = states[s];
-                                              Frame u{};
-                                              for (size_t lane = 0; lane < Active; ++lane)
-                                              {
-                                                  const float carry = state.in[lane] - a2[lane] * state.out[lane];
-                                                  const float inner = a2[lane] * v[lane] + carry;
-                                                  const float held = oneMinusA2[lane] * inner;
-                                                  u[lane] = x[lane] - a[lane] * inner;
-                                                  state.in[lane] = v[lane];
-                                                  state.out[lane] = inner;
-                                                  x[lane] = a[lane] * x[lane] + held;
-                                              }
-                                              for (size_t lane = 0; lane < Active; ++lane)
-                                              {
-                                                  written[s * Lanes + lane] = u[lane];
-                                              }
-                                              states[s] = state;
+                                              State& state = states[s];
+                                              const Vec carry =
+                                                  load<Vec>(state.in.data()) - a2 * load<Vec>(state.out.data());
+                                              const Vec inner = a2 * v + carry;
+                                              const Vec held = oneMinusA2 * inner;
+                                              const Vec u = x - a * inner;
+                                              store(state.in.data(), v);
+                                              store(state.out.data(), inner);
+                                              x = a * x + held;
+                                              store(written + s * Lanes, u);
                                           });
         m_write = (m_write + 1) & (m_capacity - 1);
         return out;
@@ -100,21 +114,18 @@ class SpectralDelayBank
     template <size_t Active>
     [[nodiscard]] Frame stepUnit(const Frame& in) noexcept
     {
-        const Frame a = m_a;
-        const Frame oneMinusA2 = m_oneMinusA2;
+        using Vec = typename detail::FloatVector<Active>::Type;
+        const Vec a = load<Vec>(m_a.data());
+        const Vec oneMinusA2 = load<Vec>(m_oneMinusA2.data());
         State* const states = m_state.data();
-        return cascade<Active>(in,
-                               [=](const size_t s, Frame& x) noexcept
+        return cascade<Active>(load<Vec>(in.data()),
+                               [=](const size_t s, Vec& x) noexcept
                                {
-                                   Frame state = states[s].in;
-                                   for (size_t lane = 0; lane < Active; ++lane)
-                                   {
-                                       const float held = oneMinusA2[lane] * state[lane];
-                                       const float u = x[lane] - a[lane] * state[lane];
-                                       x[lane] = a[lane] * x[lane] + held;
-                                       state[lane] = u;
-                                   }
-                                   states[s].in = state;
+                                   const Vec state = load<Vec>(states[s].in.data());
+                                   const Vec held = oneMinusA2 * state;
+                                   const Vec u = x - a * state;
+                                   x = a * x + held;
+                                   store(states[s].in.data(), u);
                                });
     }
 
@@ -126,6 +137,20 @@ class SpectralDelayBank
     }
 
   private:
+    template <typename Vec>
+    [[nodiscard]] static Vec load(const float* from) noexcept
+    {
+        Vec v;
+        std::memcpy(&v, from, sizeof(Vec));
+        return v;
+    }
+
+    template <typename Vec>
+    static void store(float* to, const Vec v) noexcept
+    {
+        std::memcpy(to, &v, sizeof(Vec));
+    }
+
     struct State
     {
         Frame in{};
@@ -144,8 +169,8 @@ class SpectralDelayBank
     }
 
     /// Runs the sections of the longest active lane and taps each lane after its own last one.
-    template <size_t Active, typename Section>
-    [[nodiscard]] Frame cascade(Frame x, const Section section) noexcept
+    template <size_t Active, typename Values, typename Section>
+    [[nodiscard]] Frame cascade(Values x, const Section section) noexcept
     {
         static_assert(Active <= Lanes);
         constexpr size_t c_none{std::numeric_limits<size_t>::max()};

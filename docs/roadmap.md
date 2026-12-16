@@ -265,7 +265,7 @@ the tool `perf` measures settings beyond the presets.
 | 4 | Device: `build-dwarf`, `test-device` (72 checks: Off at Reverb 10 against the dry amp, Econ's reverb level), `perf` with `EXTRA_SETTINGS` in `tools/device_tests/perf.py` (Econ and Off) and the tables; the author listens on the Dwarf (Econ against High, the number of sections); Krachpedal site after that | done except the listening and the site |
 
 Measured (`documentation/JaysTwin/README.md`, "Reverb quality"; `docs/plugins/jaystwin.md`): on the Dwarf at the
-defaults High 47.9, Econ 31.2, Off 20.5 points (Econ saves about 60 % of the reverb's cost; the half-band pair, the
+defaults High 41.8, Econ 28.7, Off 20.3 points (Econ saves about 60 % of the reverb's cost; the half-band pair, the
 recovery and the return stay), memory 1106 kB; on the Mac 415, 292 and 204 ns per sample. Econ's wet is within 0.01 dB of High's after a -0.8 dB trim (half the rate made it 0.80 dB louder, cause not
 isolated), T60 1.96 s against 1.93 s at Decay 2 s, echo periodicity 0.04 (10 and 30 ms notes) against 0.07. Found on
 the way: at half the rate the spectral delay filter cannot put the chirp's peak at 4.3 kHz (its whole delay plus a
@@ -281,7 +281,8 @@ The transfer functions stay; a part is kept only if `perf` shows a gain on the d
 | Step | Content | Status |
 |---|---|---|
 | 1 | Shorter dependency chain in the allpass section of `dsp/Filters/SpectralDelayFilter.h` (AbacDsp `e7dda13`), a recorded-value test; `perf` also measures three springs and one | done, the author listens (High, Econ) |
-| 2 | The springs' cascades side by side (`SpectralDelayBank`, AbacDsp `7b07c5c`), 4 tests of the bank, a recorded-value test of the reverb | done, the author listens (Two, Three and One, High and Econ) |
+| 2 | The springs' cascades side by side (`SpectralDelayBank`, AbacDsp `7b07c5c`), 4 tests of the bank, a recorded-value test of the reverb | done |
+| 3 | The lanes of one section as one vector (GCC and clang vector extensions; not in AbacDsp) | done, the author listens (Two, Three and One, High and Econ) |
 
 Measured in step 1, old against new at 128 frames on the Dwarf: defaults 51.0 -> 47.9 points, three springs 64.7 ->
 60.2, one spring 38.1 -> 35.4, Econ 31.9 -> 29.9, Off 20.8 -> 19.1. Off does not run the changed code, so about 1.7
@@ -294,6 +295,12 @@ Econ 29.9 -> 31.2, Off 19.1 -> 20.5. Off and one spring do not run the bank and 
 is a shift between the runs; counted out, the bank saves about 8.6 points with three springs, 1.3 with two at High and
 nothing at Econ. Memory 1085 -> 1106 kB, binary 98 -> 110 kB. On the Mac High goes from 495 to 415 ns per sample.
 GCC 9.4 does not vectorise the stretched lane loops; the springs' instructions are interleaved.
+
+Measured in step 3 against step 2: defaults 47.9 -> 41.8 points, three springs 53.0 -> 48.4, Econ 31.2 -> 28.7,
+presets 6.7 to 7.1 lower; Off (20.3) and one spring (36.9), which do not run the bank, within 0.2. The tank alone on the
+Dwarf (two springs, High) takes 3.4 instead of 4.5 to 5.0 us per sample. Two-wide vectors only (two independent chains
+for three springs) gained nothing with three springs and was not kept. On the Mac the pedal's time per sample stays
+(the tank alone, outside the pedal, is about 38 % slower with clang).
 
 ## Jays Bman
 
