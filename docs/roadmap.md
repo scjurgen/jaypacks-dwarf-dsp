@@ -302,6 +302,51 @@ Dwarf (two springs, High) takes 3.4 instead of 4.5 to 5.0 us per sample. Two-wid
 for three springs) gained nothing with three springs and was not kept. On the Mac the pedal's time per sample stays
 (the tank alone, outside the pedal, is about 38 % slower with clang).
 
+## Jays Twin split
+
+The three sections of Jays Twin as three plugins of their own, to be combined in the Dwarf's graph, for example as a
+stereo amp (plan of 2026-12-16, `.claude/jaystwin-split-three-plugins.md`): Jays TwinPreamp (mono; V2A, tone stack,
+volume and bright, V2B), Jays SpringTank (mono; dwell, driver, diffuser, tank, recovery, a new Tone, Reverb, the sum
+with the dry signal), Jays TwinCab (stereo; per side V4B, power section, cabinet, level). The cut and the stereo
+voicing follow AbacDsp's stereo Twin (`examples/jaystwin`, `2068d96`): two SpringTank instances with their springs'
+round trips 3 % shorter and longer, the cabinet's left speaker with its peaks lower and deeper, the right one higher
+and shallower. Decided by the author (2026-12-16): Jays Twin stays as it is (only its page gets a line pointing to
+the three); SpringTank is a reverb plugin, the other two simulators; the spring settings may go beyond a real tank;
+SpringTank's face Dwell, Tone, Reverb (as the Fender 6G15 Reverb Unit), Tone two shelving cuts with a neutral
+centre; TwinPreamp gets a Level knob; Length and Spread continuous settings; no kick in SpringTank for now (see
+"Next").
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Research: the 6G15's tone network (Fender schematic, `docs/references.md`), the level between the plugins | done |
+| 2 | Shared blocks in `plugins/twinparts/` (`TwinCircuit.h`, `TwinPreampBlock.h`, `TwinSpringTankBlock.h` with Tone and Length, `TwinPowerCabBlock.h`; copied from `JaysTwinPedal.h`, which stays), the speakers of a pair in `dsp/Filters/TwinCabinet.h` (AbacDsp `2068d96`); 5 new cabinet tests, 4 tests of the blocks | done |
+| 3 | The three plugins (0.1.0) with unit tests (the chain against Jays Twin, Tone, Length, Spread), host tests | open |
+| 4 | Documentation: `documentation/JaysTwin/` (tone, stereo tanks, cabinet sides), plugin pages, README, references, snapshots | open |
+| 5 | Device: `build-dwarf`, device tests, `perf` of each and of the stereo graph; the author listens | open |
+
+Found in step 1: the 6G15's return (Fender schematic, H-FA) is the 7025's plate on 100k, .1 uF into the Tone pot, 50k
+linear, whose far end goes through .01 uF to ground; the wiper goes through 250 pF into the 250k Mixer (StewMac's
+redraw says 100k for the pot; the Fender drawing is taken). The network's action, relative to Tone 10, is a first-order
+shelf with its pole at 318 Hz (nodal analysis): in the 6G15, whose 250 pF leaves a wet rising up to about 3 kHz, that is
+a treble control; in the Twin's wet path, highpassed at 401 Hz, it lowers the whole band above about 800 Hz nearly
+evenly, a level rather than a tone. Not taken. Decided by the author (2026-12-16): Tone is two shelving cuts, not
+faithful to a circuit: Tone 5 (centre) is neutral, the Twin's wet path; towards 0 a high shelf takes the sparkle out,
+towards 10 a low shelf the low end, each down to -12 dB at the end of the knob; the corners sit inside the wet band
+(401 Hz highpass of the return, 4.3 kHz fC of the tank) and are set in step 3, checked by the author's listening.
+Level between the plugins: at Gain 3 V2B's plate swings 24.07 dB above the input for the test chord
+(peak 3.85 V for an input peak of 0.239), so 16 V per full scale makes TwinPreamp's defaults as loud as its input.
+TwinPreamp's output then rises with Gain from -22 dB (Gain 0) to +31 dB (Gain 11) against the defaults: at Gain 7
+peak 1.6, at 10 peak 6.1, at 11 peak 8.9 times full scale. Between SpringTank and TwinCab that is no problem (floats),
+into anything else it clips: hence TwinPreamp's Level knob (0 dB keeps the chain equal to Jays Twin; turned down it
+also drives SpringTank's driver and TwinCab's power section less, like a master volume between them).
+
+Measured in step 2: the three blocks chained through 16 V per full scale give Jays Twin sample for sample (1.5 s of the
+test chord with the knobs moved halfway, six cases: presets, High, Econ and Off, both cabinets, 44.1, 48 and 96 kHz).
+The speakers of a pair at spread 1 differ by 0.51 dB rms (Jensen) and 0.64 dB (Bludotone) from 35 Hz to 8 kHz, as in
+AbacDsp; spread 0.5 and 2 give 0.26 and 1.00 dB (Jensen), 0.32 and 1.28 dB (Bludotone). A cookbook shelf at 0 dB is
+not an exact identity as compiled (fused multiply-adds: up to 2.9e-6 against the input, none with
+`-ffp-contract=off`), so the Tone shelves are skipped while Tone rests at 5.
+
 ## Jays Bman
 
 A simple Fender Bassman 5F6-A (tweed, 4x10) from biquads, built from the blocks of Jays Twin (plan of 2026-12-02,
@@ -1386,6 +1431,8 @@ the artwork terms.
 
 ## Next
 
+- Jays SpringTank: the kick from outside through a CV input port (the Dwarf has CV jacks, not used yet in this
+  project; the generator has no CV ports yet) rather than a second audio input (the author, 2026-12-16).
 - `jp.py`: warn when a bundle in `build-dwarf/bundles/` is older than the generator or its
   templates (siggen and meter went to the device with the modgui from before the drag-handle
   fix until Jays Twin step 3).

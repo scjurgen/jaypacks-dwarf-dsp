@@ -193,4 +193,144 @@ TEST(TwinCabinet, OtherRatesKeepTheShapeBelowSixKilohertz)
     }
 }
 
+
+namespace
+{
+using Cabinet = BiquadCascade<c_twinCabinetSections>;
+
+Cabinet sideAt(const TwinCabinetType type, const TwinCabinetSide side, const float spread, const float sampleRate)
+{
+    Cabinet cabinet;
+    setTwinCabinet(cabinet, designTwinCabinet(type, side, spread, sampleRate));
+    return cabinet;
+}
+
+struct SideSpread
+{
+    double rmsDifference;
+    double worstDifference;
+    double worstMeanVersusFit;
+    double passbandDifference;
+};
+
+/// Left against right and their mean against the fit, 35 Hz to 8 kHz in 2 % steps; the 500 Hz to 2 kHz means.
+SideSpread measureSides(const TwinCabinetType type, const float spreadAmount)
+{
+    const Cabinet left = sideAt(type, TwinCabinetSide::Left, spreadAmount, 48000.0f);
+    const Cabinet right = sideAt(type, TwinCabinetSide::Right, spreadAmount, 48000.0f);
+    const Cabinet centre = cabinetAt(type, 48000.0f);
+    SideSpread spread{};
+    double sum = 0.0;
+    size_t points = 0;
+    double passbandLeft = 0.0;
+    double passbandRight = 0.0;
+    double passbandCentre = 0.0;
+    size_t passbandPoints = 0;
+    for (double f = 35.0; f <= 8000.0; f *= 1.02)
+    {
+        const double l = cabinetDb(left, f, 48000.0);
+        const double r = cabinetDb(right, f, 48000.0);
+        const double c = cabinetDb(centre, f, 48000.0);
+        sum += (l - r) * (l - r);
+        ++points;
+        spread.worstDifference = std::max(spread.worstDifference, std::abs(l - r));
+        spread.worstMeanVersusFit = std::max(spread.worstMeanVersusFit, std::abs(0.5 * (l + r) - c));
+        if (f >= 500.0 && f <= 2000.0)
+        {
+            passbandLeft += l;
+            passbandRight += r;
+            passbandCentre += c;
+            ++passbandPoints;
+        }
+    }
+    spread.rmsDifference = std::sqrt(sum / static_cast<double>(points));
+    spread.passbandDifference =
+        std::max(std::abs(passbandLeft - passbandCentre), std::abs(passbandRight - passbandCentre)) /
+        static_cast<double>(passbandPoints);
+    return spread;
+}
+}
+
+TEST(TwinCabinet, TheTwoSidesDifferSlightly)
+{
+    for (const Case& c : c_cases)
+    {
+        const SideSpread spread = measureSides(c.type, 1.0f);
+        std::cout << "[ cabinet  ] " << c.name << " left minus right, 35 Hz to 8 kHz: rms " << spread.rmsDifference
+                  << " dB, worst " << spread.worstDifference << " dB\n";
+        EXPECT_GT(spread.rmsDifference, 0.2) << c.name;
+        EXPECT_LT(spread.rmsDifference, 0.8) << c.name;
+        EXPECT_LT(spread.worstDifference, 2.5) << c.name;
+    }
+}
+
+TEST(TwinCabinet, TheMeanOfBothSidesIsTheFit)
+{
+    for (const Case& c : c_cases)
+    {
+        const SideSpread spread = measureSides(c.type, 1.0f);
+        EXPECT_LT(spread.worstMeanVersusFit, 0.3) << c.name;
+        EXPECT_LT(spread.passbandDifference, 0.02) << c.name;
+    }
+}
+
+TEST(TwinCabinet, TheSidesKeepTheCornersOfTheFit)
+{
+    for (const Case& c : c_cases)
+    {
+        const Cabinet left = sideAt(c.type, TwinCabinetSide::Left, 1.0f, 48000.0f);
+        const Cabinet centre = cabinetAt(c.type, 48000.0f);
+        for (const double f : {20.0, 30.0, 12000.0, 20000.0})
+        {
+            EXPECT_NEAR(cabinetDb(left, f, 48000.0), cabinetDb(centre, f, 48000.0), 0.5) << c.name << " " << f;
+        }
+    }
+}
+
+TEST(TwinCabinet, SpreadZeroIsTheFitOnBothSides)
+{
+    for (const Case& c : c_cases)
+    {
+        const TwinCabinetDesign fit = designTwinCabinet(c.type, 48000.0f);
+        for (const TwinCabinetSide side : {TwinCabinetSide::Left, TwinCabinetSide::Right})
+        {
+            const TwinCabinetDesign design = designTwinCabinet(c.type, side, 0.0f, 48000.0f);
+            for (size_t i = 0; i < c_twinCabinetSections; ++i)
+            {
+                EXPECT_EQ(design[i].b0, fit[i].b0) << c.name << " " << i;
+                EXPECT_EQ(design[i].b1, fit[i].b1) << c.name << " " << i;
+                EXPECT_EQ(design[i].b2, fit[i].b2) << c.name << " " << i;
+                EXPECT_EQ(design[i].a1, fit[i].a1) << c.name << " " << i;
+                EXPECT_EQ(design[i].a2, fit[i].a2) << c.name << " " << i;
+            }
+        }
+    }
+}
+
+TEST(TwinCabinet, TheSpreadScalesTheDifference)
+{
+    for (const Case& c : c_cases)
+    {
+        const double half = measureSides(c.type, 0.5f).rmsDifference;
+        const double one = measureSides(c.type, 1.0f).rmsDifference;
+        const double two = measureSides(c.type, 2.0f).rmsDifference;
+        std::cout << "[ cabinet  ] " << c.name << " left minus right rms at spread 0.5, 1, 2: " << half << ", " << one
+                  << ", " << two << " dB\n";
+        // nearly proportional for small shifts; the narrow notches make it grow a little faster
+        EXPECT_NEAR(half / one, 0.5, 0.1) << c.name;
+        EXPECT_NEAR(two / one, 2.0, 0.4) << c.name;
+        // the trim holds each side at the fit's level on its 13 sixth-octave points from 500 Hz to 2 kHz
+        const float fitDb = twinCabinetPassbandDb(designTwinCabinet(c.type, 48000.0f), 48000.0f);
+        for (const float amount : {0.5f, 1.0f, 2.0f})
+        {
+            for (const TwinCabinetSide side : {TwinCabinetSide::Left, TwinCabinetSide::Right})
+            {
+                EXPECT_NEAR(twinCabinetPassbandDb(designTwinCabinet(c.type, side, amount, 48000.0f), 48000.0f), fitDb,
+                            1e-4)
+                    << c.name << " " << amount;
+            }
+        }
+    }
+}
+
 }

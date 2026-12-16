@@ -81,9 +81,8 @@ inline constexpr TwinCabinetFit c_twinBludotone{{{
 /// section's numerator.
 using TwinCabinetDesign = std::array<BiquadSection, c_twinCabinetSections>;
 
-[[nodiscard]] inline TwinCabinetDesign designTwinCabinet(const TwinCabinetType type, const float sampleRate)
+[[nodiscard]] inline TwinCabinetDesign designTwinCabinetFit(const TwinCabinetFit& fit, const float sampleRate)
 {
-    const TwinCabinetFit& fit = twinCabinetFit(type);
     TwinCabinetDesign design{};
     for (size_t i = 0; i < c_twinCabinetSections; ++i)
     {
@@ -94,6 +93,90 @@ using TwinCabinetDesign = std::array<BiquadSection, c_twinCabinetSections>;
     design[0].b1 *= level;
     design[0].b2 *= level;
     return design;
+}
+
+/// The fit itself: the centre of a stereo pair.
+[[nodiscard]] inline TwinCabinetDesign designTwinCabinet(const TwinCabinetType type, const float sampleRate)
+{
+    return designTwinCabinetFit(twinCabinetFit(type), sampleRate);
+}
+
+/// The two speakers of a stereo pair.
+enum class TwinCabinetSide : size_t
+{
+    Left = 0,
+    Right = 1,
+};
+
+/// How far the two speakers of a pair differ at spread 1: each Peak section moves by frequency (a share of its
+/// centre) and its gain in dB is scaled by depth, in opposite directions on the two sides.
+struct TwinCabinetSpread
+{
+    float frequency;
+    float depth;
+};
+
+/// Chosen, not measured (the fits average four mic positions of one cabinet; no single speaker was measured): the
+/// Jensen's broad peaks take 2.5 % and 8 %, the Bludotone's narrow, deep notches (115 Hz and 6.8 kHz) 1 % and 4 %,
+/// where a small shift is already a large level change on their flanks.
+inline constexpr TwinCabinetSpread c_twinJensenSpread{0.025f, 0.08f};
+inline constexpr TwinCabinetSpread c_twinBludotoneSpread{0.01f, 0.04f};
+
+[[nodiscard]] inline const TwinCabinetSpread& twinCabinetSpread(const TwinCabinetType type) noexcept
+{
+    return type == TwinCabinetType::Bludotone ? c_twinBludotoneSpread : c_twinJensenSpread;
+}
+
+/// Mean level in dB of a design from 500 Hz to 2 kHz in sixth-octave steps (13 points), where the fits sit at
+/// their level.
+[[nodiscard]] inline float twinCabinetPassbandDb(const TwinCabinetDesign& design, const float sampleRate)
+{
+    BiquadCascade<c_twinCabinetSections> cascade;
+    for (size_t i = 0; i < c_twinCabinetSections; ++i)
+    {
+        cascade.setSection(i, design[i]);
+    }
+    constexpr size_t points{13};
+    double sum = 0.0;
+    for (size_t i = 0; i < points; ++i)
+    {
+        const double f = 500.0 * std::pow(2.0, 2.0 * static_cast<double>(i) / static_cast<double>(points - 1));
+        sum += 20.0 * std::log10(std::abs(cascade.response(f, static_cast<double>(sampleRate))));
+    }
+    return static_cast<float>(sum / static_cast<double>(points));
+}
+
+/**
+ * @brief One speaker of a stereo pair: the left one with its Peak sections lower and deeper, the right one higher
+ * and shallower, by spread times the cabinet's TwinCabinetSpread (0 is the fit on both sides, 1 the chosen spread,
+ * 2 twice as far).
+ *
+ * The level is trimmed so that each side keeps the fit's 500 Hz to 2 kHz level (twinCabinetPassbandDb()), so a pair
+ * stays centred. The high- and lowpasses are not moved: the corners of the fit stay. No allocation, but tens of
+ * transcendental calls: a design for a setting, not per sample.
+ */
+[[nodiscard]] inline TwinCabinetDesign designTwinCabinet(const TwinCabinetType type, const TwinCabinetSide side,
+                                                         const float spread, const float sampleRate)
+{
+    if (spread == 0.0f)
+    {
+        return designTwinCabinet(type, sampleRate);
+    }
+    const float direction = side == TwinCabinetSide::Left ? -1.0f : 1.0f;
+    const TwinCabinetSpread& amount = twinCabinetSpread(type);
+    TwinCabinetFit fit = twinCabinetFit(type);
+    for (BiquadDesign& section : fit.sections)
+    {
+        if (section.type == BiquadFilterType::Peak)
+        {
+            section.frequency *= 1.0f + direction * spread * amount.frequency;
+            section.gainDb *= 1.0f - direction * spread * amount.depth;
+        }
+    }
+    const float offset = twinCabinetPassbandDb(designTwinCabinetFit(fit, sampleRate), sampleRate) -
+                         twinCabinetPassbandDb(designTwinCabinet(type, sampleRate), sampleRate);
+    fit.levelDb -= offset;
+    return designTwinCabinetFit(fit, sampleRate);
 }
 
 /**
