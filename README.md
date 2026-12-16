@@ -110,6 +110,53 @@ reverb quality Econ (0.5.0) wait for the next listening test on the Dwarf.
 
 <br clear="left">
 
+### Jays TwinPreamp
+
+<a href="docs/plugins/jaystwinpreamp.md"><img src="docs/plugins/images/jaystwinpreamp.png" width="156" alt="jaystwinpreamp in mod-ui" align="left" hspace="12"></a>
+
+The preamp of Jays Twin as a plugin of its own: the AB763's first two 12AX7 stages, the real tone stack and the
+bright cap, with a Level knob. The first of three plugins that together are Jays Twin (TwinPreamp, SpringTank,
+TwinCab): chained at Level 0 dB they give Jays Twin's output sample for sample, and with two SpringTanks and the
+stereo TwinCab they make a stereo amp.
+
+Page: `docs/plugins/jaystwinpreamp.md`, charts: `documentation/JaysTwin/` ("The split")
+
+**Status:** 0.1.0 alpha. Mac tests pass, `build-dwarf` passes; the device test, the performance and the author's
+listening are open (`docs/roadmap.md`, Jays Twin split).
+
+<br clear="left">
+
+### Jays SpringTank
+
+<a href="docs/plugins/jaysspringtank.md"><img src="docs/plugins/images/jaysspringtank.png" width="156" alt="jaysspringtank in mod-ui" align="left" hspace="12"></a>
+
+The spring reverb of Jays Twin as a reverb plugin, with the face of Fender's reverb unit (Dwell, Tone, Reverb): the
+tube driver, the chirping spring tank and the recovery tube, mixed with the dry signal as the amp mixes it. Tone takes
+the sparkle (towards 0) or the low end (towards 10) out of the reverb; Decay (0.5 to 10 s) and the springs' Length
+(-50 to +100 %) go beyond a real tank. Two of them at Length -3 and +3 % give two different tails for a stereo amp.
+
+Page: `docs/plugins/jaysspringtank.md`, charts: `documentation/JaysTwin/` ("The split")
+
+**Status:** 0.1.0 alpha. Mac tests pass, `build-dwarf` passes; the device test, the performance and the author's
+listening (the Tone corners, the stereo pair) are open (`docs/roadmap.md`, Jays Twin split).
+
+<br clear="left">
+
+### Jays TwinCab
+
+<a href="docs/plugins/jaystwincab.md"><img src="docs/plugins/images/jaystwincab.png" width="156" alt="jaystwincab in mod-ui" align="left" hspace="12"></a>
+
+The output of Jays Twin for two channels: per side the third preamp stage, the phase inverter, the 6L6GC power tubes
+with their feedback and one speaker of the 2x12 cabinet (Jensen or Bludotone). The two speakers differ a little, as
+real ones do (Spread): left lower and deeper, right higher and shallower, each at the cabinet's level.
+
+Page: `docs/plugins/jaystwincab.md`, charts: `documentation/JaysTwin/` ("The split")
+
+**Status:** 0.1.0 alpha. Mac tests pass, `build-dwarf` passes; the device test, the performance and the author's
+listening are open (`docs/roadmap.md`, Jays Twin split).
+
+<br clear="left">
+
 ### Jays Bman
 
 <a href="docs/plugins/jaysbman.md"><img src="docs/plugins/images/jaysbman.png" width="156" alt="jaysbman in mod-ui" align="left" hspace="12"></a>
@@ -239,7 +286,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaysbman`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

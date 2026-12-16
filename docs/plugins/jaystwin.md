@@ -11,6 +11,10 @@ Jensen speakers or a Bludotone oval back), each a few filters fitted to measured
 responses. No tremolo. The gain
 goes up to eleven.
 
+See also the same amp in three plugins, to combine in the graph (for example as a stereo amp): Jays TwinPreamp
+(`docs/plugins/jaystwinpreamp.md`), Jays SpringTank (`docs/plugins/jaysspringtank.md`) and Jays TwinCab
+(`docs/plugins/jaystwincab.md`); chained at their neutral settings they give this plugin's output sample for sample.
+
 ![jaystwin pedal face in mod-ui](images/jaystwin.png)
 
 ## How it works

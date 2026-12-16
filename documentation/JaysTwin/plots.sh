@@ -37,5 +37,23 @@ DATA="$HERE/generated"
     --legendpos "lower right"
 "$PYTHON" "$PLOT" -f "$DATA/jt_od_harmonics.txt" -o "$HERE/jt_od_harmonics.png" --width 600 --height 380 \
     --legendpos "lower right"
+"$BUILD_DIR/documentation/TwinSplitExplore" "$DATA"
+"$PYTHON" "$HERE/split_tanks.py" "$DATA"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_levels.txt" -o "$HERE/jt_split_levels.png" --width 600 --height 340 \
+    --legendpos "upper left"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_tone.txt" -o "$HERE/jt_split_tone.png" --width 900 --height 320 \
+    --legendpos "lower left"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_wet.txt" -o "$HERE/jt_split_wet.png" --width 900 --height 320 \
+    --legendpos "lower center"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_tanks.txt" -o "$HERE/jt_split_tanks.png" --width 900 --height 640 --cols 1 \
+    --palette tab10 --legendpos "upper right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_correlation.txt" -o "$HERE/jt_split_correlation.png" --width 600 --height 320 \
+    --legendpos "upper right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_length.txt" -o "$HERE/jt_split_length.png" --width 900 --height 320 \
+    --legendpos "upper right"
+"$PYTHON" "$PLOT" -f "$DATA/jt_split_sides.txt" -o "$HERE/jt_split_sides.png" --width 1200 --height 640 --cols 2 \
+    --palette tab10 --legendpos "lower center"
 cat "$DATA/summary.txt"
 cat "$DATA/twin_stages_summary.txt"
+cat "$DATA/split_summary.txt"
+cat "$DATA/split_tanks_summary.txt"

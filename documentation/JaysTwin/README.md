@@ -17,7 +17,8 @@ Regenerate with `dev-scripts/dev-docs-plots.sh JaysTwin` (program `JaysTwinExplo
 data in `generated/`, rendering in `plots.sh`). The cabinet tables come from
 `fit_cabinet.py`, their targets `fm3_jensen.csv` and `fm3_bludotone.csv` from `fm3_target.py`
 (both below; `fm3_target.py` needs the local recordings and is not part of `plots.sh`). `twin_stages.py`
-analyses the amp's gain stages for the overdrive (section "Overdrive: what the amp does").
+analyses the amp's gain stages for the overdrive (section "Overdrive: what the amp does"). The last section,
+"The split", covers Jays TwinPreamp, Jays SpringTank and Jays TwinCab (`TwinSplitExplore.cpp`, `split_tanks.py`).
 
 ## Signal flow of the plugin
 
@@ -460,3 +461,91 @@ recovery); the mixer stage V4B as a second, asymmetric (even-harmonic) stage tha
 volume, with its own bias shift; the stage after the volume pot linear in practice; the gain knob
 moving the level into both. The numbers of this section are the reference for the tests of the new
 blocks.
+
+## The split: Jays TwinPreamp, Jays SpringTank, Jays TwinCab
+
+The three sections of the amp as plugins of their own, built from the blocks in `plugins/twinparts/` (copied from
+`JaysTwinPedal.h`, which stays): Jays TwinPreamp (V2A, tone stack, volume and bright, V2B, a Level),
+Jays SpringTank (dwell, driver, diffuser, tank, recovery, Tone, Reverb, the sum with the dry signal at V4B's grid) and
+Jays TwinCab (per channel V4B, phase inverter and power section, one speaker, level). The stereo voicing follows
+AbacDsp's stereo Twin (`examples/jaystwin`, `2068d96`): two tanks with their springs 3 % shorter and longer, the
+cabinet's left speaker with its peaks lower and deeper, the right one higher and shallower. Program
+`TwinSplitExplore.cpp` (data and `split_summary.txt` in `generated/`), spectra and coherence in `split_tanks.py`
+(ported from AbacDsp `documentation/JaysTwin/stereo_tanks.py`, `be7c353`).
+
+```mermaid
+flowchart LR
+    input([in]) --> preamp["Jays TwinPreamp"]
+    preamp --> tankL["Jays SpringTank, Length -3 %"] --> cabL["Jays TwinCab, in L"]
+    preamp --> tankR["Jays SpringTank, Length +3 %"] --> cabR["Jays TwinCab, in R"]
+    cabL --> outL([out L])
+    cabR --> outR([out R])
+```
+
+Between the plugins the signal is V2B's plate (and V4B's grid node) in volts over 16 V per full scale, a power of
+two, so dividing and multiplying again is exact: chained at Level 0 dB, Tone 5, Length 0 and Spread 0 the three give
+Jays Twin sample for sample (largest difference 0 over 2 s of the test chord; the unit and host tests check six and
+three cases, the host test through the built binaries).
+
+### Level between the plugins
+
+![Jays TwinPreamp's output against Gain](jt_split_levels.png)
+
+16 V per full scale makes TwinPreamp's defaults (Gain 3) as loud as the test chord (-22.98 against -22.89 dBFS rms).
+The output rises with Gain from -44.9 dBFS rms (Gain 0) to +7.9 dBFS rms (Gain 11); its peak passes full scale at
+Gain 6 and reaches +19 dBFS at 11. Into SpringTank and TwinCab that is fine (floats, the stages after it expect it),
+into anything else it clips: hence Level (-30 to +12 dB), which turned down also drives the driver and the power
+section less, like a master volume between the sections.
+
+### Tone of SpringTank
+
+![The Tone shelves as designed](jt_split_tone.png)
+
+Not a circuit (the 6G15's tone network acts as a level in the Twin's wet band, `docs/roadmap.md` "Jays Twin split"):
+two cookbook shelves (R. Bristow-Johnson's Audio EQ Cookbook, Q 0.707) after the return highpass, on the wet only.
+Tone 5 is neutral (the shelves are skipped, an exact identity); towards 0 a high shelf at 2 kHz falls linearly to
+-12 dB (8 kHz: -11.96 dB at Tone 0, 1 kHz -0.88 dB), towards 10 a low shelf at 500 Hz to -12 dB (100 Hz: -11.97 dB at
+Tone 10, 1 kHz -0.89 dB). Each Tone setting is exactly the wet of Tone 5 through its shelf (unit test, error below
+-111 dB), since the shelves sit after every non-linear stage.
+
+![The wet of a noise burst per Tone](jt_split_wet.png)
+
+The wet against the burst that excites it (energy spectra, 1/6 octave): at Tone 5 it lies within 10 dB of its largest
+value (2.3 kHz) from 240 Hz to 4.6 kHz, the band left by the return's highpass and the springs' transition
+frequency. Tone 0 takes 2.76 dB of the wet's energy between 400 Hz and 4.3 kHz, Tone 10 only 0.94 dB: the low shelf at
+500 Hz works mainly below the wet band, where little is left (a corner for the author's listening).
+
+### Two tanks for a stereo pair
+
+![Coherence and level of the tails](jt_split_tanks.png)
+
+The tails of one burst (Reverb 10, Tone 5, from 150 ms on): one tank twice is fully coherent (correlation 1); the
+pair at Length -3 and +3 % correlates at +0.03, mean coherence 0.14 (40 to 500 Hz), 0.08 (500 Hz to 2 kHz) and 0.09
+(2 to 8 kHz); their levels stay within 0.25 dB of Length 0's (AbacDsp's test asks for a correlation below 0.3 and the
+level within 1 dB).
+
+![Correlation of the tails against the distance of the pair](jt_split_correlation.png)
+
+Any difference in Length decorrelates the tails: at Length -0.1 and +0.1 % the correlation is already -0.05, and it
+stays below 0.08 up to 12 %. The correlation does not say how wide the pair sounds; at -3 and +3 % the round trips of
+the two sides differ by about 3.4 ms (56 and 60 ms springs), which the ear has to judge (step 5 of the split).
+
+![Echo periodicity per Length](jt_split_length.png)
+
+Length scales every spring's round trip: the autocorrelation of the wet's log envelope after a click (its decay
+removed) has its largest peak at 30, 60 and 120 ms for Length -50, 0 and +100 % (two springs of 56 and 60 ms).
+The decay does not stay quite the same. Below 1 kHz, at Decay 3.4 s, the T60 is 3.36, 3.39 and 3.42 s for Length -50,
+0 and +100 %, but at Decay 1 s it is 1.43, 1.09 and 1.00 s. Broadband the springs' transition region rings longer than
+the setting (as in the papers' model), and the more so the shorter the springs: 2.41, 1.71 and 1.32 s at Decay 1 s, 6.86, 5.07 and 4.13 s at Decay 3.4 s. Hence a burst's tail is 2.9 dB
+louder at Length -50 % and 2.8 dB quieter at +100 % than at Length 0 (0.15 to 1 s; +4.7 and -4.0 dB from 1 to 2 s).
+
+### The speakers of a pair
+
+![Left and right speaker against the fit, and their difference per Spread](jt_split_sides.png)
+
+`designTwinCabinet(type, side, spread)` moves each peak and notch of the fit by `spread x frequency` (Jensen 2.5 %,
+Bludotone 1 %) in frequency, lower on the left, and scales its depth by `spread x depth` (8 % and 4 %), deeper on the
+left; then trims each side to the fit's mean level from 500 Hz to 2 kHz. From 35 Hz to 8 kHz the sides differ by
+0.26, 0.51 and 1.00 dB rms at Spread 0.5, 1 and 2 (Jensen; worst 0.91, 1.79 and 3.28 dB at the 1.5 kHz notch) and
+0.32, 0.64 and 1.28 dB rms (Bludotone; worst 1.17, 2.33 and 4.64 dB at the 6 kHz notch). The mean of both sides stays
+within 0.24 dB of the fit at Spread 1 (Jensen; Bludotone 0.06 dB), 0.87 dB at Spread 2 (Jensen; Bludotone 0.22 dB).
