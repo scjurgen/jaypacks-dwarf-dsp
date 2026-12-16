@@ -124,6 +124,18 @@ class SpectralDelayFilter
         return m_stretch;
     }
 
+    /// K1 of the inner delay in samples, 0 below a stretch of 2.
+    [[nodiscard]] size_t wholeSamples() const noexcept
+    {
+        return m_whole;
+    }
+
+    /// Coefficient of the Thiran allpass Afd.
+    [[nodiscard]] float thiranCoefficient() const noexcept
+    {
+        return m_a2;
+    }
+
     /// Response at w (radians per sample) of the filter as set.
     [[nodiscard]] std::complex<double> response(const double w) const noexcept
     {

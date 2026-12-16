@@ -173,7 +173,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
-| `jaystwin` | 0.5.0 | 61 % (defaults, three springs) | 1085 kB | 98 kB |
+| `jaystwin` | 0.5.0 | 57 % (preset Bright clean) | 1106 kB | 110 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |

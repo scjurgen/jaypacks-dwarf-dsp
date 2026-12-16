@@ -113,11 +113,11 @@ flowchart TD
   **High** (default) is the tank as described. **Econ** runs the diffuser, the kick and the tank at
   half the sample rate between a half-band decimator and interpolator (23 taps: flat to 5 kHz, -89 dB
   from 19 kHz; the tank returns nothing above its 4.3 kHz lowpass) with 50 allpass sections per
-  spring instead of 100: on the Dwarf 29.9 points at the defaults instead of 47.9. Its chirps are
+  spring instead of 100: on the Dwarf 31.2 points at the defaults instead of 47.9. Its chirps are
   about half as long, and at half the rate the chirps of all springs peak at 4.0 kHz (at High 4.3,
   4.0 and 4.5 kHz: the spectral delay filter cannot place the peak just below a whole stretch); the
   level, the decay and the diffused onset stay (wet within 0.01 dB of High, trimmed by 0.8 dB).
-  **Off** skips the whole wet path (19.1 points): the output is exactly that of Reverb 0, Reverb
+  **Off** skips the whole wet path (20.5 points): the output is exactly that of Reverb 0, Reverb
   and Kick do nothing. A change stops the tail.
 - **Cabinet.** Two 2x12 open-back cabinets in the setting Cabinet, each eight biquads in the same
   chain (two highpasses, four peaks, two lowpasses; only the values differ), fitted by least
@@ -179,7 +179,7 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Tabulated curves with their exact antiderivative: first-order ADAA | `dsp/NonLinear/TabulatedCurve.h` | AbacDsp `documentation/NonLinear/TubeStages/` (aliasing) |
 | Triode stage with cathode bypass; push-pull power stage with delay-free feedback by safeguarded Newton | `dsp/NonLinear/TriodeStage.h`, `PushPullPowerStage.h` | `documentation/JaysTwin/` (tube stages in the pedal) |
 | Audio (log) pot taper | `dsp/Filters/FenderToneStack.h` (`audioTaper()`) | |
-| Spring tank: per spring a feedback loop with a spectral delay filter (stretched allpass cascade, fractional stretch through a Thiran allpass), DC blocker, lowpass at fC; springs on Givens rotations | `dsp/Reverbs/SpringReverb.h`, `dsp/Filters/SpectralDelayFilter.h` | AbacDsp `documentation/Reverbs/Spring/`, `documentation/JaysTwin/` (spring reverb) |
+| Spring tank: per spring a feedback loop with a spectral delay filter (stretched allpass cascade, fractional stretch through a Thiran allpass), DC blocker, lowpass at fC; springs on Givens rotations; from two springs on their cascades run side by side | `dsp/Reverbs/SpringReverb.h`, `dsp/Filters/SpectralDelayFilter.h`, `SpectralDelayBank.h` | AbacDsp `documentation/Reverbs/Spring/`, `documentation/JaysTwin/` (spring reverb) |
 | Reverb quality Econ: the tank at half the rate between a linear-phase half-band FIR decimator and interpolator (Kaiser window, polyphase), fewer allpass sections | `dsp/Filters/HalfbandFir.h`, `plugins/jaystwin/JaysTwinPedal.h` | `documentation/Filters/Halfband/`, `documentation/JaysTwin/` (reverb quality), https://en.wikipedia.org/wiki/Half-band_filter |
 | Input diffuser: four Schroeder allpasses in series with Dattorro's input diffuser values, lengths doubled | `plugins/jaystwin/JaysTwinPedal.h`, `dsp/Diffuser/SchroederAllpass.h` | `documentation/JaysTwin/` (spring reverb), https://ccrma.stanford.edu/~jos/pasp/Schroeder_Allpass_Sections.html |
 | Kick: seeded random episodes of half-sine pulses (main bump, rattles, rock back) added at the tank's input | `dsp/Generators/TankKick.h`, `dsp/Numbers/Random.h` | `documentation/JaysTwin/` (spring reverb) |
@@ -253,33 +253,34 @@ a 2x oversampler around the stages stays a later option.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 47.9 | 47.6 to 48.1 |
-| preset Bright clean | 54.8 | 54.5 to 55.0 |
-| preset Edge | 55.1 | 54.5 to 55.2 |
-| preset Scooped | 50.4 | 50.3 to 50.8 |
-| defaults, reverb quality econ | 29.9 | 29.9 to 30.1 |
-| defaults, reverb quality off | 19.1 | 19.1 to 19.6 |
-| defaults, three springs | 60.2 | 60.1 to 61.2 |
-| defaults, one spring | 35.4 | 35.1 to 36.2 |
+| defaults | 47.9 | 47.8 to 48.0 |
+| preset Bright clean | 56.1 | 56.0 to 56.4 |
+| preset Edge | 55.7 | 55.6 to 56.1 |
+| preset Scooped | 50.6 | 50.5 to 51.0 |
+| defaults, reverb quality econ | 31.2 | 30.9 to 31.3 |
+| defaults, reverb quality off | 20.5 | 20.4 to 20.5 |
+| defaults, three springs | 53.0 | 52.8 to 53.1 |
+| defaults, one spring | 36.7 | 36.6 to 36.8 |
 
-Memory: the plugin allocates 1085 kB when it is created (at 48 kHz, peak 1085 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 98 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 110 kB. Xruns while processing: 0.
 
-Measured 2026-12-16 with tools/jp.py perf: plugin 0.5.0, commit e5be8c5+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-16 with tools/jp.py perf: plugin 0.5.0, commit b37b7f4+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
-The spring reverb takes about 29 of these points at High (Reverb quality Off: 19.1 at the
+The spring reverb takes about 27 of these points at High (Reverb quality Off: 20.5 at the
 defaults): two springs of 100 stretched allpass sections each, run all the time, also at
-Reverb 0, so that the tail is there when the knob comes up. Three springs read 60.2 points in
-all, one spring 35.4. Econ (half the rate, 50 sections) takes about 11 points for the reverb,
-29.9 in all: it saves about 60 % of the reverb's cost, less than the cascade's three quarters,
-as the half-band pair, the recovery tube and the return stay (on the Mac: 285 ns per sample for
-the reverb at High, 103 ns at Econ). Both tanks are made when the plugin is created: 1085 kB in
+Reverb 0, so that the tail is there when the knob comes up. Three springs read 53.0 points in
+all, one spring 36.7: from two springs on, the cascades run side by side, which gains little with
+two and much with three. Econ (half the rate, 50 sections) takes about 11 points for the reverb,
+31.2 in all: it saves about 60 % of the reverb's cost, less than the cascade's three quarters,
+as the half-band pair, the recovery tube and the return stay (on the Mac: 211 ns per sample for
+the reverb at High, 88 ns at Econ). Both tanks are made when the plugin is created: 1106 kB in
 all. With the tank's wide-band
 series as well (200 more sections per spring) the pedal overran the Dwarf (36 to 62 xruns in 6 s),
 so that series is left out (the author, 2026-12-03); chirp straightening stays a later option. The tube stages cost about eight times the
 previous pedal (0.1.1, atan drive: 2.4 to 2.5 points). The presets with more gain cost more: the
-power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 64 us
-per 128 frames at High, 41 us at Econ and 28 us at Off on an Apple M-series core (0.2.0 took 36 us, 0.1.1
+power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 53 us
+per 128 frames at High, 37 us at Econ and 26 us at Off on an Apple M-series core (0.2.0 took 36 us, 0.1.1
 1.9 us; the explore summary, chord at the defaults).
 
 ## Tests
@@ -303,7 +304,7 @@ the DSP blocks' unit tests
 boost, the switch), `RampedBiquad_test.cpp`,
 `tests/unit/NonLinear/KorenTube_test.cpp`, `GridCoupling_test.cpp`, `TabulatedCurve_test.cpp`,
 `TriodeStage_test.cpp`, `PushPullPowerStage_test.cpp`, `tests/unit/Filters/SpectralDelayFilter_test.cpp`,
-`tests/unit/Reverbs/SpringReverb_test.cpp`, `tests/unit/Filters/HalfbandFir_test.cpp`)
+`SpectralDelayBank_test.cpp`, `tests/unit/Reverbs/SpringReverb_test.cpp`, `tests/unit/Filters/HalfbandFir_test.cpp`)
 and `tests/host/JaysTwin_test.cpp` (through the binary: TTL against the pedal, knob sweeps
 and jumps without clicks (tone and gain on the dry amp, the Reverb knob), level against gain and
 the presets, both cabinets' levels, Econ's level and Off against Reverb 0, aliasing, no subnormals in a decaying
@@ -339,7 +340,7 @@ not judged).
 5. Cabinet simulation using biquad filters (the idea: a few biquads after a measured curve),
    http://www.redfelineninja.org.uk/daniel/2012/08/cabinet-simulation-using-biquads-filters/.
 6. AbacDsp, `src/includes/Filters/Biquad.h`, `src/includes/NonLinear/` (the tube stages) and
-   `src/includes/Reverbs/SpringReverb.h` with `Filters/SpectralDelayFilter.h` (the tank), ported, https://github.com/scjurgen/AbacDsp (provenance in `docs/references.md`).
+   `src/includes/Reverbs/SpringReverb.h` with `Filters/SpectralDelayFilter.h` and `SpectralDelayBank.h` (the tank), ported, https://github.com/scjurgen/AbacDsp (provenance in `docs/references.md`).
 7. N. Koren, "Improved vacuum-tube models for SPICE simulations", Glass Audio 8(5), 1996 (the triode and
    pentode equations and the tube parameters; link and archive in `docs/references.md`).
 8. J. Pakarinen and D. T. Yeh, "A Review of Digital Techniques for Modeling Vacuum-Tube Guitar

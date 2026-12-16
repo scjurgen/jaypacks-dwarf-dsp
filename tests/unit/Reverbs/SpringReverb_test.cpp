@@ -4,6 +4,7 @@
 #include <cmath>
 #include <complex>
 #include <cstdint>
+#include <random>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -96,6 +97,39 @@ double slope(const std::vector<double>& e, const size_t from, const size_t to)
         sxy += x * e[i];
     }
     return (n * sxy - sx * sy) / (n * sxx - sx * sx);
+}
+
+/// Springs that differ in round trip and transition, so that no two cascades have the same delay.
+SpringReverb::Tank distinctSprings(const size_t count, const bool highSeries)
+{
+    SpringReverb::Tank tank{};
+    tank.springCount = count;
+    tank.highLevelDb = 0.f;
+    for (size_t i = 0; i < count; ++i)
+    {
+        const auto step = static_cast<float>(i);
+        tank.springs[i].roundTripSeconds = 0.056f * (1.f + 0.07f * step);
+        tank.springs[i].transitionHz = 4300.f - 400.f * step;
+        tank.springs[i].highSections = highSeries ? 200 : 0;
+    }
+    return tank;
+}
+
+/// Output for seeded noise summed against a second noise: any changed sample moves it.
+double probedOutput(const SpringReverb::Tank& tank)
+{
+    SpringReverb sut{kSampleRate, {}};
+    sut.setTank(tank);
+    std::mt19937 engine{1};
+    std::mt19937 probe{2};
+    const auto noise = [](std::mt19937& source) { return static_cast<float>(source() >> 8) * 0x1p-23f - 1.f; };
+    double sum{0.0};
+    for (size_t n = 0; n < 16384; ++n)
+    {
+        const float y = sut.process(noise(engine));
+        sum += static_cast<double>(y) * static_cast<double>(noise(probe));
+    }
+    return sum;
 }
 
 }
@@ -318,6 +352,27 @@ TEST(SpringReverbTest, ResetClearsTheState)
     {
         EXPECT_LT(std::abs(sut.process(0.f)), 1e-15f);
     }
+}
+
+// Golden master: measured with this test, it guards against changes and says nothing about correctness.
+TEST(SpringReverbTest, OutputMatchesTheRecordedValues)
+{
+    constexpr double tolerance{1e-3};
+    EXPECT_NEAR(probedOutput(distinctSprings(2, true)), 31.368731, tolerance);
+    EXPECT_NEAR(probedOutput(distinctSprings(3, false)), -31.026732, tolerance);
+    EXPECT_NEAR(probedOutput(distinctSprings(4, true)), 56.720916, tolerance);
+
+    auto unequal = distinctSprings(4, true);
+    unequal.springs[1].lowSections = 60;
+    unequal.springs[1].highSections = 0;
+    unequal.springs[2].lowSections = 80;
+    unequal.springs[2].highSections = 120;
+    EXPECT_NEAR(probedOutput(unequal), 44.861241, tolerance);
+
+    // a transition above a quarter of the sample rate: a stretch below 2
+    auto shortStretch = distinctSprings(2, true);
+    shortStretch.springs[1].transitionHz = 14000.f;
+    EXPECT_NEAR(probedOutput(shortStretch), 63.524505, tolerance);
 }
 
 TEST(SpringReverbTest, BlockProcessingEqualsSampleProcessing)
