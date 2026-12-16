@@ -1,0 +1,35 @@
+{
+  "name": "jaystwincab",
+  "displayname": "Jays TwinCab",
+  "status": "alpha",
+  "plugintype": "SimulatorPlugin",
+  "color": "Amp",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Stereo power amp and 2x12 speakers of a Fender Twin Reverb",
+  "description": [
+    "The output of a Fender Twin Reverb (AB763) for each of two channels: the third preamp stage (where the amp mixes in the reverb), the phase inverter, the four 6L6GC power tubes with the amp's feedback, one speaker of a 2x12 open-back cabinet and the level. The power tubes are where the Twin breaks up first; they remember loud peaks, so the sound sags and recovers. It is the last of three pedals that together are Jays Twin (Jays TwinPreamp, Jays SpringTank, Jays TwinCab): there, at Spread 0, each channel is exactly the amp.",
+    "The two channels are a stereo amp: the left input drives the left speaker, the right input the right one. The two speakers of a real cabinet are never quite alike: Spread moves the peaks and dips of the left speaker a little lower and deeper and those of the right one higher and shallower (0 both alike, 1 the default, 2 twice as far); each speaker keeps the level of the cabinet, so the image stays centred. Fed the same signal on both inputs, the channels differ only by the speakers; with two Jays SpringTanks (Length -3 and +3 %) in front, also by their reverb.",
+    "Cabinet (settings): Jensen, a Twin Reverb with Jensen speakers (deep bass down to about 35 Hz, a soft top), or Bludotone, a Bludotone oval-back cabinet with Austin Speaker Works speakers (the bass falls off earlier, a hump in the low mids, more top); a few filters fitted to the smoothed, measured response of each (four mic positions averaged). Level sets the output in dB.",
+    "Levels: the pedal expects what Jays TwinPreamp and Jays SpringTank deliver; other signals drive the power tubes harder or softer. Not modelled: power supply sag, the screen grids, the output transformer's inductance."
+  ],
+  "audio-ports-in": [
+    {"name": "In L", "symbol": "inL"},
+    {"name": "In R", "symbol": "inR"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Level", "symbol": "level", "default": 0, "minimum": -30, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Cabinet", "symbol": "cabinet", "default": 0, "property": "enumeration",
+      "listitems": ["Jensen", "Bludotone"]},
+    {"hasUI": 0, "display": "Spread", "symbol": "spread", "default": 1, "minimum": 0, "maximum": 2}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysTwinCabPedal",
+    "INCLUDE": "plugins/jaystwincab/JaysTwinCabPedal.h"
+  }
+}

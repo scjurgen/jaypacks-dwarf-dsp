@@ -12,6 +12,9 @@ set(JP_PLUGINS
     eigenghost
     jaystwin
     jaysbman
+    jaystwinpreamp
+    jaysspringtank
+    jaystwincab
     morphexsynth
     midiscript
     dissanova

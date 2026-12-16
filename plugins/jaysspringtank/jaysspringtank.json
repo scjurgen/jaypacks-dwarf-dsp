@@ -1,0 +1,39 @@
+{
+  "name": "jaysspringtank",
+  "displayname": "Jays SpringTank",
+  "status": "alpha",
+  "plugintype": "ReverbPlugin",
+  "color": "Reverb",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "The spring reverb of a Fender Twin Reverb, with Tone and settings beyond the real tank",
+  "description": [
+    "The spring reverb of a Fender Twin Reverb (AB763): the send into the 12AT7 driver, the transformer, the spring tank, the 12AX7 recovery tube and the return, mixed with the dry signal as the amp mixes it. The tank is a parametric spring model (per spring a loop of chirping allpass filters, after the published parametric spring reverb), with the values of the one spring calibrated in that literature, not a measured Fender tank; a short diffuser in front of it smooths the onset of each echo. It is the middle of three pedals that together are Jays Twin (Jays TwinPreamp, Jays SpringTank, Jays TwinCab): there, with Tone at 5 and Length at 0, it is exactly the amp's reverb.",
+    "The face follows Fender's own reverb unit: Dwell is the send level into the driver in dB (0 as on the amp; up makes the driver clip, the tank then gets a compressed, dirtier signal), Tone takes the sparkle out towards 0 (a high shelf, down to -12 dB) and the low end towards 10 (a low shelf, down to -12 dB), 5 leaves the reverb as the amp has it, Reverb is the amp's reverb knob: 0 is exactly dry, 10 the full reverb.",
+    "Settings: Spring (two springs like the Twin's long tank, three springs, one spring), Decay (0.5 to 10 s; the long Fender tank is 2.75 to 4 s), Length (every spring shorter or longer, -50 to +100 %; the echoes come faster or slower) and Reverb quality (High; Econ runs the tank at half the sample rate with half the allpass filters per spring and costs much less CPU, the springs chirp less; Off removes the reverb). A new spring type, length or quality clears the tank.",
+    "Stereo: two SpringTanks fed the same signal, one at Length -3 % and one at +3 %, give two different tails, as two tanks in two amps would; into Jays TwinCab's two inputs that makes a stereo amp.",
+    "Levels: the pedal expects what Jays TwinPreamp delivers. After another pedal or directly after the guitar the driver gets less (or more) signal than in the amp; Dwell sets how hard it is driven."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Dwell", "symbol": "dwell", "default": 0, "minimum": -24, "maximum": 24, "unit": "db"},
+    {"hasUI": 1, "display": "Tone", "symbol": "tone", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Reverb", "symbol": "reverb", "default": 2, "minimum": 0, "maximum": 10},
+    {"hasUI": 0, "display": "Spring", "symbol": "spring", "default": 0, "property": "enumeration",
+      "listitems": ["Two springs", "Three springs", "One spring"]},
+    {"hasUI": 0, "display": "Decay", "symbol": "decay", "default": 3.4, "minimum": 0.5, "maximum": 10, "unit": "s"},
+    {"hasUI": 0, "display": "Length", "symbol": "length", "default": 0, "minimum": -50, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Reverb quality", "symbol": "quality", "default": 2, "property": "enumeration",
+      "listitems": ["Off", "Econ", "High"]}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysSpringTankPedal",
+    "INCLUDE": "plugins/jaysspringtank/JaysSpringTankPedal.h"
+  }
+}

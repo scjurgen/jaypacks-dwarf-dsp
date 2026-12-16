@@ -10,6 +10,7 @@
 #include "plugins/twinparts/TwinPowerCabBlock.h"
 #include "plugins/twinparts/TwinPreampBlock.h"
 #include "plugins/twinparts/TwinSpringTankBlock.h"
+#include "tests/unit/Plugins/TwinTestSignals.h"
 #include "tests/unit/TestHelpers.h"
 
 namespace jp::test
@@ -17,30 +18,7 @@ namespace jp::test
 
 namespace
 {
-/// The test chord of the Jays Twin tests (six open strings, eight harmonics each) at this peak and rate.
-std::vector<float> chord(const size_t length, const double peak, const double sampleRate)
-{
-    const double notes[] = {82.41, 110.0, 146.83, 196.0, 246.94, 329.63};
-    std::vector<double> s(length);
-    double top = 0.0;
-    for (size_t i = 0; i < length; ++i)
-    {
-        for (const double f : notes)
-        {
-            for (int k = 1; k <= 8; ++k)
-            {
-                s[i] += std::sin(2.0 * c_pi * f * k * static_cast<double>(i) / sampleRate + k) / (0.5 * k * k + 0.5);
-            }
-        }
-        top = std::max(top, std::abs(s[i]));
-    }
-    std::vector<float> out(length);
-    for (size_t i = 0; i < length; ++i)
-    {
-        out[i] = static_cast<float>(s[i] * peak / top);
-    }
-    return out;
-}
+using twin::chord;
 
 struct Settings
 {

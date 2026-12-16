@@ -320,9 +320,9 @@ centre; TwinPreamp gets a Level knob; Length and Spread continuous settings; no 
 |---|---|---|
 | 1 | Research: the 6G15's tone network (Fender schematic, `docs/references.md`), the level between the plugins | done |
 | 2 | Shared blocks in `plugins/twinparts/` (`TwinCircuit.h`, `TwinPreampBlock.h`, `TwinSpringTankBlock.h` with Tone and Length, `TwinPowerCabBlock.h`; copied from `JaysTwinPedal.h`, which stays), the speakers of a pair in `dsp/Filters/TwinCabinet.h` (AbacDsp `2068d96`); 5 new cabinet tests, 4 tests of the blocks | done |
-| 3 | The three plugins (0.1.0) with unit tests (the chain against Jays Twin, Tone, Length, Spread), host tests | open |
+| 3 | The three plugins (0.1.0, alpha; `plugins/jaystwinpreamp/`, `plugins/jaysspringtank/`, `plugins/jaystwincab/`) with unit tests (the chain against Jays Twin, Tone, Length, Decay, Dwell, Spread, stereo), host tests (the chain of the three binaries against Jays Twin's, sweeps, stereo channels; `Lv2Host.h` `processAll()` returns every output), `build-dwarf` of each | done |
 | 4 | Documentation: `documentation/JaysTwin/` (tone, stereo tanks, cabinet sides), plugin pages, README, references, snapshots | open |
-| 5 | Device: `build-dwarf`, device tests, `perf` of each and of the stereo graph; the author listens | open |
+| 5 | Device: `*Expected.cpp` and device tests of the three, `perf` of each and of the stereo graph; the author listens | open |
 
 Found in step 1: the 6G15's return (Fender schematic, H-FA) is the 7025's plate on 100k, .1 uF into the Tone pot, 50k
 linear, whose far end goes through .01 uF to ground; the wiper goes through 250 pF into the 250k Mixer (StewMac's
@@ -346,6 +346,20 @@ The speakers of a pair at spread 1 differ by 0.51 dB rms (Jensen) and 0.64 dB (B
 AbacDsp; spread 0.5 and 2 give 0.26 and 1.00 dB (Jensen), 0.32 and 1.28 dB (Bludotone). A cookbook shelf at 0 dB is
 not an exact identity as compiled (fused multiply-adds: up to 2.9e-6 against the input, none with
 `-ffp-contract=off`), so the Tone shelves are skipped while Tone rests at 5.
+
+Measured in step 3: the three pedals chained (in place, blocks of 1 to 256 samples, knobs moved halfway) and the three
+built binaries chained in the host give both of TwinCab's outputs equal to Jays Twin sample for sample at Spread 0.
+TwinPreamp at its defaults is -0.09 dB against the test chord. SpringTank: Reverb 0 and quality Off pass the input
+exactly; each Tone setting is the wet of Tone 5 through the designed shelf (error -111 dB and less); tanks at Length -3
+and +3 % correlate at 0.10 after a noise burst, their tails within 0.23 dB of Length 0's; Decay 0.5 and 10 s give a
+T60 of 0.51 and 10.03 s below 1 kHz (broadband the tail rings longer near fC, as in the papers' model; in Jays Twin
+the cabinet takes most of that away); Dwell +24 dB raises a quiet wet by 23.97 dB, a full-scale one by 10.6 dB (the
+driver clips). TwinCab at Spread 1: left +0.21, right -0.23 dB against Spread 0 (Jensen; Bludotone +0.11, -0.12 dB),
+left minus right -24 dB (Jensen) and -28 dB (Bludotone) below the signal; each input reaches only its own output.
+Sweeps and jumps stay within the steady steps (largest ratio 1.21: Spread jumped between 0 and 2, a setting that
+exchanges the cabinet's coefficients at once). After a loud chord at Gain 11 TwinPreamp's output settles to a constant
+-145 dBFS (a recursive state one rounding step from rest; silence from the start gives 0), which TwinCab's inverter
+highpass removes.
 
 ## Jays Bman
 

@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "lv2/atom/atom.h"
@@ -283,9 +284,10 @@ struct SysexMessage
 
 /// One plugin instance with every port connected: control inputs start at the TTL defaults,
 /// control outputs are read with output(); process() gives every audio input the same signal,
-/// processChannels() one signal per input. The host provides urid:map and the worker; a MIDI input is fed
-/// from the messages queued with sendMidi() and sendSysex(), the messages a MIDI output wrote are collected by
-/// takeMidiOut() (1 to 3 bytes) and takeSysexOut() (system exclusive messages longer than 3 bytes).
+/// processChannels() one signal per input; both return the first audio output, processAll() every one. The host
+/// provides urid:map and the worker; a MIDI input is fed from the messages queued with sendMidi() and sendSysex(),
+/// the messages a MIDI output wrote are collected by takeMidiOut() (1 to 3 bytes) and takeSysexOut() (system
+/// exclusive messages longer than 3 bytes).
 ///
 /// The worker behaves like mod-host's: schedule_work() queues a copy of the job, the plugin's work() runs after
 /// the run() that scheduled it (on a thread of its own with startWorkerThread(), otherwise at the end of that
@@ -544,12 +546,21 @@ class Instance
                                        const size_t blockSize, const bool inPlace = false,
                                        const std::function<void(size_t)>& beforeBlock = {})
     {
+        auto results = processAll(channels, length, blockSize, inPlace, beforeBlock);
+        return results.empty() ? std::vector<float>(length) : std::move(results[0]);
+    }
+
+    /// As processChannels(), returning every audio output in port order (none for a plugin without audio output).
+    std::vector<std::vector<float>> processAll(const std::vector<std::vector<float>>& channels, const size_t length,
+                                               const size_t blockSize, const bool inPlace = false,
+                                               const std::function<void(size_t)>& beforeBlock = {})
+    {
         if (channels.size() != m_inputIndices.size())
         {
             throw std::runtime_error("one signal per audio input expected");
         }
         const bool shared = inPlace && !m_inputIndices.empty();
-        std::vector<float> result(length);
+        std::vector<std::vector<float>> results(m_outputIndices.size(), std::vector<float>(length));
         std::vector<std::vector<float>> inputs(m_inputIndices.size(), std::vector<float>(blockSize));
         std::vector<std::vector<float>> outputs(m_outputIndices.size(), std::vector<float>(blockSize));
         for (size_t pos = 0; pos < length; pos += blockSize)
@@ -582,14 +593,14 @@ class Instance
             {
                 workPendingJobs();
             }
-            if (!outputs.empty()) // a MIDI processor has no audio output: the result stays 0
+            for (size_t i = 0; i < outputs.size(); ++i)
             {
-                const float* first = shared ? inputs[0].data() : outputs[0].data();
-                std::copy(first, first + n, result.begin() + static_cast<std::ptrdiff_t>(pos));
+                const float* written = (shared && i == 0) ? inputs[0].data() : outputs[i].data();
+                std::copy(written, written + n, results[i].begin() + static_cast<std::ptrdiff_t>(pos));
             }
         }
         m_midiQueue.clear();
-        return result;
+        return results;
     }
 
   private:

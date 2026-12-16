@@ -1,0 +1,35 @@
+{
+  "name": "jaystwinpreamp",
+  "displayname": "Jays TwinPreamp",
+  "status": "alpha",
+  "plugintype": "SimulatorPlugin",
+  "color": "Amp",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "The preamp of a Fender Twin Reverb: two tube stages, tone stack and bright cap",
+  "description": [
+    "The preamp of a Fender Twin Reverb (AB763 blackface, vibrato channel) for guitar: the first 12AX7 stage, the tone stack, the volume pot with the bright cap and the second 12AX7 stage, with their grid current and their memory of loud peaks. It is the first of three pedals that together are Jays Twin: Jays TwinPreamp, Jays SpringTank (the reverb) and Jays TwinCab (power tubes and speakers). Chained in that order with Level at 0 dB they sound exactly like Jays Twin; two SpringTanks and the stereo TwinCab make a stereo amp.",
+    "Bass, Mid and Treble are the real Twin tone stack (component values of the AB763, after the analysis by D. T. Yeh and J. O. Smith): the knobs interact, and the middle is always scooped, as on the amp.",
+    "Gain is the amp's volume knob, from 1.5 on the amp (Gain 0) to 10, and it goes up to eleven; it also sets how much the bright cap lifts the treble (strongly at low gain, not at all at 10). Bright is in the settings. The preamp alone distorts little even at high gain: on the amp the power tubes break up first, and they are in Jays TwinCab.",
+    "The output is the second stage's plate at the level the other two pedals expect: at the defaults as loud as the input, and much louder with Gain (up to about 30 dB at eleven). Level sets the output in dB: at 0 dB the chain is the amp, turned down it also drives the reverb and the power tubes after it less, like a master volume. Into other pedals or the output, turn Level down at high Gain."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Bass", "symbol": "bass", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Mid", "symbol": "mid", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Treble", "symbol": "treble", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Gain", "symbol": "gain", "default": 3, "minimum": 0, "maximum": 11},
+    {"hasUI": 1, "display": "Level", "symbol": "level", "default": 0, "minimum": -30, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Bright", "symbol": "bright", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysTwinPreampPedal",
+    "INCLUDE": "plugins/jaystwinpreamp/JaysTwinPreampPedal.h"
+  }
+}
