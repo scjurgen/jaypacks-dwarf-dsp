@@ -44,6 +44,7 @@ class SpectralDelayFilter
     void setCoefficient(const float a) noexcept
     {
         m_a = std::clamp(a, -0.999f, 0.999f);
+        m_oneMinusA2 = 1.f - m_a * m_a;
         m_closedForm = 1.f / (1.f + m_a * m_a2);
     }
 
@@ -74,9 +75,19 @@ class SpectralDelayFilter
     [[nodiscard]] float process(const float in) noexcept
     {
         float x = in;
-        for (size_t s = 0; s < m_sections; ++s)
+        if (m_stretch == 1.f)
         {
-            x = section(s, x);
+            for (size_t s = 0; s < m_sections; ++s)
+            {
+                x = unitSection(s, x);
+            }
+        }
+        else
+        {
+            for (size_t s = 0; s < m_sections; ++s)
+            {
+                x = section(s, x);
+            }
         }
         m_write = m_write + 1 == m_capacity ? 0 : m_write + 1;
         return x;
@@ -165,6 +176,7 @@ class SpectralDelayFilter
     }
 
     /// One allpass: u = x - a s, y = a u + s, s = Afd of u delayed by K1; K1 = 0 solves the loop through a2.
+    /// K1 > 0 forms y = a x + (1 - a^2) s: s is state only there, so one multiply-add lies between x and y.
     [[nodiscard]] float section(const size_t s, const float x) noexcept
     {
         float* const line = m_line.data() + s * m_capacity;
@@ -172,21 +184,39 @@ class SpectralDelayFilter
         const float carry = fd.in - m_a2 * fd.out;
         float u{};
         float v{};
+        float inner{};
+        float y{};
         if (m_whole == 0)
         {
             u = (x - m_a * carry) * m_closedForm;
             v = u;
+            inner = m_a2 * v + carry;
+            y = m_a * u + inner;
         }
         else
         {
             v = line[(m_write + m_capacity - m_whole) % m_capacity];
-            u = x - m_a * (m_a2 * v + carry);
+            inner = m_a2 * v + carry;
+            const float held = m_oneMinusA2 * inner;
+            u = x - m_a * inner;
+            y = m_a * x + held;
         }
-        const float inner = m_a2 * v + carry;
         line[m_write] = u;
         fd.in = v;
         fd.out = inner;
-        return m_a * u + inner;
+        return y;
+    }
+
+    /// section() at stretch 1 as y = a x + (1 - a^2) s: one multiply-add from x to y. Same state as section().
+    [[nodiscard]] float unitSection(const size_t s, const float x) noexcept
+    {
+        Fractional& fd = m_fractional[s];
+        const float state = fd.in;
+        const float held = m_oneMinusA2 * state;
+        const float u = x - m_a * state;
+        m_line[s * m_capacity + m_write] = u;
+        fd = {u, state};
+        return m_a * x + held;
     }
 
     size_t m_maxSections;
@@ -199,6 +229,7 @@ class SpectralDelayFilter
     size_t m_write{0};
     float m_a{0.f};
     float m_a2{0.f};
+    float m_oneMinusA2{1.f};
     float m_closedForm{1.f};
     float m_stretch{1.f};
 };

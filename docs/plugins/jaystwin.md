@@ -113,11 +113,11 @@ flowchart TD
   **High** (default) is the tank as described. **Econ** runs the diffuser, the kick and the tank at
   half the sample rate between a half-band decimator and interpolator (23 taps: flat to 5 kHz, -89 dB
   from 19 kHz; the tank returns nothing above its 4.3 kHz lowpass) with 50 allpass sections per
-  spring instead of 100: on the Dwarf 29.4 points at the defaults instead of 49.0. Its chirps are
+  spring instead of 100: on the Dwarf 29.9 points at the defaults instead of 47.9. Its chirps are
   about half as long, and at half the rate the chirps of all springs peak at 4.0 kHz (at High 4.3,
   4.0 and 4.5 kHz: the spectral delay filter cannot place the peak just below a whole stretch); the
   level, the decay and the diffused onset stay (wet within 0.01 dB of High, trimmed by 0.8 dB).
-  **Off** skips the whole wet path (18.9 points): the output is exactly that of Reverb 0, Reverb
+  **Off** skips the whole wet path (19.1 points): the output is exactly that of Reverb 0, Reverb
   and Kick do nothing. A change stops the tail.
 - **Cabinet.** Two 2x12 open-back cabinets in the setting Cabinet, each eight biquads in the same
   chain (two highpasses, four peaks, two lowpasses; only the values differ), fitted by least
@@ -203,7 +203,7 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Dwell | -24 to +12 dB | 0 dB | Settings only; send level into the driver, 0 as on the amp |
 | Kick | press | - | Settings only, a momentary switch (LV2 trigger) for a footswitch; each press kicks the amp and the springs crash |
 | Cabinet | Jensen, Bludotone | Jensen | Settings only; the 2x12 cabinet (a change clicks) |
-| Reverb quality | Off, Econ, High | High | Settings only; Econ saves about two thirds of the reverb's CPU, Off all of it (Reverb and Kick then do nothing); a change stops the tail |
+| Reverb quality | Off, Econ, High | High | Settings only; Econ saves about 60 % of the reverb's CPU, Off all of it (Reverb and Kick then do nothing); a change stops the tail |
 
 Presets: "Clean" (the defaults), "Bright clean" (bass 4, mid 5, treble 6, gain 2, bright on,
 level +6.5 dB), "Edge" (mid 6, gain 7, level -11.5 dB) and "Scooped" (bass 7, mid 2, treble 7,
@@ -253,31 +253,33 @@ a 2x oversampler around the stages stays a later option.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 49.0 | 49.0 to 49.2 |
-| preset Bright clean | 55.4 | 54.6 to 55.5 |
-| preset Edge | 54.5 | 54.3 to 54.6 |
-| preset Scooped | 51.1 | 50.8 to 51.2 |
-| defaults, reverb quality econ | 29.4 | 29.2 to 29.6 |
-| defaults, reverb quality off | 18.9 | 18.9 to 18.9 |
+| defaults | 47.9 | 47.6 to 48.1 |
+| preset Bright clean | 54.8 | 54.5 to 55.0 |
+| preset Edge | 55.1 | 54.5 to 55.2 |
+| preset Scooped | 50.4 | 50.3 to 50.8 |
+| defaults, reverb quality econ | 29.9 | 29.9 to 30.1 |
+| defaults, reverb quality off | 19.1 | 19.1 to 19.6 |
+| defaults, three springs | 60.2 | 60.1 to 61.2 |
+| defaults, one spring | 35.4 | 35.1 to 36.2 |
 
-Memory: the plugin allocates 1084 kB when it is created (at 48 kHz, peak 1084 kB, nothing while it runs; counted by its memory probe on 2026-12-05); the binary is 102 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1085 kB when it is created (at 48 kHz, peak 1085 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 98 kB. Xruns while processing: 0.
 
-Measured 2026-12-05 with tools/jp.py perf: plugin 0.5.0, commit d28f0c2+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-16 with tools/jp.py perf: plugin 0.5.0, commit e5be8c5+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
-The spring reverb takes about 30 of these points at High (Reverb quality Off: 18.9 at the
+The spring reverb takes about 29 of these points at High (Reverb quality Off: 19.1 at the
 defaults): two springs of 100 stretched allpass sections each, run all the time, also at
-Reverb 0, so that the tail is there when the knob comes up. Econ (half the rate, 50 sections)
-takes 10.5 points for it, 29.4 in all: it saves two thirds of the reverb's cost, less than the
-cascade's three quarters, as the half-band pair, the recovery tube and the return stay (on the
-Mac: 458 ns per sample for the reverb at High, 141 ns at Econ). Both tanks are made when the
-plugin is created: 1084 kB in all, 92 kB more than 0.4.0. The defaults at High read 49.0 points
-on 2026-12-05 against 47.8 for 0.4.0 the day before. With the tank's wide-band
+Reverb 0, so that the tail is there when the knob comes up. Three springs read 60.2 points in
+all, one spring 35.4. Econ (half the rate, 50 sections) takes about 11 points for the reverb,
+29.9 in all: it saves about 60 % of the reverb's cost, less than the cascade's three quarters,
+as the half-band pair, the recovery tube and the return stay (on the Mac: 285 ns per sample for
+the reverb at High, 103 ns at Econ). Both tanks are made when the plugin is created: 1085 kB in
+all. With the tank's wide-band
 series as well (200 more sections per spring) the pedal overran the Dwarf (36 to 62 xruns in 6 s),
 so that series is left out (the author, 2026-12-03); chirp straightening stays a later option. The tube stages cost about eight times the
 previous pedal (0.1.1, atan drive: 2.4 to 2.5 points). The presets with more gain cost more: the
-power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 85 us
-per 128 frames at High, 45 us at Econ and 27 us at Off on an Apple M-series core (0.2.0 took 36 us, 0.1.1
+power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 64 us
+per 128 frames at High, 41 us at Econ and 28 us at Off on an Apple M-series core (0.2.0 took 36 us, 0.1.1
 1.9 us; the explore summary, chord at the defaults).
 
 ## Tests

@@ -1,11 +1,11 @@
 {
   "plugin": "jaystwin",
   "version": "0.5.0",
-  "date": "2026-12-05",
-  "commit": "d28f0c2+changes",
+  "date": "2026-12-16",
+  "commit": "e5be8c5+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
-    "jack": "48000 Hz, 256 frames"
+    "jack": "48000 Hz, 128 frames"
   },
   "source": "siggen white noise at -12 dBFS",
   "cycles": 3,
@@ -13,46 +13,58 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 48.97,
-      "min": 48.97,
-      "max": 49.17
+      "median": 47.88,
+      "min": 47.63,
+      "max": 48.07
     },
     {
       "settings": "preset Bright clean",
-      "median": 55.4,
-      "min": 54.57,
-      "max": 55.5
+      "median": 54.82,
+      "min": 54.48,
+      "max": 55.02
     },
     {
       "settings": "preset Edge",
-      "median": 54.47,
-      "min": 54.33,
-      "max": 54.6
+      "median": 55.12,
+      "min": 54.52,
+      "max": 55.18
     },
     {
       "settings": "preset Scooped",
-      "median": 51.1,
-      "min": 50.77,
-      "max": 51.23
+      "median": 50.35,
+      "min": 50.3,
+      "max": 50.77
     },
     {
       "settings": "defaults, reverb quality econ",
-      "median": 29.45,
-      "min": 29.17,
-      "max": 29.63
+      "median": 29.95,
+      "min": 29.93,
+      "max": 30.08
     },
     {
       "settings": "defaults, reverb quality off",
-      "median": 18.9,
-      "min": 18.85,
-      "max": 18.95
+      "median": 19.15,
+      "min": 19.08,
+      "max": 19.58
+    },
+    {
+      "settings": "defaults, three springs",
+      "median": 60.23,
+      "min": 60.13,
+      "max": 61.17
+    },
+    {
+      "settings": "defaults, one spring",
+      "median": 35.4,
+      "min": 35.13,
+      "max": 36.23
     }
   ],
   "memory_kb": {
-    "allocated": 1084.5,
-    "peak": 1084.5,
-    "counted": "2026-12-05",
-    "binary": 102
+    "allocated": 1084.7,
+    "peak": 1084.7,
+    "counted": "2026-12-16",
+    "binary": 98
   },
   "xruns": 0
 }

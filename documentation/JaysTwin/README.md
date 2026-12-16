@@ -328,7 +328,7 @@ windows: the crash, the rock back, and the tail falling at the Decay setting.
 
 ## Reverb quality
 
-The tank is the pedal's largest cost: about 28 of 48 points of mod-ui's DSP load on the Dwarf at the
+The tank is the pedal's largest cost: about 29 of 48 points of mod-ui's DSP load on the Dwarf at the
 defaults. The setting Reverb quality (settings only, default High) offers a cheaper tank and none:
 
 - **High**: the tank as above, at the host rate, 100 sections per spring.
@@ -368,12 +368,12 @@ Measured (explore summary, unit tests `EconWetLevelIsHighs`, `EconTailDecaysAtTh
 | Wet at Reverb 10 against the dry, chord at -12 dBFS, gain 3 | -16.00 dB | -16.01 dB |
 | T60 at Decay 2 s | 1.93 s | 1.96 s |
 | Echo periodicity, note falling with 10, 30, 80 ms | 0.07, 0.07, 0.25 | 0.04, 0.04, 0.32 |
-| Time per sample on the Mac (Off: 208 ns) | 666 ns | 349 ns |
+| Time per sample on the Mac (Off: 218 ns) | 503 ns | 321 ns |
 
 Half the rate made the wet 0.80 dB louder (the tank alone on band-limited noise: 0.1 dB with one
 spring, 0.5 to 0.7 dB with two; the cause is not isolated), so Econ's tank output is trimmed by
-`c_econTrimDb`, -0.8 dB. On the Mac the reverb costs 458 ns per sample in High and 141 ns in Econ
-(Off is the rest of the pedal), so Econ saves 69 % of it: less than the cascade's three quarters,
+`c_econTrimDb`, -0.8 dB. On the Mac the reverb costs 285 ns per sample in High and 103 ns in Econ
+(Off is the rest of the pedal), so Econ saves 64 % of it: less than the cascade's three quarters,
 as the half-band pair, the recovery tube and the return stay. The Dwarf's numbers are in
 `docs/plugins/jaystwin.md`.
 

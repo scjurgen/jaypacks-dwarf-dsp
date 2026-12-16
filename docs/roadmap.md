@@ -265,14 +265,30 @@ the tool `perf` measures settings beyond the presets.
 | 4 | Device: `build-dwarf`, `test-device` (72 checks: Off at Reverb 10 against the dry amp, Econ's reverb level), `perf` with `EXTRA_SETTINGS` in `tools/device_tests/perf.py` (Econ and Off) and the tables; the author listens on the Dwarf (Econ against High, the number of sections); Krachpedal site after that | done except the listening and the site |
 
 Measured (`documentation/JaysTwin/README.md`, "Reverb quality"; `docs/plugins/jaystwin.md`): on the Dwarf at the
-defaults High 49.0, Econ 29.4, Off 18.9 points (Econ saves two thirds of the reverb's cost; the half-band pair, the
-recovery and the return stay), memory 1084 kB (+92 kB for the second tank); on the Mac 666, 349 and 208 ns per
+defaults High 47.9, Econ 29.9, Off 19.1 points (Econ saves about 60 % of the reverb's cost; the half-band pair, the
+recovery and the return stay), memory 1085 kB (92 kB of it for the second tank); on the Mac 503, 321 and 218 ns per
 sample. Econ's wet is within 0.01 dB of High's after a -0.8 dB trim (half the rate made it 0.80 dB louder, cause not
 isolated), T60 1.96 s against 1.93 s at Decay 2 s, echo periodicity 0.04 (10 and 30 ms notes) against 0.07. Found on
 the way: at half the rate the spectral delay filter cannot put the chirp's peak at 4.3 kHz (its whole delay plus a
 first-order Thiran allpass for a fraction of 1 to 2 samples falls short below a stretch of 3 and jumps at 3), so all
 springs of Econ peak at 4.0 kHz; High has the same on its second spring (4085 Hz set, 4000 Hz). A change to
 `SpectralDelayFilter` (an AbacDsp port) is the author's decision.
+
+## Jays Twin spring tank speedup
+
+The tank's cost on the Dwarf, ported from AbacDsp (plan of 2026-12-16, `.claude/spectral-delay-shorter-chain.md`).
+The transfer functions stay; a part is kept only if `perf` shows a gain on the device.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Shorter dependency chain in the allpass section of `dsp/Filters/SpectralDelayFilter.h` (AbacDsp `e7dda13`), a recorded-value test; `perf` also measures three springs and one | done, the author listens (High, Econ) |
+| 2 | The springs' cascades side by side (`SpectralDelayBank`, AbacDsp `7b07c5c`) | open |
+
+Measured in step 1, old against new at 128 frames on the Dwarf: defaults 51.0 -> 47.9 points, three springs 64.7 ->
+60.2, one spring 38.1 -> 35.4, Econ 31.9 -> 29.9, Off 20.8 -> 19.1. Off does not run the changed code, so about 1.7
+points of the difference are not the filter's (cause not isolated; the web UI was open for the old code and closed
+during the new run): the filter's share at the defaults is about 1.5 points. On the Mac High goes from 668 to 503 ns
+per sample.
 
 ## Jays Bman
 
