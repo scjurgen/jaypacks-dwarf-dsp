@@ -27,7 +27,12 @@ add_dependencies(host_tests ${plugin_targets} ${script_targets})
 
 # PRE_TEST: the generic tests are instantiated per bundle found in JP_LV2_DIR, so they are
 # listed when ctest runs, not when host_tests links (a new plugin alone does not relink it)
-gtest_discover_tests(host_tests DISCOVERY_TIMEOUT 30 TEST_PREFIX "host." DISCOVERY_MODE PRE_TEST)
+gtest_discover_tests(
+    host_tests
+    DISCOVERY_TIMEOUT 30
+    TEST_PREFIX "host."
+    DISCOVERY_MODE PRE_TEST
+)
 
 # modgui of every bundle (files, face controls, image sizes); needs only the standard library
 if(JP_GRAPHICS)
@@ -35,41 +40,101 @@ if(JP_GRAPHICS)
     add_test(
         NAME host.modgui
         COMMAND
-            Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/modgui_check.py ${JP_LV2_DIR}
-            --require
+            Python3::Interpreter ${CMAKE_CURRENT_SOURCE_DIR}/modgui_check.py
+            ${JP_LV2_DIR} --require
     )
 endif()
 
 # expected values for the shipahoy device test (tools/device_tests/test_shipahoy.py)
-add_executable(shipahoy_expected ${CMAKE_CURRENT_SOURCE_DIR}/ShipAhoyExpected.cpp)
+add_executable(
+    shipahoy_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/ShipAhoyExpected.cpp
+)
 target_include_directories(shipahoy_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
 # expected values for the dissanova device test (tools/device_tests/test_dissanova.py)
-add_executable(dissanova_expected ${CMAKE_CURRENT_SOURCE_DIR}/DissanovaExpected.cpp)
+add_executable(
+    dissanova_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/DissanovaExpected.cpp
+)
 target_include_directories(dissanova_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
 # expected values for the eigenghost device test (tools/device_tests/test_eigenghost.py)
-add_executable(eigenghost_expected ${CMAKE_CURRENT_SOURCE_DIR}/EigenghostExpected.cpp)
+add_executable(
+    eigenghost_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/EigenghostExpected.cpp
+)
 target_include_directories(eigenghost_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
 # expected values for the jaystwin device test (tools/device_tests/test_jaystwin.py)
-add_executable(jaystwin_expected ${CMAKE_CURRENT_SOURCE_DIR}/JaysTwinExpected.cpp)
+add_executable(
+    jaystwin_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysTwinExpected.cpp
+)
 target_include_directories(jaystwin_expected PRIVATE ${PROJECT_SOURCE_DIR})
 # SigGenPedal.h (the signal source of this program) includes the LV2 headers for its MIDI output
-target_include_directories(jaystwin_expected SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2)
+target_include_directories(
+    jaystwin_expected
+    SYSTEM
+    PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+)
 
 # expected values for the jaysbman device test (tools/device_tests/test_jaysbman.py)
-add_executable(jaysbman_expected ${CMAKE_CURRENT_SOURCE_DIR}/JaysBmanExpected.cpp)
+add_executable(
+    jaysbman_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysBmanExpected.cpp
+)
 target_include_directories(jaysbman_expected PRIVATE ${PROJECT_SOURCE_DIR})
 # SigGenPedal.h (the signal source of this program) includes the LV2 headers for its MIDI output
-target_include_directories(jaysbman_expected SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2)
+target_include_directories(
+    jaysbman_expected
+    SYSTEM
+    PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+)
+
+# expected values for the device tests of the Jays Twin split (tools/device_tests/test_jaystwinpreamp.py,
+# test_jaysspringtank.py, test_jaystwincab.py); SigGenPedal.h (their signal source) includes the LV2 headers
+add_executable(
+    jaystwinpreamp_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysTwinPreampExpected.cpp
+)
+add_executable(
+    jaysspringtank_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysSpringTankExpected.cpp
+)
+add_executable(
+    jaystwincab_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysTwinCabExpected.cpp
+)
+foreach(
+    expected_tool
+    jaystwinpreamp_expected
+    jaysspringtank_expected
+    jaystwincab_expected
+)
+    target_include_directories(${expected_tool} PRIVATE ${PROJECT_SOURCE_DIR})
+    target_include_directories(
+        ${expected_tool}
+        SYSTEM
+        PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+    )
+endforeach()
 
 # expected values for the morphexsynth device test (tools/device_tests/test_morphexsynth.py)
-add_executable(morphexsynth_expected ${CMAKE_CURRENT_SOURCE_DIR}/MorphexsynthExpected.cpp)
+add_executable(
+    morphexsynth_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/MorphexsynthExpected.cpp
+)
 target_include_directories(morphexsynth_expected PRIVATE ${PROJECT_SOURCE_DIR})
 target_link_libraries(morphexsynth_expected PRIVATE jp_scripting)
-target_compile_definitions(morphexsynth_expected PRIVATE JP_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+target_compile_definitions(
+    morphexsynth_expected
+    PRIVATE JP_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
 
 # expected values for the chronochroma device test (tools/device_tests/test_chronochroma.py)
-add_executable(chronochroma_expected ${CMAKE_CURRENT_SOURCE_DIR}/ChronochromaExpected.cpp)
+add_executable(
+    chronochroma_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/ChronochromaExpected.cpp
+)
 target_include_directories(chronochroma_expected PRIVATE ${PROJECT_SOURCE_DIR})

@@ -62,7 +62,13 @@ Suggestions, not measurements:
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
-Not measured yet (`docs/roadmap.md`, "Jays Twin split", step 5).
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 4.2 | 4.0 to 4.5 |
+
+Memory: the plugin allocates 258 kB when it is created (at 48 kHz, peak 258 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 30 kB. Xruns while processing: 0.
+
+Measured 2026-12-16 with tools/jp.py perf: plugin 0.1.0, commit fe76614+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
@@ -73,7 +79,13 @@ sample for sample, in place, blocks of 1 to 256 samples, knobs moved, 44.1 and 4
 `tests/unit/Plugins/TwinParts_test.cpp` (the blocks), and `tests/host/JaysTwinPreamp_test.cpp` (through the binary:
 TTL against the pedal, knob sweeps and jumps without clicks, the defaults and Level in dB, the tail after a loud
 chord), `tests/host/JaysTwinChain_test.cpp` (the three binaries against Jays Twin's); the generic host tests and the
-memory probe. A device test follows in step 5 of the split.
+memory probe. On the device `tools/jp.py test-device jaystwinpreamp` (with `jaystwinpreamp_expected`; the shared steps
+in `tools/device_tests/twinsplit.py`): bypass exact; band gains of white noise at -80 dBFS for six tone and gain
+settings within 0.1 dB of the Mac in every band from 63 Hz to 8 kHz (2026-12-16: at most 0.091 dB, at 63 Hz with Bass
+10, where the meter's band scatters most); the level of a 237 Hz sine at -12 dBFS at Gain 0, 3, 5, 10 and 11 and at
+Level -30 and +12 dB within 0.001 dB of the Mac; treble, gain and level jumps within 1.3 times the steady step;
+extremes (+31.5 dBFS peak with every control at its maximum), silence after noise without denormals, addressing,
+xruns; the CPU is reported, not judged.
 
 ## Sources
 

@@ -322,7 +322,7 @@ centre; TwinPreamp gets a Level knob; Length and Spread continuous settings; no 
 | 2 | Shared blocks in `plugins/twinparts/` (`TwinCircuit.h`, `TwinPreampBlock.h`, `TwinSpringTankBlock.h` with Tone and Length, `TwinPowerCabBlock.h`; copied from `JaysTwinPedal.h`, which stays), the speakers of a pair in `dsp/Filters/TwinCabinet.h` (AbacDsp `2068d96`); 5 new cabinet tests, 4 tests of the blocks | done |
 | 3 | The three plugins (0.1.0, alpha; `plugins/jaystwinpreamp/`, `plugins/jaysspringtank/`, `plugins/jaystwincab/`) with unit tests (the chain against Jays Twin, Tone, Length, Decay, Dwell, Spread, stereo), host tests (the chain of the three binaries against Jays Twin's, sweeps, stereo channels; `Lv2Host.h` `processAll()` returns every output), `build-dwarf` of each | done |
 | 4 | Documentation: `documentation/JaysTwin/` section "The split" (`TwinSplitExplore.cpp`, `split_tanks.py` after AbacDsp `be7c353`: TwinPreamp's level, Tone, the wet per Tone, the stereo tanks, Length, the speakers per Spread), plugin pages, README, references, snapshots, the see-also line in `docs/plugins/jaystwin.md` | done |
-| 5 | Device: `*Expected.cpp` and device tests of the three, `perf` of each and of the stereo graph; the author listens | open |
+| 5 | Device: `*Expected.cpp` (`tests/host/TwinSplitExpected.h` shared, the stereo graph as `jaystwincab_expected --chain`) and device tests of the three (`tools/device_tests/twinsplit.py` shared; TwinCab's step `stereo` builds the stereo graph and leaves it loaded for playing), `perf` of each and of the stereo graph; the author listens | device tests and perf done; listening open |
 
 Found in step 1: the 6G15's return (Fender schematic, H-FA) is the 7025's plate on 100k, .1 uF into the Tone pot, 50k
 linear, whose far end goes through .01 uF to ground; the wiper goes through 250 pF into the 250k Mixer (StewMac's
@@ -369,6 +369,16 @@ the distance of the pair changes only how far the echoes sit apart. Length moves
 at Decay 3.4 s (3.36 to 3.42 s from Length -50 to +100 %) but not at 1 s (1.43, 1.09, 1.00 s); broadband shorter springs
 ring much longer (Decay 3.4: 6.86, 5.07, 4.13 s), so a tail at Length -50 % is about 3 dB louder and at +100 % about
 3 dB quieter than at Length 0.
+
+Measured in step 5 (2026-12-16, all device checks pass): TwinPreamp's band gains within 0.091 dB of the Mac from 63 Hz
+to 8 kHz (the largest at 63 Hz with Bass 10, the meter's most scattered band), its sine levels within 0.001 dB;
+SpringTank's sine levels through the tank (eleven settings) within 0.001 dB; TwinCab's band gains within 0.049 dB from
+250 Hz up, its levels within 0.002 dB; the stereo graph per side within 0.001 dB of the same graph on the Mac. The
+tightest margin is Spread jumped between 0 and 2 on TwinCab's left side: 1.27 times the steady step against the limit
+of 1.3 (1.21 on the Mac). CPU (`tools/jp.py perf`): TwinPreamp 4.2 points, SpringTank 19.8 (Econ 8.3, Off 0.8),
+TwinCab 31.8; the stereo graph as a whole 57.8 to 57.9 points at High and 46.1 to 46.3 with both tanks at Econ, less
+than the sum of the single figures (75.6), for a reason not known. Open: the author's listening (the Tone corners, the
+stereo pair, Length and Spread).
 
 ## Jays Bman
 

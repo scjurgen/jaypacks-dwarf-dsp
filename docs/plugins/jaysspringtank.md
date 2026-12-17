@@ -78,7 +78,17 @@ Suggestions, not measurements:
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
-Not measured yet (`docs/roadmap.md`, "Jays Twin split", step 5).
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 19.8 | 19.6 to 19.8 |
+| defaults, reverb quality econ | 8.3 | 8.1 to 8.6 |
+| defaults, reverb quality off | 0.8 | 0.7 to 1.2 |
+| defaults, three springs | 26.3 | 26.3 to 26.5 |
+| defaults, one spring | 16.1 | 15.8 to 16.1 |
+
+Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 82 kB. Xruns while processing: 0.
+
+Measured 2026-12-16 with tools/jp.py perf: plugin 0.1.0, commit fe76614+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
@@ -89,8 +99,13 @@ two tanks at -3 and +3 % uncorrelated at equal level, the T60 at Decay 0.5 and 1
 trip), `tests/unit/Plugins/JaysTwinChain_test.cpp` (with Jays TwinPreamp and Jays TwinCab against Jays Twin), and
 `tests/host/JaysSpringTank_test.cpp` (through the binary: TTL against the pedal, Tone, Reverb and Dwell swept and
 jumped without clicks, Reverb 0 and quality Off exact, Econ as loud as High, no subnormals in the tail),
-`tests/host/JaysTwinChain_test.cpp`; the generic host tests and the memory probe. A device test follows in step 5
-of the split.
+`tests/host/JaysTwinChain_test.cpp`; the generic host tests and the memory probe. On the device
+`tools/jp.py test-device jaysspringtank` (with `jaysspringtank_expected`; the shared steps in
+`tools/device_tests/twinsplit.py`): bypass, Reverb 0 and Reverb 10 with the quality Off exact; the level of a sine at
+-12 dBFS, after 6 s of silence and 2 s of filling the tank (decay 1.2 s), at Reverb 10 and 5, Dwell +12 dB, three and
+one spring, Econ, Tone 10 and Length -50 and +100 % on 237 Hz, Tone 5 and 0 on 2 kHz, each within 0.001 dB of the Mac
+(2026-12-16); tone, reverb and dwell jumps within 1.3 times the steady step; extremes, silence after noise without
+denormals, addressing, xruns; the CPU is reported, not judged.
 
 ## Sources
 

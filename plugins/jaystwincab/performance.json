@@ -1,0 +1,28 @@
+{
+  "plugin": "jaystwincab",
+  "version": "0.1.0",
+  "date": "2026-12-16",
+  "commit": "fe76614+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 31.77,
+      "min": 31.72,
+      "max": 31.8
+    }
+  ],
+  "memory_kb": {
+    "allocated": 579.6,
+    "peak": 579.6,
+    "counted": "2026-12-16",
+    "binary": 50
+  },
+  "xruns": 0
+}

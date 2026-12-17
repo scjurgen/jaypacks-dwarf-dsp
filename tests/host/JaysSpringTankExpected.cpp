@@ -1,0 +1,75 @@
+// Expected values for the jaysspringtank device test (tools/device_tests/test_jaysspringtank.py),
+// measured on jp::JaysSpringTankPedal itself with the device test's signals and the meter's
+// analysis (TwinSplitExpected.h: command line and JSON). Settings are the plugin's symbols.
+
+#include <string>
+
+#include "TwinSplitExpected.h"
+#include "plugins/jaysspringtank/JaysSpringTankPedal.h"
+
+namespace
+{
+bool apply(jp::JaysSpringTankPedal& pedal, const jp::expected::Setting& setting)
+{
+    const std::string& s = setting.symbol;
+    const float v = setting.value;
+    if (!setting.instance.empty())
+    {
+        return false;
+    }
+    if (s == "dwell")
+    {
+        pedal.setDwell(v);
+    }
+    else if (s == "tone")
+    {
+        pedal.setTone(v);
+    }
+    else if (s == "reverb")
+    {
+        pedal.setReverb(v);
+    }
+    else if (s == "spring")
+    {
+        pedal.setSpring(v);
+    }
+    else if (s == "decay")
+    {
+        pedal.setDecay(v);
+    }
+    else if (s == "length")
+    {
+        pedal.setLength(v);
+    }
+    else if (s == "quality")
+    {
+        pedal.setQuality(v);
+    }
+    else
+    {
+        return false;
+    }
+    return true;
+}
+}
+
+int main(int argc, char** argv)
+{
+    jp::expected::Request request;
+    if (!jp::expected::parseRequest(argc, argv, 1, request))
+    {
+        return jp::expected::usage("jaysspringtank_expected", "");
+    }
+    jp::JaysSpringTankPedal pedal;
+    pedal.setSampleRate(request.sampleRate);
+    for (const auto& setting : request.settings)
+    {
+        if (!apply(pedal, setting))
+        {
+            return jp::expected::usage("jaysspringtank_expected", "");
+        }
+    }
+    pedal.reset();
+    jp::expected::measure<1>(request, [&pedal](const float x, float* y) { pedal.process(&x, y, 1); });
+    return 0;
+}

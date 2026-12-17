@@ -1,0 +1,52 @@
+{
+  "plugin": "jaysspringtank",
+  "version": "0.1.0",
+  "date": "2026-12-16",
+  "commit": "fe76614+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 19.78,
+      "min": 19.56,
+      "max": 19.8
+    },
+    {
+      "settings": "defaults, reverb quality econ",
+      "median": 8.27,
+      "min": 8.08,
+      "max": 8.62
+    },
+    {
+      "settings": "defaults, reverb quality off",
+      "median": 0.83,
+      "min": 0.65,
+      "max": 1.2
+    },
+    {
+      "settings": "defaults, three springs",
+      "median": 26.3,
+      "min": 26.26,
+      "max": 26.47
+    },
+    {
+      "settings": "defaults, one spring",
+      "median": 16.05,
+      "min": 15.75,
+      "max": 16.15
+    }
+  ],
+  "memory_kb": {
+    "allocated": 625.6,
+    "peak": 625.6,
+    "counted": "2026-12-16",
+    "binary": 82
+  },
+  "xruns": 0
+}

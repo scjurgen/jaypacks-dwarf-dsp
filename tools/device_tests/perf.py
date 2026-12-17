@@ -83,6 +83,12 @@ EXTRA_SETTINGS = {
         ("defaults, three springs", {"spring": 1}),
         ("defaults, one spring", {"spring": 2}),
     ],
+    "jaysspringtank": [
+        ("defaults, reverb quality econ", {"quality": 1}),
+        ("defaults, reverb quality off", {"quality": 0}),
+        ("defaults, three springs", {"spring": 1}),
+        ("defaults, one spring", {"spring": 2}),
+    ],
 }
 
 

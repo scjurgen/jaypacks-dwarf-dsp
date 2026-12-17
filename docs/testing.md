@@ -128,6 +128,13 @@ carrier of every family, the knobs of the first script, the played-note scripts 
 the CPU is reported and not judged. A carrier that follows a detected pitch is measured with the meter's bands (2.9 Hz wide),
 not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a line a few tenths of a hertz off.
 
+The three plugins of the Jays Twin split share their device test's steps in `tools/device_tests/twinsplit.py` (a
+bench of siggen, the plugin and one meter per output; bypass and exact settings, band gains and sine levels against the
+plugin's `<name>_expected`, knob jumps, extremes, addressing; `--steps` and `--mute` as above). `test_jaystwincab.py`
+ends with the step `stereo`: Jays TwinPreamp into two Jays SpringTanks into Jays TwinCab, against
+`jaystwincab_expected --chain`, with the CPU of the whole graph; it needs the other two installed (their own device
+tests deploy them) and leaves the stereo graph loaded for playing, the Dwarf's input 1 into TwinPreamp.
+
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it
 (needs the MIDI interface on the Mac and `python-rtmidi`; its test message has Python tests in

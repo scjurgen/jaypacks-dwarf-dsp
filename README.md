@@ -121,8 +121,8 @@ stereo TwinCab they make a stereo amp.
 
 Page: `docs/plugins/jaystwinpreamp.md`, charts: `documentation/JaysTwin/` ("The split")
 
-**Status:** 0.1.0 alpha. Mac tests pass, `build-dwarf` passes; the device test, the performance and the author's
-listening are open (`docs/roadmap.md`, Jays Twin split).
+**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaystwinpreamp`); the author's
+listening is open (`docs/roadmap.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -137,8 +137,8 @@ the sparkle (towards 0) or the low end (towards 10) out of the reverb; Decay (0.
 
 Page: `docs/plugins/jaysspringtank.md`, charts: `documentation/JaysTwin/` ("The split")
 
-**Status:** 0.1.0 alpha. Mac tests pass, `build-dwarf` passes; the device test, the performance and the author's
-listening (the Tone corners, the stereo pair) are open (`docs/roadmap.md`, Jays Twin split).
+**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysspringtank`); the author's
+listening (the Tone corners, the stereo pair) is open (`docs/roadmap.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -152,8 +152,8 @@ real ones do (Spread): left lower and deeper, right higher and shallower, each a
 
 Page: `docs/plugins/jaystwincab.md`, charts: `documentation/JaysTwin/` ("The split")
 
-**Status:** 0.1.0 alpha. Mac tests pass, `build-dwarf` passes; the device test, the performance and the author's
-listening are open (`docs/roadmap.md`, Jays Twin split).
+**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaystwincab`, with the stereo
+graph of the three against the Mac); the author's listening is open (`docs/roadmap.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -220,7 +220,10 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
+| `jaysspringtank` | 0.1.0 | 27 % (defaults, three springs) | 626 kB | 82 kB |
 | `jaystwin` | 0.5.0 | 50 % (preset Bright clean) | 1106 kB | 110 kB |
+| `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
+| `jaystwinpreamp` | 0.1.0 | 5 % (defaults) | 258 kB | 30 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |

@@ -336,6 +336,11 @@ def connect(source, target):
     return http_get(f"/effect/connect/graph/{source},/graph/{target}")
 
 
+def disconnect(source, target):
+    """Remove a connection made with connect()."""
+    return http_get(f"/effect/disconnect/graph/{source},/graph/{target}")
+
+
 def address(port, actuator, label, minimum, maximum, value, steps):
     """Assign a hardware actuator (e.g. "/hmi/knob1", "/hmi/footswitch1") to a port path
     (e.g. "/graph/shipahoy/speed" or "/graph/shipahoy/:bypass")."""
