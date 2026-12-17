@@ -1,11 +1,11 @@
 {
   "plugin": "jaysbman",
   "version": "0.1.0",
-  "date": "2026-12-02",
-  "commit": "8e973f2+changes",
+  "date": "2026-12-17",
+  "commit": "0c48994+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
-    "jack": "48000 Hz, 256 frames"
+    "jack": "48000 Hz, 128 frames"
   },
   "source": "siggen white noise at -12 dBFS",
   "cycles": 3,
@@ -13,40 +13,46 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 2.82,
-      "min": 2.63,
-      "max": 2.85
+      "median": 3.57,
+      "min": 3.18,
+      "max": 3.6
     },
     {
       "settings": "preset Scooped",
-      "median": 2.83,
-      "min": 2.75,
-      "max": 2.88
+      "median": 3.3,
+      "min": 3.07,
+      "max": 3.57
     },
     {
       "settings": "preset Vintage drive",
-      "median": 2.85,
-      "min": 2.82,
-      "max": 2.93
+      "median": 3.3,
+      "min": 3.18,
+      "max": 3.45
     },
     {
       "settings": "preset Mid push",
-      "median": 2.82,
-      "min": 2.78,
-      "max": 2.85
+      "median": 3.5,
+      "min": 3.35,
+      "max": 3.78
     },
     {
       "settings": "preset Reggae",
-      "median": 3.53,
-      "min": 3.47,
-      "max": 3.53
+      "median": 4.38,
+      "min": 4.03,
+      "max": 4.43
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.84,
+      "min": 0.75,
+      "max": 0.9
     }
   ],
   "memory_kb": {
-    "allocated": 1.0,
-    "peak": 1.0,
-    "counted": "2026-12-02",
-    "binary": 22
+    "allocated": 1.1,
+    "peak": 1.1,
+    "counted": "2026-12-17",
+    "binary": 26
   },
   "xruns": 0
 }

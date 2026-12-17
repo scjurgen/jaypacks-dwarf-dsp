@@ -7,6 +7,7 @@
   "major": 0,
   "minor": 1,
   "micro": 0,
+  "silence-tail": 0.1,
   "shortdescription": "Stereo power amp and 2x12 speakers of a Fender Twin Reverb",
   "description": [
     "The output of a Fender Twin Reverb (AB763) for each of two channels: the third preamp stage (where the amp mixes in the reverb), the phase inverter, the four 6L6GC power tubes with the amp's feedback, one speaker of a 2x12 open-back cabinet and the level. The power tubes are where the Twin breaks up first; they remember loud peaks, so the sound sags and recovers. It is the last of three pedals that together are Jays Twin (Jays TwinPreamp, Jays SpringTank, Jays TwinCab): there, at Spread 0, each channel is exactly the amp.",

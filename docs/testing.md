@@ -97,6 +97,18 @@ first output):
 `TestPlugins_test.cpp` wires siggen, shipahoy and meter like the device board and uses the
 meter's measure protocol; a device test can be developed there first.
 
+**Silence gate** (`SilenceGate_test.cpp`, `SilenceGateRig.h`): every gateable plugin is built a second time from its
+generated port table (`<build>/gen/<plugin>/ports.h`) with a hold time the test sets, tag 0 with hold 0 as the
+reference. The shipped bundle against the reference through burst, silence (3 to 30 s) and burst, at the defaults, all
+controls at their lowest, all at their highest and a worst case; the difference must stay 50 dB below the output peak
+(or under 4 times the -80 dBFS threshold). `AHoldThatIsTooShortIsAudible` shows the test has teeth (Jays Bman at 0.1 s,
+Chronochroma at 0.1 s). `DISABLED_ReportHoldSweep` (run with `--gtest_also_run_disabled_tests`) prints the difference
+against the hold for choosing a hold time. Plugins with a free-running modulation have it pinned to 0 for the test.
+Unit tests: `tests/unit/Analysis/SilenceGate_test.cpp` (the detector), `tests/unit/Lv2/Lv2AdapterSilence_test.cpp` (the
+adapter with a doubling pedal: hold, bypass copy, sample-exact wake, in place, output keeps it open, the pedal's
+`silenceTail()` wins), the `silenceTail()` tests of Jays Bman, Eigenghost and Chronochroma, and
+`MorphexsynthEffects.TheSilenceGateIsTransparentAfterALongSilence`.
+
 ## L3: device tests
 
 See `docs/test-plugins.md` for the plugins, the readback path and the protocol, and

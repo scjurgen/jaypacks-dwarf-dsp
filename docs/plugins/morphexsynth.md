@@ -218,23 +218,27 @@ so a recording of an MPE controller plays too: set Bend range to the controller'
 semitones and does not read the range a controller announces, so a recording made with 48 bends half as far. A DIN
 cable carries about 1000 messages a second; a recording that is denser arrives late.
 
+## Silence gate
+
+The effects bus (phaser, chorus, reverb) stops while no voice sounds and the voice sum and the bus output have been at or below -80 dBFS for the longest line of the bus (the chorus' 50 ms or the tank's longest line at the current size, at most 0.5 s) plus 0.1 s. A note-on opens it at once, before its first audible sample, and the reverb tail keeps it open until it is below -80 dBFS. The chorus and phaser LFOs stand still while it is closed (`documentation/SilenceGate/`).
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 10.1 | 9.8 to 10.6 |
-| 1 note, Retro Poly | 14.5 | 14.4 to 14.6 |
-| 4 notes, Retro Poly | 21.4 | 21.3 to 21.9 |
-| 12 notes, Retro Poly | 45.7 | 45.6 to 46.4 |
-| 12 notes, Cutting Lead | 44.5 | 44.5 to 45.2 |
-| 12 notes, Airy Pad | 41.6 | 41.3 to 41.9 |
-| 12 notes, Section Brass | 47.3 | 47.3 to 47.4 |
-| 12 notes, Warm Bass | 44.3 | 43.6 to 45.1 |
+| idle (no note) | 0.9 | 0.8 to 1.2 |
+| 1 note, Retro Poly | 13.8 | 13.8 to 13.8 |
+| 4 notes, Retro Poly | 21.1 | 20.9 to 21.9 |
+| 12 notes, Retro Poly | 45.5 | 45.1 to 47.1 |
+| 12 notes, Cutting Lead | 43.5 | 43.5 to 45.7 |
+| 12 notes, Airy Pad | 41.8 | 41.2 to 42.1 |
+| 12 notes, Section Brass | 47.4 | 47.4 to 49.9 |
+| 12 notes, Warm Bass | 44.6 | 43.6 to 44.7 |
 
-Memory: the plugin allocates 2498 kB when it is created (at 48 kHz, peak 2501 kB, nothing while it runs; counted by its memory probe on 2026-12-14); the binary is 517 kB. Xruns while processing: 0.
+Memory: the plugin allocates 2498 kB when it is created (at 48 kHz, peak 2501 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 517 kB. Xruns while processing: 0.
 
-Measured 2026-12-14 with tools/jp.py perf: plugin 0.1.2, commit 1c36b91+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.2, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test), on the Dwarf an idle plugin (the bus runs

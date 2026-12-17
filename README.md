@@ -218,14 +218,14 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 <!-- perf:begin -->
 | Plugin | Version | CPU, highest setting | Memory | Binary |
 |---|---|---|---|---|
-| `chronochroma` | 0.2.0 | 9 % (preset Ring cascade) | 5018 kB | 66 kB |
+| `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
-| `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
-| `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
-| `jaysspringtank` | 0.2.0 | 27 % (defaults, three springs) | 626 kB | 82 kB |
-| `jaystwin` | 0.5.0 | 50 % (preset Bright clean) | 1106 kB | 110 kB |
+| `eigenghost` | 0.1.2 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
+| `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
+| `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
+| `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
-| `jaystwinpreamp` | 0.1.0 | 5 % (defaults) | 258 kB | 30 kB |
+| `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |

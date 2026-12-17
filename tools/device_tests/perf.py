@@ -18,6 +18,9 @@ Method, per plugin, repeated for a number of cycles:
     the defaults without a note, then those scenarios (a number of notes held on the channel 1
     with the settings of a patch, played the way a USB controller does and released after the
     window); an effect with a MIDI input and no scenarios (chronochroma) is measured as any effect;
+  - an effect with an audio input also gets one window with the source off and the defaults set, after
+    SILENT_SETTLE seconds: the figure of a plugin whose silence gate (dsp/Analysis/SilenceGate.h) has closed (the baseline
+    is the one with the source on; a stopped siggen costs about the same);
   - the plugin is removed (except after the last cycle: the graph stays loaded for the web UI,
     --restore reloads the previous pedalboard instead).
 The CPU cost of a setting is the mean with the plugin minus the mean without it in the same
@@ -49,6 +52,9 @@ import performance  # noqa: E402
 PREFIX = "perf"
 SOURCE = "source"
 SETTLE = 1.5
+# the silent-input window starts this long after the source stops (hold times up to a few seconds, then a tail)
+SILENT_SETTLE = 15.0
+SILENT_LABEL = "silent input, defaults"
 NOTE_ON, CONTROL_CHANGE = 0x90, 0xB0
 # per plugin with a MIDI input: (label, settings, number of notes held); the notes are 36, 40, 44 ...
 # on channel 1. The patches are ones that hold their level (sustain 0.8 or more), so that the load
@@ -202,6 +208,17 @@ def measure(name, cycles, window, restore):
                     if notes:
                         release_notes()
                         graph.reader.poll(SETTLE + 1.5)
+                if has_source:
+                    # the silence gate (dsp/Analysis/SilenceGate.h): the source off, the first settings (the
+                    # defaults), long enough for a hold time and a tail to pass
+                    graph.set(name, settings[0][1])
+                    graph.set(SOURCE, {"on": 0})
+                    graph.reader.poll(SILENT_SETTLE)
+                    silent = Window(graph, window)
+                    xruns += silent.xruns
+                    cpu.setdefault(SILENT_LABEL, []).append(silent.cpu - base.cpu)
+                    graph.set(SOURCE, {"on": 1})
+                    graph.reader.poll(SETTLE)
                 if cycle + 1 < cycles:
                     modui.remove_plugin(name)
                     graph.reader.poll(SETTLE)

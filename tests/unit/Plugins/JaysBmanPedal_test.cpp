@@ -290,4 +290,19 @@ TEST(JaysBmanPedal, ResetClearsTheFilters)
     }
 }
 
+
+TEST(JaysBmanPedal, SilenceTailFollowsTheCompressorRelease)
+{
+    // the gain error of a compressor that stops falls by 12 dB per release time (documentation/SilenceGate), so the
+    // time before processing may stop is a floor of 100 ms plus nine release times
+    JaysBmanPedal pedal;
+    pedal.setSampleRate(48000.0f);
+    pedal.setRelease(1000.0f);
+    EXPECT_NEAR(pedal.silenceTail(), 9.1f, 1.0e-4f);
+    pedal.setRelease(50.0f);
+    EXPECT_NEAR(pedal.silenceTail(), 0.55f, 1.0e-4f);
+    pedal.setRelease(JaysBmanPedal::c_defaultRelease);
+    EXPECT_NEAR(pedal.silenceTail(), 1.0f, 1.0e-4f);
+}
+
 }

@@ -1,8 +1,8 @@
 {
   "plugin": "jaystwinpreamp",
   "version": "0.1.0",
-  "date": "2026-12-16",
-  "commit": "fe76614+changes",
+  "date": "2026-12-17",
+  "commit": "0c48994+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,16 +13,22 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 4.15,
-      "min": 3.95,
-      "max": 4.53
+      "median": 5.02,
+      "min": 4.71,
+      "max": 5.08
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.97,
+      "min": 0.67,
+      "max": 1.07
     }
   ],
   "memory_kb": {
     "allocated": 257.8,
     "peak": 257.8,
-    "counted": "2026-12-16",
-    "binary": 30
+    "counted": "2026-12-17",
+    "binary": 34
   },
   "xruns": 0
 }

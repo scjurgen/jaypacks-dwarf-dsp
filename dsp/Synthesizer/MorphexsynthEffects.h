@@ -13,6 +13,7 @@
 #include "dsp/Numbers/Random.h"
 #include "dsp/Parameters/ParameterSmoothing.h"
 #include "dsp/Reverbs/FdnTank.h"
+#include "dsp/Analysis/SilenceGate.h"
 
 namespace jp
 {
@@ -60,13 +61,19 @@ class MorphexsynthEffects
     static constexpr float c_smoothingMs{3.0f};
     static constexpr float c_mixSmoothingMs{10.0f};
     static constexpr size_t c_chorusMaxDelaySamples{4096};
+    /// The longest line of the reverb tank in seconds.
+    static constexpr float c_reverbMaxLineSeconds{0.5f};
+    /// What a chorus line holds at most, with its modulation, in seconds.
+    static constexpr float c_chorusHoldSeconds{0.05f};
+    /// Added to the longest line for the block FIFO, the smoothers and what is not counted.
+    static constexpr float c_silenceMarginSeconds{0.1f};
 
     explicit MorphexsynthEffects(const float sampleRate, const uint64_t seed = Random::c_defaultSeed)
         : m_phaser{{Phaser24(sampleRate), Phaser24(sampleRate), Phaser24(sampleRate), Phaser24(sampleRate)}}
         , m_phaserLfo(sampleRate, seed)
         , m_chorus{{ModulationDelay<c_chorusMaxDelaySamples>(sampleRate),
                     ModulationDelay<c_chorusMaxDelaySamples>(sampleRate)}}
-        , m_reverb(sampleRate, 0.5f, seed + 1)
+        , m_reverb(sampleRate, c_reverbMaxLineSeconds, seed + 1)
     {
         for (auto* smoother : {&m_phaserMix, &m_chorusMix})
         {
@@ -78,6 +85,7 @@ class MorphexsynthEffects
         {
             stage.setSmoothingSteps(BlockSize);
         }
+        m_gate.setSampleRate(sampleRate);
         m_phaserLfo.setWaveForm(LfoType::Sine);
         for (auto& delay : m_chorus)
         {
@@ -127,6 +135,7 @@ class MorphexsynthEffects
 
     void setReverbSize(const float meters) noexcept
     {
+        m_reverbSizeMeters = meters;
         m_reverb.setMinSize(meters / c_fdnSizeSpread);
         m_reverb.setMaxSize(meters * c_fdnSizeSpread);
     }
@@ -158,6 +167,7 @@ class MorphexsynthEffects
             delay.reset();
         }
         m_reverb.reset();
+        m_gate.reset();
     }
 
     /// One block of BlockSize samples in place.
@@ -166,6 +176,38 @@ class MorphexsynthEffects
         processPhaser(left, right);
         processChorus(left, right);
         processReverb(left, right);
+    }
+
+    /// process() behind the silence gate (dsp/Analysis/SilenceGate.h): the block in is its input meter, the block out
+    /// its output meter, and sounding (a voice plays, a note-on included) keeps it open even before the first audible
+    /// sample. While the gate is closed the bus is skipped and the block, which is silent, passes unchanged.
+    void processGated(float* left, float* right, const bool sounding) noexcept
+    {
+        m_gate.setHoldSeconds(silenceHoldSeconds());
+        const std::array<const float*, 2> block{left, right};
+        const size_t inputQuiet = SilenceGate::trailingQuiet(block.data(), 2, BlockSize);
+        if (m_gate.isClosed())
+        {
+            if (!sounding && inputQuiet == BlockSize)
+            {
+                return;
+            }
+            m_gate.open();
+        }
+        process(left, right);
+        const size_t outputQuiet = SilenceGate::trailingQuiet(block.data(), 2, BlockSize);
+        m_gate.update(BlockSize, sounding ? 0 : std::min(inputQuiet, outputQuiet));
+    }
+
+    /// Seconds of sound the bus can hold without showing it at its output: its longest line (the chorus, or the
+    /// tank's longest line at the current size) plus c_silenceMarginSeconds. The reverb decay is not in it: while
+    /// the tail sounds the output keeps the silence gate open (dsp/Analysis/SilenceGate.h).
+    [[nodiscard]] float silenceHoldSeconds() const noexcept
+    {
+        const float longestLine =
+            std::min(m_reverbSizeMeters * c_fdnSizeSpread / FdnTank<c_fdnOrder, BlockSize>::c_speedOfSound,
+                     c_reverbMaxLineSeconds);
+        return std::max(longestLine, c_chorusHoldSeconds) + c_silenceMarginSeconds;
     }
 
     [[nodiscard]] const FdnTank<c_fdnOrder, BlockSize>& getReverb() const noexcept
@@ -240,6 +282,8 @@ class MorphexsynthEffects
     std::array<ModulationDelay<c_chorusMaxDelaySamples>, 2> m_chorus;
     OnePoleSmoother m_chorusMix;
     FdnTank<c_fdnOrder, BlockSize> m_reverb;
+    float m_reverbSizeMeters{c_defaultReverbSizeMeters};
+    SilenceGate m_gate;
     OnePoleSmoother m_reverbDry;
     OnePoleSmoother m_reverbMix;
 };

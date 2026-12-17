@@ -88,6 +88,15 @@ work that must not run in `run()` (reading files, compiling, anything that alloc
 later `run()`); see `docs/architecture.md`. `plugins/probe/probe.json` sends every note on through the worker and
 back.
 
+## Silence tail
+
+`"silence-tail": 0.1` (seconds, 0 to 10, default 0) lets the adapter stop calling `process()` while the plugin's inputs
+and outputs have been at or below -80 dBFS for that long, and pass the input on instead (`dsp/Analysis/SilenceGate.h`,
+`lv2/Lv2Adapter.h`; needs an audio input and an audio output). The value is the time for what the output cannot show
+(a delay line holding sound, a compressor's envelope): decays and repeats keep the gate open by themselves, because
+the output is measured too. A pedal whose time depends on its controls has `float silenceTail() const noexcept`
+(seconds), which wins over the key. Sources and anything not examined keep 0.
+
 ## Presets
 
 ```json

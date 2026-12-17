@@ -252,23 +252,28 @@ previous atan pedal had -84 dB and -42 dB at 3.1 kHz for gain 7 and 10 (with the
 0.3.0): the triodes' even harmonics and the harder power-section clipping alias more. The author decided on 2026-12-03 that no oversampling is needed for now;
 a 2x oversampler around the stages stays a later option.
 
+## Silence gate
+
+Silent input and output (at or below -80 dBFS) for 0.1 s stop the processing; the input is passed on, and the first louder sample starts it again at that sample. A Kick press opens the gate at once (a trigger may sound without any input; found on the device, where a kick on silence made no sound with the gate closed). The spring tank's tail keeps the gate open by itself (the output is measured too) until it is below -80 dBFS (`documentation/SilenceGate/`). Put abGate first in the chain: a guitar with its volume off is noise at about -80 dBFS, which keeps the gate open.
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 41.8 | 41.2 to 42.0 |
-| preset Bright clean | 49.3 | 48.5 to 49.5 |
-| preset Edge | 48.6 | 48.6 to 48.7 |
-| preset Scooped | 43.9 | 43.3 to 44.5 |
-| defaults, reverb quality econ | 28.7 | 28.3 to 29.1 |
-| defaults, reverb quality off | 20.3 | 19.8 to 20.3 |
-| defaults, three springs | 48.4 | 48.4 to 48.6 |
-| defaults, one spring | 36.9 | 36.0 to 37.3 |
+| defaults | 40.7 | 40.4 to 40.8 |
+| preset Bright clean | 47.7 | 47.6 to 47.7 |
+| preset Edge | 47.6 | 47.6 to 47.7 |
+| preset Scooped | 43.0 | 42.5 to 43.4 |
+| defaults, reverb quality econ | 28.5 | 28.3 to 28.6 |
+| defaults, reverb quality off | 19.9 | 19.6 to 19.9 |
+| defaults, three springs | 47.7 | 47.3 to 47.8 |
+| defaults, one spring | 36.0 | 35.7 to 36.0 |
+| silent input, defaults | 0.7 | 0.7 to 0.9 |
 
-Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 110 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 110 kB. Xruns while processing: 0.
 
-Measured 2026-12-16 with tools/jp.py perf: plugin 0.5.0, commit b4f9d6d+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.5.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The spring reverb takes about 21 of these points at High (Reverb quality Off: 20.3 at the
@@ -314,7 +319,7 @@ and jumps without clicks (tone and gain on the dry amp, the Reverb knob), level 
 the presets, both cabinets' levels, Econ's level and Off against Reverb 0, aliasing, no subnormals in a decaying
 tail, dry and with the reverb at High and Econ), and on the
 device `tools/jp.py test-device jaystwin` (72 checks with `jaystwin_expected`: bypass exact; band
-gains of white noise at -80 dBFS for seven settings at Reverb 0 or with reverb quality Off at
+gains of white noise at -76 dBFS (-80 until the silence gate, which passes signals at or below -80 dBFS on unprocessed; the figures here were measured at -80) for seven settings at Reverb 0 or with reverb quality Off at
 Reverb 10, one with the Bludotone cabinet,
 within 0.1 dB of the Mac from 250 Hz up (2026-12-04: 0.025 dB with the Jensen, 0.087 dB with the
 Bludotone, at 250 Hz on its low hump) and within 0.5 dB at 125 Hz (once 0.57 dB at bass 0, mid 10, treble 0 on 2026-12-03, 0.19 dB in the next

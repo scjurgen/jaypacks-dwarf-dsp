@@ -9,7 +9,7 @@ the graph and builds
   - CPU: mean mod-ui CPU with jaysbman at its defaults against the same graph before it was
     added,
   - bypass on gives exactly the input, off does not,
-  - the transfer function: band gains of white noise at -80 dBFS (where the drive is linear)
+  - the transfer function: band gains of white noise at -76 dBFS (where the drive is linear)
     for five settings against the pedal on the Mac with the meter's analysis
     (jaysbman_expected transfer): within 0.1 dB from 250 Hz up, within 0.5 dB at 125 Hz, the
     63 Hz band reported only (the cabinet's steep low cut, see LOW_BAND_HZ),
@@ -54,7 +54,7 @@ BANDS_HZ = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 # jump; the filters' tails need a little longer
 SETTLE = 1.0
 CPU_CEILING_POINTS = 5.0
-NOISE_DB = -80.0
+NOISE_DB = -76.0
 TRANSFER_WINDOW = 4.0
 TRANSFER_TOLERANCE_DB = 0.1
 TRANSFER_COHERENCE = 0.999
@@ -80,7 +80,7 @@ TRANSFER_SETTINGS = [
     {"bass": 0, "mid": 10, "treble": 0, "level": -6},
     {"treble": 10, "gain": 2},
     {"gain": 10, "bass": 7, "mid": 2, "treble": 7},
-    # the compressor does nothing at -80 dBFS (below its threshold), the makeup adds 6 dB
+    # the compressor does nothing at -76 dBFS (below its threshold), the makeup adds 6 dB
     {"bass": 10, "mid": 0, "treble": 0, "threshold": -60, "ratio": 4, "makeup": 6},
 ]
 LEVEL_GAINS = [0, 5, 10]

@@ -359,7 +359,20 @@ class EigenghostPedal
         return m_engine->vibrato[index].getSwing();
     }
 
+    /// Seconds after which a silent input and output leave nothing the output would show later
+    /// (dsp/Analysis/SilenceGate.h): what sits in the pre-delay, the diffuser stages (at their longest) and the longest
+    /// tank line, plus c_silenceMarginSeconds for the block FIFO, the size and pre-delay crossfades and the pitch
+    /// shifters. The decay is not in it: while the reverb sounds the output keeps the gate open.
+    [[nodiscard]] float silenceTail() const noexcept
+    {
+        const float diffuser =
+            static_cast<float>(c_diffuserStages) * m_diffuserSizeM * c_diffuserSpread / Tank::c_speedOfSound;
+        const float longestLine = std::min(m_size * m_spread / Tank::c_speedOfSound, c_maxLineSeconds);
+        return m_predelayMs * 0.001f + diffuser + longestLine + c_silenceMarginSeconds;
+    }
+
   private:
+    static constexpr float c_silenceMarginSeconds{0.1f};
     struct Engine
     {
         Engine(const float sampleRate, const uint64_t seed)

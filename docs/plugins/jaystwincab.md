@@ -55,16 +55,21 @@ Suggestions, not measurements:
 - The cabinet rolls off above 4 to 5 kHz: put the plugin last before the output, or turn off the cabinet simulation of
   any following plugin.
 
+## Silence gate
+
+Silent inputs and outputs (at or below -80 dBFS) for 0.1 s stop the processing; the inputs are passed on, and the first louder sample starts it again at that sample (`documentation/SilenceGate/`). Put abGate first in the chain: a guitar with its volume off is noise at about -80 dBFS, which keeps the gate open.
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 31.8 | 31.7 to 31.8 |
+| defaults | 31.3 | 30.8 to 31.5 |
+| silent input, defaults | 0.7 | 0.5 to 0.8 |
 
-Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 50 kB. Xruns while processing: 0.
+Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 50 kB. Xruns while processing: 0.
 
-Measured 2026-12-16 with tools/jp.py perf: plugin 0.1.0, commit fe76614+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The stereo graph of "Using it" (TwinPreamp, two SpringTanks, TwinCab, all at their defaults), measured as a whole in
@@ -84,7 +89,7 @@ without clicks on both channels, the channels apart also with the host's in-plac
 no subnormals), `tests/host/JaysTwinChain_test.cpp`; the generic host tests and the memory probe. On the device
 `tools/jp.py test-device jaystwincab` (with `jaystwincab_expected`; the shared steps in
 `tools/device_tests/twinsplit.py`; the step `stereo` needs Jays TwinPreamp and Jays SpringTank installed, which their
-own device tests do): bypass exact on both sides; band gains of white noise at -80 dBFS on both inputs at Spread 0, 1
+own device tests do): bypass exact on both sides; band gains of white noise at -76 dBFS (-80 until the silence gate, which passes signals at or below -80 dBFS on unprocessed; the figures here were measured at -80) on both inputs at Spread 0, 1
 and 2, both cabinets and Level -6 dB, per side within 0.1 dB of the Mac from 250 Hz up (2026-12-16, two runs: at most 0.049 dB)
 and within 0.5 dB at 125 Hz (at most 0.26 dB, Bludotone at Spread 2), 63 Hz reported only (the cabinet's steep low
 cut, as for Jays Twin: up to 0.41 dB from the Mac, coherence 0.978 to 0.994); the level of a 237 Hz sine at -12 dBFS per

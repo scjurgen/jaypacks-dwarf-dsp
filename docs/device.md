@@ -117,6 +117,10 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   feedback repeats were gone after a bypass on and off): when a plugin is bypassed, mod-host sends all-notes-off
   (CC 123) and all-sound-off (CC 120) on all 16 channels to its MIDI input, so an instrument must handle them, and an
   effect that handles CC 120 is cleared by every bypass.
+- **Bypass passes the live input** (measured by the author, 2026-12-17): with a guitar plugged in and its volume off the
+  input is noise at -85 to -80 dBFS, and a bypassed plugin passes it. A closed abGate (the standard noise gate, threshold
+  from -70 dB, attack, hold, decay and range) outputs exact 0.0. Behind abGate the input of a plugin is digital silence,
+  which is why the silence gate (`documentation/SilenceGate/`) uses one fixed threshold of -80 dBFS.
 - **SysEx** (measured 2026-12-06, jackd at 256 frames, probe 0.2.0, `tools/device_tests/sysex_check.py`; test messages
   of `docs/plugins/probe.md`, 10 to 4096 bytes, 40 per run, three spacings per size).
   - *Inside the device* (ALSA sequencer, jackd's bridge, mod-midi-merger, probe): every message of 10, 64, 256, 512,

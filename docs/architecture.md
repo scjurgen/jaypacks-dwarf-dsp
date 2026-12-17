@@ -115,6 +115,14 @@ order, then the MIDI input and the MIDI output if the plugin has them. The adapt
   pedal synchronises what both touch; allocation and blocking are allowed there) and `workResponse(data, size)` on the
   audio thread at the start of a later `run()`, never in the one that scheduled the job. The host's rings are small
   (`docs/device.md`, "Worker"): a job or an answer is a wake-up or a short message.
+- Silence gate (`dsp/Analysis/SilenceGate.h`): a plugin with an audio input and an audio output and a hold time
+  (blueprint key `silence-tail`, or `silenceTail()` of the pedal) stops calling `process()` once all inputs and all
+  outputs have been at or below -80 dBFS for that long, and passes the input on (outputs without an input get 0). The
+  first input sample above the threshold starts the pedal again at that sample, without reset and without smoothing.
+  The input is measured before `process()` (hosts may share the buffer), the output after it; any sample above the
+  threshold restarts the countdown. A press of a trigger port (a value other than its default) opens the gate too: a
+  trigger may sound without any input (the spring kick of Jays Twin). `midi()`, `sysex()`, the control setters and the control outputs run while the
+  gate is closed. Details and measurements: `documentation/SilenceGate/`.
 - No allocation, locks, I/O or exceptions in `run()` (and `workResponse()`). The required features are `urid:map`
   for a plugin with a MIDI input or output and `work:schedule` for a plugin with a worker (`instantiate()` fails
   without them); the only extension data is `work:interface` for a worker plugin.

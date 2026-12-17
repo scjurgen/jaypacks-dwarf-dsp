@@ -916,12 +916,14 @@ class MorphexsynthPedal
             m_outRight.fill(0.0f);
             std::array<float, c_blockSize> voiceLeft;
             std::array<float, c_blockSize> voiceRight;
+            bool sounding = false;
             for (auto& voice : m_voices)
             {
                 if (!voice->isPlaying())
                 {
                     continue;
                 }
+                sounding = true;
                 voice->processBlock(voiceLeft.data(), voiceRight.data(), c_blockSize);
                 for (size_t i = 0; i < c_blockSize; ++i)
                 {
@@ -934,7 +936,7 @@ class MorphexsynthPedal
                 m_outLeft[i] = m_dcBlocker[0].process(m_outLeft[i]);
                 m_outRight[i] = m_dcBlocker[1].process(m_outRight[i]);
             }
-            m_effects.process(m_outLeft.data(), m_outRight.data());
+            m_effects.processGated(m_outLeft.data(), m_outRight.data(), sounding);
             for (size_t i = 0; i < c_blockSize; ++i)
             {
                 const float gain = m_volume.next();

@@ -87,20 +87,25 @@ Suggestions, not measurements:
 - Directly after the guitar or after another pedal the driver gets less (or more) than in the amp: set Dwell by ear.
   Long Decays and Length +100 % go beyond any real tank: slow, dark, metallic.
 
+## Silence gate
+
+Silent input and outputs (at or below -80 dBFS) for 0.1 s stop the processing; the input is passed on to Out, Wet gets 0, and the first louder input sample starts it again at that sample. The tank's tail keeps the gate open by itself (the outputs are measured too) until it is below -80 dBFS (`documentation/SilenceGate/`). Put abGate first in the chain: a guitar with its volume off is noise at about -80 dBFS, which keeps the gate open.
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 19.8 | 19.7 to 19.9 |
-| defaults, reverb quality econ | 8.7 | 8.4 to 8.7 |
-| defaults, reverb quality off | 0.9 | 0.8 to 1.0 |
-| defaults, three springs | 26.6 | 26.5 to 26.8 |
-| defaults, one spring | 16.5 | 16.2 to 16.7 |
+| defaults | 20.2 | 20.0 to 20.2 |
+| defaults, reverb quality econ | 8.9 | 8.6 to 9.1 |
+| defaults, reverb quality off | 0.9 | 0.9 to 1.0 |
+| defaults, three springs | 27.1 | 27.0 to 27.1 |
+| defaults, one spring | 16.6 | 16.5 to 16.7 |
+| silent input, defaults | 1.0 | 1.0 to 1.2 |
 
-Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 82 kB. Xruns while processing: 0.
+Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 86 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.2.0, commit 737d452+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.2.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

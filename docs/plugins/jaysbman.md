@@ -145,20 +145,25 @@ fundamental of a -12 dBFS sine: at gain 7 the aliases stay at -98 dB (410 Hz) an
 -3 dB). The notes of a bass are low: only their upper harmonics fold back, and the cabinet's
 fall above 4 kHz hides most of that.
 
+## Silence gate
+
+Silent input and output (at or below -80 dBFS) for 0.1 s plus nine release times (1.0 s at the default release of 100 ms, 9.1 s at 1000 ms) stop the processing; the input is passed on, and the first louder sample starts it again at that sample. The compressor's gain error falls by 12 dB per release time, so a gate that closed earlier would leave the next burst with the wrong gain (`documentation/SilenceGate/`). Put abGate first in the chain: a guitar with its volume off is noise at about -80 dBFS, which keeps the gate open.
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 2.8 | 2.6 to 2.9 |
-| preset Scooped | 2.8 | 2.8 to 2.9 |
-| preset Vintage drive | 2.9 | 2.8 to 2.9 |
-| preset Mid push | 2.8 | 2.8 to 2.9 |
-| preset Reggae | 3.5 | 3.5 to 3.5 |
+| defaults | 3.6 | 3.2 to 3.6 |
+| preset Scooped | 3.3 | 3.1 to 3.6 |
+| preset Vintage drive | 3.3 | 3.2 to 3.5 |
+| preset Mid push | 3.5 | 3.4 to 3.8 |
+| preset Reggae | 4.4 | 4.0 to 4.4 |
+| silent input, defaults | 0.8 | 0.8 to 0.9 |
 
-Memory: the plugin allocates 1.0 kB when it is created (at 48 kHz, peak 1.0 kB, nothing while it runs; counted by its memory probe on 2026-12-02); the binary is 22 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1.1 kB when it is created (at 48 kHz, peak 1.1 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 26 kB. Xruns while processing: 0.
 
-Measured 2026-12-02 with tools/jp.py perf: plugin 0.1.0, commit 8e973f2+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
@@ -179,7 +184,7 @@ presets incl. Reggae, aliasing, low notes against the designed chain, no subnorm
 tail, a 20 dB level step reduced to 5 dB at ratio 4, every compressor control changing the
 audio, the sweeps of threshold, ratio, attack, release and makeup without clicks), and
 on the device `tools/jp.py test-device jaysbman` (`jaysbman_expected`: bypass exact; band gains
-of white noise at -80 dBFS for five settings within 0.048 dB of the Mac from 250 Hz up and
+of white noise at -76 dBFS (-80 until the silence gate, which passes signals at or below -80 dBFS on unprocessed; the figures here were measured at -80) for five settings within 0.048 dB of the Mac from 250 Hz up and
 within 0.21 dB at 125 Hz, 63 Hz reported only (the meter cannot resolve the cabinet's steep low
 cut there: coherence 0.96 to 0.99, up to 0.59 dB from the Mac); the drive level of a 98 Hz sine
 at gain 0, 5 and 10 within 0.005 dB of the Mac; treble and gain jumps within 1.3 times the

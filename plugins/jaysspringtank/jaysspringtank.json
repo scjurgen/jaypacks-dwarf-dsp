@@ -7,6 +7,7 @@
   "major": 0,
   "minor": 2,
   "micro": 0,
+  "silence-tail": 0.1,
   "shortdescription": "The spring reverb of a Fender Twin Reverb, with Tone and settings beyond the real tank",
   "description": [
     "The spring reverb of a Fender Twin Reverb (AB763): the send into the 12AT7 driver, the transformer, the spring tank, the 12AX7 recovery tube and the return, mixed with the dry signal as the amp mixes it. The tank is a parametric spring model (per spring a loop of chirping allpass filters, after the published parametric spring reverb), with the values of the one spring calibrated in that literature, not a measured Fender tank; a short diffuser in front of it smooths the onset of each echo. It is the middle of three pedals that together are Jays Twin (Jays TwinPreamp, Jays SpringTank, Jays TwinCab): there, with Tone at 5 and Length at 0, it is exactly the amp's reverb.",

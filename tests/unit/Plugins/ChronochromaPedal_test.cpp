@@ -862,4 +862,28 @@ TEST(ChronochromaPedal, AllSoundOffFadesTheEchoesOutAndClearsTheLineAndTheModule
     EXPECT_GT(rms(again.left, 48000, 96000), 0.01);
 }
 
+
+TEST(ChronochromaPedal, SilenceTailIsTheLongestDelay)
+{
+    // all four taps at 1/1 at 120 bpm: 4 x 4 beats = 8 s to the last tap, the feedback head at its default; plus 100 ms
+    Pedal pedal;
+    pedal.setSampleRate(48000.0f);
+    pedal.setTempo(120.0f);
+    for (size_t t = 0; t < Pedal::c_taps; ++t)
+    {
+        pedal.setTapTime(t, static_cast<float>(Pedal::c_tapTimeCount - 1));
+    }
+    EXPECT_NEAR(pedal.silenceTail(), 8.1f, 1.0e-3f);
+    pedal.setTempo(40.0f);
+    EXPECT_NEAR(pedal.silenceTail(), 24.1f, 1.0e-3f) << "the line's longest time, 4/1 at 40 bpm";
+    for (size_t t = 0; t < Pedal::c_taps; ++t)
+    {
+        pedal.setTapTime(t, 0.0f);
+    }
+    pedal.setFbTime(static_cast<float>(c_noteValueCount - 1));
+    const float shortTaps = pedal.silenceTail();
+    pedal.setFbTime(0.0f);
+    EXPECT_LT(pedal.silenceTail(), shortTaps) << "the feedback head counts too";
+}
+
 }

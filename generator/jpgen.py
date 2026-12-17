@@ -144,8 +144,10 @@ KNOB_CLASSES = ["mod-no-knobs", "mod-one-knob", "mod-two-knobs", "mod-three-knob
 
 TOP_KEYS = {"name", "displayname", "status", "plugintype", "color", "major", "minor", "micro",
             "shortdescription", "description", "audio-ports-in", "audio-ports-out", "ports-control",
-            "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker"}
-TOP_REQUIRED = TOP_KEYS - {"presets", "status", "ports-control-out", "midi-in", "midi-out", "worker"}
+            "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker", "silence-tail"}
+TOP_REQUIRED = TOP_KEYS - {"presets", "status", "ports-control-out", "midi-in", "midi-out", "worker",
+                           "silence-tail"}
+MAX_SILENCE_TAIL = 10.0  # seconds
 # the MIDI input port (an atom sequence that supports midi:MidiEvent) comes after the control outputs, the MIDI
 # output port after it
 MIDI_SYMBOL = "midiIn"
@@ -240,6 +242,12 @@ def validate(desc):
                 symbols.add(symbol)
     if "worker" in desc and desc["worker"] is not True and desc["worker"] is not False:
         raise ValidationError("worker: true or false")
+    if "silence-tail" in desc:
+        tail = desc["silence-tail"]
+        if isinstance(tail, bool) or not isinstance(tail, (int, float)) or not 0 <= tail <= MAX_SILENCE_TAIL:
+            raise ValidationError(f"silence-tail: seconds, 0 to {MAX_SILENCE_TAIL:g}")
+        if tail > 0 and (not desc["audio-ports-in"] or not desc["audio-ports-out"]):
+            raise ValidationError("silence-tail needs an audio input and an audio output")
     for group in ("audio-ports-in", "audio-ports-out"):
         # a signal source has no audio input; every plugin has an audio output unless it has a MIDI output
         needs_output = group == "audio-ports-out" and not desc.get("midi-out", False)
@@ -592,7 +600,7 @@ def generate(desc, json_path, modgui=False):
         output_count=len(outputs), outputs="\n".join(output_entries),
         midi_input="true" if midi_in else "false", midi_index=midi_index if midi_in else 0,
         midi_output="true" if midi_out else "false", midi_out_index=midi_out_index if midi_out else 0,
-        worker="true" if worker else "false")
+        worker="true" if worker else "false", silence_tail=f"{float(desc.get('silence-tail', 0))!r}f")
     if modgui:
         files.update(modgui_files(desc, json_path))
     return files

@@ -1,8 +1,8 @@
 {
   "plugin": "jaystwincab",
   "version": "0.1.0",
-  "date": "2026-12-16",
-  "commit": "fe76614+changes",
+  "date": "2026-12-17",
+  "commit": "0c48994+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,15 +13,21 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 31.77,
-      "min": 31.72,
-      "max": 31.8
+      "median": 31.3,
+      "min": 30.75,
+      "max": 31.5
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.74,
+      "min": 0.53,
+      "max": 0.83
     }
   ],
   "memory_kb": {
     "allocated": 579.6,
     "peak": 579.6,
-    "counted": "2026-12-16",
+    "counted": "2026-12-17",
     "binary": 50
   },
   "xruns": 0

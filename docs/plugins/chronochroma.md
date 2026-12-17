@@ -221,21 +221,26 @@ Suggestions, not measurements:
 - Feedback near 100 % with a short Fb Time builds up quickly and reaches the clamp: hold the
   input back (Input) or keep Feedback below 90 % for long tails.
 
+## Silence gate
+
+Silent input and outputs (at or below -80 dBFS) for the longest delay of a tap or of the feedback head at the set tempo plus 0.1 s (8.1 s for four taps of 1/1 at 120 bpm) stop the processing; the input is passed on to the left output, the right gets 0, and the first louder input sample starts it again at that sample. The repeats keep the gate open by themselves while they are audible; at feedback 100 % the line holds its level and the gate stays open (`documentation/SilenceGate/`). MIDI is handled while the gate is closed. Put abGate first in the chain.
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 3.5 | 3.3 to 3.6 |
-| preset Dotted ladder | 5.3 | 5.1 to 5.3 |
-| preset Ring cascade | 8.6 | 8.5 to 8.7 |
-| preset Comb chord | 5.4 | 5.3 to 5.6 |
-| preset Triplet wash | 5.2 | 5.1 to 5.4 |
-| preset Odd bells | 4.5 | 4.4 to 4.5 |
+| defaults | 4.8 | 4.5 to 4.8 |
+| preset Dotted ladder | 6.6 | 6.4 to 6.8 |
+| preset Ring cascade | 11.6 | 11.6 to 11.8 |
+| preset Comb chord | 6.3 | 6.3 to 6.5 |
+| preset Triplet wash | 6.3 | 6.2 to 6.4 |
+| preset Odd bells | 5.8 | 5.5 to 6.1 |
+| silent input, defaults | 1.6 | 1.4 to 1.8 |
 
-Memory: the plugin allocates 5018 kB when it is created (at 48 kHz, peak 5018 kB, nothing while it runs; counted by its memory probe on 2026-11-27); the binary is 66 kB. Xruns while processing: 0.
+Memory: the plugin allocates 5018 kB when it is created (at 48 kHz, peak 5018 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 70 kB. Xruns while processing: 0.
 
-Measured 2026-11-27 with tools/jp.py perf: plugin 0.2.0, commit 8ab90f5+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.2.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

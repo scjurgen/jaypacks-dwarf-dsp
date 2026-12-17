@@ -559,7 +559,21 @@ class ChronochromaPedal
         return m_tap[t].combs[odd ? 1 : 0];
     }
 
+    /// Seconds after which a silent input and output leave nothing the output would show later
+    /// (dsp/Analysis/SilenceGate.h): the longest delay of a tap or of the feedback head, as set by tempo and times,
+    /// plus c_silenceMarginSeconds. The repeats are not in it: while they sound the output keeps the gate open.
+    [[nodiscard]] float silenceTail() const noexcept
+    {
+        size_t longest = 0;
+        for (size_t head = 0; head <= c_feedbackHead; ++head)
+        {
+            longest = std::max(longest, headDelay(head));
+        }
+        return static_cast<float>(longest) / m_sampleRate + c_silenceMarginSeconds;
+    }
+
   private:
+    static constexpr float c_silenceMarginSeconds{0.1f};
     using Line = MultiTapDelay<c_taps + 1>;
     static constexpr std::array<BasicWave, 3> c_carrierRow{BasicWave::Sine, BasicWave::Square, BasicWave::Square};
     static constexpr size_t c_filterPreset{findPoleMixingPreset("4 pole lp")};

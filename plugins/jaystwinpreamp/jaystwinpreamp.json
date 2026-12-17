@@ -7,6 +7,7 @@
   "major": 0,
   "minor": 1,
   "micro": 0,
+  "silence-tail": 0.1,
   "shortdescription": "The preamp of a Fender Twin Reverb: two tube stages, tone stack and bright cap",
   "description": [
     "The preamp of a Fender Twin Reverb (AB763 blackface, vibrato channel) for guitar: the first 12AX7 stage, the tone stack, the volume pot with the bright cap and the second 12AX7 stage, with their grid current and their memory of loud peaks. It is the first of three pedals that together are Jays Twin: Jays TwinPreamp, Jays SpringTank (the reverb) and Jays TwinCab (power tubes and speakers). Chained in that order with Level at 0 dB they sound exactly like Jays Twin; two SpringTanks and the stereo TwinCab make a stereo amp.",

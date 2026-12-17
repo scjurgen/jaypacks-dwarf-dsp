@@ -7,6 +7,7 @@
   "major": 0,
   "minor": 5,
   "micro": 0,
+  "silence-tail": 0.1,
   "shortdescription": "Fender Twin Reverb amp with its tube stages, spring reverb and 2x12 cabinet",
   "description": [
     "A Fender Twin Reverb (AB763 blackface, vibrato channel) for guitar: its three preamp triodes, the tone stack, the bright switch, the phase inverter and the four 6L6GC power tubes with the amp's feedback, the spring reverb with its driver and recovery tubes, and a 2x12 open-back cabinet (a Twin with Jensen speakers, or a Bludotone oval back). No tremolo.",

@@ -153,7 +153,17 @@ class JaysBmanPedal
 
     void setRelease(const float milliseconds) noexcept
     {
+        m_releaseMs = milliseconds;
         m_compressor.setReleaseMs(milliseconds);
+    }
+
+    /// Seconds after which a silent input and output leave nothing the output would show later
+    /// (dsp/Analysis/SilenceGate.h): the gain error of a compressor that stops with up to 57 dB of reduction falls by
+    /// 12 dB per release time (measured, documentation/SilenceGate), so c_silenceReleases release times leave it 80 dB
+    /// below the loudest output; never less than c_silenceFloorSeconds.
+    [[nodiscard]] float silenceTail() const noexcept
+    {
+        return c_silenceFloorSeconds + c_silenceReleases * m_releaseMs * 0.001f;
     }
 
     void setMakeup(const float db) noexcept
@@ -221,6 +231,8 @@ class JaysBmanPedal
     }
 
   private:
+    static constexpr float c_silenceFloorSeconds{0.1f};
+    static constexpr float c_silenceReleases{9.0f};
     /// Gain knob value 0 to 10 as travel 0 to 1.
     [[nodiscard]] static float gainTravel(const float value) noexcept
     {
@@ -300,6 +312,7 @@ class JaysBmanPedal
     OnePoleSmoother m_compressorMakeup;
 
     Compressor m_compressor;
+    float m_releaseMs{c_defaultRelease};
     FenderToneStack m_toneStack;
     AtanDrive m_drive;
     BiquadCascade<c_bassmanCabinetSections> m_cabinet;

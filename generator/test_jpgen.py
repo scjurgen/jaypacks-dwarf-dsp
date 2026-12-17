@@ -499,6 +499,40 @@ class TriggerTest(unittest.TestCase):
         self.assertInvalid(self.with_trigger(hasUI=1), "a trigger is not a face control")
 
 
+class SilenceTailTest(unittest.TestCase):
+    """silence-tail: the hold time in seconds of the adapter's silence gate (c_silenceTail, 0 = never gated)."""
+
+    def assertInvalid(self, desc, fragment):
+        with self.assertRaises(jpgen.ValidationError) as caught:
+            jpgen.validate(desc)
+        self.assertIn(fragment, str(caught.exception))
+
+    def test_a_plugin_without_the_key_is_never_gated(self):
+        self.assertIn("c_silenceTail{0.0f}", jpgen.generate(shipahoy(), "x.json")["header/ports.h"])
+
+    def test_the_tail_goes_into_the_port_table(self):
+        desc = shipahoy()
+        desc["silence-tail"] = 0.1
+        self.assertIn("c_silenceTail{0.1f}", jpgen.generate(jpgen.validate(desc), "x.json")["header/ports.h"])
+
+    def test_an_integer_tail_is_a_float_literal(self):
+        desc = shipahoy()
+        desc["silence-tail"] = 2
+        self.assertIn("c_silenceTail{2.0f}", jpgen.generate(jpgen.validate(desc), "x.json")["header/ports.h"])
+
+    def test_the_tail_is_a_number_from_0_to_10_seconds(self):
+        for bad in (-0.1, 10.5, "0.1", True, None):
+            desc = shipahoy()
+            desc["silence-tail"] = bad
+            self.assertInvalid(desc, "silence-tail: seconds")
+
+    def test_a_tail_needs_an_audio_input_and_output(self):
+        desc = shipahoy()
+        desc["silence-tail"] = 0.1
+        desc["audio-ports-in"] = []
+        self.assertInvalid(desc, "silence-tail needs an audio input and an audio output")
+
+
 class WorkerTest(unittest.TestCase):
     """worker: the LV2 worker extension, required as a host feature and offered as extension data."""
 

@@ -9,7 +9,7 @@ test build for the expected values (build-tests, target jaystwinpreamp_expected)
   - cpu: mean mod-ui CPU with the plugin at its defaults against the same graph before it was added (reported
     only: performance is statistics, no ceiling),
   - exact: bypass on gives exactly the input, off does not,
-  - transfer: band gains of white noise at -80 dBFS (where the stages are linear) for six settings against the
+  - transfer: band gains of white noise at -76 dBFS (where the stages are linear) for six settings against the
     pedal on the Mac with the meter's analysis (jaystwinpreamp_expected transfer), within 0.1 dB in every band
     (no cabinet here: the low bands are as coherent as the others),
   - levels: a 237 Hz sine at -12 dBFS at gain 0, 3, 5, 10 and 11, and Level -30 and +12, against the Mac

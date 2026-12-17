@@ -11,7 +11,7 @@ file(
 add_executable(host_tests ${HOST_TEST_SOURCES})
 target_include_directories(
     host_tests
-    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}
+    PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${PROJECT_SOURCE_DIR} ${CMAKE_BINARY_DIR}
 )
 target_include_directories(
     host_tests

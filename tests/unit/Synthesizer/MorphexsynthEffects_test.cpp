@@ -249,4 +249,66 @@ TEST(MorphexsynthEffects, StressedWithRandomSettingsItStaysFiniteAndBounded)
     EXPECT_LT(peak, 20.0f);
 }
 
+
+TEST(MorphexsynthEffects, TheSilenceGateIsTransparentAfterALongSilence)
+{
+    // burst, silence for the longest reverb decay and more, burst: through processGated() and through process()
+    for (const float decayMs : {500.0f, 1500.0f, 6000.0f})
+    {
+        auto gated = makeEffects();
+        auto plain = makeEffects();
+        for (auto* effects : {gated.get(), plain.get()})
+        {
+            effects->setReverbDry(0.0f);
+            effects->setReverbMix(-6.0f);
+            effects->setReverbSize(12.0f);
+            effects->setReverbDecay(decayMs);
+            // chorus and phaser off: their LFOs run free, and a closed gate holds their phase, so the next burst
+            // would meet them at another phase than in a run that never stopped (the sound is the same)
+            effects->setChorus(0.6f, 0.5f, 0.0f);
+            effects->setPhaser(0.3f, 0.5f, 0.0f, 0.0f);
+        }
+        jp::Random random(7);
+        const size_t burst = 24000;
+        const size_t silence = static_cast<size_t>(c_sampleRate * (decayMs * 0.001f * 2.0f + 6.0f));
+        float difference = 0.0f;
+        float peak = 0.0f;
+        std::array<float, c_block> a[2];
+        std::array<float, c_block> b[2];
+        for (size_t n = 0; n < 2 * burst + silence; n += c_block)
+        {
+            const bool sound = n < burst || n >= burst + silence;
+            for (size_t k = 0; k < c_block; ++k)
+            {
+                const float x = sound ? 0.3f * (2.0f * random.uniform() - 1.0f) : 0.0f;
+                a[0][k] = a[1][k] = b[0][k] = b[1][k] = x;
+            }
+            gated->processGated(a[0].data(), a[1].data(), sound);
+            plain->process(b[0].data(), b[1].data());
+            for (size_t k = 0; k < c_block; ++k)
+            {
+                for (int channel = 0; channel < 2; ++channel)
+                {
+                    difference = std::max(difference, std::abs(a[channel][k] - b[channel][k]));
+                    peak = std::max(peak, std::abs(b[channel][k]));
+                }
+            }
+        }
+        EXPECT_LE(difference, std::max(4.0f * SilenceGate::c_threshold, 3.2e-3f * peak)) << decayMs << " ms";
+    }
+}
+
+TEST(MorphexsynthEffects, TheSilenceHoldCoversTheLongestLineAndNotTheDecay)
+{
+    auto effects = makeEffects();
+    effects->setReverbSize(12.0f);
+    const float shortDecay = (effects->setReverbDecay(500.0f), effects->silenceHoldSeconds());
+    const float longDecay = (effects->setReverbDecay(6000.0f), effects->silenceHoldSeconds());
+    EXPECT_EQ(shortDecay, longDecay);
+    const float large = (effects->setReverbSize(100.0f), effects->silenceHoldSeconds());
+    EXPECT_NEAR(large, Effects::c_reverbMaxLineSeconds + Effects::c_silenceMarginSeconds, 1.0e-6f);
+    const float small = (effects->setReverbSize(1.0f), effects->silenceHoldSeconds());
+    EXPECT_NEAR(small, Effects::c_chorusHoldSeconds + Effects::c_silenceMarginSeconds, 1.0e-6f);
+}
+
 }

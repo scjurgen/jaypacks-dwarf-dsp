@@ -26,7 +26,7 @@ BANDS_HZ = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 # smoothers (20 ms) snap to the target once less than 1e-7 is left: about 0.34 s after a full jump; the filters'
 # tails need a little longer
 SETTLE = 1.0
-NOISE_DB = -80.0
+NOISE_DB = -76.0
 TRANSFER_WINDOW = 4.0
 LEVEL_WINDOW = 2.0
 # largest sample step while a control jumps every 50 ms, against the largest steady one (as test_jaystwin.py)

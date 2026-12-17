@@ -11,6 +11,7 @@
 #include "lv2/FlushDenormals.h"
 #include "lv2/PedalServices.h"
 #include "lv2/PortTable.h"
+#include "dsp/Analysis/SilenceGate.h"
 #include "lv2/atom/atom.h"
 #include "lv2/atom/util.h"
 #include "lv2/core/lv2.h"
@@ -62,6 +63,30 @@ template <typename Pedal>
 struct WantsControlRequest<
     Pedal, std::void_t<decltype(std::declval<Pedal&>().setControlRequest(std::declval<ControlRequest&>()))>>
     : std::true_type
+{
+};
+
+/// The constant hold time of a plugin's silence gate in seconds: Ports::c_silenceTail, 0 if the port table has none.
+template <typename Ports, typename = void>
+struct PortsSilenceTail
+{
+    static constexpr float value{0.0f};
+};
+
+template <typename Ports>
+struct PortsSilenceTail<Ports, std::void_t<decltype(Ports::c_silenceTail)>>
+{
+    static constexpr float value{Ports::c_silenceTail};
+};
+
+/// Whether a pedal states its silence hold time itself: silenceTail() const, in seconds.
+template <typename Pedal, typename = void>
+struct HasSilenceTail : std::false_type
+{
+};
+
+template <typename Pedal>
+struct HasSilenceTail<Pedal, std::void_t<decltype(std::declval<const Pedal&>().silenceTail())>> : std::true_type
 {
 };
 
@@ -124,6 +149,17 @@ struct WantsControlRequest<
  * adapter does not); it may allocate and block. workResponse() runs on the audio thread at the start of a later
  * run(), before the controls are applied, and must follow the real-time rules of run(), but does not write MIDI.
  *
+ * Silence gate (dsp/Analysis/SilenceGate.h): a plugin with an audio input and an audio output whose port table has
+ * c_silenceTail > 0 (blueprint key "silence-tail", seconds) or whose pedal has silenceTail() const (seconds, read at
+ * every run(), wins over the constant) stops calling process() once every input and every output has been at or
+ * below -80 dBFS for that long, and passes the input to the output instead (outputs without a matching input get 0).
+ * The first input sample above the threshold starts the pedal again, at that very sample, without a reset and
+ * without smoothing. The hold time covers what the output cannot show (a delay line that still holds sound, a
+ * compressor's envelope); decays and repeats keep the gate open by themselves because the output is measured too.
+ * midi(), sysex(), the control setters and the control outputs run as usual while the gate is closed. activate()
+ * opens the gate, and so does every press of a trigger port, a value other than its default (a trigger may sound
+ * without any input). A hold of 0 (the default) never gates.
+ *
  * Contract towards the host: the pedal is created with new and destroyed with delete (it may
  * hold non-trivial members); run() handles any block length, allocates nothing, takes no
  * locks, does no I/O and runs with flush-to-zero (ScopedFlushDenormals). A control value is
@@ -155,6 +191,9 @@ class Lv2Adapter
     static constexpr bool c_midiOutput{Ports::c_midiOutput};
     static constexpr uint32_t c_midiOutIndex{Ports::c_midiOutIndex};
     static constexpr bool c_worker{Ports::c_worker};
+    static constexpr bool c_silenceGated{
+        c_audioInputs > 0 && c_audioOutputs > 0 &&
+        (detail::PortsSilenceTail<Ports>::value > 0.0f || detail::HasSilenceTail<Pedal>::value)};
 
     static const LV2_Descriptor* descriptor() noexcept
     {
@@ -208,6 +247,7 @@ class Lv2Adapter
             m_pedal.setBundlePath(features.bundlePath);
         }
         m_pedal.setSampleRate(static_cast<float>(sampleRate));
+        m_gate.setSampleRate(static_cast<float>(sampleRate));
         if constexpr (c_midiOutput)
         {
             m_pedal.setMidiOutput(m_midiOut);
@@ -297,6 +337,7 @@ class Lv2Adapter
         self.m_hasApplied.fill(false);
         self.applyControls();
         self.m_pedal.reset();
+        self.m_gate.reset();
         self.writeReports();
     }
 
@@ -323,6 +364,17 @@ class Lv2Adapter
         }
         const ScopedFlushDenormals flushDenormals;
         self.applyControls();
+        if constexpr (c_silenceGated)
+        {
+            if constexpr (detail::HasSilenceTail<Pedal>::value)
+            {
+                self.m_gate.setHoldSeconds(self.m_pedal.silenceTail());
+            }
+            else
+            {
+                self.m_gate.setHoldSeconds(detail::PortsSilenceTail<Ports>::value);
+            }
+        }
         if constexpr (c_midiInput)
         {
             self.processWithMidi(sampleCount);
@@ -376,13 +428,80 @@ class Lv2Adapter
         return LV2_WORKER_SUCCESS;
     }
 
-    /// Runs the pedal over the frames [offset, offset + count) of the block.
+    /// Runs the pedal over the frames [offset, offset + count) of the block, or passes the input on while the
+    /// silence gate is closed.
     void processRange(const uint32_t offset, const uint32_t count) noexcept
     {
         if (count == 0)
         {
             return;
         }
+        if constexpr (c_silenceGated)
+        {
+            processGated(offset, count);
+        }
+        else
+        {
+            runPedal(offset, count);
+        }
+    }
+
+    /// The silence gate around runPedal(): bypass up to the first loud input sample while closed, then process and
+    /// measure. The input is measured before the pedal runs (the host may pass one buffer for input and output).
+    void processGated(const uint32_t offset, const uint32_t count) noexcept
+    {
+        std::array<const float*, c_audioInputs> inputs{};
+        std::array<float*, c_audioOutputs> outputs{};
+        uint32_t start = 0;
+        if (m_gate.isClosed())
+        {
+            for (size_t i = 0; i < c_audioInputs; ++i)
+            {
+                inputs[i] = m_inputs[i] + offset;
+            }
+            start = static_cast<uint32_t>(SilenceGate::firstLoud(inputs.data(), c_audioInputs, count));
+            bypass(offset, start);
+            if (start == count)
+            {
+                return;
+            }
+            m_gate.open();
+        }
+        const uint32_t frames = count - start;
+        for (size_t i = 0; i < c_audioInputs; ++i)
+        {
+            inputs[i] = m_inputs[i] + offset + start;
+        }
+        for (size_t i = 0; i < c_audioOutputs; ++i)
+        {
+            outputs[i] = m_outputs[i] + offset + start;
+        }
+        const size_t inputQuiet = SilenceGate::trailingQuiet(inputs.data(), c_audioInputs, frames);
+        runPedal(offset + start, frames);
+        const size_t outputQuiet = SilenceGate::trailingQuiet(outputs.data(), c_audioOutputs, frames);
+        m_gate.update(frames, inputQuiet < outputQuiet ? inputQuiet : outputQuiet);
+    }
+
+    /// The input of the frames [offset, offset + count) to the outputs; outputs without an input are cleared.
+    void bypass(const uint32_t offset, const uint32_t count) noexcept
+    {
+        for (size_t i = 0; i < c_audioOutputs; ++i)
+        {
+            float* out = m_outputs[i] + offset;
+            if (i >= c_audioInputs)
+            {
+                std::memset(out, 0, count * sizeof(float));
+            }
+            else if (m_inputs[i] + offset != out)
+            {
+                std::memcpy(out, m_inputs[i] + offset, count * sizeof(float));
+            }
+        }
+    }
+
+    /// Runs the pedal over the frames [offset, offset + count) of the block.
+    void runPedal(const uint32_t offset, const uint32_t count) noexcept
+    {
         if constexpr (c_midiOutput)
         {
             m_midiOut.setCallOffset(offset);
@@ -496,6 +615,10 @@ class Lv2Adapter
                 m_hasApplied[i] = true;
                 m_applied[i] = value;
                 (m_pedal.*port.setter)(value);
+                if (port.trigger && value != port.defaultValue)
+                {
+                    m_gate.open(); // a trigger is an action that may sound without any input (a kick)
+                }
             }
         }
     }
@@ -521,6 +644,7 @@ class Lv2Adapter
     const LV2_Atom_Sequence* m_midiIn{nullptr};
     LV2_Atom_Sequence* m_midiOutPort{nullptr};
     MidiOutput m_midiOut;
+    SilenceGate m_gate;
     WorkScheduler m_scheduler;
     ControlRequest m_controlRequest;
     LV2_URID m_midiEventUrid{0};

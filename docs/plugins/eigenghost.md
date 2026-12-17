@@ -157,21 +157,26 @@ Suggestions, not measurements:
 - Pre-delay separates the dry note from the reverb: 20 to 40 ms keeps a voice or a guitar
   clear in a large space; 0 puts the reverb right on the note.
 
+## Silence gate
+
+Silent input and outputs (at or below -80 dBFS) for the pre-delay plus the six diffuser stages at their longest plus the longest tank line plus 0.1 s stop the processing; the input is passed on to the left output, the right gets 0, and the first louder input sample starts it again at that sample. The decay is not in that time: the reverb keeps the gate open until it is below -80 dBFS. A closed gate also stops the modulation and the pitch shifters, so the next sound meets them at another phase (`documentation/SilenceGate/`). Put abGate first in the chain.
+
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 8.2 | 8.0 to 8.2 |
-| preset Hall | 8.2 | 8.2 to 8.3 |
-| preset Shimmer | 8.3 | 8.3 to 8.4 |
-| preset Dark octave down | 8.1 | 8.0 to 8.1 |
-| preset Plate | 8.0 | 7.9 to 8.1 |
-| preset Small room | 8.1 | 8.1 to 8.1 |
+| defaults | 9.8 | 9.7 to 10.1 |
+| preset Hall | 9.8 | 9.7 to 10.2 |
+| preset Shimmer | 10.1 | 10.0 to 10.4 |
+| preset Dark octave down | 9.8 | 9.6 to 9.9 |
+| preset Plate | 9.7 | 9.5 to 10.1 |
+| preset Small room | 9.8 | 9.7 to 10.1 |
+| silent input, defaults | 0.9 | 0.6 to 1.0 |
 
-Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-03); the binary is 58 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 62 kB. Xruns while processing: 0.
 
-Measured 2026-12-03 with tools/jp.py perf: plugin 0.1.2, commit 5fbe421+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.2, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The two modulated lines cost about 17 us per 128 frames on the Dwarf (timed by a cross-built

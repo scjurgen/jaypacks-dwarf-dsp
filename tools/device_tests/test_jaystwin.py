@@ -10,7 +10,7 @@ the graph and builds
   - CPU: mean mod-ui CPU with jaystwin at its defaults against the same graph before it was
     added (reported only: performance is statistics, no ceiling),
   - bypass on gives exactly the input, off does not,
-  - the transfer function: band gains of white noise at -80 dBFS (where the stages are linear)
+  - the transfer function: band gains of white noise at -76 dBFS (where the stages are linear)
     for seven settings at Reverb 0 or with reverb quality off (Reverb 10: must be the dry amp), one with the
     Bludotone cabinet (the designed response is the dry amp's; a reverb tail longer
     than the meter's blocks would lower the coherence) against the pedal on the Mac with the meter's analysis
@@ -59,7 +59,7 @@ BANDS_HZ = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 # smoothers (20 ms) snap to the target once less than 1e-7 is left: about 0.34 s after a full
 # jump; the filters' tails need a little longer
 SETTLE = 1.0
-NOISE_DB = -80.0
+NOISE_DB = -76.0
 TRANSFER_WINDOW = 4.0
 TRANSFER_TOLERANCE_DB = 0.1
 TRANSFER_COHERENCE = 0.999

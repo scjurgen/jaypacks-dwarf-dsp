@@ -11,7 +11,7 @@ Mac test build for the expected values (build-tests, target jaystwincab_expected
   - cpu: mean mod-ui CPU with the plugin at its defaults against the same graph before it was added (reported
     only),
   - exact: bypass on gives exactly the input on both outputs, off does not,
-  - transfer: band gains of white noise at -80 dBFS on both inputs for six settings (Spread 0, 1 and 2, both
+  - transfer: band gains of white noise at -76 dBFS on both inputs for six settings (Spread 0, 1 and 2, both
     cabinets, a level) against the pedal on the Mac with the meter's analysis (jaystwincab_expected transfer), per
     side: within 0.1 dB from 250 Hz up, within 0.5 dB at 125 Hz, 63 Hz reported only (the cabinet's steep low cut
     and the phase inverter's highpass, as test_jaystwin.py),

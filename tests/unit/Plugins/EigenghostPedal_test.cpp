@@ -401,4 +401,26 @@ TEST(EigenghostPedal, SizeChangeFades)
     EXPECT_EQ(pedal->getTank().getLineLength(0), pedal->getTank().computeSizeFromMeters(20.0f));
 }
 
+
+TEST(EigenghostPedal, SilenceTailIsWhatTheDelaysHold)
+{
+    // pre-delay + six diffuser stages at their longest + the longest tank line + 100 ms; the decay is not in it
+    constexpr float c = EigenghostPedal::Tank::c_speedOfSound;
+    const auto pedal = makePedal(
+        [](EigenghostPedal& p)
+        {
+            p.setPredelay(100.0f);
+            p.setDiffuserSize(1.0f);
+            p.setSize(10.0f);
+            p.setSpread(2.0f);
+        });
+    EXPECT_NEAR(pedal->silenceTail(), 0.1f + 6.0f * 3.0f / c + 20.0f / c + 0.1f, 1.0e-4f);
+    pedal->setDecay(30.0f);
+    EXPECT_NEAR(pedal->silenceTail(), 0.1f + 6.0f * 3.0f / c + 20.0f / c + 0.1f, 1.0e-4f) << "the decay does not count";
+    pedal->setSize(50.0f); // beyond the port range, to reach the cap
+    pedal->setSpread(4.0f);
+    EXPECT_NEAR(pedal->silenceTail(), 0.1f + 6.0f * 3.0f / c + EigenghostPedal::c_maxLineSeconds + 0.1f, 1.0e-4f)
+        << "a line is at most c_maxLineSeconds";
+}
+
 }

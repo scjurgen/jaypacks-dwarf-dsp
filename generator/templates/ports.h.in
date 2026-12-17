@@ -29,6 +29,7 @@ ${outputs}
     static constexpr bool c_midiOutput{${midi_output}};
     static constexpr uint32_t c_midiOutIndex{${midi_out_index}};
     static constexpr bool c_worker{${worker}};
+    static constexpr float c_silenceTail{${silence_tail}};
 };
 
 using PluginPorts = ${struct_name};

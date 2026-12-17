@@ -1,8 +1,8 @@
 {
   "plugin": "jaystwin",
   "version": "0.5.0",
-  "date": "2026-12-16",
-  "commit": "b4f9d6d+changes",
+  "date": "2026-12-17",
+  "commit": "0c48994+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,57 +13,63 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 41.77,
-      "min": 41.2,
-      "max": 41.95
+      "median": 40.68,
+      "min": 40.4,
+      "max": 40.75
     },
     {
       "settings": "preset Bright clean",
-      "median": 49.28,
-      "min": 48.53,
-      "max": 49.48
+      "median": 47.68,
+      "min": 47.65,
+      "max": 47.68
     },
     {
       "settings": "preset Edge",
-      "median": 48.65,
-      "min": 48.6,
-      "max": 48.68
+      "median": 47.62,
+      "min": 47.58,
+      "max": 47.67
     },
     {
       "settings": "preset Scooped",
-      "median": 43.92,
-      "min": 43.3,
-      "max": 44.48
+      "median": 42.97,
+      "min": 42.55,
+      "max": 43.35
     },
     {
       "settings": "defaults, reverb quality econ",
-      "median": 28.68,
-      "min": 28.3,
-      "max": 29.13
+      "median": 28.53,
+      "min": 28.33,
+      "max": 28.63
     },
     {
       "settings": "defaults, reverb quality off",
-      "median": 20.3,
-      "min": 19.82,
-      "max": 20.33
+      "median": 19.85,
+      "min": 19.6,
+      "max": 19.93
     },
     {
       "settings": "defaults, three springs",
-      "median": 48.43,
-      "min": 48.35,
-      "max": 48.63
+      "median": 47.67,
+      "min": 47.28,
+      "max": 47.75
     },
     {
       "settings": "defaults, one spring",
-      "median": 36.89,
-      "min": 36.03,
-      "max": 37.28
+      "median": 36.03,
+      "min": 35.7,
+      "max": 36.05
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.72,
+      "min": 0.65,
+      "max": 0.88
     }
   ],
   "memory_kb": {
-    "allocated": 1105.8,
-    "peak": 1105.8,
-    "counted": "2026-12-16",
+    "allocated": 1105.9,
+    "peak": 1105.9,
+    "counted": "2026-12-17",
     "binary": 110
   },
   "xruns": 0
