@@ -113,7 +113,9 @@ size_t firstDifference(const Settings& start, const Settings& moved, const float
         float* l = left.data() + pos;
         float* r = right.data() + pos;
         rig.preamp.process(l, l, n);
-        rig.tank.process(l, l, n);
+        const float* tankIns[] = {l};
+        float* tankOuts[] = {l, r}; // Wet into the right buffer, overwritten by the copy of Out below
+        rig.tank.process(tankIns, tankOuts, n);
         std::copy(l, l + n, r);
         const float* ins[] = {l, r};
         float* outs[] = {l, r};

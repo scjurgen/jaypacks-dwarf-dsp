@@ -49,7 +49,7 @@ PEAK_LIMIT_DB = 40.0
 
 
 def make(audible):
-    bench = Bench("jaystwinpreamp", stereo=False, audible=audible)
+    bench = Bench("jaystwinpreamp", ["in"], ["out"], audible)
     steps = [
         ("exact", lambda: bench.check_exact([None])),
         ("transfer", lambda: bench.check_transfer(TRANSFER_SETTINGS, TRANSFER_BANDS)),

@@ -1,6 +1,7 @@
 // Expected values for the jaysspringtank device test (tools/device_tests/test_jaysspringtank.py),
 // measured on jp::JaysSpringTankPedal itself with the device test's signals and the meter's
-// analysis (TwinSplitExpected.h: command line and JSON). Settings are the plugin's symbols.
+// analysis (TwinSplitExpected.h: command line and JSON), for both outputs (Out, Wet). Settings
+// are the plugin's symbols.
 
 #include <string>
 
@@ -45,6 +46,10 @@ bool apply(jp::JaysSpringTankPedal& pedal, const jp::expected::Setting& setting)
     {
         pedal.setQuality(v);
     }
+    else if (s == "wetLevel")
+    {
+        pedal.setWetLevel(v);
+    }
     else
     {
         return false;
@@ -70,6 +75,12 @@ int main(int argc, char** argv)
         }
     }
     pedal.reset();
-    jp::expected::measure<1>(request, [&pedal](const float x, float* y) { pedal.process(&x, y, 1); });
+    jp::expected::measure<2>(request,
+                             [&pedal](const float x, float* y)
+                             {
+                                 const float* in[1]{&x};
+                                 float* out[2]{&y[0], &y[1]};
+                                 pedal.process(in, out, 1);
+                             });
     return 0;
 }

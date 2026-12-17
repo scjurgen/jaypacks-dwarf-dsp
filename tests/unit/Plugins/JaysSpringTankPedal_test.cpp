@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <iostream>
@@ -24,21 +25,43 @@ struct Tank
     float decay{3.4f};
     float length{0.0f};
     float quality{2.0f};
+    float wetLevel{0.0f};
 };
 
-std::vector<float> run(const std::vector<float>& in, const Tank& t)
+void configure(JaysSpringTankPedal& pedal, const Tank& t)
 {
-    JaysSpringTankPedal pedal;
     pedal.setDwell(t.dwell);
     pedal.setTone(t.tone);
     pedal.setReverb(t.reverb);
     pedal.setDecay(t.decay);
     pedal.setLength(t.length);
     pedal.setQuality(t.quality);
+    pedal.setWetLevel(t.wetLevel);
     pedal.reset();
-    std::vector<float> out(in.size());
-    pedal.process(in.data(), out.data(), in.size());
-    return out;
+}
+
+/// Both outputs: Out (dry + wet) and Wet.
+struct Outputs
+{
+    std::vector<float> out;
+    std::vector<float> wet;
+};
+
+Outputs runBoth(const std::vector<float>& in, const Tank& t)
+{
+    JaysSpringTankPedal pedal;
+    configure(pedal, t);
+    Outputs y{std::vector<float>(in.size()), std::vector<float>(in.size())};
+    const float* ins[1]{in.data()};
+    float* outs[2]{y.out.data(), y.wet.data()};
+    pedal.process(ins, outs, in.size());
+    return y;
+}
+
+/// Out alone.
+std::vector<float> run(const std::vector<float>& in, const Tank& t)
+{
+    return runBoth(in, t).out;
 }
 
 /// The wet signal: output minus input (the pedal adds the weighted return to its input).
@@ -76,6 +99,120 @@ TEST(JaysSpringTankPedalTest, ReverbZeroPassesTheInputExactly)
         t.dwell = 24.0f;
         t.length = 100.0f;
         EXPECT_EQ(run(in, t), in) << tone;
+    }
+}
+
+TEST(JaysSpringTankPedalTest, WetIsWhatReverbTenAddsToOut)
+{
+    // at Reverb 10 and Wet level 0 dB the wet output is Out minus In, up to the rounding of the sum
+    const auto in = twin::chord(48000, 0.5);
+    for (const float tone : {0.0f, 5.0f, 10.0f})
+    {
+        Tank t{};
+        t.tone = tone;
+        const auto y = runBoth(in, t);
+        double maxError = 0.0;
+        double peak = 0.0;
+        for (size_t i = 0; i < in.size(); ++i)
+        {
+            maxError = std::max(maxError, static_cast<double>(std::abs(y.wet[i] - (y.out[i] - in[i]))));
+            peak = std::max(peak, static_cast<double>(std::abs(y.wet[i])));
+        }
+        std::cout << "[ tank     ] tone " << tone << ": Wet against Out - In, max error " << maxError << ", Wet peak "
+                  << peak << "\n";
+        EXPECT_GT(peak, 0.01) << tone;
+        EXPECT_LT(maxError, 1e-6) << tone;
+    }
+}
+
+TEST(JaysSpringTankPedalTest, WetDoesNotDependOnTheReverbKnob)
+{
+    const auto in = twin::chord(48000, 0.5);
+    const auto full = runBoth(in, Tank{});
+    for (const float reverb : {0.0f, 2.0f, 7.0f})
+    {
+        Tank t{};
+        t.reverb = reverb;
+        const auto y = runBoth(in, t);
+        EXPECT_EQ(y.wet, full.wet) << reverb;
+        if (reverb == 0.0f)
+        {
+            EXPECT_EQ(y.out, in);
+        }
+    }
+}
+
+TEST(JaysSpringTankPedalTest, WetLevelIsAGainOnWetOnly)
+{
+    const auto in = twin::chord(48000, 0.5);
+    const auto unity = runBoth(in, Tank{});
+    for (const float db : {-24.0f, -6.0f, 24.0f})
+    {
+        Tank t{};
+        t.wetLevel = db;
+        const auto y = runBoth(in, t);
+        EXPECT_EQ(y.out, unity.out) << db;
+        const float gain = std::pow(10.0f, db / 20.0f);
+        for (size_t i = 0; i < in.size(); ++i)
+        {
+            ASSERT_NEAR(y.wet[i], unity.wet[i] * gain, 1e-6f * std::abs(unity.wet[i] * gain)) << db << " at " << i;
+        }
+    }
+}
+
+TEST(JaysSpringTankPedalTest, WetLevelMovesSmoothly)
+{
+    // a jump from -24 to +24 dB in the middle of a block: the gain rises along the smoother, no step
+    const auto in = twin::chord(48000, 0.5);
+    JaysSpringTankPedal pedal;
+    Tank t{};
+    t.wetLevel = -24.0f;
+    configure(pedal, t);
+    std::vector<float> out(in.size());
+    std::vector<float> wet(in.size());
+    const size_t half = in.size() / 2;
+    const float* ins[1]{in.data()};
+    float* outs[2]{out.data(), wet.data()};
+    pedal.process(ins, outs, half);
+    pedal.setWetLevel(24.0f);
+    const float* ins2[1]{in.data() + half};
+    float* outs2[2]{out.data() + half, wet.data() + half};
+    pedal.process(ins2, outs2, in.size() - half);
+    const auto reference = runBoth(in, Tank{});
+    const double ratioAfterOne = std::abs(wet[half] / reference.wet[half]);
+    const double ratioAtEnd = std::abs(wet.back() / reference.wet.back());
+    std::cout << "[ tank     ] wet level -24 to +24 dB: gain " << ratioAfterOne << " after one sample, " << ratioAtEnd
+              << " at the end\n";
+    EXPECT_LT(ratioAfterOne, 0.1);
+    EXPECT_NEAR(ratioAtEnd, std::pow(10.0, 24.0 / 20.0), 0.01);
+}
+
+TEST(JaysSpringTankPedalTest, QualityOffLeavesWetSilent)
+{
+    const auto in = twin::chord(48000, 0.5);
+    Tank t{};
+    t.quality = 0.0f;
+    const auto y = runBoth(in, t);
+    EXPECT_EQ(y.out, in);
+    EXPECT_EQ(y.wet, std::vector<float>(in.size(), 0.0f));
+}
+
+TEST(JaysSpringTankPedalTest, InPlaceEqualsSeparateBuffers)
+{
+    // the host may hand the input buffer as either output
+    const auto in = twin::chord(48000, 0.5);
+    const auto separate = runBoth(in, Tank{});
+    for (const size_t shared : {size_t{0}, size_t{1}})
+    {
+        JaysSpringTankPedal pedal;
+        configure(pedal, Tank{});
+        std::vector<float> buffer = in;
+        std::vector<float> other(in.size());
+        const float* ins[1]{buffer.data()};
+        float* outs[2]{shared == 0 ? buffer.data() : other.data(), shared == 0 ? other.data() : buffer.data()};
+        pedal.process(ins, outs, in.size());
+        EXPECT_EQ(shared == 0 ? buffer : other, separate.out) << shared;
+        EXPECT_EQ(shared == 0 ? other : buffer, separate.wet) << shared;
     }
 }
 

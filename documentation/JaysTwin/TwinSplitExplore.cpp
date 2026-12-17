@@ -3,7 +3,8 @@
 // Jays SpringTank (plugins/twinparts/TwinSpringTankBlock.h) as designed, the wet of a noise burst per Tone and per
 // Length and the tails of two tanks for a stereo pair (plugins/jaysspringtank/JaysSpringTankPedal.h; split_tanks.py
 // turns them into spectra and coherence), and the two speakers of Jays TwinCab against the fit per Spread
-// (dsp/Filters/TwinCabinet.h). Also checks the chain of the three pedals against Jays Twin. Filter responses are those
+// (dsp/Filters/TwinCabinet.h). Also checks the chain of the three pedals against Jays Twin and the tank's Wet output
+// against its Out minus In. Filter responses are those
 // of the designed digital sections at 48 kHz. Writes documentation/Plot/PyConPlot.py text files and the raw tails into
 // the directory given as argument, the numbers into split_summary.txt there.
 
@@ -60,17 +61,33 @@ std::vector<float> burst(const size_t length)
     return x;
 }
 
-/// The wet of one SpringTank (output minus input) for in, at Reverb 10.
-std::vector<float> tankWet(const std::vector<float>& in, const float tone, const float length)
+/// One SpringTank at Reverb 10 for in: its outputs Out and Wet (Wet level 0 dB).
+struct TankOutputs
+{
+    std::vector<float> out;
+    std::vector<float> wet;
+};
+
+TankOutputs runTank(const std::vector<float>& in, const float tone, const float length, const float decay = 3.4f)
 {
     jp::JaysSpringTankPedal pedal;
     pedal.setSampleRate(c_fs);
     pedal.setReverb(10.0f);
     pedal.setTone(tone);
     pedal.setLength(length);
+    pedal.setDecay(decay);
     pedal.reset();
-    std::vector<float> out(in.size());
-    pedal.process(in.data(), out.data(), in.size());
+    TankOutputs y{std::vector<float>(in.size()), std::vector<float>(in.size())};
+    const float* ins[] = {in.data()};
+    float* outs[] = {y.out.data(), y.wet.data()};
+    pedal.process(ins, outs, in.size());
+    return y;
+}
+
+/// The wet of one SpringTank (output minus input) for in, at Reverb 10.
+std::vector<float> tankWet(const std::vector<float>& in, const float tone, const float length)
+{
+    auto out = runTank(in, tone, length).out;
     for (size_t i = 0; i < out.size(); ++i)
     {
         out[i] -= in[i];
@@ -300,14 +317,7 @@ void writeLengthDecay(std::ofstream& summary)
         summary << "decay " << decay << " s, T60 below 1 kHz and broadband:";
         for (const float lengthPercent : {-50.0f, 0.0f, 100.0f})
         {
-            jp::JaysSpringTankPedal pedal;
-            pedal.setSampleRate(c_fs);
-            pedal.setReverb(10.0f);
-            pedal.setDecay(decay);
-            pedal.setLength(lengthPercent);
-            pedal.reset();
-            std::vector<float> wet(length);
-            pedal.process(in.data(), wet.data(), length);
+            std::vector<float> wet = runTank(in, 5.0f, lengthPercent, decay).out;
             for (size_t i = 0; i < length; ++i)
             {
                 wet[i] -= in[i];
@@ -419,7 +429,9 @@ void checkChain(std::ofstream& summary)
     std::vector<float> left(in);
     std::vector<float> right(in.size());
     preamp.process(left.data(), left.data(), left.size());
-    tank.process(left.data(), left.data(), left.size());
+    const float* tankIns[] = {left.data()};
+    float* tankOuts[] = {left.data(), right.data()};
+    tank.process(tankIns, tankOuts, left.size());
     right = left;
     const float* ins[] = {left.data(), right.data()};
     float* outs[] = {left.data(), right.data()};
@@ -432,6 +444,25 @@ void checkChain(std::ofstream& summary)
     }
     summary << "chain of the three pedals against Jays Twin, defaults, 2 s of the chord: largest difference " << worst
             << "\n";
+}
+
+void checkWet(std::ofstream& summary)
+{
+    // the tank's Wet output at Wet level 0 dB against Out minus In at Reverb 10, Tone 0, 5 and 10
+    const auto in = jp::test::twin::chord(96000, 0.25);
+    double worst = 0.0;
+    double peak = 0.0;
+    for (const float tone : {0.0f, 5.0f, 10.0f})
+    {
+        const auto y = runTank(in, tone, 0.0f);
+        for (size_t i = 0; i < in.size(); ++i)
+        {
+            worst = std::max(worst, static_cast<double>(std::abs(y.wet[i] - (y.out[i] - in[i]))));
+            peak = std::max(peak, static_cast<double>(std::abs(y.wet[i])));
+        }
+    }
+    summary << "SpringTank Wet against Out - In, Reverb 10, Tone 0, 5 and 10, 2 s of the chord: largest difference "
+            << worst << " (Wet peak " << peak << ")\n";
 }
 }
 
@@ -450,5 +481,6 @@ int main(int argc, char** argv)
     writeLengthDecay(summary);
     writeSides(dir, summary);
     checkChain(summary);
+    checkWet(summary);
     return 0;
 }

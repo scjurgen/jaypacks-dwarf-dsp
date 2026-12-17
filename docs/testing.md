@@ -133,7 +133,9 @@ bench of siggen, the plugin and one meter per output; bypass and exact settings,
 plugin's `<name>_expected`, knob jumps, extremes, addressing; `--steps` and `--mute` as above). `test_jaystwincab.py`
 ends with the step `stereo`: Jays TwinPreamp into two Jays SpringTanks into Jays TwinCab, against
 `jaystwincab_expected --chain`, with the CPU of the whole graph; it needs the other two installed (their own device
-tests deploy them) and leaves the stereo graph loaded for playing, the Dwarf's input 1 into TwinPreamp.
+tests deploy them) and leaves the stereo graph loaded for playing, the Dwarf's input 1 into TwinPreamp. SpringTank's
+bench has one input and two outputs: Out on `meter` and the left audio output, Wet on `meterR` and the right one;
+its exact settings are checked on Out only.
 
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it

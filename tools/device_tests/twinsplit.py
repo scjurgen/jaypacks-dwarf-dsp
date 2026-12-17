@@ -4,8 +4,8 @@ meter reading its output against siggen's signal; the expected values come from 
 test build (<plugin>_expected, tests/host/TwinSplitExpected.h), which runs the pedal itself with the meter's
 analysis.
 
-The plugin plays on the audio outputs too (a mono output on both), so that a dropout can be heard; --mute stops
-that. Standard library only.
+The plugin plays on the audio outputs too (a single output on both, two outputs left and right), so that a dropout
+can be heard; --mute stops that. Standard library only.
 """
 
 import argparse
@@ -53,14 +53,15 @@ class Band:
 
 
 class Bench:
-    """The graph of one test: siggen -> plugin -> meters (and the audio outputs unless muted)."""
+    """The graph of one test: siggen -> plugin -> meters (and the audio outputs unless muted). inputs and outputs
+    are the plugin's audio port symbols; siggen feeds every input, one meter reads each output (meter, meterR)."""
 
-    def __init__(self, plugin, stereo, audible):
+    def __init__(self, plugin, inputs, outputs, audible):
         self.plugin = plugin
         self.prefix = f"test_{plugin}"
-        self.inputs = ["inL", "inR"] if stereo else ["in"]
-        self.outputs = ["outL", "outR"] if stereo else ["out"]
-        self.meters = ["meter", "meterR"] if stereo else ["meter"]
+        self.inputs = list(inputs)
+        self.outputs = list(outputs)
+        self.meters = ["meter", "meterR"][:len(self.outputs)]
         self.audible = audible
         self.expected_tool = REPO_DIR / "build-tests" / "tests" / "host" / f"{plugin}_expected"
         self.ranges, self.defaults = controls(plugin)
@@ -93,7 +94,7 @@ class Bench:
             self.graph.set(meter, {"window": window})
 
     def side(self, meter):
-        return "" if len(self.meters) == 1 else ("left: " if meter == "meter" else "right: ")
+        return "" if len(self.meters) == 1 else f"{self.outputs[self.meters.index(meter)]}: "
 
     def no_bad_samples(self, what):
         for meter in self.meters:
@@ -152,8 +153,10 @@ class Bench:
         self.check.info(f"cpu added by {self.plugin}: {mean_after - self.baseline_cpu:.1f} percentage points")
         return start
 
-    def check_exact(self, cases):
-        """Settings (None: bypass on) under which every output must equal the input exactly, then bypass off."""
+    def check_exact(self, cases, outputs=None):
+        """Settings (None: bypass on) under which the outputs (symbols; default every output) must equal the input
+        exactly, then bypass off."""
+        meters = [m for m, o in zip(self.meters, self.outputs) if outputs is None or o in outputs]
         window = 1.0
         self.graph.set("siggen", {"waveform": WHITE_NOISE, "level": -12, "on": 1})
         self.set_window(window)
@@ -163,14 +166,14 @@ class Bench:
             self.graph.reader.poll(SETTLE)
             self.measure(window)
             what = "bypass on" if settings is None else describe(settings)
-            for meter in self.meters:
+            for meter in meters:
                 self.check.near(f"{what}: {self.side(meter)}diff peak dB (output = input)",
                                 self.graph.out(meter, "diffPeak"), FLOOR_DB, 0.0)
         self.graph.bypass(self.plugin, False)
         self.set(self.defaults)
         self.graph.reader.poll(SETTLE)
         self.measure(window)
-        for meter in self.meters:
+        for meter in meters:
             self.check.above(f"bypass off: {self.side(meter)}diff peak dB", self.graph.out(meter, "diffPeak"), -40.0)
 
     def check_transfer(self, settings_list, bands, reported=()):
@@ -266,7 +269,9 @@ class Bench:
 
     def check_extremes(self, peak_limit_db, loud):
         """Every control at its minimum and at its maximum (white noise at -12 dBFS), then silence after noise with
-        the settings loud: no non-finite and no denormal samples, peaks below peak_limit_db."""
+        the settings loud: no non-finite and no denormal samples, peaks below peak_limit_db (one number, or one per
+        output)."""
+        limits = peak_limit_db if isinstance(peak_limit_db, (list, tuple)) else [peak_limit_db] * len(self.meters)
         window = 2.0
         self.graph.set("siggen", {"waveform": WHITE_NOISE, "level": -12})
         self.set_window(window)
@@ -275,9 +280,9 @@ class Bench:
             self.graph.reader.poll(SETTLE)
             self.measure(window)
             self.no_bad_samples(f"every control at its {side}")
-            for meter in self.meters:
+            for meter, limit in zip(self.meters, limits):
                 peak = self.graph.out(meter, "peak")
-                self.check.below(f"every control at its {side}: {self.side(meter)}peak dB", peak, peak_limit_db)
+                self.check.below(f"every control at its {side}: {self.side(meter)}peak dB", peak, limit)
         self.set(dict(self.defaults, **loud))
         self.graph.reader.poll(SETTLE)
         self.graph.set("siggen", {"waveform": SILENCE})

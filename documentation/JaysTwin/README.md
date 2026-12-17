@@ -485,7 +485,9 @@ flowchart LR
 Between the plugins the signal is V2B's plate (and V4B's grid node) in volts over 16 V per full scale, a power of
 two, so dividing and multiplying again is exact: chained at Level 0 dB, Tone 5, Length 0 and Spread 0 the three give
 Jays Twin sample for sample (largest difference 0 over 2 s of the test chord; the unit and host tests check six and
-three cases, the host test through the built binaries).
+three cases, the host test through the built binaries). SpringTank's second output, Wet, is the reverb alone before
+the Reverb knob, at Wet level 0 dB what Reverb 10 adds: against Out minus In at Reverb 10 it differs by at most
+7.5e-9 (Tone 0, 5 and 10, the test chord; one rounding of the sum), and Out is unchanged by it.
 
 ### Level between the plugins
 

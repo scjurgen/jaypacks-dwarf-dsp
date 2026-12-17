@@ -26,7 +26,8 @@ namespace jp
  * recovery, 3 nF into the Reverb pot, tone, and the sum with the dry signal.
  *
  * In and out are volts of V2B's plate: the output is what V4B's grid sees, dry + c_returnWeight x wet (the dry
- * source through 3.3M, the wiper through 470k), so Reverb 0 passes the input exactly. Circuit, tank gain, diffuser
+ * source through 3.3M, the wiper through 470k), so Reverb 0 passes the input exactly; processOutputs() also returns
+ * the wet alone before the Reverb pot (c_returnWeight x the return, what Reverb 10 adds). Circuit, tank gain, diffuser
  * and reverb quality as in JaysTwinPedal: High runs diffuser and tank at the host rate, Econ at half the rate
  * between a half-band decimator and interpolator (21 samples of delay at 48 kHz) with half the sections, Off skips
  * the wet path. No kick.
@@ -213,8 +214,22 @@ class TwinSpringTankBlock
         m_countdown = TwinCircuit::c_designInterval;
     }
 
+    /// V4B's grid node (out) and the wet alone at full Reverb (wet = c_returnWeight x the return after Tone, what
+    /// Reverb 10 adds to out), in volts of V2B's plate.
+    struct Outputs
+    {
+        float out;
+        float wet;
+    };
+
     /// V4B's grid node, in volts of V2B's plate, for V2B's plate swing.
     [[nodiscard]] float process(const float plate) noexcept
+    {
+        return processOutputs(plate).out;
+    }
+
+    /// process() and the wet before the Reverb knob, for V2B's plate swing.
+    [[nodiscard]] Outputs processOutputs(const float plate) noexcept
     {
         static_cast<void>(m_tone.next());
         if (--m_countdown == 0)
@@ -224,19 +239,19 @@ class TwinSpringTankBlock
         }
         const float dwell = m_dwell.next();
         const float reverb = m_reverb.next();
-        float wet = 0.0f;
+        float back = 0.0f;
         if (m_quality != ReverbQuality::Off)
         {
             const float driver = m_stages.driver.process(plate * dwell);
             const float returned = tank(driver * TwinCircuit::c_turnsRatio * TwinCircuit::c_tankGain);
-            float back = m_returnHighpass.process(m_stages.recovery.process(returned));
+            back = m_returnHighpass.process(m_stages.recovery.process(returned));
             if (!toneBypassed())
             {
                 back = m_highShelf.process(m_lowShelf.process(back));
             }
-            wet = back * reverb;
         }
-        return plate + TwinCircuit::c_returnWeight * wet;
+        const float wet = back * reverb;
+        return {plate + TwinCircuit::c_returnWeight * wet, TwinCircuit::c_returnWeight * back};
     }
 
     /// Gains of the high and the low shelf in dB for a tone value (0 to 10).

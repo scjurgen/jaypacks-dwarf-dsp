@@ -159,10 +159,14 @@ struct Chain
     {
         float line = 0.0f;
         preamp.process(&x, &line, 1);
-        float wet[2]{};
-        tankL.process(&line, &wet[0], 1);
-        tankR.process(&line, &wet[1], 1);
-        const float* in[2]{&wet[0], &wet[1]};
+        const float* tankIn[1]{&line};
+        float sum[2]{};
+        float wetOnly[2]{};
+        float* outL[2]{&sum[0], &wetOnly[0]};
+        float* outR[2]{&sum[1], &wetOnly[1]};
+        tankL.process(tankIn, outL, 1);
+        tankR.process(tankIn, outR, 1);
+        const float* in[2]{&sum[0], &sum[1]};
         float* out[2]{&y[0], &y[1]};
         cab.process(in, out, 1);
     }

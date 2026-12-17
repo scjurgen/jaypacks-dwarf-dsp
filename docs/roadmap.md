@@ -306,8 +306,8 @@ for three springs) gained nothing with three springs and was not kept. On the Ma
 
 The three sections of Jays Twin as three plugins of their own, to be combined in the Dwarf's graph, for example as a
 stereo amp (plan of 2026-12-16, `.claude/jaystwin-split-three-plugins.md`): Jays TwinPreamp (mono; V2A, tone stack,
-volume and bright, V2B), Jays SpringTank (mono; dwell, driver, diffuser, tank, recovery, a new Tone, Reverb, the sum
-with the dry signal), Jays TwinCab (stereo; per side V4B, power section, cabinet, level). The cut and the stereo
+volume and bright, V2B), Jays SpringTank (mono in; dwell, driver, diffuser, tank, recovery, a new Tone, Reverb, the
+sum with the dry signal; since step 6 a second output with the wet alone), Jays TwinCab (stereo; per side V4B, power section, cabinet, level). The cut and the stereo
 voicing follow AbacDsp's stereo Twin (`examples/jaystwin`, `2068d96`): two SpringTank instances with their springs'
 round trips 3 % shorter and longer, the cabinet's left speaker with its peaks lower and deeper, the right one higher
 and shallower. Decided by the author (2026-12-16): Jays Twin stays as it is (only its page gets a line pointing to
@@ -323,6 +323,7 @@ centre; TwinPreamp gets a Level knob; Length and Spread continuous settings; no 
 | 3 | The three plugins (0.1.0, alpha; `plugins/jaystwinpreamp/`, `plugins/jaysspringtank/`, `plugins/jaystwincab/`) with unit tests (the chain against Jays Twin, Tone, Length, Decay, Dwell, Spread, stereo), host tests (the chain of the three binaries against Jays Twin's, sweeps, stereo channels; `Lv2Host.h` `processAll()` returns every output), `build-dwarf` of each | done |
 | 4 | Documentation: `documentation/JaysTwin/` section "The split" (`TwinSplitExplore.cpp`, `split_tanks.py` after AbacDsp `be7c353`: TwinPreamp's level, Tone, the wet per Tone, the stereo tanks, Length, the speakers per Spread), plugin pages, README, references, snapshots, the see-also line in `docs/plugins/jaystwin.md` | done |
 | 5 | Device: `*Expected.cpp` (`tests/host/TwinSplitExpected.h` shared, the stereo graph as `jaystwincab_expected --chain`) and device tests of the three (`tools/device_tests/twinsplit.py` shared; TwinCab's step `stereo` builds the stereo graph and leaves it loaded for playing), `perf` of each and of the stereo graph; the author listens | device tests and perf done; listening open |
+| 6 | SpringTank wet output (0.2.0; plan `.claude/jaysspringtank-wet-output.md`): a second output Wet, the reverb after Tone and before the Reverb knob (at Wet level 0 dB what Reverb 10 adds to Out), and the setting Wet level (-24 to +24 dB, not on the face); Out unchanged, the chain still Jays Twin. Decided by the author (2026-12-17): Wet independent of Reverb; bypass a don't-care on Wet; the device test plays Out left and Wet right. Unit, host and device tests (`twinsplit.py` benches with any number of inputs and outputs; the generic host test `EveryControlReachesThePlugin` compares every audio output) | done; the author's listening to Wet open |
 
 Found in step 1: the 6G15's return (Fender schematic, H-FA) is the 7025's plate on 100k, .1 uF into the Tone pot, 50k
 linear, whose far end goes through .01 uF to ground; the wiper goes through 250 pF into the 250k Mixer (StewMac's
@@ -379,6 +380,14 @@ of 1.3 (1.21 on the Mac). CPU (`tools/jp.py perf`): TwinPreamp 4.2 points, Sprin
 TwinCab 31.8; the stereo graph as a whole 57.8 to 57.9 points at High and 46.1 to 46.3 with both tanks at Econ, less
 than the sum of the single figures (75.6), for a reason not known. Open: the author's listening (the Tone corners, the
 stereo pair, Length and Spread).
+
+Measured in step 6 (2026-12-17, all device checks pass): on the Mac Wet equals Out minus In at Reverb 10 within 7.5e-9
+(one rounding of the sum) and Out is unchanged (the chain still Jays Twin sample for sample). On the Dwarf
+SpringTank's sine levels (fourteen settings, Reverb 0 and Wet level -24 and +24 dB among them) are within 1.4e-6 dB of
+the Mac on Out and 4.5e-5 dB on Wet; the closest jump margin is Dwell on Wet, 1.23 times the steady step; with every
+control at its maximum Wet peaks at +21.2 dBFS (Wet level +24 dB). The stereo graph per side stays within 0.0006 dB of
+the Mac, its CPU 58.2 points at High and 46.7 at Econ. CPU of SpringTank (`tools/jp.py perf`): see its page. Open: the
+author's listening to Wet.
 
 ## Jays Bman
 

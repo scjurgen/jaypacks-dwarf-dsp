@@ -2,7 +2,8 @@
 
 `plugins/jaysspringtank/` (`jp::JaysSpringTankPedal`), bundle `jaypacks-jaysspringtank.lv2`, URI
 `https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/jaysspringtank`, display name "Jays SpringTank".
-Mono in, mono out, version 0.1.0 (alpha), a reverb plugin. The spring reverb of Jays Twin
+Mono in, two outputs (Out: dry and reverb as the amp mixes them; Wet: the reverb alone), version 0.2.0 (alpha), a
+reverb plugin. The spring reverb of Jays Twin
 (`docs/plugins/jaystwin.md`) as a plugin of its own, with a Tone control and settings beyond a real tank: the send
 and dwell, the 12AT7 driver and its transformer, an input diffuser, the spring tank, the 12AX7 recovery tube and the
 return, mixed with the dry signal as the amp mixes it. It is the middle of three plugins that together are Jays Twin
@@ -21,6 +22,7 @@ flowchart LR
     tank --> recovery["V4A 12AX7 recovery"] --> ret["3 nF, return highpass"] --> tone["Tone: high or low shelf"]
     tone --> reverb["Reverb"] --> sum["+ dry, as at V4B's grid"]
     volts --> sum --> line["/ 16"] --> output([out])
+    tone --> wetlevel["Wet level, / 16"] --> wet([wet])
 ```
 
 - **The reverb of Jays Twin.** `plugins/twinparts/TwinSpringTankBlock.h`, copied from `JaysTwinPedal.h`: the
@@ -45,8 +47,14 @@ flowchart LR
   below 1 kHz at Length 0. Away from Length 0 and at short decays it drifts (1.43 s for Decay 1 at -50 %).
 - **Dwell** -24 to +24 dB: the send into the driver. A quiet signal follows it in dB; a loud one drives the driver
   into clipping (+24 dB on a full-scale chord gives 10.6 dB more wet).
-- Spring, Length and Reverb quality clear the tank when they change; Dwell, Tone and Reverb are smoothed per
-  sample; Decay sets the tank's loop gain at once, without clearing it.
+- **Wet output.** Wet carries the reverb alone, after Tone and before the Reverb knob: at Wet level 0 dB it is what
+  Reverb 10 adds to Out (on the Mac Wet equals Out minus In within 7.5e-9 for the test chord at -12 dBFS, one rounding of the sum;
+  `documentation/JaysTwin/`, `split_summary.txt`), whatever Reverb is
+  set to. Reverb mixes only Out: at Reverb 0 Out is exactly dry and the reverb is still on Wet. Wet level (-24 to
+  +24 dB, a setting) scales Wet alone. With Reverb quality Off Wet is silent. Bypass is checked on Out only (on Wet a
+  don't-care: a bypassed reverb cuts its tail anyway).
+- Spring, Length and Reverb quality clear the tank when they change; Dwell, Tone, Reverb and Wet level are smoothed
+  per sample; Decay sets the tank's loop gain at once, without clearing it.
 
 ## Controls
 
@@ -59,6 +67,7 @@ flowchart LR
 | Decay | 0.5 to 10 s | 3.4 s | Settings only; T60 at low frequencies |
 | Length | -50 to +100 % | 0 % | Settings only; every spring's round trip; a change clears the tank |
 | Reverb quality | Off, Econ, High | High | Settings only; Econ costs much less CPU, Off passes the input; a change clears the tank |
+| Wet level | -24 to +24 dB | 0 dB | Settings only; gain of the Wet output, 0 dB = what Reverb 10 adds to Out |
 
 No presets.
 
@@ -72,6 +81,9 @@ Suggestions, not measurements:
 - Stereo: two SpringTanks, one at Length -3 %, one at +3 %, fed by one TwinPreamp, into the two inputs of TwinCab.
   Keep their other settings equal.
 - Tone towards 3 to 4 tames a bright, splashy reverb; towards 6 to 7 keeps it out of the low end of a full chord.
+- Wet alone: set Reverb to 0 and take Wet into another effect (a delay, a modulation) or to a separate output, and mix
+  it back at the end of the chain; Wet level sets how much. With Reverb above 0 Out already carries some reverb, so
+  the two add up.
 - Directly after the guitar or after another pedal the driver gets less (or more) than in the amp: set Dwell by ear.
   Long Decays and Length +100 % go beyond any real tank: slow, dark, metallic.
 
@@ -80,32 +92,38 @@ Suggestions, not measurements:
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 19.8 | 19.6 to 19.8 |
-| defaults, reverb quality econ | 8.3 | 8.1 to 8.6 |
-| defaults, reverb quality off | 0.8 | 0.7 to 1.2 |
-| defaults, three springs | 26.3 | 26.3 to 26.5 |
-| defaults, one spring | 16.1 | 15.8 to 16.1 |
+| defaults | 19.8 | 19.7 to 19.9 |
+| defaults, reverb quality econ | 8.7 | 8.4 to 8.7 |
+| defaults, reverb quality off | 0.9 | 0.8 to 1.0 |
+| defaults, three springs | 26.6 | 26.5 to 26.8 |
+| defaults, one spring | 16.5 | 16.2 to 16.7 |
 
-Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-16); the binary is 82 kB. Xruns while processing: 0.
+Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 82 kB. Xruns while processing: 0.
 
-Measured 2026-12-16 with tools/jp.py perf: plugin 0.1.0, commit fe76614+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-17 with tools/jp.py perf: plugin 0.2.0, commit 737d452+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
 
-`tests/unit/Plugins/JaysSpringTankPedal_test.cpp` (Reverb 0 exact, each Tone the wet of Tone 5 through its shelf,
-two tanks at -3 and +3 % uncorrelated at equal level, the T60 at Decay 0.5 and 10 s, Dwell +24 dB),
+`tests/unit/Plugins/JaysSpringTankPedal_test.cpp` (Reverb 0 exact, Wet equal to Out minus In at Reverb 10 and the
+same at every Reverb, Wet level an exact gain on Wet only and smoothed, quality Off silent on Wet, in place equal to
+separate buffers, each Tone the wet of Tone 5 through its shelf, two tanks at -3 and +3 % uncorrelated at equal level,
+the T60 at Decay 0.5 and 10 s, Dwell +24 dB),
 `tests/unit/Plugins/TwinParts_test.cpp` (Tone neutral at 5 and back to exactly neutral, Length scaling every round
 trip), `tests/unit/Plugins/JaysTwinChain_test.cpp` (with Jays TwinPreamp and Jays TwinCab against Jays Twin), and
-`tests/host/JaysSpringTank_test.cpp` (through the binary: TTL against the pedal, Tone, Reverb and Dwell swept and
-jumped without clicks, Reverb 0 and quality Off exact, Econ as loud as High, no subnormals in the tail),
+`tests/host/JaysSpringTank_test.cpp` (through the binary: TTL against the pedal, Tone, Reverb, Dwell and Wet level
+swept and jumped without clicks on both outputs, Reverb 0 and quality Off exact on Out, Wet against Out minus In and
+unchanged at Reverb 0, silent at quality Off, Wet level -24 and +24 dB on Wet only, Econ as loud as High, no
+subnormals in the tail),
 `tests/host/JaysTwinChain_test.cpp`; the generic host tests and the memory probe. On the device
 `tools/jp.py test-device jaysspringtank` (with `jaysspringtank_expected`; the shared steps in
-`tools/device_tests/twinsplit.py`): bypass, Reverb 0 and Reverb 10 with the quality Off exact; the level of a sine at
--12 dBFS, after 6 s of silence and 2 s of filling the tank (decay 1.2 s), at Reverb 10 and 5, Dwell +12 dB, three and
-one spring, Econ, Tone 10 and Length -50 and +100 % on 237 Hz, Tone 5 and 0 on 2 kHz, each within 0.001 dB of the Mac
-(2026-12-16); tone, reverb and dwell jumps within 1.3 times the steady step; extremes, silence after noise without
-denormals, addressing, xruns; the CPU is reported, not judged.
+`tools/device_tests/twinsplit.py`; Out on the left audio output, Wet on the right): bypass, Reverb 0 and Reverb 10
+with the quality Off exact on Out; the level of a sine at -12 dBFS on both outputs, after 6 s of silence and 2 s of
+filling the tank (decay 1.2 s), at Reverb 10, 5 and 0, Dwell +12 dB, three and one spring, Econ, Tone 10, Length -50
+and +100 % and Wet level -24 and +24 dB on 237 Hz, Tone 5 and 0 on 2 kHz, each within 0.0001 dB of the Mac
+(2026-12-17); tone, reverb, dwell and wet level jumps within 1.3 times the steady step on both outputs (the closest
+Dwell on Wet, 1.23); extremes (peaks below +20 dBFS on Out and +44 dBFS on Wet; +21.2 dBFS on Wet with every control
+at its maximum), silence after noise without denormals, addressing, xruns; the CPU is reported, not judged.
 
 ## Sources
 

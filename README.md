@@ -134,11 +134,13 @@ The spring reverb of Jays Twin as a reverb plugin, with the face of Fender's rev
 tube driver, the chirping spring tank and the recovery tube, mixed with the dry signal as the amp mixes it. Tone takes
 the sparkle (towards 0) or the low end (towards 10) out of the reverb; Decay (0.5 to 10 s) and the springs' Length
 (-50 to +100 %) go beyond a real tank. Two of them at Length -3 and +3 % give two different tails for a stereo amp.
+A second output, Wet, carries the reverb alone (independent of the Reverb knob, with a Wet level setting), for a
+separate output or another effect.
 
 Page: `docs/plugins/jaysspringtank.md`, charts: `documentation/JaysTwin/` ("The split")
 
-**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysspringtank`); the author's
-listening (the Tone corners, the stereo pair) is open (`docs/roadmap.md`, Jays Twin split).
+**Status:** 0.2.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysspringtank`); the author's
+listening (the Tone corners, the stereo pair, the Wet output) is open (`docs/roadmap.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -220,7 +222,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 9 % (preset Shimmer) | 1648 kB | 58 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.0 kB | 22 kB |
-| `jaysspringtank` | 0.1.0 | 27 % (defaults, three springs) | 626 kB | 82 kB |
+| `jaysspringtank` | 0.2.0 | 27 % (defaults, three springs) | 626 kB | 82 kB |
 | `jaystwin` | 0.5.0 | 50 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
 | `jaystwinpreamp` | 0.1.0 | 5 % (defaults) | 258 kB | 30 kB |

@@ -68,8 +68,8 @@ Measured 2026-12-16 with tools/jp.py perf: plugin 0.1.0, commit fe76614+changes,
 <!-- perf:end -->
 
 The stereo graph of "Using it" (TwinPreamp, two SpringTanks, TwinCab, all at their defaults), measured as a whole in
-the device test on 2026-12-16 (siggen and two meters running beside it, their load subtracted; three runs): 57.8 to
-57.9 points with both tanks at High, 46.1 to 46.3 with both at Econ. That is less than the sum of the single figures
+the device test on 2026-12-16 and 2026-12-17 (siggen and two meters running beside it, their load subtracted; four
+runs): 57.8 to 58.2 points with both tanks at High, 46.1 to 46.7 with both at Econ. That is less than the sum of the single figures
 above and on the other pages (75.6 at High); the reason is not known. With other plugins on the board, Econ on both
 tanks leaves the most room.
 

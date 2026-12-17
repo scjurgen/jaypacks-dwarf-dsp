@@ -221,12 +221,13 @@ void sendStimulus(Instance& instance)
 
 TEST_P(GenericPlugin, EveryControlReachesThePlugin)
 {
-    // the extreme farther from the default must change the audio output or a control output
-    // for a noise input (and, for a plugin with a MIDI input, for the notes of sendStimulus())
+    // the extreme farther from the default must change an audio output (any of them) or a control output
+    // for a noise input on every audio input (and, for a plugin with a MIDI input, for the notes of sendStimulus())
     const auto input = noise(48000);
     Instance referenceInstance(m_library->descriptor(), m_bundle, 48000.0);
     sendStimulus(referenceInstance);
-    const auto reference = referenceInstance.process(input, 128);
+    const std::vector<std::vector<float>> inputs(referenceInstance.audioInputs(), input);
+    const auto reference = referenceInstance.processAll(inputs, input.size(), 128);
     const auto referenceOutputs = referenceInstance.outputs();
     const auto referenceMidi = referenceInstance.takeMidiOut();
     for (const PortInfo& port : controlInputs(m_bundle))
@@ -306,7 +307,7 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         Instance instance(m_library->descriptor(), m_bundle, 48000.0);
         instance.setControl(port.symbol, useMinimum ? port.minimum : port.maximum);
         sendStimulus(instance);
-        const bool audioDiffers = instance.process(input, 128) != reference;
+        const bool audioDiffers = instance.processAll(inputs, input.size(), 128) != reference;
         const bool midiDiffers = instance.takeMidiOut() != referenceMidi;
         EXPECT_TRUE(audioDiffers || midiDiffers || instance.outputs() != referenceOutputs) << port.symbol;
     }

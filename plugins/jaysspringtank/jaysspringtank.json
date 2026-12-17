@@ -5,7 +5,7 @@
   "plugintype": "ReverbPlugin",
   "color": "Reverb",
   "major": 0,
-  "minor": 1,
+  "minor": 2,
   "micro": 0,
   "shortdescription": "The spring reverb of a Fender Twin Reverb, with Tone and settings beyond the real tank",
   "description": [
@@ -13,13 +13,15 @@
     "The face follows Fender's own reverb unit: Dwell is the send level into the driver in dB (0 as on the amp; up makes the driver clip, the tank then gets a compressed, dirtier signal), Tone takes the sparkle out towards 0 (a high shelf, down to -12 dB) and the low end towards 10 (a low shelf, down to -12 dB), 5 leaves the reverb as the amp has it, Reverb is the amp's reverb knob: 0 is exactly dry, 10 the full reverb.",
     "Settings: Spring (two springs like the Twin's long tank, three springs, one spring), Decay (0.5 to 10 s; the long Fender tank is 2.75 to 4 s), Length (every spring shorter or longer, -50 to +100 %; the echoes come faster or slower) and Reverb quality (High; Econ runs the tank at half the sample rate with half the allpass filters per spring and costs much less CPU, the springs chirp less; Off removes the reverb). A new spring type, length or quality clears the tank.",
     "Stereo: two SpringTanks fed the same signal, one at Length -3 % and one at +3 %, give two different tails, as two tanks in two amps would; into Jays TwinCab's two inputs that makes a stereo amp.",
+    "Two outputs: Out is the amp's sum, dry plus the reverb as the Reverb knob mixes it; Wet carries the reverb alone, independent of the Reverb knob (at Reverb 0 Out is exactly dry and the reverb is still on Wet), for a separate output or another effect. The setting Wet level (-24 to +24 dB) sets it; at 0 dB Wet is what Reverb 10 adds to Out. With Reverb quality Off Wet is silent.",
     "Levels: the pedal expects what Jays TwinPreamp delivers. After another pedal or directly after the guitar the driver gets less (or more) signal than in the amp; Dwell sets how hard it is driven."
   ],
   "audio-ports-in": [
     {"name": "In", "symbol": "in"}
   ],
   "audio-ports-out": [
-    {"name": "Out", "symbol": "out"}
+    {"name": "Out", "symbol": "out"},
+    {"name": "Wet", "symbol": "wet"}
   ],
   "ports-control": [
     {"hasUI": 1, "display": "Dwell", "symbol": "dwell", "default": 0, "minimum": -24, "maximum": 24, "unit": "db"},
@@ -30,7 +32,9 @@
     {"hasUI": 0, "display": "Decay", "symbol": "decay", "default": 3.4, "minimum": 0.5, "maximum": 10, "unit": "s"},
     {"hasUI": 0, "display": "Length", "symbol": "length", "default": 0, "minimum": -50, "maximum": 100, "unit": "pc"},
     {"hasUI": 0, "display": "Reverb quality", "symbol": "quality", "default": 2, "property": "enumeration",
-      "listitems": ["Off", "Econ", "High"]}
+      "listitems": ["Off", "Econ", "High"]},
+    {"hasUI": 0, "display": "Wet level", "symbol": "wetLevel", "default": 0, "minimum": -24, "maximum": 24,
+      "unit": "db"}
   ],
   "CPP": {
     "CLASS_NAME": "jp::JaysSpringTankPedal",

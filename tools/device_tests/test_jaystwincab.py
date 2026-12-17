@@ -130,7 +130,7 @@ def check_stereo(bench):
 
 
 def make(audible):
-    bench = Bench("jaystwincab", stereo=True, audible=audible)
+    bench = Bench("jaystwincab", ["inL", "inR"], ["outL", "outR"], audible)
     steps = [
         ("exact", lambda: bench.check_exact([None])),
         ("transfer", lambda: bench.check_transfer(TRANSFER_SETTINGS, TRANSFER_BANDS, reported=[0])),
