@@ -149,6 +149,10 @@ tests deploy them) and leaves the stereo graph loaded for playing, the Dwarf's i
 bench has one input and two outputs: Out on `meter` and the left audio output, Wet on `meterR` and the right one;
 its exact settings are checked on Out only.
 
+The voice pitch shifters (`test_jaysbasement.py`, `test_khansvoice.py`) run on the same bench with the steps of
+`tools/device_tests/voiceshift.py` (bypass; each voice's pitch and level by the meter's tone fit; levels against
+`<name>_expected`; knob jumps, extremes, addressing).
+
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it
 (needs the MIDI interface on the Mac and `python-rtmidi`; its test message has Python tests in

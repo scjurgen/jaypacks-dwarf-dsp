@@ -1478,9 +1478,9 @@ AbacDsp (plan of 2026-12-18, `.claude/twovoices-pitch-shifter.md`). Khans Voice
 | 1 | `dsp/Spectral/PhaseVocoder.h` and PFFFT: the AbacDsp shifter in C++17 without allocation in the processing, read-back at the exact ratio (pitch error 0.0 cent instead of 13.5 cent steps), 8 and 10 frames in use (3 and 6 were dropped as unusable, the author, 2026-12-18), latency 896 and 1152 samples; unit tests; `documentation/PhaseVocoder/` | done |
 | 2 | Optimise the shifter: peaks found once, one cosine and sine per peak (times below) | done |
 | 3 | The plugin `jaysbasement` 0.1.0 (`docs/plugins/jaysbasement.md`), built before step 2 so that it can be heard (the author, 2026-12-18) | done |
-| 4 | Dwarf: build, deploy, snapshot, performance and listening done; device test open | in progress |
+| 4 | Dwarf: build, deploy, snapshot, performance, listening and device test (`test_jaysbasement.py`) | done |
 | 5 | 0.2.0: range -12 to +12, Economy switch (default off: 10 frames), pitch follows the knob in 5 ms, Delay is the total delay (latency taken out) | done |
-| 6 | Khans Voice 0.1.0: 4 voices with switches, delay in ms or note values; added load on the Dwarf 25 % with 4 voices, 21 % with Economy (`tools/jp.py perf`, after polynomial trigonometry, one arctangent per peak and a cached pan) (`docs/plugins/khansvoice.md`) | done, performance and listening done; device test open |
+| 6 | Khans Voice 0.1.0: 4 voices with switches, delay in ms or note values; added load on the Dwarf 25 % with 4 voices, 21 % with Economy (`tools/jp.py perf`, after polynomial trigonometry, one arctangent per peak and a cached pan) (`docs/plugins/khansvoice.md`) | done, performance, listening and device test (`test_khansvoice.py`) done |
 | 6b | Twin Voice (2 voices), on the same code | deferred (the author, 2026-12-18): Khans Voice with two voices on covers it, its presets are there |
 | 7 | Khans Voice: intervals from MIDI notes around middle C | open |
 

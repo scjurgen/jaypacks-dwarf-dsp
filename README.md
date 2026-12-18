@@ -184,7 +184,7 @@ A pitch shifter from an octave down to an octave up, mainly an octaver: a phase 
 
 Page: `docs/plugins/jaysbasement.md`, charts: `documentation/PhaseVocoder/`
 
-**Status:** 0.2.0 alpha. Mac tests pass, performance measured and listened to on the Dwarf; the device test is open
+**Status:** 0.2.0 alpha. Mac tests pass, device test passes, performance measured and listened to on the Dwarf
 (`docs/roadmap.md`, Jays Basement).
 
 <br clear="left">
@@ -198,8 +198,8 @@ Four pitch shifted voices on one phase vocoder, after the harmonizer chords of S
 
 Page: `docs/plugins/khansvoice.md`, charts: `documentation/PhaseVocoder/`
 
-**Status:** 0.1.0 alpha. Mac tests pass, performance measured and listened to on the Dwarf; MIDI input and the device
-test are open (`docs/roadmap.md`, Jays Basement).
+**Status:** 0.1.0 alpha. Mac tests pass, device test passes, performance measured and listened to on the Dwarf; MIDI
+input is open (`docs/roadmap.md`, Jays Basement).
 
 <br clear="left">
 
