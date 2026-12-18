@@ -1,0 +1,31 @@
+{
+  "name": "jayschorus",
+  "displayname": "Jays Chorus",
+  "status": "alpha",
+  "plugintype": "ChorusPlugin",
+  "color": "Chorus",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "silence-tail": 0.1,
+  "shortdescription": "Stereo chorus routed like the Roland Dimension D",
+  "description": [
+    "Two slowly moving delays, one per channel. Each delayed signal is added to its own side and, high passed and inverted, to the other side. One triangle LFO drives both, so one side shifts up while the other shifts down.",
+    "Speed 0 to 10 is 0.1 to 4 Hz. Depth 0 to 10 swings the delays by up to 3 ms; 0 passes the input exactly.",
+    "Input Stereo takes both inputs. Input Mono feeds both channels from the left input, for a mono source."
+  ],
+  "audio-ports-in": [
+    {"name": "In L", "symbol": "inL"},
+    {"name": "In R", "symbol": "inR"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Speed", "symbol": "speed", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Depth", "symbol": "depth", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Input", "symbol": "input", "default": 0, "property": "enumeration", "listitems": ["Stereo", "Mono"]}
+  ],
+  "CPP": {"CLASS_NAME": "jp::JaysChorusPedal", "INCLUDE": "plugins/jayschorus/JaysChorusPedal.h"}
+}

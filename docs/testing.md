@@ -154,6 +154,10 @@ bench with the steps of `tools/device_tests/voiceshift.py` (bypass; each voice's
 fit; levels against `<name>_expected`; knob jumps, extremes, addressing). Jays Tetrachoir's pitch step checks the
 intervals of the scale, and its `hold` step a note outside it.
 
+`test_jayschorus.py` runs on the same bench (exact at Depth 0, levels against `jayschorus_expected` at Speed 10, where
+the level window holds whole periods of the LFO); its step `mono` unplugs the right input to tell the Input settings
+apart.
+
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it
 (needs the MIDI interface on the Mac and `python-rtmidi`; its test message has Python tests in

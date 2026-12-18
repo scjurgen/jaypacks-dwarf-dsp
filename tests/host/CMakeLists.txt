@@ -120,6 +120,18 @@ foreach(
     )
 endforeach()
 
+# expected values for the jayschorus device test (tools/device_tests/test_jayschorus.py)
+add_executable(
+    jayschorus_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysChorusExpected.cpp
+)
+target_include_directories(jayschorus_expected PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(
+    jayschorus_expected
+    SYSTEM
+    PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+)
+
 # expected values for the device tests of the voice pitch shifters (tools/device_tests/test_jaysbasement.py,
 # test_khansvoice.py, test_jaystetrachoir.py); SigGenPedal.h (their signal source) includes the LV2 headers
 add_executable(

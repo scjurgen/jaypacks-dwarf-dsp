@@ -312,6 +312,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jayschorus's mono input changes nothing when both inputs carry the same signal, as here:
+        // tests/host/JaysChorus_test.cpp checks it
+        if (m_bundle.uri.find("/jayschorus") != std::string::npos && port.symbol == "input")
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {
