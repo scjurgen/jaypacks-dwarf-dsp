@@ -57,18 +57,18 @@ would land above Nyquist: an octave up, nothing of the input above 12 kHz is hea
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 10.9 | 10.4 to 10.9 |
-| preset Octave down | 10.7 | 10.4 to 10.8 |
-| preset Fourth down | 10.8 | 10.5 to 11.3 |
-| preset Fifth down | 10.8 | 10.5 to 11.0 |
-| preset Detune down | 11.0 | 10.5 to 11.1 |
-| preset Doubler | 10.8 | 10.6 to 11.1 |
-| defaults, Economy | 8.8 | 8.5 to 9.1 |
-| silent input, defaults | 0.7 | 0.2 to 0.9 |
+| defaults | 10.7 | 10.4 to 10.8 |
+| preset Octave down | 10.8 | 10.4 to 10.9 |
+| preset Fourth down | 10.7 | 10.6 to 11.2 |
+| preset Fifth down | 10.8 | 10.7 to 10.9 |
+| preset Detune down | 11.0 | 10.6 to 11.3 |
+| preset Doubler | 11.0 | 10.7 to 11.2 |
+| defaults, Economy | 9.0 | 8.8 to 9.1 |
+| silent input, defaults | 1.0 | 0.4 to 1.0 |
 
 Memory: the plugin allocates 318 kB when it is created (at 48 kHz, peak 318 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 82 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit 09f22f8+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit 877db99+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Status

@@ -29,6 +29,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Wavetables/WaveTableBank.h`, `WaveTableOscillator.h` | `Wavetables/WavetablesExplore.cpp` | `WavetablesExplore` |
 | `dsp/Delays/MultiTapDelay.h` (also `clear()`), `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, `dsp/Wavetables/BankCarrierSource.h` and `WaveTableBank.h` (also in the Dissanova and Wavetables rows), `plugins/chronochroma/ChronochromaPedal.h` (also `midi()`) | `Chronochroma/ChronochromaExplore.cpp` | `ChronochromaExplore` |
 | `dsp/Spectral/PhaseVocoderPitchShifter.h`, `dsp/Analysis/ToneFit.h`, `tests/unit/TestHelpers.h` | `PhaseVocoder/PhaseVocoderExplore.cpp` | `PhaseVocoderExplore` |
+| `dsp/Analysis/PeakNoteReader.h`, `dsp/Spectral/PhaseVocoderPitchShifter.h`, `dsp/Numbers/Random.h`, `tests/unit/TestHelpers.h` | `PeakPitch/PeakPitchExplore.cpp` | `PeakPitchExplore` |
 | `tests/unit/TestHelpers.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Eigenghost/EigenghostExplore.cpp`, `Wavetables/WavetablesExplore.cpp`, `Chronochroma/ChronochromaExplore.cpp` | `PoleMixingExplore`, `EigenghostExplore`, `WavetablesExplore`, `ChronochromaExplore` |
 
 `dsp/Analysis/SignalStats.h` has no chart (its results are exact sums, covered by

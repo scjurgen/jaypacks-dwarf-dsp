@@ -304,6 +304,14 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jaystetrachoir reads a note from a tone only; key, scale and the intervals follow that note, the fourth
+        // voice is off by default and no voice has Sync: tests/host/JaysTetrachoir_test.cpp checks them
+        if (m_bundle.uri.find("/jaystetrachoir") != std::string::npos &&
+            (port.symbol == "tempo" || port.symbol == "just" || port.symbol == "scale" || port.symbol == "interval4" ||
+             port.symbol == "wet4" || port.symbol == "pan4" || port.symbol == "delay4" || port.symbol == "sync4"))
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {

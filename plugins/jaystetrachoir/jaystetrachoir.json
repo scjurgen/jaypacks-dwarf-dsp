@@ -1,0 +1,68 @@
+{
+  "name": "jaystetrachoir",
+  "displayname": "Jays Tetrachoir",
+  "status": "alpha",
+  "plugintype": "PitchPlugin",
+  "color": "Pitch",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Four voice scale harmonizer for single notes",
+  "description": [
+    "Four voices that follow the played note in a key and scale: each one is an interval counted in scale steps, up to an octave above or below. Single notes only. Mono in, stereo out.",
+    "Key and Scale set the scale; Interval 1 to 4 the voices. A note outside the scale, and silence, keep the last interval. Bends and vibrato carry into the voices.",
+    "Just: each voice a pure 5-limit interval against the played note instead of equal tempered semitones.",
+    "Per voice: a switch (a voice that is off costs no CPU), Delay in ms or, with Sync, a note value at the board tempo, Level and Pan. Dry is one level for the input, in the centre.",
+    "A note is read from 70 Hz to 1.5 kHz. Economy uses a shorter analysis window: less CPU and 6 ms less latency, but notes below about F#2 are read unreliably."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Key", "symbol": "key", "default": 0, "property": "enumeration", "listitems": ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]},
+    {"hasUI": 1, "display": "Scale", "symbol": "scale", "default": 0, "property": "enumeration", "listitems": ["Major", "Natural minor", "Harmonic minor", "Melodic minor", "Dorian", "Phrygian", "Lydian", "Mixolydian", "Locrian"]},
+    {"hasUI": 1, "display": "Interval 1", "symbol": "interval1", "default": 9, "property": "enumeration", "listitems": ["-Octave", "-7th", "-6th", "-5th", "-4th", "-3rd", "-2nd", "Unison", "+2nd", "+3rd", "+4th", "+5th", "+6th", "+7th", "+Octave"]},
+    {"hasUI": 1, "display": "Interval 2", "symbol": "interval2", "default": 11, "property": "enumeration", "listitems": ["-Octave", "-7th", "-6th", "-5th", "-4th", "-3rd", "-2nd", "Unison", "+2nd", "+3rd", "+4th", "+5th", "+6th", "+7th", "+Octave"]},
+    {"hasUI": 1, "display": "Interval 3", "symbol": "interval3", "default": 0, "property": "enumeration", "listitems": ["-Octave", "-7th", "-6th", "-5th", "-4th", "-3rd", "-2nd", "Unison", "+2nd", "+3rd", "+4th", "+5th", "+6th", "+7th", "+Octave"]},
+    {"hasUI": 1, "display": "Interval 4", "symbol": "interval4", "default": 4, "property": "enumeration", "listitems": ["-Octave", "-7th", "-6th", "-5th", "-4th", "-3rd", "-2nd", "Unison", "+2nd", "+3rd", "+4th", "+5th", "+6th", "+7th", "+Octave"]},
+    {"hasUI": 0, "display": "Voice 1", "symbol": "on1", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 1", "symbol": "delay1", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 1", "symbol": "sync1", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 1", "symbol": "wet1", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 1", "symbol": "pan1", "default": -60, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Voice 2", "symbol": "on2", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 2", "symbol": "delay2", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 2", "symbol": "sync2", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 2", "symbol": "wet2", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 2", "symbol": "pan2", "default": -20, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Voice 3", "symbol": "on3", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 3", "symbol": "delay3", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 3", "symbol": "sync3", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 3", "symbol": "wet3", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 3", "symbol": "pan3", "default": 20, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Voice 4", "symbol": "on4", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 4", "symbol": "delay4", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 4", "symbol": "sync4", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 4", "symbol": "wet4", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 4", "symbol": "pan4", "default": 60, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Just", "symbol": "just", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Dry", "symbol": "dry", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Economy", "symbol": "economy", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 40, "maximum": 300, "unit": "bpm", "designation": "beatsPerMinute"}
+  ],
+  "presets": [
+    {"name": "Third Above", "values": {"interval1": 9, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": 0, "interval2": 11, "on2": 0, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "interval3": 0, "on3": 0, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Third Below", "values": {"interval1": 5, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": 0, "interval2": 11, "on2": 0, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "interval3": 0, "on3": 0, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Sixth Above", "values": {"interval1": 12, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": 0, "interval2": 11, "on2": 0, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "interval3": 0, "on3": 0, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Triad Above", "values": {"interval1": 9, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "interval2": 11, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": 60, "interval3": 0, "on3": 0, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Triad Around", "values": {"interval1": 9, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "interval2": 4, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": 60, "interval3": 0, "on3": 0, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Octave Triad", "values": {"interval1": 9, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "interval2": 11, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "interval3": 0, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Seventh Chord Below", "values": {"interval1": 5, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "interval2": 3, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "interval3": 1, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 4, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Four Voices", "values": {"interval1": 9, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "interval2": 11, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "interval3": 4, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "interval4": 0, "on4": 1, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}}
+  ],
+  "CPP": {"CLASS_NAME": "jp::JaysTetrachoirPedal", "INCLUDE": "plugins/jaystetrachoir/JaysTetrachoirPedal.h"}
+}

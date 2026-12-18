@@ -1,8 +1,9 @@
 # Phase vocoder pitch shift
 
 Checks `dsp/Spectral/PhaseVocoderPitchShifter.h`: `PhaseVocoderPitchShifter<Voices>`, one input and `Voices` outputs on a shared
-analysis, each shifting by -12 to +12 semitones.
-Frames of 128 x `frames` samples every 128 samples; Jays Basement and Khans Voice use 10 frames, or 8 with Economy on. All numbers
+analysis, each shifting by -12 to +12 semitones. A caller can read the peaks of a frame between `analyseHop()` and
+`synthesiseHop()` and choose the shifts for that same frame (`documentation/PeakPitch/`).
+Frames of 128 x `frames` samples every 128 samples; Jays Basement, Khans Voice and Jays Tetrachoir use 10 frames, or 8 with Economy on. All numbers
 are at 48 kHz and come from `generated/summary.txt` of `PhaseVocoderExplore`.
 
 | frames | FFT | bin width | latency |

@@ -21,6 +21,7 @@ set(JP_PLUGINS
     chronochroma
     jaysbasement
     khansvoice
+    jaystetrachoir
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
@@ -196,7 +197,7 @@ function(jp_add_plugin name)
     set_property(GLOBAL APPEND PROPERTY JP_PLUGIN_TARGETS ${target})
 
     # the phase vocoder's FFT
-    set(fft_plugins jaysbasement khansvoice)
+    set(fft_plugins jaysbasement khansvoice jaystetrachoir)
     if(name IN_LIST fft_plugins)
         target_link_libraries(${target} PRIVATE jp_pffft)
     endif()

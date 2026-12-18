@@ -2,7 +2,7 @@
   "plugin": "jaysbasement",
   "version": "0.2.0",
   "date": "2026-12-18",
-  "commit": "09f22f8+changes",
+  "commit": "877db99+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,51 +13,51 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 10.88,
-      "min": 10.42,
-      "max": 10.88
-    },
-    {
-      "settings": "preset Octave down",
-      "median": 10.7,
+      "median": 10.73,
       "min": 10.38,
       "max": 10.82
     },
     {
+      "settings": "preset Octave down",
+      "median": 10.85,
+      "min": 10.45,
+      "max": 10.9
+    },
+    {
       "settings": "preset Fourth down",
-      "median": 10.78,
-      "min": 10.47,
-      "max": 11.33
+      "median": 10.72,
+      "min": 10.63,
+      "max": 11.2
     },
     {
       "settings": "preset Fifth down",
-      "median": 10.77,
-      "min": 10.52,
-      "max": 10.96
+      "median": 10.75,
+      "min": 10.65,
+      "max": 10.89
     },
     {
       "settings": "preset Detune down",
-      "median": 11.0,
-      "min": 10.53,
-      "max": 11.1
+      "median": 11.04,
+      "min": 10.62,
+      "max": 11.28
     },
     {
       "settings": "preset Doubler",
-      "median": 10.82,
-      "min": 10.6,
-      "max": 11.12
+      "median": 11.0,
+      "min": 10.65,
+      "max": 11.17
     },
     {
       "settings": "defaults, Economy",
-      "median": 8.78,
-      "min": 8.47,
-      "max": 9.07
+      "median": 9.03,
+      "min": 8.79,
+      "max": 9.14
     },
     {
       "settings": "silent input, defaults",
-      "median": 0.67,
-      "min": 0.18,
-      "max": 0.88
+      "median": 0.97,
+      "min": 0.37,
+      "max": 0.97
     }
   ],
   "memory_kb": {

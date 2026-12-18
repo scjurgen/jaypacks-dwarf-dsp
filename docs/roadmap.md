@@ -1,6 +1,6 @@
 # Roadmap
 
-The step list this project was created with (2026-10-14), w ith the status of
+The step list this project was created with (2026-10-14), w Delith the status of
 each step, and what comes next. Sources are in `docs/references.md`. One step
 is one reviewable commit; update the status table and the step text when a
 step is done or the plan changes. Later plans number their steps from 1 and have their
@@ -1509,6 +1509,32 @@ about the same for noise and a saw chord):
 
 Times of 40 to 149 % measured earlier were from a build without optimisation and are wrong: 2 and 3 voices fit.
 
+
+## Scale harmonizer
+
+A four voice harmonizer for single notes: each voice is a scale interval in a chosen key, the played note read from the
+spectral peaks of the phase vocoder; optional just intonation. A new plugin on `VoiceShifterPedal`, beside Khans
+Voice (plan of 2026-12-18, `.claude/scale-harmonizer.md`): Jays Tetrachoir (`jaystetrachoir`). Chord mode comes later.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Note reading: `dsp/Analysis/PeakNoteReader.h`, peak access and `analyseHop()`/`synthesiseHop()` in the shifter, unit tests, `documentation/PeakPitch/` | done |
+| 2 | `dsp/Numbers/ScaleInterval.h`: nine scales, intervals in scale steps, 5-limit just shifts, unit tests | done |
+| 3 | The plugin `jaystetrachoir` 0.1.0 (`docs/plugins/jaystetrachoir.md`), shift policy in `VoiceShifterPedal`, `FourVoicePorts.h`, host tests, snapshot | done |
+| 4 | Dwarf: `jaystetrachoir_expected`, `test_jaystetrachoir.py`, performance (also Khans Voice and Jays Basement, shared code changed), listening | done: device tests, performance; the author's listening: works fine (2026-12-18) |
+
+Findings of step 1 (10 frames): the right note name from D2 up for tones with a full fundamental; a new note is read
+30 ms after its onset on synthetic tones (95 %: 37 ms) and 38 to 43 ms on guitar recordings (median), so its start
+keeps the previous interval. The window under the strongest peak is 10 dB: with 20 dB the string that the bending
+finger touches was read instead of the note (bends held right 85 %, now 96 %); the price is that a 3rd harmonic 10 dB
+above the first two reads a fifth high. With 8 frames (Economy) notes below about F#2 are unreliable; the plugin keeps
+the switch (the author, 2026-12-18) and its page states the limit.
+
+## Jays Tetrachoir MIDI out
+
+Closed after the measurements (the author, 2026-12-18): sending the read note and the harmony as MIDI needs about 70 ms
+from the attack to avoid wrong notes, which is too much. Results and the design that was considered:
+`documentation/PeakPitch/README.md`, MIDI notes.
 
 ## References
 

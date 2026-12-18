@@ -529,6 +529,56 @@ TEST(PhaseVocoder, OutputDoesNotDependOnTheBlockSize)
     }
 }
 
+TEST(PhaseVocoder, PeaksGiveFrequencyAndPower)
+{
+    for (const size_t frames : {8u, 10u})
+    {
+        jp::PhaseVocoderPitchShifter<1> shifter(frames);
+        const double bin = c_sampleRate / static_cast<double>(c_hop * frames);
+        const double hz = 12.0 * bin;
+        for (size_t n = 0; n < c_hop * 20; ++n)
+        {
+            if (shifter.push(static_cast<float>(
+                    0.5 * std::sin(2.0 * jp::test::c_pi * hz * static_cast<double>(n) / c_sampleRate))))
+            {
+                shifter.analyseHop();
+            }
+        }
+        jp::SpectralPeak strongest{0.f, 0.f};
+        for (size_t i = 0; i < shifter.peakCount(); ++i)
+        {
+            if (shifter.peak(i).power > strongest.power)
+            {
+                strongest = shifter.peak(i);
+            }
+        }
+        EXPECT_NEAR(strongest.frequency * c_sampleRate / (2.0 * jp::test::c_pi), hz, 0.05) << frames;
+        EXPECT_NEAR(std::sqrt(strongest.power), 0.5, 0.005) << frames;
+    }
+}
+
+TEST(PhaseVocoder, AnalyseAndSynthesiseEqualProcessHop)
+{
+    jp::PhaseVocoderPitchShifter<1> whole(10);
+    jp::PhaseVocoderPitchShifter<1> halves(10);
+    whole.setSemitones(0, 4.f);
+    halves.setSemitones(0, 4.f);
+    jp::Random random(23);
+    for (size_t n = 0; n < c_hop * 40; ++n)
+    {
+        const float x = random.uniform() - 0.5f;
+        ASSERT_EQ(whole.output(0), halves.output(0)) << n;
+        const bool full = halves.push(x);
+        ASSERT_EQ(whole.push(x), full);
+        if (full)
+        {
+            whole.processHop();
+            halves.analyseHop();
+            halves.synthesiseHop();
+        }
+    }
+}
+
 TEST(PhaseVocoder, InactiveVoiceIsSilent)
 {
     jp::PhaseVocoderPitchShifter<2> shifter(6);

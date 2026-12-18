@@ -121,7 +121,7 @@ foreach(
 endforeach()
 
 # expected values for the device tests of the voice pitch shifters (tools/device_tests/test_jaysbasement.py,
-# test_khansvoice.py); SigGenPedal.h (their signal source) includes the LV2 headers
+# test_khansvoice.py, test_jaystetrachoir.py); SigGenPedal.h (their signal source) includes the LV2 headers
 add_executable(
     jaysbasement_expected
     ${CMAKE_CURRENT_SOURCE_DIR}/JaysBasementExpected.cpp
@@ -130,10 +130,15 @@ add_executable(
     khansvoice_expected
     ${CMAKE_CURRENT_SOURCE_DIR}/KhansVoiceExpected.cpp
 )
+add_executable(
+    jaystetrachoir_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysTetrachoirExpected.cpp
+)
 foreach(
     expected_tool
     jaysbasement_expected
     khansvoice_expected
+    jaystetrachoir_expected
 )
     target_include_directories(${expected_tool} PRIVATE ${PROJECT_SOURCE_DIR})
     target_include_directories(

@@ -15,6 +15,23 @@
 namespace jp
 {
 
+/// Shifts of VoiceShifterPedal that only the pitch setting changes.
+struct FixedShifts
+{
+    void setSampleRate(float) noexcept {}
+    void reset() noexcept {}
+
+    template <typename Set>
+    void apply(Set&&) noexcept
+    {
+    }
+
+    template <typename Shifter, typename Set>
+    void update(const Shifter&, Set&&) noexcept
+    {
+    }
+};
+
 /**
  * @brief Pitch shifter with Voices voices on one phase vocoder analysis; mono in, stereo out.
  *
@@ -40,9 +57,13 @@ namespace jp
  * position), pitch per hop (5 ms, in semitones, which is the ratio's logarithm; short so that
  * the knob works as a whammy).
  *
+ * Shifts chooses the pitch: FixedShifts leaves it to setPitch(). Another one sets it with
+ * set(voice, semitones) in update(), which sees the analysis of the frame that is about to be shifted
+ * (every hop), and in apply(), called before the settings are snapped.
+ *
  * setSampleRate() allocates the delay lines (LineMs each); process() and the setters are real-time safe.
  */
-template <size_t Voices, int LineMs = 1000>
+template <size_t Voices, int LineMs = 1000, typename Shifts = FixedShifts>
 class VoiceShifterPedal
 {
   public:
@@ -82,6 +103,7 @@ class VoiceShifterPedal
     void setSampleRate(const float sampleRate)
     {
         m_sampleRate = sampleRate;
+        m_shifts.setSampleRate(sampleRate);
         m_fadeStep = 1.f / std::max(1.f, c_fadeMs * 0.001f * sampleRate);
         m_dry.setTimeMs(c_smoothingMs);
         m_dry.setSampleRate(sampleRate);
@@ -105,8 +127,7 @@ class VoiceShifterPedal
 
     void setPitch(const size_t v, const float semitones) noexcept
     {
-        m_voices[v].pitch.setTarget(
-            std::clamp(semitones, Shifter::c_minSemitones, Shifter::c_maxSemitones));
+        m_voices[v].pitch.setTarget(std::clamp(semitones, Shifter::c_minSemitones, Shifter::c_maxSemitones));
     }
 
     void setDelay(const size_t v, const float ms) noexcept
@@ -165,6 +186,8 @@ class VoiceShifterPedal
         m_active = m_wanted;
         updateDelays();
         m_shifters[m_active]->reset();
+        m_shifts.reset();
+        m_shifts.apply(pitchTarget());
         m_dry.snapTo(m_dry.getTarget());
         for (Voice& voice : m_voices)
         {
@@ -255,7 +278,7 @@ class VoiceShifterPedal
         OnePoleSmoother pan;
         OnePoleSmoother delay; // samples
         OnePoleSmoother pitch; // semitones, one step per hop
-        float panned{2.f}; // the pan position the gains are for; 2: none yet
+        float panned{2.f};     // the pan position the gains are for; 2: none yet
         DryWet gains{};
         std::vector<float> line;
     };
@@ -283,6 +306,12 @@ class VoiceShifterPedal
         {
             voice.delay.setTarget(delaySamples(voice));
         }
+    }
+
+    /// What Shifts sets the pitch of a voice with.
+    [[nodiscard]] auto pitchTarget() noexcept
+    {
+        return [this](const size_t v, const float semitones) { setPitch(v, semitones); };
     }
 
     void advanceVoice(Voice& voice) const noexcept
@@ -372,6 +401,8 @@ class VoiceShifterPedal
             m_hold = c_hop * c_frames[m_active];
         }
         Shifter& shifter = *m_shifters[m_active];
+        shifter.analyseHop();
+        m_shifts.update(shifter, pitchTarget());
         for (size_t v = 0; v < Voices; ++v)
         {
             updateVoice(v);
@@ -381,12 +412,17 @@ class VoiceShifterPedal
                 shifter.setSemitones(v, m_voices[v].pitch.next());
             }
         }
-        shifter.processHop();
+        shifter.synthesiseHop();
     }
 
     std::array<std::unique_ptr<Shifter>, c_frames.size()> m_shifters;
     std::array<Voice, Voices> m_voices;
     OnePoleSmoother m_dry;
+
+  protected:
+    Shifts m_shifts{}; // a derived pedal holds its settings
+
+  private:
     float m_sampleRate{48000.f};
     float m_tempo{120.f};
     float m_fade{1.f};

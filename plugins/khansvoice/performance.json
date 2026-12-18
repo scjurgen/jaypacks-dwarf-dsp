@@ -2,7 +2,7 @@
   "plugin": "khansvoice",
   "version": "0.1.0",
   "date": "2026-12-18",
-  "commit": "09f22f8+changes",
+  "commit": "877db99+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,123 +13,123 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 24.68,
-      "min": 24.57,
-      "max": 24.92
+      "median": 24.93,
+      "min": 24.83,
+      "max": 24.95
     },
     {
       "settings": "preset C7 (-2 -5 -8 -12)",
-      "median": 24.63,
+      "median": 24.68,
       "min": 24.57,
-      "max": 24.75
-    },
-    {
-      "settings": "preset C6/9#11 (-3 -6 -8 -10)",
-      "median": 24.73,
-      "min": 24.55,
       "max": 24.78
     },
     {
+      "settings": "preset C6/9#11 (-3 -6 -8 -10)",
+      "median": 24.67,
+      "min": 24.65,
+      "max": 24.8
+    },
+    {
       "settings": "preset C6b9#11 (-3 -6 -8 -11)",
-      "median": 24.8,
-      "min": 24.77,
-      "max": 24.83
+      "median": 24.73,
+      "min": 24.63,
+      "max": 24.85
     },
     {
       "settings": "preset C6sus4 (-3 -5 -7 -12)",
-      "median": 24.85,
-      "min": 24.5,
-      "max": 25.02
+      "median": 25.03,
+      "min": 24.8,
+      "max": 25.08
     },
     {
       "settings": "preset C6 (-3 -5 -8)",
-      "median": 20.58,
-      "min": 20.38,
-      "max": 20.6
+      "median": 20.57,
+      "min": 20.55,
+      "max": 20.72
     },
     {
       "settings": "preset Cdim(b6) (-4 -6 -9)",
-      "median": 20.6,
-      "min": 20.3,
-      "max": 20.62
+      "median": 20.57,
+      "min": 20.48,
+      "max": 20.57
     },
     {
       "settings": "preset C7sus2 (-2 -5 -10)",
-      "median": 20.68,
-      "min": 20.67,
-      "max": 20.73
+      "median": 20.65,
+      "min": 20.6,
+      "max": 20.77
     },
     {
       "settings": "preset Cm6(add11) (-3 -7 -9)",
-      "median": 20.6,
-      "min": 20.55,
-      "max": 20.6
+      "median": 20.73,
+      "min": 20.65,
+      "max": 20.87
     },
     {
       "settings": "preset Csus2 (-5 -10 -12)",
-      "median": 20.43,
-      "min": 20.27,
-      "max": 20.52
+      "median": 20.53,
+      "min": 20.45,
+      "max": 20.65
     },
     {
       "settings": "preset C5 (-5 -12)",
-      "median": 16.1,
-      "min": 15.97,
-      "max": 16.12
-    },
-    {
-      "settings": "preset Octaves (+12 -12)",
-      "median": 16.48,
-      "min": 16.43,
-      "max": 16.57
-    },
-    {
-      "settings": "preset Octave Down (-12)",
-      "median": 11.6,
-      "min": 11.5,
-      "max": 12.05
-    },
-    {
-      "settings": "preset Detune 2",
-      "median": 16.22,
-      "min": 16.2,
+      "median": 16.3,
+      "min": 16.28,
       "max": 16.37
     },
     {
+      "settings": "preset Octaves (+12 -12)",
+      "median": 16.78,
+      "min": 16.72,
+      "max": 16.8
+    },
+    {
+      "settings": "preset Octave Down (-12)",
+      "median": 11.82,
+      "min": 11.5,
+      "max": 11.85
+    },
+    {
+      "settings": "preset Detune 2",
+      "median": 16.53,
+      "min": 16.48,
+      "max": 16.55
+    },
+    {
       "settings": "preset Detune 4",
-      "median": 25.0,
-      "min": 24.93,
-      "max": 25.05
+      "median": 24.95,
+      "min": 24.87,
+      "max": 25.1
     },
     {
       "settings": "preset Detune Echo",
-      "median": 25.18,
-      "min": 25.08,
-      "max": 25.43
+      "median": 25.3,
+      "min": 25.23,
+      "max": 25.3
     },
     {
       "settings": "defaults, Economy",
-      "median": 20.85,
-      "min": 20.68,
-      "max": 20.93
+      "median": 21.13,
+      "min": 20.72,
+      "max": 21.15
     },
     {
       "settings": "defaults, one voice",
-      "median": 11.62,
-      "min": 11.58,
-      "max": 12.03
+      "median": 11.77,
+      "min": 11.67,
+      "max": 11.9
     },
     {
       "settings": "defaults, two voices",
-      "median": 16.13,
-      "min": 16.1,
-      "max": 16.22
+      "median": 16.43,
+      "min": 16.37,
+      "max": 16.48
     },
     {
       "settings": "silent input, defaults",
-      "median": 0.95,
-      "min": 0.79,
-      "max": 1.2
+      "median": 0.48,
+      "min": 0.42,
+      "max": 0.95
     }
   ],
   "memory_kb": {

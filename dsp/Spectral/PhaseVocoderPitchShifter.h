@@ -14,6 +14,13 @@
 namespace jp
 {
 
+/// One spectral peak of the latest analysis frame.
+struct SpectralPeak
+{
+    float frequency; ///< instantaneous, radians per sample
+    float power;     ///< squared amplitude: A * A for a sine of amplitude A on a bin, up to 1.4 dB less between two
+};
+
 namespace detail
 {
 
@@ -100,6 +107,17 @@ class SpectralPeakAnalysis
     [[nodiscard]] size_t bins() const noexcept
     {
         return m_bins;
+    }
+    [[nodiscard]] size_t peakCount() const noexcept
+    {
+        return m_peaks.size();
+    }
+    /// @param index 0 .. peakCount() - 1, by rising bin
+    [[nodiscard]] SpectralPeak peak(const size_t index) const noexcept
+    {
+        // the Hann window halves a sine's peak, which is size / 2 for amplitude 1: size / 4 in total
+        const float scale = 4.f / static_cast<float>(m_size);
+        return {m_peaks[index].frequency, m_power[m_peaks[index].bin] * scale * scale};
     }
 
   private:
@@ -348,6 +366,9 @@ class PitchShiftVoice
  * true it sets what it wants to change and calls processHop(). process() does this for whole
  * blocks. The output does not depend on how the input is split.
  *
+ * A caller that chooses the shifts from the frame that is being shifted calls analyseHop(), reads
+ * the peaks (peakCount(), peak()), sets the shifts and calls synthesiseHop(); processHop() is both.
+ *
  * Every c_hop samples the analysis takes a Hann-windowed FFT of the newest
  * c_hop * frames samples and derives the true frequency of each bin from its phase advance
  * (Flanagan and Golden 1966; Dolson 1986). Each voice writes frames at the distance
@@ -448,7 +469,19 @@ class PhaseVocoderPitchShifter
 
     void processHop() noexcept
     {
+        analyseHop();
+        synthesiseHop();
+    }
+
+    /// First half of processHop(): the analysis of the newest frame.
+    void analyseHop() noexcept
+    {
         m_analysis.process(m_input.data());
+    }
+
+    /// Second half of processHop(): the next c_hop output samples of every voice.
+    void synthesiseHop() noexcept
+    {
         for (size_t v = 0; v < Voices; ++v)
         {
             if (m_active[v])
@@ -460,6 +493,18 @@ class PhaseVocoderPitchShifter
                 m_output[v].fill(0.f);
             }
         }
+    }
+
+    /// Spectral peaks of the latest analysis.
+    [[nodiscard]] size_t peakCount() const noexcept
+    {
+        return m_analysis.peakCount();
+    }
+
+    /// @param index 0 .. peakCount() - 1, by rising frequency bin
+    [[nodiscard]] SpectralPeak peak(const size_t index) const noexcept
+    {
+        return m_analysis.peak(index);
     }
 
     /// Any count of samples; an output may be the input buffer.

@@ -59,8 +59,9 @@ bool apply(Pedal& pedal, const Setting& setting)
     return true;
 }
 
-template <typename Pedal, size_t Voices>
-int run(const int argc, char** argv, const char* name)
+/// set(pedal, setting) applies one setting; false for one the pedal does not have.
+template <typename Pedal, size_t Voices, typename Apply = bool (*)(Pedal&, const Setting&)>
+int run(const int argc, char** argv, const char* name, const Apply set = &apply<Pedal, Voices>)
 {
     Request request;
     if (!parseRequest(argc, argv, 1, request))
@@ -71,7 +72,7 @@ int run(const int argc, char** argv, const char* name)
     pedal.setSampleRate(request.sampleRate);
     for (const Setting& setting : request.settings)
     {
-        if (!apply<Pedal, Voices>(pedal, setting))
+        if (!set(pedal, setting))
         {
             return usage(name, "");
         }
