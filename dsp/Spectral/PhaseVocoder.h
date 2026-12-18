@@ -106,7 +106,7 @@ class PhaseVocoderAnalysis
         pffft_transform_ordered(m_setup, m_time, m_spectrum, m_work, PFFFT_FORWARD);
 
         m_previous.swap(m_bin);
-        std::copy(m_spectrum, m_spectrum + m_size, m_bin.begin());
+        std::copy_n(m_spectrum, m_size, m_bin.begin());
         for (size_t k = 1; k < m_bins; ++k)
         {
             m_power[k] = m_bin[2 * k] * m_bin[2 * k] + m_bin[2 * k + 1] * m_bin[2 * k + 1];
@@ -156,8 +156,8 @@ class PhaseVocoderAnalysis
         m_peaks.clear();
         for (size_t k = 1; k < m_bins; ++k)
         {
-            const float right = k + 1 < m_bins ? m_power[k + 1] : 0.f;
-            if (m_power[k] > m_power[k - 1] && m_power[k] >= right)
+            if (const float right = k + 1 < m_bins ? m_power[k + 1] : 0.f;
+                m_power[k] > m_power[k - 1] && m_power[k] >= right)
             {
                 if (!m_peaks.empty())
                 {
