@@ -1,0 +1,106 @@
+{
+  "plugin": "khansvoice",
+  "version": "0.1.0",
+  "date": "2026-12-18",
+  "commit": "b7b4af0+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 24.67,
+      "min": 24.33,
+      "max": 24.72
+    },
+    {
+      "settings": "preset C7 (-2 -5 -8 -12)",
+      "median": 24.45,
+      "min": 24.4,
+      "max": 24.83
+    },
+    {
+      "settings": "preset C6/9#11 (-3 -6 -8 -10)",
+      "median": 24.58,
+      "min": 24.53,
+      "max": 24.8
+    },
+    {
+      "settings": "preset C6b9#11 (-3 -6 -8 -11)",
+      "median": 24.58,
+      "min": 24.47,
+      "max": 24.68
+    },
+    {
+      "settings": "preset C6sus4 (-3 -5 -7 -12)",
+      "median": 24.7,
+      "min": 24.32,
+      "max": 24.77
+    },
+    {
+      "settings": "preset C6 (-3 -5 -8)",
+      "median": 20.47,
+      "min": 20.42,
+      "max": 20.75
+    },
+    {
+      "settings": "preset Cdim(b6) (-4 -6 -9)",
+      "median": 20.38,
+      "min": 20.37,
+      "max": 20.43
+    },
+    {
+      "settings": "preset C7sus2 (-2 -5 -10)",
+      "median": 20.6,
+      "min": 20.25,
+      "max": 20.65
+    },
+    {
+      "settings": "preset Cm6(add11) (-3 -7 -9)",
+      "median": 20.4,
+      "min": 20.28,
+      "max": 20.6
+    },
+    {
+      "settings": "preset Csus2 (-5 -10 -12)",
+      "median": 20.47,
+      "min": 20.32,
+      "max": 20.68
+    },
+    {
+      "settings": "defaults, Economy",
+      "median": 20.98,
+      "min": 20.6,
+      "max": 21.05
+    },
+    {
+      "settings": "defaults, one voice",
+      "median": 11.78,
+      "min": 11.38,
+      "max": 11.82
+    },
+    {
+      "settings": "defaults, two voices",
+      "median": 16.23,
+      "min": 15.98,
+      "max": 16.5
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.85,
+      "min": 0.68,
+      "max": 1.12
+    }
+  ],
+  "memory_kb": {
+    "allocated": 4768.5,
+    "peak": 4768.5,
+    "counted": "2026-12-18",
+    "binary": 98
+  },
+  "xruns": 0
+}

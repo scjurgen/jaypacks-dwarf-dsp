@@ -1467,6 +1467,43 @@ tempo grid), and a closed gate stops free-running LFOs and pitch shifter windows
 the chorus and phaser of Morphexsynth): the sound is the same, the phase at the next burst is not that of a run that
 never stopped.
 
+## Jays Basement
+
+A pitch shifter (-12 to +12 semitones, fractional), mainly an octaver, on a phase vocoder ported from
+AbacDsp (plan of 2026-12-18, `.claude/twovoices-pitch-shifter.md`). Twin Voice (2 voices) and Khans Voice
+(4 voices, MIDI intervals) follow (`.claude/voice-pitch-plugins.md`).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | `dsp/Spectral/PhaseVocoder.h` and PFFFT: the AbacDsp shifter in C++17 without allocation in the processing, read-back at the exact ratio (pitch error 0.0 cent instead of 13.5 cent steps), 8 and 10 frames in use (3 and 6 were dropped as unusable, the author, 2026-12-18), latency 896 and 1152 samples; unit tests; `documentation/PhaseVocoder/` | done |
+| 2 | Optimise the shifter: peaks found once, one cosine and sine per peak (times below) | done |
+| 3 | The plugin `jaysbasement` 0.1.0 (`docs/plugins/jaysbasement.md`), built before step 2 so that it can be heard (the author, 2026-12-18) | done |
+| 4 | Dwarf: build, deploy and snapshot done; device test, performance, listening | in progress |
+| 5 | 0.2.0: range -12 to +12, Economy switch (default off: 10 frames), pitch follows the knob in 5 ms, Delay is the total delay (latency taken out) | done |
+| 6 | Khans Voice 0.1.0: 4 voices with switches, delay in ms or note values; added load on the Dwarf 25 % with 4 voices, 21 % with Economy (`tools/jp.py perf`, after polynomial trigonometry, one arctangent per peak and a cached pan) (`docs/plugins/khansvoice.md`) | done; device test, performance, listening open |
+| 6b | Twin Voice (2 voices), on the same code | open |
+| 7 | Khans Voice: intervals from MIDI notes around middle C | open |
+
+Findings of step 1:
+
+- Low notes lose harmonics when shifted: partials closer than about 3 bins are not resolved. A clean octave needs a
+  fundamental from about 165 Hz with 8 frames and 110 Hz with 10; at 82 Hz (low E) single harmonics are missing at every
+  frame count. The AbacDsp classes do the same (`documentation/PhaseVocoder/`).
+- On the Dwarf, before step 2, one voice took 21, 40, 54 and 70 % of a 128 sample block for 3, 6, 8 and 10 frames
+  (throwaway benchmark, mean, one core).
+
+Time of the shifter alone on the Dwarf, mean % of a 128 sample period, `-O3`, 2026-12-18 (before -> after step 2;
+about the same for noise and a saw chord):
+
+| Voices | 6 frames | 8 frames (Economy) | 10 frames |
+|---|---|---|---|
+| 1 | 8 -> 5 | 11 -> 7 | 14 -> 8 |
+| 2 | 12 -> 7 | 16 -> 9 | 21 -> 13 |
+| 3 | 16 -> 9 | 22 -> 13 | 29 -> 17 |
+
+Times of 40 to 149 % measured earlier were from a build without optimisation and are wrong: 2 and 3 voices fit.
+
+
 ## References
 
 Bring `docs/references.md` section 2 and the header briefs up to the rules of `CLAUDE.md` ("References"): durable sources,

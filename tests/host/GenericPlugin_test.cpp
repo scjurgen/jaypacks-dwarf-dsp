@@ -298,6 +298,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // khansvoice's tempo acts only on a voice with Sync, which no voice has by default:
+        // tests/host/KhansVoice_test.cpp checks it
+        if (m_bundle.uri.find("/khansvoice") != std::string::npos && port.symbol == "tempo")
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {

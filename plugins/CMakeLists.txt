@@ -19,6 +19,8 @@ set(JP_PLUGINS
     midiscript
     dissanova
     chronochroma
+    jaysbasement
+    khansvoice
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
@@ -193,6 +195,12 @@ function(jp_add_plugin name)
     endif()
     set_property(GLOBAL APPEND PROPERTY JP_PLUGIN_TARGETS ${target})
 
+    # the phase vocoder's FFT
+    set(fft_plugins jaysbasement khansvoice)
+    if(name IN_LIST fft_plugins)
+        target_link_libraries(${target} PRIVATE jp_pffft)
+    endif()
+
     if(name IN_LIST JP_SCRIPTED_PLUGINS)
         target_link_libraries(${target} PRIVATE jp_scripting)
         # the scripts of the plugin and the documents about its script API go into the bundle (not part of the
@@ -272,6 +280,9 @@ function(jp_add_plugin name)
             ${target}-memprobe
             PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/memprobe
         )
+        if(name IN_LIST fft_plugins)
+            target_link_libraries(${target}-memprobe PRIVATE jp_pffft)
+        endif()
         add_test(NAME host.memory.${name} COMMAND ${target}-memprobe --check)
     endif()
 endfunction()

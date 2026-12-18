@@ -1,0 +1,40 @@
+{
+  "name": "jaysbasement",
+  "displayname": "Jays Basement",
+  "status": "alpha",
+  "plugintype": "PitchPlugin",
+  "color": "Pitch",
+  "major": 0,
+  "minor": 2,
+  "micro": 0,
+  "shortdescription": "Pitch shifter from an octave down to an octave up, mainly an octaver",
+  "description": [
+    "A phase vocoder pitch shifter that shifts the mono input by -12 to +12 semitones (fractions included), with a stereo output.",
+    "Pitch is the interval in semitones. Delay (0 to 1000 ms) is the whole delay of the shifted signal against the dry signal, which is never delayed. The shifter itself needs 27 ms (21 ms with Economy, at 48 kHz): that latency is taken out of the setting, and a setting below it gives just the latency.",
+    "Dry and Wet at their minimum mute. Pan places the shifted signal only (constant power, -3 dB in the centre); the dry signal stays in the centre.",
+    "Economy uses a shorter analysis window: less CPU and 6 ms less latency, but low notes lose harmonics earlier."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Pitch", "symbol": "pitch1", "default": -12, "minimum": -12, "maximum": 12, "unit": "semitone"},
+    {"hasUI": 0, "display": "Delay", "symbol": "delay1", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Dry", "symbol": "dry", "default": -60, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Wet", "symbol": "wet1", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan", "symbol": "pan1", "default": 0, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Economy", "symbol": "economy", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"}
+  ],
+  "presets": [
+    {"name": "Octave down", "values": {"pitch1": -12, "delay1": 0, "dry": 0, "wet1": 0, "pan1": 0}},
+    {"name": "Fourth down", "values": {"pitch1": -5, "delay1": 0, "dry": 0, "wet1": 0, "pan1": 0}},
+    {"name": "Fifth down", "values": {"pitch1": -7, "delay1": 0, "dry": 0, "wet1": 0, "pan1": 0}},
+    {"name": "Detune down", "values": {"pitch1": -0.1, "delay1": 36, "dry": 0, "wet1": 0, "pan1": 0}},
+    {"name": "Doubler", "values": {"pitch1": -0.05, "delay1": 51, "dry": 0, "wet1": 0, "pan1": 0}}
+  ],
+  "CPP": {"CLASS_NAME": "jp::JaysBasementPedal", "INCLUDE": "plugins/jaysbasement/JaysBasementPedal.h"}
+}

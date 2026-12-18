@@ -174,6 +174,35 @@ Page: `docs/plugins/jaysbman.md`, charts: `documentation/JaysBman/`
 
 <br clear="left">
 
+### Jays Basement
+
+<a href="docs/plugins/jaysbasement.md"><img src="docs/plugins/images/jaysbasement.png" width="131" alt="jaysbasement in mod-ui" align="left" hspace="12"></a>
+
+A pitch shifter from an octave down to an octave up, mainly an octaver: a phase vocoder shifting the mono input by up to
+12 semitones (fractions included), with a delay for the shifted signal, dry and wet levels, pan and an Economy switch
+(27 ms of latency, 21 ms with Economy, taken out of the delay). The dry signal is not delayed.
+
+Page: `docs/plugins/jaysbasement.md`, charts: `documentation/PhaseVocoder/`
+
+**Status:** 0.2.0 alpha. Mac tests pass, the plugin loads on the Dwarf; the device test, the performance measurement
+and the author's listening are open (`docs/roadmap.md`, Jays Basement).
+
+<br clear="left">
+
+### Khans Voice
+
+<a href="docs/plugins/khansvoice.md"><img src="docs/plugins/images/khansvoice.png" width="131" alt="khansvoice in mod-ui" align="left" hspace="12"></a>
+
+Four pitch shifted voices on one phase vocoder, after the harmonizer chords of Steve Khan: per voice the interval
+(an octave down to an octave up), a switch, a delay in ms or note values, level and pan, with one dry level.
+
+Page: `docs/plugins/khansvoice.md`, charts: `documentation/PhaseVocoder/`
+
+**Status:** 0.1.0 alpha. Mac tests pass, it runs on the Dwarf; MIDI input, the device test, the performance
+measurement and the author's listening are open (`docs/roadmap.md`, Jays Basement).
+
+<br clear="left">
+
 ### Morphexsynth
 
 <a href="docs/plugins/morphexsynth.md"><img src="docs/plugins/images/morphexsynth.png" width="156" alt="morphexsynth in mod-ui" align="left" hspace="12"></a>
@@ -221,11 +250,13 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
+| `jaysbasement` | 0.2.0 | 12 % (preset Detune down) | 316 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
 | `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
+| `khansvoice` | 0.1.0 | 25 % (preset C6sus4 (-3 -5 -7 -12)) | 4768 kB | 98 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
@@ -297,6 +328,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |
 | `third_party/lv2/` | Vendored LV2 headers (ISC) |
 | `third_party/lua/` | Lua 5.4.8 as released (MIT) |
+| `third_party/pffft/` | PFFFT, float transforms, unmodified (BSD-like) |
 | `tests/unit/` | GoogleTest unit tests (one `unit_tests` executable), in the folders of `dsp/` plus `Plugins/` (pedals), `Lv2/` and `Scripting/` |
 | `tests/host/` | Minimal LV2 host, generic tests for every built bundle and integration tests per plugin (`host_tests`), modgui check, `shipahoy_expected`, `eigenghost_expected` (the integration tests of `dissanova` and the others are in the same folder) |
 | `tools/` | `jp.py`: generate, build on the Mac and the Dwarf, install, deploy, test-device; `modui.py`: device client; `device_tests/`: tests on the Dwarf |

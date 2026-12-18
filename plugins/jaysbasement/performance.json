@@ -1,0 +1,70 @@
+{
+  "plugin": "jaysbasement",
+  "version": "0.2.0",
+  "date": "2026-12-18",
+  "commit": "b7b4af0+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 10.83,
+      "min": 10.5,
+      "max": 10.95
+    },
+    {
+      "settings": "preset Octave down",
+      "median": 10.83,
+      "min": 10.4,
+      "max": 11.1
+    },
+    {
+      "settings": "preset Fourth down",
+      "median": 10.78,
+      "min": 10.65,
+      "max": 10.82
+    },
+    {
+      "settings": "preset Fifth down",
+      "median": 10.92,
+      "min": 10.63,
+      "max": 11.0
+    },
+    {
+      "settings": "preset Detune down",
+      "median": 11.13,
+      "min": 10.7,
+      "max": 11.17
+    },
+    {
+      "settings": "preset Doubler",
+      "median": 10.87,
+      "min": 10.72,
+      "max": 11.07
+    },
+    {
+      "settings": "defaults, Economy",
+      "median": 8.97,
+      "min": 8.85,
+      "max": 9.22
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.79,
+      "min": 0.63,
+      "max": 1.13
+    }
+  ],
+  "memory_kb": {
+    "allocated": 316.5,
+    "peak": 316.5,
+    "counted": "2026-12-18",
+    "binary": 82
+  },
+  "xruns": 0
+}

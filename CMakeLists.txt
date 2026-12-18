@@ -25,6 +25,9 @@ add_compile_options(-Wall -Wextra)
 add_subdirectory(third_party/lua)
 add_subdirectory(scripting)
 
+# FFT (C) of the phase vocoder
+add_subdirectory(third_party/pffft)
+
 if(JP_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests/unit)

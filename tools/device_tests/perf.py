@@ -83,6 +83,12 @@ MIDI_SCENARIOS = {
 # per effect: (label, settings over the defaults) measured after the presets, for settings that change the cost but no
 # preset uses
 EXTRA_SETTINGS = {
+    "jaysbasement": [("defaults, Economy", {"economy": 1})],
+    "khansvoice": [
+        ("defaults, Economy", {"economy": 1}),
+        ("defaults, one voice", {"on2": 0, "on3": 0, "on4": 0}),
+        ("defaults, two voices", {"on3": 0, "on4": 0}),
+    ],
     "jaystwin": [
         ("defaults, reverb quality econ", {"quality": 1}),
         ("defaults, reverb quality off", {"quality": 0}),

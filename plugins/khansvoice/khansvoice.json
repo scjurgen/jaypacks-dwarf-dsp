@@ -1,0 +1,67 @@
+{
+  "name": "khansvoice",
+  "displayname": "Khans Voice",
+  "status": "alpha",
+  "plugintype": "PitchPlugin",
+  "color": "Pitch",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Four voice pitch shifter: play a note, hear a chord",
+  "description": [
+    "Four pitch shifted voices on one phase vocoder, after the harmonizer chords of guitarist Steve Khan: the played note on top, the voices below (or above, up to an octave each way). Mono in, stereo out.",
+    "Per voice: Pitch in semitones (fractions included), a switch (a voice that is off costs no CPU), Delay in ms or, with Sync, a note value at the board tempo, Level and Pan. Dry is one level for the input, in the centre.",
+    "The delay is the whole delay of a shifted voice. The shifter itself needs 27 ms (21 ms with Economy, at 48 kHz): that latency is taken out, and a shorter setting gives just the latency.",
+    "Economy uses a shorter analysis window: less CPU and 6 ms less latency, but low notes lose harmonics earlier. Low chords lose harmonics when shifted down."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Pitch 1", "symbol": "pitch1", "default": -3, "minimum": -12, "maximum": 12, "unit": "semitone"},
+    {"hasUI": 1, "display": "Pitch 2", "symbol": "pitch2", "default": -5, "minimum": -12, "maximum": 12, "unit": "semitone"},
+    {"hasUI": 1, "display": "Pitch 3", "symbol": "pitch3", "default": -8, "minimum": -12, "maximum": 12, "unit": "semitone"},
+    {"hasUI": 1, "display": "Pitch 4", "symbol": "pitch4", "default": -10, "minimum": -12, "maximum": 12, "unit": "semitone"},
+    {"hasUI": 0, "display": "Voice 1", "symbol": "on1", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 1", "symbol": "delay1", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 1", "symbol": "sync1", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 1", "symbol": "wet1", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 1", "symbol": "pan1", "default": -60, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Voice 2", "symbol": "on2", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 2", "symbol": "delay2", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 2", "symbol": "sync2", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 2", "symbol": "wet2", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 2", "symbol": "pan2", "default": -20, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Voice 3", "symbol": "on3", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 3", "symbol": "delay3", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 3", "symbol": "sync3", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 3", "symbol": "wet3", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 3", "symbol": "pan3", "default": 20, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Voice 4", "symbol": "on4", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Delay 4", "symbol": "delay4", "default": 0, "minimum": 0, "maximum": 1000, "unit": "ms"},
+    {"hasUI": 0, "display": "Sync 4", "symbol": "sync4", "default": 0, "property": "enumeration", "listitems": ["Off", "1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1"]},
+    {"hasUI": 0, "display": "Level 4", "symbol": "wet4", "default": -6, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Pan 4", "symbol": "pan4", "default": 60, "minimum": -100, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Dry", "symbol": "dry", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Economy", "symbol": "economy", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 40, "maximum": 300, "unit": "bpm", "designation": "beatsPerMinute"}
+  ],
+  "presets": [
+    {"name": "C7 (-2 -5 -8 -12)", "values": {"pitch1": -2, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -5, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -8, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -12, "on4": 1, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "C6/9#11 (-3 -6 -8 -10)", "values": {"pitch1": -3, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -6, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -8, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -10, "on4": 1, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "C6b9#11 (-3 -6 -8 -11)", "values": {"pitch1": -3, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -6, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -8, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -11, "on4": 1, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "C6sus4 (-3 -5 -7 -12)", "values": {"pitch1": -3, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -5, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -7, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -12, "on4": 1, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "C6 (-3 -5 -8)", "values": {"pitch1": -3, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -5, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -8, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -10, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Cdim(b6) (-4 -6 -9)", "values": {"pitch1": -4, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -6, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -9, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -10, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "C7sus2 (-2 -5 -10)", "values": {"pitch1": -2, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -5, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -10, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -10, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Cm6(add11) (-3 -7 -9)", "values": {"pitch1": -3, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -7, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -9, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -10, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Csus2 (-5 -10 -12)", "values": {"pitch1": -5, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -60, "pitch2": -10, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -20, "pitch3": -12, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 20, "pitch4": -10, "on4": 0, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 60, "dry": 0}},
+    {"name": "Detune 4", "values": {"pitch1": -0.14, "on1": 1, "delay1": 0, "sync1": 0, "wet1": -6, "pan1": -100, "pitch2": 0.07, "on2": 1, "delay2": 0, "sync2": 0, "wet2": -6, "pan2": -40, "pitch3": -0.07, "on3": 1, "delay3": 0, "sync3": 0, "wet3": -6, "pan3": 40, "pitch4": 0.14, "on4": 1, "delay4": 0, "sync4": 0, "wet4": -6, "pan4": 100, "dry": -3}},
+    {"name": "Detune Echo", "values": {"pitch1": -0.14, "on1": 1, "delay1": 0, "sync1": 8, "wet1": -6, "pan1": -100, "pitch2": 0.07, "on2": 1, "delay2": 0, "sync2": 11, "wet2": -6, "pan2": -40, "pitch3": -0.07, "on3": 1, "delay3": 0, "sync3": 13, "wet3": -6, "pan3": 40, "pitch4": 0.14, "on4": 1, "delay4": 0, "sync4": 14, "wet4": -6, "pan4": 100, "dry": -3}}
+  ],
+  "CPP": {"CLASS_NAME": "jp::KhansVoicePedal", "INCLUDE": "plugins/khansvoice/KhansVoicePedal.h"}
+}
