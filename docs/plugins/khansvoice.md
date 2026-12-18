@@ -60,11 +60,16 @@ dry 0 dB.
 | C7sus2 (-2 -5 -10) | #18 |
 | Cm6(add11) (-3 -7 -9) | from "Blue Zone 41" |
 | Csus2 (-5 -10 -12) | #46 |
+| C5 (-5 -12) | not Khan's: fourth and octave below, voices at -60 and 60 % |
 
 The chord names say what one played note sounds as, with that note as the root (written C); the chord moves with every
 note. C6/9#11, C6b9#11 and Cm6(add11) have no fifth.
 
-Two detune presets, all four voices at -6 dB, dry at -3 dB, pitches -14, +7, -7 and +14 cents, pans -100, -40, 40 and
+Two further presets: **Octaves (+12 -12)**, one voice an octave up and one an octave down, -60 and 60 %; **Octave
+Down (-12)**, one voice in the centre at +3 dB without the dry signal. **Detune 2** is two voices at -10 and +10
+cents, -100 and 100 %, -6 dB each, dry at -3 dB.
+
+Two detune presets with all four voices at -6 dB, dry at -3 dB, pitches -14, +7, -7 and +14 cents, pans -100, -40, 40 and
 100 %: **Detune 4** without delay, **Detune Echo** with the voices at 1/8, 1/4, 1/4 D and 1/2 of the board tempo, so
 four echoes an eighth apart.
 
@@ -100,5 +105,7 @@ Nyquist. A guitar chord as input is shifted as a whole; single notes sound clean
 
 ## Status
 
-0.1.0 alpha. Mac tests pass and the plugin runs on the Dwarf. MIDI input for the intervals, the device integration
-test, the official performance measurement and the author's listening are open (`docs/roadmap.md`, Jays Basement).
+0.1.0 alpha. Mac tests pass, performance measured on the Dwarf (the presets from C5 (-5 -12) on and both detune
+presets are not in the table yet). The author's listening (2026-12-18): very good with Economy off, good with
+Economy on when playing above about the low A. MIDI input for the intervals and the device integration test are open
+(`docs/roadmap.md`, Jays Basement).

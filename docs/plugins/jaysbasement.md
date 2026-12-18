@@ -73,5 +73,6 @@ Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit b7b4af0+changes,
 
 ## Status
 
-0.2.0 alpha. Mac tests pass and the plugin loads on the Dwarf. The device integration test, the performance
-measurement and the author's listening are open (`docs/roadmap.md`, Jays Basement).
+0.2.0 alpha. Mac tests pass, performance measured on the Dwarf. The author's listening (2026-12-18): very good with
+Economy off, good with Economy on when playing above about the low A. The device integration test is open
+(`docs/roadmap.md`, Jays Basement).

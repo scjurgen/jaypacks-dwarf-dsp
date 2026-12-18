@@ -184,8 +184,8 @@ A pitch shifter from an octave down to an octave up, mainly an octaver: a phase 
 
 Page: `docs/plugins/jaysbasement.md`, charts: `documentation/PhaseVocoder/`
 
-**Status:** 0.2.0 alpha. Mac tests pass, the plugin loads on the Dwarf; the device test, the performance measurement
-and the author's listening are open (`docs/roadmap.md`, Jays Basement).
+**Status:** 0.2.0 alpha. Mac tests pass, performance measured and listened to on the Dwarf; the device test is open
+(`docs/roadmap.md`, Jays Basement).
 
 <br clear="left">
 
@@ -198,8 +198,8 @@ Four pitch shifted voices on one phase vocoder, after the harmonizer chords of S
 
 Page: `docs/plugins/khansvoice.md`, charts: `documentation/PhaseVocoder/`
 
-**Status:** 0.1.0 alpha. Mac tests pass, it runs on the Dwarf; MIDI input, the device test, the performance
-measurement and the author's listening are open (`docs/roadmap.md`, Jays Basement).
+**Status:** 0.1.0 alpha. Mac tests pass, performance measured and listened to on the Dwarf; MIDI input and the device
+test are open (`docs/roadmap.md`, Jays Basement).
 
 <br clear="left">
 
@@ -321,8 +321,8 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 
 | Path | Content |
 |---|---|
-| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, and the test plugins `probe`, `siggen`, `meter` |
+| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

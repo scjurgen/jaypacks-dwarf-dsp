@@ -1,6 +1,6 @@
 # Roadmap
 
-The step list this project was created with (2026-10-14), with the status of
+The step list this project was created with (2026-10-14), w ith the status of
 each step, and what comes next. Sources are in `docs/references.md`. One step
 is one reviewable commit; update the status table and the step text when a
 step is done or the plan changes. Later plans number their steps from 1 and have their
@@ -1470,19 +1470,25 @@ never stopped.
 ## Jays Basement
 
 A pitch shifter (-12 to +12 semitones, fractional), mainly an octaver, on a phase vocoder ported from
-AbacDsp (plan of 2026-12-18, `.claude/twovoices-pitch-shifter.md`). Twin Voice (2 voices) and Khans Voice
-(4 voices, MIDI intervals) follow (`.claude/voice-pitch-plugins.md`).
+AbacDsp (plan of 2026-12-18, `.claude/twovoices-pitch-shifter.md`). Khans Voice
+(4 voices, MIDI intervals) follows; Twin Voice (2 voices) is deferred (`.claude/voice-pitch-plugins.md`).
 
 | Step | Content | Status |
 |---|---|---|
 | 1 | `dsp/Spectral/PhaseVocoder.h` and PFFFT: the AbacDsp shifter in C++17 without allocation in the processing, read-back at the exact ratio (pitch error 0.0 cent instead of 13.5 cent steps), 8 and 10 frames in use (3 and 6 were dropped as unusable, the author, 2026-12-18), latency 896 and 1152 samples; unit tests; `documentation/PhaseVocoder/` | done |
 | 2 | Optimise the shifter: peaks found once, one cosine and sine per peak (times below) | done |
 | 3 | The plugin `jaysbasement` 0.1.0 (`docs/plugins/jaysbasement.md`), built before step 2 so that it can be heard (the author, 2026-12-18) | done |
-| 4 | Dwarf: build, deploy and snapshot done; device test, performance, listening | in progress |
+| 4 | Dwarf: build, deploy, snapshot, performance and listening done; device test open | in progress |
 | 5 | 0.2.0: range -12 to +12, Economy switch (default off: 10 frames), pitch follows the knob in 5 ms, Delay is the total delay (latency taken out) | done |
-| 6 | Khans Voice 0.1.0: 4 voices with switches, delay in ms or note values; added load on the Dwarf 25 % with 4 voices, 21 % with Economy (`tools/jp.py perf`, after polynomial trigonometry, one arctangent per peak and a cached pan) (`docs/plugins/khansvoice.md`) | done; device test, performance, listening open |
-| 6b | Twin Voice (2 voices), on the same code | open |
+| 6 | Khans Voice 0.1.0: 4 voices with switches, delay in ms or note values; added load on the Dwarf 25 % with 4 voices, 21 % with Economy (`tools/jp.py perf`, after polynomial trigonometry, one arctangent per peak and a cached pan) (`docs/plugins/khansvoice.md`) | done, performance and listening done; device test open |
+| 6b | Twin Voice (2 voices), on the same code | deferred (the author, 2026-12-18): Khans Voice with two voices on covers it, its presets are there |
 | 7 | Khans Voice: intervals from MIDI notes around middle C | open |
+
+Listening (the author, 2026-12-18): very good with Economy off; good with Economy on, when playing above about the low A.
+
+Knob lag (the author, 2026-12-18): turning a knob in the web UI, the sound trails it, with every knob, so probably the
+web UI and not the shifter (LV2 and websocket `param_set` followed within about 30 ms). Open: check with a MIDI CC on
+Pitch.
 
 Findings of step 1:
 
