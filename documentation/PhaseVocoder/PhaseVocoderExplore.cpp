@@ -1,4 +1,4 @@
-// Charts of jp::PhaseVocoderAnalysis and PhaseVocoderVoice (dsp/Spectral/PhaseVocoder.h) for
+// Charts of jp::PhaseVocoderPitchShifter (dsp/Spectral/PhaseVocoderPitchShifter.h) for
 // documentation/PhaseVocoder: the pitch error over the shift against what a frame distance
 // rounded once would give, signal to residual over the shift, level and residual over the input
 // frequency, and the spectrum of a saw shifted an octave down.
@@ -17,7 +17,7 @@
 #include <vector>
 
 #include "dsp/Analysis/ToneFit.h"
-#include "dsp/Spectral/PhaseVocoder.h"
+#include "dsp/Spectral/PhaseVocoderPitchShifter.h"
 #include "tests/unit/TestHelpers.h"
 
 namespace
@@ -25,19 +25,18 @@ namespace
 using jp::test::c_pi;
 using jp::test::toDb;
 constexpr double c_fs{48000.0};
-constexpr size_t c_hop{jp::PhaseVocoderAnalysis::c_hop};
+constexpr size_t c_hop{jp::PhaseVocoderPitchShifter<1>::c_hop};
 constexpr std::array<size_t, 2> c_frames{8, 10};
 
 std::vector<float> shift(const std::vector<float>& input, const size_t frames, const float semitones)
 {
-    jp::PhaseVocoderAnalysis analysis(frames);
-    jp::PhaseVocoderVoice voice(frames);
-    std::vector<float> out(input.size() / c_hop * c_hop);
-    for (size_t at = 0; at < out.size(); at += c_hop)
-    {
-        analysis.process(input.data() + at);
-        voice.process(analysis, semitones, out.data() + at);
-    }
+    jp::PhaseVocoderPitchShifter<1> shifter(frames);
+    shifter.setSemitones(0, semitones);
+    // one hop of buffering: feed one more hop of silence and drop the first one
+    std::vector<float> out(input.size() / c_hop * c_hop + c_hop, 0.f);
+    std::copy_n(input.begin(), out.size() - c_hop, out.begin());
+    shifter.process(out.data(), {out.data()}, out.size());
+    out.erase(out.begin(), out.begin() + c_hop);
     out.erase(out.begin(), out.begin() + 12032);
     return out;
 }
@@ -267,8 +266,8 @@ int main(const int argc, char** argv)
     summary << "Latency (samples, ms at 48 kHz):";
     for (const size_t frames : c_frames)
     {
-        summary << "  " << frames << " frames " << c_hop * (frames - 1) << " ("
-                << 1000.0 * static_cast<double>(c_hop * (frames - 1)) / c_fs << ")";
+        summary << "  " << frames << " frames " << c_hop * frames << " ("
+                << 1000.0 * static_cast<double>(c_hop * frames) / c_fs << ")";
     }
     summary << "\n";
     writePitch(dir, summary);

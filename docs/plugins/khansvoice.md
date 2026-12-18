@@ -14,7 +14,7 @@ flowchart LR
     input -- "dry, centred" --> mix
 ```
 
-One analysis (`dsp/Spectral/PhaseVocoder.h`, `documentation/PhaseVocoder/`) feeds four voices. The code is
+One analysis (`dsp/Spectral/PhaseVocoderPitchShifter.h`, `documentation/PhaseVocoder/`) feeds four voices. The code is
 `plugins/voiceparts/VoiceShifterPedal.h`, shared with Jays Basement.
 
 ## Controls
@@ -78,24 +78,30 @@ four echoes an eighth apart.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 24.7 | 24.3 to 24.7 |
-| preset C7 (-2 -5 -8 -12) | 24.4 | 24.4 to 24.8 |
-| preset C6/9#11 (-3 -6 -8 -10) | 24.6 | 24.5 to 24.8 |
-| preset C6b9#11 (-3 -6 -8 -11) | 24.6 | 24.5 to 24.7 |
-| preset C6sus4 (-3 -5 -7 -12) | 24.7 | 24.3 to 24.8 |
-| preset C6 (-3 -5 -8) | 20.5 | 20.4 to 20.8 |
-| preset Cdim(b6) (-4 -6 -9) | 20.4 | 20.4 to 20.4 |
-| preset C7sus2 (-2 -5 -10) | 20.6 | 20.2 to 20.6 |
-| preset Cm6(add11) (-3 -7 -9) | 20.4 | 20.3 to 20.6 |
-| preset Csus2 (-5 -10 -12) | 20.5 | 20.3 to 20.7 |
-| defaults, Economy | 21.0 | 20.6 to 21.1 |
-| defaults, one voice | 11.8 | 11.4 to 11.8 |
-| defaults, two voices | 16.2 | 16.0 to 16.5 |
-| silent input, defaults | 0.8 | 0.7 to 1.1 |
+| defaults | 24.7 | 24.6 to 24.9 |
+| preset C7 (-2 -5 -8 -12) | 24.6 | 24.6 to 24.8 |
+| preset C6/9#11 (-3 -6 -8 -10) | 24.7 | 24.6 to 24.8 |
+| preset C6b9#11 (-3 -6 -8 -11) | 24.8 | 24.8 to 24.8 |
+| preset C6sus4 (-3 -5 -7 -12) | 24.9 | 24.5 to 25.0 |
+| preset C6 (-3 -5 -8) | 20.6 | 20.4 to 20.6 |
+| preset Cdim(b6) (-4 -6 -9) | 20.6 | 20.3 to 20.6 |
+| preset C7sus2 (-2 -5 -10) | 20.7 | 20.7 to 20.7 |
+| preset Cm6(add11) (-3 -7 -9) | 20.6 | 20.6 to 20.6 |
+| preset Csus2 (-5 -10 -12) | 20.4 | 20.3 to 20.5 |
+| preset C5 (-5 -12) | 16.1 | 16.0 to 16.1 |
+| preset Octaves (+12 -12) | 16.5 | 16.4 to 16.6 |
+| preset Octave Down (-12) | 11.6 | 11.5 to 12.1 |
+| preset Detune 2 | 16.2 | 16.2 to 16.4 |
+| preset Detune 4 | 25.0 | 24.9 to 25.1 |
+| preset Detune Echo | 25.2 | 25.1 to 25.4 |
+| defaults, Economy | 20.9 | 20.7 to 20.9 |
+| defaults, one voice | 11.6 | 11.6 to 12.0 |
+| defaults, two voices | 16.1 | 16.1 to 16.2 |
+| silent input, defaults | 0.9 | 0.8 to 1.2 |
 
-Memory: the plugin allocates 4768 kB when it is created (at 48 kHz, peak 4768 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 98 kB. Xruns while processing: 0.
+Memory: the plugin allocates 4774 kB when it is created (at 48 kHz, peak 4774 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 98 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.1.0, commit b7b4af0+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-18 with tools/jp.py perf: plugin 0.1.0, commit 09f22f8+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Limits

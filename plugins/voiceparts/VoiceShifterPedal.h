@@ -10,7 +10,7 @@
 #include "dsp/Numbers/NoteValue.h"
 #include "dsp/Numbers/PanLaw.h"
 #include "dsp/Parameters/ParameterSmoothing.h"
-#include "dsp/Spectral/PhaseVocoder.h"
+#include "dsp/Spectral/PhaseVocoderPitchShifter.h"
 
 namespace jp
 {
@@ -46,7 +46,8 @@ template <size_t Voices, int LineMs = 1000>
 class VoiceShifterPedal
 {
   public:
-    static constexpr size_t c_hop{PhaseVocoderAnalysis::c_hop};
+    using Shifter = PhaseVocoderPitchShifter<Voices>;
+    static constexpr size_t c_hop{Shifter::c_hop};
     static constexpr std::array<size_t, 3> c_frames{10, 8}; // Economy off, on
     static constexpr float c_maxDelayMs{1000.f};            // of the ms setting
     static constexpr size_t c_syncCount{17};                // note values up to 1/1
@@ -64,7 +65,7 @@ class VoiceShifterPedal
     {
         for (size_t f = 0; f < c_frames.size(); ++f)
         {
-            m_engines[f] = std::make_unique<Engine>(c_frames[f]);
+            m_shifters[f] = std::make_unique<Shifter>(c_frames[f]);
         }
         for (Voice& voice : m_voices)
         {
@@ -105,7 +106,7 @@ class VoiceShifterPedal
     void setPitch(const size_t v, const float semitones) noexcept
     {
         m_voices[v].pitch.setTarget(
-            std::clamp(semitones, PhaseVocoderVoice::c_minSemitones, PhaseVocoderVoice::c_maxSemitones));
+            std::clamp(semitones, Shifter::c_minSemitones, Shifter::c_maxSemitones));
     }
 
     void setDelay(const size_t v, const float ms) noexcept
@@ -163,7 +164,7 @@ class VoiceShifterPedal
     {
         m_active = m_wanted;
         updateDelays();
-        clearEngine();
+        m_shifters[m_active]->reset();
         m_dry.snapTo(m_dry.getTarget());
         for (Voice& voice : m_voices)
         {
@@ -172,14 +173,11 @@ class VoiceShifterPedal
                 smoother->snapTo(smoother->getTarget());
             }
             std::fill(voice.line.begin(), voice.line.end(), 0.f);
-            voice.block.fill(0.f);
             voice.computing = voice.wanted;
             voice.gain = voice.wanted ? 1.f : 0.f;
             voice.hold = 0;
             voice.age = voice.line.size();
         }
-        m_input.fill(0.f);
-        m_position = 0;
         m_write = 0;
         m_fade = 1.f;
         m_hold = 0;
@@ -195,15 +193,17 @@ class VoiceShifterPedal
             const float dry = m_dry.next() * x * c_centreGain;
             float left = dry;
             float right = dry;
-            for (Voice& voice : m_voices)
+            Shifter& shifter = *m_shifters[m_active];
+            for (size_t v = 0; v < Voices; ++v)
             {
+                Voice& voice = m_voices[v];
                 if (!voice.computing)
                 {
                     voice.line[m_write] = 0.f;
                     continue;
                 }
                 advanceVoice(voice);
-                voice.line[m_write] = voice.block[m_position] * m_fade;
+                voice.line[m_write] = shifter.output(v) * m_fade;
                 const float y = voice.wet.next() * read(voice) * voice.gain;
                 const float position = voice.pan.next();
                 if (position != voice.panned) // cos and sin only while the pan moves
@@ -217,11 +217,9 @@ class VoiceShifterPedal
             out[0][i] = left;
             out[1][i] = right;
             m_write = m_write + 1 == m_voices[0].line.size() ? 0 : m_write + 1;
-            m_input[m_position] = x;
-            if (++m_position == c_hop)
+            if (shifter.push(x))
             {
                 processHop();
-                m_position = 0;
             }
         }
     }
@@ -244,21 +242,6 @@ class VoiceShifterPedal
     }
 
   private:
-    struct Engine
-    {
-        explicit Engine(const size_t frames)
-            : analysis(frames)
-        {
-            for (auto& voice : voices)
-            {
-                voice = std::make_unique<PhaseVocoderVoice>(frames);
-            }
-        }
-
-        PhaseVocoderAnalysis analysis;
-        std::array<std::unique_ptr<PhaseVocoderVoice>, Voices> voices;
-    };
-
     struct Voice
     {
         float delayMs{0.f};
@@ -272,7 +255,6 @@ class VoiceShifterPedal
         OnePoleSmoother pan;
         OnePoleSmoother delay; // samples
         OnePoleSmoother pitch; // semitones, one step per hop
-        std::array<float, c_hop> block{};
         float panned{2.f}; // the pan position the gains are for; 2: none yet
         DryWet gains{};
         std::vector<float> line;
@@ -325,7 +307,7 @@ class VoiceShifterPedal
         Voice& voice = m_voices[v];
         if (voice.wanted && !voice.computing)
         {
-            m_engines[m_active]->voices[v]->reset();
+            m_shifters[m_active]->resetVoice(v);
             for (auto* smoother : {&voice.wet, &voice.pan, &voice.delay, &voice.pitch})
             {
                 smoother->snapTo(smoother->getTarget());
@@ -337,7 +319,6 @@ class VoiceShifterPedal
         else if (!voice.wanted && voice.gain == 0.f)
         {
             voice.computing = false;
-            voice.block.fill(0.f);
         }
     }
 
@@ -378,40 +359,33 @@ class VoiceShifterPedal
         }
     }
 
-    void clearEngine() noexcept
-    {
-        Engine& engine = *m_engines[m_active];
-        engine.analysis.reset();
-        for (auto& voice : engine.voices)
-        {
-            voice->reset();
-        }
-    }
-
+    /// What changes between two hops: the frame count after its fade out, the voices and their pitch.
     void processHop() noexcept
     {
         if (m_wanted != m_active && m_fade == 0.f)
         {
+            Shifter& next = *m_shifters[m_wanted];
+            next.reset();
+            next.adoptInput(*m_shifters[m_active]);
             m_active = m_wanted;
             updateDelays();
-            clearEngine();
             m_hold = c_hop * c_frames[m_active];
         }
-        Engine& engine = *m_engines[m_active];
-        engine.analysis.process(m_input.data());
+        Shifter& shifter = *m_shifters[m_active];
         for (size_t v = 0; v < Voices; ++v)
         {
             updateVoice(v);
+            shifter.setActive(v, m_voices[v].computing);
             if (m_voices[v].computing)
             {
-                engine.voices[v]->process(engine.analysis, m_voices[v].pitch.next(), m_voices[v].block.data());
+                shifter.setSemitones(v, m_voices[v].pitch.next());
             }
         }
+        shifter.processHop();
     }
 
-    std::array<std::unique_ptr<Engine>, c_frames.size()> m_engines;
+    std::array<std::unique_ptr<Shifter>, c_frames.size()> m_shifters;
     std::array<Voice, Voices> m_voices;
-    std::array<float, c_hop> m_input{};
     OnePoleSmoother m_dry;
     float m_sampleRate{48000.f};
     float m_tempo{120.f};
@@ -420,7 +394,6 @@ class VoiceShifterPedal
     size_t m_hold{0};
     size_t m_wanted{0};
     size_t m_active{0};
-    size_t m_position{0};
     size_t m_write{0};
 };
 

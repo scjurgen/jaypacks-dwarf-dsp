@@ -1,13 +1,16 @@
 # Phase vocoder pitch shift
 
-Checks `dsp/Spectral/PhaseVocoder.h`: one analysis feeds any number of voices, each shifting by -12 to +12 semitones.
+Checks `dsp/Spectral/PhaseVocoderPitchShifter.h`: `PhaseVocoderPitchShifter<Voices>`, one input and `Voices` outputs on a shared
+analysis, each shifting by -12 to +12 semitones.
 Frames of 128 x `frames` samples every 128 samples; Jays Basement and Khans Voice use 10 frames, or 8 with Economy on. All numbers
 are at 48 kHz and come from `generated/summary.txt` of `PhaseVocoderExplore`.
 
-| frames | FFT | bin width | latency of the shifter | of the plugin (one hop more) |
-|---|---|---|---|---|
-| 8 | 1024 | 46.9 Hz | 896 samples, 18.7 ms | 21.3 ms |
-| 10 | 1280 | 37.5 Hz | 1152 samples, 24.0 ms | 26.7 ms |
+| frames | FFT | bin width | latency |
+|---|---|---|---|
+| 8 | 1024 | 46.9 Hz | 1024 samples, 21.3 ms |
+| 10 | 1280 | 37.5 Hz | 1280 samples, 26.7 ms |
+
+The latency is the FFT size: the window and one hop of buffering.
 
 ## Pitch
 
@@ -41,6 +44,12 @@ Shown for -5 and +7 semitones. Shifting down, a low E (82 Hz) comes out within 0
 
 A bin that would land above Nyquist is left out, so it cannot fold back. Sines of 13 to 22 kHz an octave up come out
 below -100 dB. The price: an octave up, nothing of the input above 12 kHz is heard.
+
+## Sweeping the pitch
+
+A frame advances its phase by the distance from the frame before, not by the one chosen now. The unit test
+`PhaseVocoder.SweepingThePitchKeepsTheLevel` sweeps a 2 kHz sine by +-12 semitones twice a second: the level stays
+within -0.2 and +0.1 dB for 6, 8 and 10 frames. With the wrong distance it drops by 2.2 to 5.8 dB.
 
 ## Low notes with harmonics
 

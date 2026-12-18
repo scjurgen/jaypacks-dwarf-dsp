@@ -1475,7 +1475,7 @@ AbacDsp (plan of 2026-12-18, `.claude/twovoices-pitch-shifter.md`). Khans Voice
 
 | Step | Content | Status |
 |---|---|---|
-| 1 | `dsp/Spectral/PhaseVocoder.h` and PFFFT: the AbacDsp shifter in C++17 without allocation in the processing, read-back at the exact ratio (pitch error 0.0 cent instead of 13.5 cent steps), 8 and 10 frames in use (3 and 6 were dropped as unusable, the author, 2026-12-18), latency 896 and 1152 samples; unit tests; `documentation/PhaseVocoder/` | done |
+| 1 | `dsp/Spectral/PhaseVocoderPitchShifter.h` and PFFFT: the AbacDsp shifter in C++17 without allocation in the processing, read-back at the exact ratio (pitch error 0.0 cent instead of 13.5 cent steps), 8 and 10 frames in use (3 and 6 were dropped as unusable, the author, 2026-12-18), latency 1024 and 1280 samples; unit tests; `documentation/PhaseVocoder/` | done |
 | 2 | Optimise the shifter: peaks found once, one cosine and sine per peak (times below) | done |
 | 3 | The plugin `jaysbasement` 0.1.0 (`docs/plugins/jaysbasement.md`), built before step 2 so that it can be heard (the author, 2026-12-18) | done |
 | 4 | Dwarf: build, deploy, snapshot, performance, listening and device test (`test_jaysbasement.py`) | done |

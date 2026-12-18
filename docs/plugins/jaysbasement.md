@@ -14,7 +14,7 @@ flowchart LR
     input -- "dry, centred" --> mix
 ```
 
-The vocoder is `dsp/Spectral/PhaseVocoder.h` (charts and limits in `documentation/PhaseVocoder/`). It runs on the
+The vocoder is `dsp/Spectral/PhaseVocoderPitchShifter.h` (charts and limits in `documentation/PhaseVocoder/`). It runs on the
 pedal's own grid of 128 samples, so the output does not depend on the host's block size.
 
 **Delay is the whole delay.** The dry signal is not delayed. The shifter itself needs 27 ms (21 ms with Economy, at
@@ -57,18 +57,18 @@ would land above Nyquist: an octave up, nothing of the input above 12 kHz is hea
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 10.8 | 10.5 to 10.9 |
-| preset Octave down | 10.8 | 10.4 to 11.1 |
-| preset Fourth down | 10.8 | 10.7 to 10.8 |
-| preset Fifth down | 10.9 | 10.6 to 11.0 |
-| preset Detune down | 11.1 | 10.7 to 11.2 |
-| preset Doubler | 10.9 | 10.7 to 11.1 |
-| defaults, Economy | 9.0 | 8.8 to 9.2 |
-| silent input, defaults | 0.8 | 0.6 to 1.1 |
+| defaults | 10.9 | 10.4 to 10.9 |
+| preset Octave down | 10.7 | 10.4 to 10.8 |
+| preset Fourth down | 10.8 | 10.5 to 11.3 |
+| preset Fifth down | 10.8 | 10.5 to 11.0 |
+| preset Detune down | 11.0 | 10.5 to 11.1 |
+| preset Doubler | 10.8 | 10.6 to 11.1 |
+| defaults, Economy | 8.8 | 8.5 to 9.1 |
+| silent input, defaults | 0.7 | 0.2 to 0.9 |
 
-Memory: the plugin allocates 316 kB when it is created (at 48 kHz, peak 316 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 82 kB. Xruns while processing: 0.
+Memory: the plugin allocates 318 kB when it is created (at 48 kHz, peak 318 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 82 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit b7b4af0+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit 09f22f8+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Status

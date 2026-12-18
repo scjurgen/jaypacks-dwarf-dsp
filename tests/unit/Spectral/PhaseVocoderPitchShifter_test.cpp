@@ -9,20 +9,26 @@
 
 #include "dsp/Analysis/ToneFit.h"
 #include "dsp/Numbers/Random.h"
-#include "dsp/Spectral/PhaseVocoder.h"
+#include "dsp/Spectral/PhaseVocoderPitchShifter.h"
 #include "tests/unit/TestHelpers.h"
 
 namespace
 {
 
 constexpr double c_sampleRate{48000.0};
-constexpr size_t c_hop{jp::PhaseVocoderAnalysis::c_hop};
+constexpr size_t c_hop{jp::PhaseVocoderPitchShifter<1>::c_hop};
+
+/// One hop in, one hop out: the output of the hop before, so c_hop behind the analysis.
+void hopThrough(jp::PhaseVocoderPitchShifter<1>& shifter, const float* in, const float semitones, float* out)
+{
+    shifter.setSemitones(0, semitones);
+    shifter.process(in, {out}, c_hop);
+}
 
 /// Sine of amplitude 0.5 through one voice, the first quarter second dropped.
 std::vector<float> shiftSine(const size_t frames, const double hz, const float semitones, const size_t blocks = 500)
 {
-    jp::PhaseVocoderAnalysis analysis(frames);
-    jp::PhaseVocoderVoice voice(frames);
+    jp::PhaseVocoderPitchShifter<1> shifter(frames);
     std::vector<float> out;
     std::array<float, c_hop> in{};
     std::array<float, c_hop> block{};
@@ -33,8 +39,7 @@ std::vector<float> shiftSine(const size_t frames, const double hz, const float s
         {
             x = static_cast<float>(0.5 * std::sin(2.0 * jp::test::c_pi * hz * static_cast<double>(n++) / c_sampleRate));
         }
-        analysis.process(in.data());
-        voice.process(analysis, semitones, block.data());
+        hopThrough(shifter, in.data(), semitones, block.data());
         if (b >= 94)
         {
             out.insert(out.end(), block.begin(), block.end());
@@ -237,14 +242,12 @@ TEST(PhaseVocoder, PitchLevelAndResidual)
 
 TEST(PhaseVocoder, SilenceStaysSilent)
 {
-    jp::PhaseVocoderAnalysis analysis(6);
-    jp::PhaseVocoderVoice voice(6);
+    jp::PhaseVocoderPitchShifter<1> shifter(6);
     const std::array<float, c_hop> in{};
     std::array<float, c_hop> out{};
     for (int b = 0; b < 100; ++b)
     {
-        analysis.process(in.data());
-        voice.process(analysis, -7.f, out.data());
+        hopThrough(shifter, in.data(), -7.f, out.data());
         for (const float y : out)
         {
             ASSERT_EQ(y, 0.f);
@@ -260,10 +263,10 @@ TEST(PhaseVocoder, ShiftOutsideTheRangeIsClamped)
 
 TEST(PhaseVocoder, VoicesShareOneAnalysisAndResetRepeats)
 {
-    jp::PhaseVocoderAnalysis analysis(8);
-    jp::PhaseVocoderVoice first(8);
-    jp::PhaseVocoderVoice second(8);
-    jp::PhaseVocoderVoice alone(8);
+    jp::PhaseVocoderPitchShifter<2> both(8);
+    jp::PhaseVocoderPitchShifter<1> alone(8);
+    both.setSemitones(0, -3.f);
+    both.setSemitones(1, -8.f);
     std::array<float, c_hop> in{};
     std::array<float, c_hop> a{};
     std::array<float, c_hop> b{};
@@ -278,16 +281,12 @@ TEST(PhaseVocoder, VoicesShareOneAnalysisAndResetRepeats)
             {
                 x = random.uniform() - 0.5f;
             }
-            analysis.process(in.data());
-            first.process(analysis, -3.f, a.data());
-            second.process(analysis, -8.f, b.data());
-            alone.process(analysis, -8.f, c.data());
+            both.process(in.data(), {a.data(), b.data()}, c_hop);
+            hopThrough(alone, in.data(), -8.f, c.data());
             ASSERT_EQ(b, c);
             run.insert(run.end(), a.begin(), a.end());
         }
-        analysis.reset();
-        first.reset();
-        second.reset();
+        both.reset();
         alone.reset();
     }
     EXPECT_EQ(runs[0], runs[1]);
@@ -297,8 +296,7 @@ TEST(PhaseVocoder, NoiseKeepsItsLevelAndStaysBounded)
 {
     for (const size_t frames : {6u, 8u, 10u})
     {
-        jp::PhaseVocoderAnalysis analysis(frames);
-        jp::PhaseVocoderVoice voice(frames);
+        jp::PhaseVocoderPitchShifter<1> shifter(frames);
         jp::Random random(3);
         std::array<float, c_hop> in{};
         std::array<float, c_hop> out{};
@@ -311,8 +309,7 @@ TEST(PhaseVocoder, NoiseKeepsItsLevelAndStaysBounded)
             {
                 x = random.uniform() - 0.5f;
             }
-            analysis.process(in.data());
-            voice.process(analysis, -5.f, out.data());
+            hopThrough(shifter, in.data(), -5.f, out.data());
             for (size_t i = 0; i < c_hop; ++i)
             {
                 inEnergy += static_cast<double>(in[i]) * in[i];
@@ -328,12 +325,11 @@ TEST(PhaseVocoder, NoiseKeepsItsLevelAndStaysBounded)
     }
 }
 
-TEST(PhaseVocoder, LatencyIsTheWindowLessOneHop)
+TEST(PhaseVocoder, LatencyIsTheWindow)
 {
     for (const size_t frames : {6u, 8u, 10u})
     {
-        jp::PhaseVocoderAnalysis analysis(frames);
-        jp::PhaseVocoderVoice voice(frames);
+        jp::PhaseVocoderPitchShifter<1> shifter(frames);
         jp::Random random(11);
         std::vector<float> in(c_hop * 400);
         std::vector<float> out(in.size());
@@ -343,8 +339,7 @@ TEST(PhaseVocoder, LatencyIsTheWindowLessOneHop)
         }
         for (size_t at = 0; at < in.size(); at += c_hop)
         {
-            analysis.process(in.data() + at);
-            voice.process(analysis, 0.f, out.data() + at);
+            hopThrough(shifter, in.data() + at, 0.f, out.data() + at);
         }
         size_t best = 0;
         double bestSum = 0.0;
@@ -362,7 +357,8 @@ TEST(PhaseVocoder, LatencyIsTheWindowLessOneHop)
             }
         }
         std::printf("[ vocoder  ] frames %2zu latency %4zu samples\n", frames, best);
-        EXPECT_EQ(best, c_hop * (frames - 1));
+        EXPECT_EQ(best, c_hop * frames);
+        EXPECT_EQ(shifter.latency(), c_hop * frames);
     }
 }
 
@@ -387,8 +383,7 @@ TEST(PhaseVocoder, WhatWouldLandAboveNyquistDoesNotFoldBack)
 
 TEST(PhaseVocoder, SweepingThePitchStaysBounded)
 {
-    jp::PhaseVocoderAnalysis analysis(6);
-    jp::PhaseVocoderVoice voice(6);
+    jp::PhaseVocoderPitchShifter<1> shifter(6);
     std::array<float, c_hop> in{};
     std::array<float, c_hop> out{};
     size_t n = 0;
@@ -398,8 +393,7 @@ TEST(PhaseVocoder, SweepingThePitchStaysBounded)
         {
             x = static_cast<float>(0.5 * std::sin(2.0 * jp::test::c_pi * 440.0 * static_cast<double>(n++) / 48000.0));
         }
-        analysis.process(in.data());
-        voice.process(analysis, 12.f * std::sin(static_cast<float>(b) * 0.02f), out.data());
+        hopThrough(shifter, in.data(), 12.f * std::sin(static_cast<float>(b) * 0.02f), out.data());
         for (const float y : out)
         {
             ASSERT_LT(std::abs(y), 1.f);
@@ -414,8 +408,7 @@ TEST(PhaseVocoder, SameOutputAsTheMethodWrittenOutBinByBin)
     {
         for (int kind = 0; kind < 3; ++kind)
         {
-            jp::PhaseVocoderAnalysis analysis(frames);
-            jp::PhaseVocoderVoice voice(frames);
+            jp::PhaseVocoderPitchShifter<1> shifter(frames);
             ReferenceVocoder reference(frames);
             jp::Random random(5);
             std::array<float, c_hop> in{};
@@ -447,18 +440,138 @@ TEST(PhaseVocoder, SameOutputAsTheMethodWrittenOutBinByBin)
                     }
                 }
                 const float semitones = b < 500 ? -5.f : b < 1000 ? 7.f : -12.f + static_cast<float>(b % 100) * 0.24f;
-                analysis.process(in.data());
-                voice.process(analysis, semitones, out.data());
-                reference.process(in.data(), semitones, expected.data());
+                hopThrough(shifter, in.data(), semitones, out.data()); // the hop before
                 for (size_t i = 0; i < c_hop; ++i)
                 {
                     difference += std::pow(static_cast<double>(out[i]) - expected[i], 2);
                     energy += static_cast<double>(expected[i]) * expected[i];
                 }
+                reference.process(in.data(), semitones, expected.data());
             }
             const double db = 10.0 * std::log10(difference / energy + 1e-30);
             std::printf("[ vocoder  ] frames %2zu signal %d against the reference %6.1f dB\n", frames, kind, db);
             EXPECT_LT(db, -40.0);
         }
     }
+}
+
+TEST(PhaseVocoder, SweepingThePitchKeepsTheLevel)
+{
+    // a high sine and a fast sweep: a frame advancing by the wrong distance cancels its neighbours
+    constexpr double c_hz{2000.0};
+    constexpr size_t c_chunk{512};
+    for (const size_t frames : {6u, 8u, 10u})
+    {
+        jp::PhaseVocoderPitchShifter<1> shifter(frames);
+        std::vector<float> out(c_hop * 1500);
+        std::array<float, c_hop> in{};
+        size_t n = 0;
+        for (size_t at = 0; at < out.size(); at += c_hop)
+        {
+            const double seconds = static_cast<double>(at) / c_sampleRate;
+            for (float& x : in)
+            {
+                x = static_cast<float>(0.5 *
+                                       std::sin(2.0 * jp::test::c_pi * c_hz * static_cast<double>(n++) / c_sampleRate));
+            }
+            const auto semitones = static_cast<float>(12.0 * std::sin(2.0 * jp::test::c_pi * 2.0 * seconds));
+            hopThrough(shifter, in.data(), semitones, out.data() + at);
+        }
+        double lowest = 100.0;
+        double highest = -100.0;
+        float step = 0.f;
+        for (size_t at = 24000; at + c_chunk < out.size(); at += c_chunk)
+        {
+            double energy = 0.0;
+            for (size_t i = at; i < at + c_chunk; ++i)
+            {
+                energy += static_cast<double>(out[i]) * out[i];
+                step = std::max(step, std::abs(out[i + 1] - out[i]));
+            }
+            const double db = jp::test::toDb(std::sqrt(energy / c_chunk) / (0.5 / std::sqrt(2.0)));
+            lowest = std::min(lowest, db);
+            highest = std::max(highest, db);
+        }
+        // the largest step of a sine of this amplitude an octave up
+        const double allowed = 0.5 * 2.0 * jp::test::c_pi * 2.0 * c_hz / c_sampleRate;
+        std::printf("[ vocoder  ] frames %2zu sweep: level %+5.2f to %+5.2f dB, step %4.2f\n", frames, lowest, highest,
+                    step / allowed);
+        EXPECT_GT(lowest, -1.0);
+        EXPECT_LT(highest, 0.5);
+        EXPECT_LT(step, 1.1 * allowed);
+    }
+}
+
+TEST(PhaseVocoder, OutputDoesNotDependOnTheBlockSize)
+{
+    std::vector<float> in(20000);
+    jp::Random random(13);
+    for (float& x : in)
+    {
+        x = random.uniform() - 0.5f;
+    }
+    const auto run = [&in](const size_t block)
+    {
+        jp::PhaseVocoderPitchShifter<1> shifter(8);
+        shifter.setSemitones(0, 7.f);
+        std::vector<float> data = in; // in place
+        for (size_t at = 0; at < data.size(); at += block)
+        {
+            const size_t count = std::min(block, data.size() - at);
+            shifter.process(data.data() + at, {data.data() + at}, count);
+        }
+        return data;
+    };
+    const std::vector<float> expected = run(c_hop);
+    for (const size_t block : {1u, 16u, 37u, 512u})
+    {
+        EXPECT_EQ(run(block), expected) << block;
+    }
+}
+
+TEST(PhaseVocoder, InactiveVoiceIsSilent)
+{
+    jp::PhaseVocoderPitchShifter<2> shifter(6);
+    shifter.setActive(1, false);
+    jp::Random random(17);
+    std::array<float, c_hop> in{};
+    std::array<float, c_hop> first{};
+    std::array<float, c_hop> second{};
+    float loudest = 0.f;
+    for (int b = 0; b < 50; ++b)
+    {
+        for (float& x : in)
+        {
+            x = random.uniform() - 0.5f;
+        }
+        shifter.process(in.data(), {first.data(), second.data()}, c_hop);
+        for (size_t i = 0; i < c_hop; ++i)
+        {
+            loudest = std::max(loudest, std::abs(first[i]));
+            ASSERT_EQ(second[i], 0.f);
+        }
+    }
+    EXPECT_GT(loudest, 0.1f);
+}
+
+TEST(PhaseVocoder, AdoptedInputContinuesTheStream)
+{
+    jp::PhaseVocoderPitchShifter<1> first(8);
+    jp::PhaseVocoderPitchShifter<1> second(8);
+    jp::PhaseVocoderPitchShifter<1> whole(8);
+    std::vector<float> in(c_hop * 40);
+    jp::Random random(19);
+    for (float& x : in)
+    {
+        x = random.uniform() - 0.5f;
+    }
+    // hand over in the middle of the first hop: the second shifter must see that hop from its start
+    std::vector<float> out(in.size());
+    std::vector<float> expected(in.size());
+    constexpr size_t c_split{50};
+    first.process(in.data(), {out.data()}, c_split);
+    second.adoptInput(first);
+    second.process(in.data() + c_split, {out.data() + c_split}, in.size() - c_split);
+    whole.process(in.data(), {expected.data()}, in.size());
+    EXPECT_EQ(out, expected);
 }

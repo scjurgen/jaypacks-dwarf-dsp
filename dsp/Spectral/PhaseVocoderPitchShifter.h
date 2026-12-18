@@ -1,8 +1,10 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <vector>
 
 #include "dsp/Numbers/FastTrig.h"
@@ -12,54 +14,18 @@
 namespace jp
 {
 
-/**
- * @brief Phase vocoder pitch shifter, an octave down to an octave up: one analysis of the input
- * feeds any number of voices.
- *
- * Every c_hop samples PhaseVocoderAnalysis takes a Hann-windowed FFT of the newest
- * c_hop * frames samples and derives the true frequency of each bin from its phase advance
- * (Flanagan and Golden 1966; Dolson 1986). A PhaseVocoderVoice writes frames at the distance
- * c_hop * 2^(semitones / 12), overlap-adds them and reads that stretched signal back at
- * 2^(semitones / 12) samples per output sample (linear interpolation). Only spectral peaks advance their phase; every
- * other bin keeps its analysis phase relation to the nearest peak (identity phase locking, Laroche and Dolson 1999).
- *
- * ## Cost
- *
- * Locked to its peak, every bin of a region is the analysis bin turned by the same angle
- * (synthesis phase of the peak minus its analysis phase). So the analysis finds the peaks once
- * for all voices and derives phase and frequency there only, and a voice needs one cosine and
- * sine per peak and one complex multiplication per bin. The angle only needs the phase advance
- * of the peak, one arctangent of this bin times the conjugate of the one before. Arctangents,
- * sines and cosines are polynomials over all peaks at once (dsp/Numbers/FastTrig.h). The angle
- * each bin was turned by is kept: with the analysis phase of the frame before it is the synthesis phase of whichever
- * bin is a peak next.
- *
- * ## Fractional frame distance
- *
- * Frames start on whole samples, the wanted distance is not whole. Rounding it once per setting
- * would quantise the pitch (13.5 cents around unison), and reading each rounded distance back as
- * one block would make the pitch jump between two values from frame to frame. So the voice reads
- * at the exact ratio from a fractional position, and places each frame on the whole sample next
- * to that position. The phase of a frame advances by the distance from the frame before it, which
- * is the distance chosen for that frame before, not the one chosen now. The level is normalised by
- * the exact distance, so it does not ripple with the rounding.
- *
- * ## Latency and range
- *
- * The output lags the input by c_hop * (frames - 1) samples. The shift is clamped to
- * PhaseVocoderVoice::c_minSemitones .. c_maxSemitones. DC and Nyquist are discarded. Shifting up,
- * the bins that would land above Nyquist are left out, so they cannot fold back.
- *
- * Real-time: construction allocates, process() does not.
- */
-class PhaseVocoderAnalysis
+namespace detail
+{
+
+/// Windows and transforms the newest frame, finds the spectral peaks and the phase advance and frequency of each.
+class SpectralPeakAnalysis
 {
   public:
     static constexpr size_t c_hop{128};
     static constexpr size_t c_maxFrames{10};
 
     /// @param frames overlapping frames, the FFT size is c_hop * frames: 6, 8 or 10
-    explicit PhaseVocoderAnalysis(const size_t frames)
+    explicit SpectralPeakAnalysis(const size_t frames)
         : m_frames(frames)
         , m_size(c_hop * frames)
         , m_bins(m_size / 2)
@@ -83,7 +49,7 @@ class PhaseVocoderAnalysis
         m_cross.resize(2 * m_bins);
     }
 
-    ~PhaseVocoderAnalysis()
+    ~SpectralPeakAnalysis()
     {
         pffft_aligned_free(m_work);
         pffft_aligned_free(m_spectrum);
@@ -91,8 +57,8 @@ class PhaseVocoderAnalysis
         pffft_destroy_setup(m_setup);
     }
 
-    PhaseVocoderAnalysis(const PhaseVocoderAnalysis&) = delete;
-    PhaseVocoderAnalysis& operator=(const PhaseVocoderAnalysis&) = delete;
+    SpectralPeakAnalysis(const SpectralPeakAnalysis&) = delete;
+    SpectralPeakAnalysis& operator=(const SpectralPeakAnalysis&) = delete;
 
     /// Push c_hop samples and analyse the newest size() samples.
     void process(const float* input) noexcept
@@ -137,7 +103,7 @@ class PhaseVocoderAnalysis
     }
 
   private:
-    friend class PhaseVocoderVoice;
+    friend class PitchShiftVoice;
 
     static constexpr float c_pi{3.14159265358979323846f};
     static constexpr float c_twoPi{6.28318530717958647693f};
@@ -213,15 +179,15 @@ class PhaseVocoderAnalysis
 };
 
 
-/// One shifted voice of a PhaseVocoderAnalysis (see there for the method).
-class PhaseVocoderVoice
+/// One shifted output of a SpectralPeakAnalysis: turns the peak regions, overlap-adds and resamples one hop.
+class PitchShiftVoice
 {
   public:
     static constexpr float c_minSemitones{-12.f};
     static constexpr float c_maxSemitones{12.f};
 
     /// @param frames as of the analysis that will drive this voice
-    explicit PhaseVocoderVoice(const size_t frames)
+    explicit PitchShiftVoice(const size_t frames)
         : m_size(c_hop * frames)
         , m_bins(m_size / 2)
         , m_hops(frames, c_hop)
@@ -231,13 +197,13 @@ class PhaseVocoderVoice
         , m_cos(m_bins, 0.f)
         , m_sin(m_bins, 0.f)
         , m_setup(pffft_new_setup(static_cast<int>(m_size), PFFFT_REAL))
-        , m_spectrum(PhaseVocoderAnalysis::allocate(m_size))
-        , m_time(PhaseVocoderAnalysis::allocate(m_size))
-        , m_work(PhaseVocoderAnalysis::allocate(m_size))
+        , m_spectrum(SpectralPeakAnalysis::allocate(m_size))
+        , m_time(SpectralPeakAnalysis::allocate(m_size))
+        , m_work(SpectralPeakAnalysis::allocate(m_size))
     {
     }
 
-    ~PhaseVocoderVoice()
+    ~PitchShiftVoice()
     {
         pffft_aligned_free(m_work);
         pffft_aligned_free(m_time);
@@ -245,11 +211,11 @@ class PhaseVocoderVoice
         pffft_destroy_setup(m_setup);
     }
 
-    PhaseVocoderVoice(const PhaseVocoderVoice&) = delete;
-    PhaseVocoderVoice& operator=(const PhaseVocoderVoice&) = delete;
+    PitchShiftVoice(const PitchShiftVoice&) = delete;
+    PitchShiftVoice& operator=(const PitchShiftVoice&) = delete;
 
     /// Write the next c_hop output samples from the latest analysis.
-    void process(const PhaseVocoderAnalysis& analysis, const float semitones, float* output) noexcept
+    void process(const SpectralPeakAnalysis& analysis, const float semitones, float* output) noexcept
     {
         const float clamped = std::clamp(semitones, c_minSemitones, c_maxSemitones);
         const double exact = static_cast<double>(c_hop) * std::exp2(static_cast<double>(clamped) / 12.0);
@@ -284,14 +250,14 @@ class PhaseVocoderVoice
     }
 
   private:
-    static constexpr size_t c_hop{PhaseVocoderAnalysis::c_hop};
+    static constexpr size_t c_hop{SpectralPeakAnalysis::c_hop};
 
     static float wrap(const float phase) noexcept
     {
-        return phase - PhaseVocoderAnalysis::c_twoPi * std::round(phase / PhaseVocoderAnalysis::c_twoPi);
+        return phase - SpectralPeakAnalysis::c_twoPi * std::round(phase / SpectralPeakAnalysis::c_twoPi);
     }
 
-    void synthesise(const PhaseVocoderAnalysis& analysis, const size_t advance, const size_t limit) noexcept
+    void synthesise(const SpectralPeakAnalysis& analysis, const size_t advance, const size_t limit) noexcept
     {
         std::fill(m_spectrum, m_spectrum + m_size, 0.f); // DC, Nyquist and silent bins
         // a region's angles are written while a later peak may still need the angle the frame before had at
@@ -326,7 +292,7 @@ class PhaseVocoderVoice
         pffft_transform_ordered(m_setup, m_spectrum, m_time, m_work, PFFFT_BACKWARD);
     }
 
-    void add(const PhaseVocoderAnalysis& analysis, const size_t offset, const float exactHop) noexcept
+    void add(const SpectralPeakAnalysis& analysis, const size_t offset, const float exactHop) noexcept
     {
         // inverse(forward(x)) = size * x, and the squared Hann windows overlap-add to 3/8 * size / hop
         const float scale = 8.f * exactHop / (3.f * static_cast<float>(m_size) * static_cast<float>(m_size));
@@ -370,6 +336,176 @@ class PhaseVocoderVoice
     float* m_spectrum;
     float* m_time;
     float* m_work;
+};
+
+}
+
+/**
+ * @brief Phase vocoder pitch shifter, an octave down to an octave up.
+ *
+ * One input feeds Voices shifted outputs: the analysis is shared, and the class owns the hop
+ * buffering. A caller takes output(v) and then push()es the input sample; when push() returns
+ * true it sets what it wants to change and calls processHop(). process() does this for whole
+ * blocks. The output does not depend on how the input is split.
+ *
+ * Every c_hop samples the analysis takes a Hann-windowed FFT of the newest
+ * c_hop * frames samples and derives the true frequency of each bin from its phase advance
+ * (Flanagan and Golden 1966; Dolson 1986). Each voice writes frames at the distance
+ * c_hop * 2^(semitones / 12), overlap-adds them and reads that stretched signal back at
+ * 2^(semitones / 12) samples per output sample (linear interpolation). Only spectral peaks advance their phase; every
+ * other bin keeps its analysis phase relation to the nearest peak (identity phase locking, Laroche and Dolson 1999).
+ *
+ * ## Cost
+ *
+ * Locked to its peak, every bin of a region is the analysis bin turned by the same angle
+ * (synthesis phase of the peak minus its analysis phase). So the analysis finds the peaks once
+ * for all voices and derives phase and frequency there only, and a voice needs one cosine and
+ * sine per peak and one complex multiplication per bin. The angle only needs the phase advance
+ * of the peak, one arctangent of this bin times the conjugate of the one before. Arctangents,
+ * sines and cosines are polynomials over all peaks at once (dsp/Numbers/FastTrig.h). The angle
+ * each bin was turned by is kept: with the analysis phase of the frame before it is the synthesis phase of whichever
+ * bin is a peak next.
+ *
+ * ## Fractional frame distance
+ *
+ * Frames start on whole samples, the wanted distance is not whole. Rounding it once per setting
+ * would quantise the pitch (13.5 cents around unison), and reading each rounded distance back as
+ * one block would make the pitch jump between two values from frame to frame. So the voice reads
+ * at the exact ratio from a fractional position, and places each frame on the whole sample next
+ * to that position. The phase of a frame advances by the distance from the frame before it, which
+ * is the distance chosen for that frame before, not the one chosen now. The level is normalised by
+ * the exact distance, so it does not ripple with the rounding.
+ *
+ * ## Latency and range
+ *
+ * The output lags the input by c_hop * frames samples (the window and one hop of buffering). The
+ * shift is clamped to c_minSemitones .. c_maxSemitones. DC and Nyquist are discarded. Shifting
+ * up, the bins that would land above Nyquist are left out, so they cannot fold back.
+ *
+ * Real-time: construction allocates, process() does not.
+ */
+template <size_t Voices>
+class PhaseVocoderPitchShifter
+{
+  public:
+    static constexpr size_t c_hop{detail::SpectralPeakAnalysis::c_hop};
+    static constexpr size_t c_maxFrames{detail::SpectralPeakAnalysis::c_maxFrames};
+    static constexpr float c_minSemitones{detail::PitchShiftVoice::c_minSemitones};
+    static constexpr float c_maxSemitones{detail::PitchShiftVoice::c_maxSemitones};
+
+    /// @param frames overlapping frames, the FFT size is c_hop * frames: 6, 8 or 10
+    explicit PhaseVocoderPitchShifter(const size_t frames)
+        : m_analysis(frames)
+    {
+        for (auto& voice : m_voices)
+        {
+            voice = std::make_unique<detail::PitchShiftVoice>(frames);
+        }
+        m_active.fill(true);
+    }
+
+    [[nodiscard]] size_t latency() const noexcept
+    {
+        return m_analysis.size();
+    }
+
+    /// Takes effect at the next hop.
+    void setSemitones(const size_t voice, const float semitones) noexcept
+    {
+        m_semitones[voice] = semitones;
+    }
+
+    /// An inactive voice is not computed and is silent from the next hop on.
+    void setActive(const size_t voice, const bool active) noexcept
+    {
+        m_active[voice] = active;
+    }
+
+    /// Starts a voice from silence, without the phases and frames of its past.
+    void resetVoice(const size_t voice) noexcept
+    {
+        m_voices[voice]->reset();
+        m_output[voice].fill(0.f);
+    }
+
+    /// Output sample of a voice at the current position: read before push().
+    [[nodiscard]] float output(const size_t voice) const noexcept
+    {
+        return m_output[voice][m_position];
+    }
+
+    /// Takes one input sample. True: a hop is complete, call processHop() before going on.
+    [[nodiscard]] bool push(const float input) noexcept
+    {
+        m_input[m_position] = input;
+        if (++m_position < c_hop)
+        {
+            return false;
+        }
+        m_position = 0;
+        return true;
+    }
+
+    void processHop() noexcept
+    {
+        m_analysis.process(m_input.data());
+        for (size_t v = 0; v < Voices; ++v)
+        {
+            if (m_active[v])
+            {
+                m_voices[v]->process(m_analysis, m_semitones[v], m_output[v].data());
+            }
+            else
+            {
+                m_output[v].fill(0.f);
+            }
+        }
+    }
+
+    /// Any count of samples; an output may be the input buffer.
+    void process(const float* input, const std::array<float*, Voices>& outputs, const size_t count) noexcept
+    {
+        for (size_t i = 0; i < count; ++i)
+        {
+            const float x = input[i];
+            for (size_t v = 0; v < Voices; ++v)
+            {
+                outputs[v][i] = output(v);
+            }
+            if (push(x))
+            {
+                processHop();
+            }
+        }
+    }
+
+    /// Takes over the unfinished hop of another shifter, to continue its input stream.
+    void adoptInput(const PhaseVocoderPitchShifter& other) noexcept
+    {
+        m_input = other.m_input;
+        m_position = other.m_position;
+    }
+
+    /// Clears all signal state; the settings stay.
+    void reset() noexcept
+    {
+        m_analysis.reset();
+        for (size_t v = 0; v < Voices; ++v)
+        {
+            resetVoice(v);
+        }
+        m_input.fill(0.f);
+        m_position = 0;
+    }
+
+  private:
+    detail::SpectralPeakAnalysis m_analysis;
+    std::array<std::unique_ptr<detail::PitchShiftVoice>, Voices> m_voices;
+    std::array<float, Voices> m_semitones{};
+    std::array<bool, Voices> m_active{};
+    std::array<std::array<float, c_hop>, Voices> m_output{};
+    std::array<float, c_hop> m_input{};
+    size_t m_position{0};
 };
 
 }

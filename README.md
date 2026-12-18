@@ -250,13 +250,13 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.1.2 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
-| `jaysbasement` | 0.2.0 | 12 % (preset Detune down) | 316 kB | 82 kB |
+| `jaysbasement` | 0.2.0 | 11 % (preset Detune down) | 318 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
 | `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
-| `khansvoice` | 0.1.0 | 25 % (preset C6sus4 (-3 -5 -7 -12)) | 4768 kB | 98 kB |
+| `khansvoice` | 0.1.0 | 26 % (preset Detune Echo) | 4774 kB | 98 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
