@@ -318,6 +318,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // eigenghost's input and reverb feed change nothing when both inputs carry the same signal:
+        // tests/host/Eigenghost_test.cpp checks them
+        if (m_bundle.uri.find("/eigenghost") != std::string::npos && (port.symbol == "input" || port.symbol == "feed"))
+        {
+            continue;
+        }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
         {

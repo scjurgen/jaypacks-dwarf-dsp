@@ -21,12 +21,17 @@ namespace jp
 
 /**
  * @brief Reverb: a six-stage Schroeder allpass diffuser feeding a 16-line FDN with two
- * pitch-shifting lines; mono in, stereo out.
+ * pitch-shifting lines; mono or stereo in, stereo out.
  *
- * Signal path: input -> pre-delay (whole samples, 0 to 200 ms) -> diffuser (six allpasses
+ * Inputs: left and right. Input mono (default): the left one is both dry sides and the reverb's feed, the right one is
+ * not heard. Input stereo: each dry side is its own input, and the reverb, which stays mono, is fed (left + right) / 2,
+ * left or right (setFeed). Opposite phase cancels in the sum, so a source that is wide by inversion (a chorus with
+ * cross-feed) is better fed from one side. The same signal on both inputs gives the mono output exactly.
+ *
+ * Signal path: feed -> pre-delay (whole samples, 0 to 200 ms) -> diffuser (six allpasses
  * between the diffuser size and 3 times it, spread along a bulge of 0.4, gain up to 0.75) ->
  * x 1 / sqrt(16) into every line of the tank -> left and right taps of all lines -> mid/side
- * width -> wet gain, plus the dry input on both outputs. The 1 / sqrt(16) makes
+ * width -> wet gain, plus the dry signal of each side. The 1 / sqrt(16) makes
  * the first pass through the 16 lines carry the input's energy; the reverberant part adds
  * with the decay (wet level for noise +0.7, +4.8, +7.8 dB at 0.5, 3, 10 s, default size).
  * An allpass at gain 0 is a pure delay, so at diffusion 0 the diffuser adds the summed stage
@@ -42,15 +47,16 @@ namespace jp
  *
  * The diffuser and the tank run in blocks of 16 samples behind a FIFO, so the wet signal is
  * 16 samples late and the dry signal is not; the block grid is the pedal's own sample count,
- * so the output does not depend on how the host splits the audio. Smoothing: dry, wet and
- * width per sample (20 ms); decay (in log time), pitch amount, diffusion, damping and low cut
+ * so the output does not depend on how the host splits the audio. Smoothing: dry, wet,
+ * width, input and feed per sample (20 ms); decay (in log time), pitch amount, diffusion, damping and low cut
  * (in log frequency) per block (20 ms); the mod depth per block over c_modDepthSmoothingMs
  * (500 ms: a fast change would sweep the read position and bend the pitch); size, spread,
  * bulge, pre-delay and the diffuser size through crossfades; pitch and reverse at once.
  *
  * Dry and wet at c_muteDb mute exactly. The constructor and setSampleRate() (when the rate
  * changes) allocate; process() and the setters are real-time safe. Setters take the plugin
- * port values (seconds, dB, metres, semitones, percent, ms, Hz, cents).
+ * port values (seconds, dB, metres, semitones, percent, ms, Hz, cents; input 0 mono, 1 stereo; feed 0 both, 1 left, 2
+ * right).
  */
 class EigenghostPedal
 {
@@ -79,7 +85,14 @@ class EigenghostPedal
     static constexpr float c_smoothingMs{20.0f};
     static constexpr float c_inputScale{0.25f};
 
+    /// Values of the feed port.
+    static constexpr int c_feedBoth{0};
+    static constexpr int c_feedLeft{1};
+    static constexpr int c_feedRight{2};
+
     /// Port defaults (eigenghost.json).
+    static constexpr float c_defaultInput{0.0f};
+    static constexpr float c_defaultFeed{0.0f};
     static constexpr float c_defaultDecay{3.0f};
     static constexpr float c_defaultDry{0.0f};
     static constexpr float c_defaultWet{-30.0f};
@@ -103,7 +116,7 @@ class EigenghostPedal
     explicit EigenghostPedal(const uint64_t seed = Random::c_defaultSeed)
         : m_seed(seed)
     {
-        for (auto* smoother : {&m_dry, &m_wet, &m_width})
+        for (auto* smoother : {&m_dry, &m_wet, &m_width, &m_stereo, &m_feedLeft, &m_feedRight})
         {
             smoother->setTimeMs(c_smoothingMs);
         }
@@ -129,6 +142,8 @@ class EigenghostPedal
         setDamping(c_defaultDamping);
         setLowCut(c_defaultLowCut);
         setWidth(c_defaultWidth);
+        setInput(c_defaultInput);
+        setFeed(c_defaultFeed);
         setSampleRate(48000.0f);
     }
 
@@ -144,7 +159,7 @@ class EigenghostPedal
             m_sampleRate = sampleRate;
             m_engine = std::make_unique<Engine>(sampleRate, m_seed);
         }
-        for (auto* smoother : {&m_dry, &m_wet, &m_width})
+        for (auto* smoother : {&m_dry, &m_wet, &m_width, &m_stereo, &m_feedLeft, &m_feedRight})
         {
             smoother->setSampleRate(sampleRate);
         }
@@ -283,11 +298,25 @@ class EigenghostPedal
         m_width.setTarget(std::max(percent, 0.0f) / 100.0f);
     }
 
+    /// Above one half: stereo, each input on its own dry side; else the left input only.
+    void setInput(const float value) noexcept
+    {
+        m_stereo.setTarget(value > 0.5f ? 1.0f : 0.0f);
+    }
+
+    /// What feeds the reverb in stereo: c_feedBoth, c_feedLeft or c_feedRight (rounded).
+    void setFeed(const float value) noexcept
+    {
+        const auto feed = static_cast<int>(std::lround(value));
+        m_feedLeft.setTarget(feed == c_feedRight ? 0.0f : feed == c_feedLeft ? 1.0f : 0.5f);
+        m_feedRight.setTarget(feed == c_feedLeft ? 0.0f : feed == c_feedRight ? 1.0f : 0.5f);
+    }
+
     /// Clears all signal state, snaps the smoothed settings to their targets and applies
     /// pending size changes at once.
     void reset() noexcept
     {
-        for (auto* smoother : {&m_dry, &m_wet, &m_width})
+        for (auto* smoother : {&m_dry, &m_wet, &m_width, &m_stereo, &m_feedLeft, &m_feedRight})
         {
             smoother->snapTo(smoother->getTarget());
         }
@@ -313,10 +342,13 @@ class EigenghostPedal
     {
         for (size_t i = 0; i < numSamples; ++i)
         {
-            const float x = in[0][i];
+            // in mono the right side is the left input; both are read before the outputs are written (in place)
+            const float left = in[0][i];
+            const float stereo = m_stereo.next();
+            const float right = stereo * in[1][i] + (1.0f - stereo) * left;
             const float wetLeft = m_wetLeft[m_position];
             const float wetRight = m_wetRight[m_position];
-            m_input[m_position] = x;
+            m_input[m_position] = m_feedLeft.next() * left + m_feedRight.next() * right;
             if (++m_position == c_blockSize)
             {
                 processBlock();
@@ -324,10 +356,10 @@ class EigenghostPedal
             }
             const float mid = 0.5f * (wetLeft + wetRight);
             const float side = 0.5f * (wetLeft - wetRight) * m_width.next();
-            const float dry = m_dry.next() * x;
+            const float dry = m_dry.next();
             const float wet = m_wet.next();
-            out[0][i] = dry + wet * (mid + side);
-            out[1][i] = dry + wet * (mid - side);
+            out[0][i] = dry * left + wet * (mid + side);
+            out[1][i] = dry * right + wet * (mid - side);
         }
     }
 
@@ -527,6 +559,9 @@ class EigenghostPedal
     OnePoleSmoother m_dry;
     OnePoleSmoother m_wet;
     OnePoleSmoother m_width;
+    OnePoleSmoother m_stereo;
+    OnePoleSmoother m_feedLeft;
+    OnePoleSmoother m_feedRight;
     OnePoleSmoother m_decayLog;
     OnePoleSmoother m_shimmer;
     OnePoleSmoother m_diffusion;

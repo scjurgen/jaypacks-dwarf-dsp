@@ -65,7 +65,8 @@ Page: `docs/plugins/dissanova.md`, charts: `documentation/Dissanova/`
 
 <a href="docs/plugins/eigenghost.md"><img src="docs/plugins/images/eigenghost.png" width="131" alt="eigenghost in mod-ui" align="left" hspace="12"></a>
 
-A diffused FDN reverb with two pitch-shifting lines, mono in, stereo out.
+A diffused FDN reverb with two pitch-shifting lines, mono or stereo in, stereo out: in stereo the dry signal stays on
+its side and the mono reverb is fed by both inputs, the left or the right one.
 
 Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 
@@ -276,7 +277,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 |---|---|---|---|---|
 | `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
-| `eigenghost` | 0.1.2 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
+| `eigenghost` | 0.2.0 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
 | `jaysbasement` | 0.2.0 | 12 % (preset Detune down) | 318 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jayschorus` | 0.1.0 | 2 % (defaults) | 16 kB | 14 kB |

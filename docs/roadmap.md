@@ -1564,6 +1564,12 @@ retrofits the existing rows.
 | 4 | Keep the excerpts of datasheets and charts that targets were traced from in `documentation/<folder>/` where the licence allows (Jensen P10R for Jays Bman first; Jays Twin no longer uses a datasheet); the row says where it lives or why it does not | open |
 | 5 | Header briefs without a source get one (from the audit), the table of section 2 is sorted by topic, the header sentence about the HTTP 200 check is replaced by the date column | open |
 
+## Eigenghost stereo input
+
+0.2.0 (the author, 2026-12-18): a second input, a setting Input (Mono, the default, or Stereo) and a drop-down Reverb
+feed (Left+Right, Left, Right). Stereo keeps the dry sides; the reverb stays mono. Tests, device test and performance
+done; listening open. Bypassed with only In L connected, the right output is silent.
+
 ## Licence split
 
 Code stays MIT; the pedal artwork and the brand names are reserved (plan of 2026-10-23). Artwork covered:

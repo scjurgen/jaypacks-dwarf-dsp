@@ -4,7 +4,7 @@
 Needs siggen, meter and eigenghost installed (tools/jp.py test-device eigenghost deploys them)
 and the Mac test build for the expected wet levels (build-tests, target eigenghost_expected).
 Empties the graph and builds
-  siggen/out -> eigenghost/in, eigenghost/outL -> meter/signal, siggen/out -> meter/reference
+  siggen/out -> eigenghost/in and inR, eigenghost/outL -> meter/signal, siggen/out -> meter/reference
   eigenghost/outR -> meterR/signal, eigenghost/outL -> meterR/reference
 (nothing goes to the audio outputs), then checks with the meters' readings:
   - CPU: mean mod-ui CPU with eigenghost at its defaults against the same graph before it
@@ -12,6 +12,8 @@ Empties the graph and builds
   - wet at its minimum gives exactly the input on the left output; bypass on gives exactly
     the input, off does not; width 0 gives exactly the left output on the right one, width
     100 % decorrelates the high bands,
+  - with the right input unplugged: Input Mono gives the input on the right output too (dry only), Input Stereo
+    keeps the sides (left the input, right silent), Reverb feed Left+Right is 6 dB below Left and Right is silent,
   - the wet level of white noise relative to the input at decay 0.5, 3 and 10 s against the
     pedal on the Mac (eigenghost_expected),
   - pitch lines a fifth up raise the level at the fifth of a 237 Hz tone,
@@ -136,6 +138,47 @@ def check_exact(graph, check, defaults):
                + ", ".join(f"{hz} Hz {c:.3f}" for hz, c in zip(BANDS_HZ, coherences) if c is not None))
     check.below("width 100 %: coherence right/left at 8 kHz", coherences[-1], HIGH_BAND_COHERENCE)
     graph.set("eigenghost", defaults)
+
+
+def check_stereo(graph, check, defaults):
+    """The right input unplugged: what Input and Reverb feed make of it."""
+    window = 2.0
+    graph.set("siggen", {"waveform": WHITE_NOISE, "level": -12})
+    graph.set("meter", {"window": window})
+    graph.set("meterR", {"window": window})
+    modui.disconnect("siggen/out", "eigenghost/inR")
+    try:
+        graph.set("eigenghost", dict(defaults, wet=-60))
+        graph.reader.poll(SETTLE_EXACT)
+        graph.measure(window, "meterR")
+        check.near("mono, right input unplugged: right - left diff peak dB (right = left)",
+                   graph.out("meterR", "diffPeak"), FLOOR_DB, 0.0)
+        graph.set("eigenghost", dict(defaults, input=1, wet=-60))
+        graph.reader.poll(SETTLE_EXACT)
+        measure_both(graph, window)
+        check.near("stereo, right input unplugged: left diff peak dB (output = input)",
+                   graph.out("meter", "diffPeak"), FLOOR_DB, 0.0)
+        check.near("stereo, right input unplugged: right peak dB (silent)", graph.out("meterR", "peak"), FLOOR_DB, 0.0)
+        levels = {}
+        for name, feed in (("Left+Right", 0), ("Left", 1), ("Right", 2)):
+            graph.set("eigenghost", dict(defaults, input=1, feed=feed, dry=-60, wet=0, shimmer=0, decay=0.5))
+            graph.reader.poll(settle_for(0.5) + 2.0)
+            graph.measure(window)
+            levels[name] = graph.out("meter", "rms")
+        check.info(f"wet rms by reverb feed, right input unplugged: {levels}")
+        half = None if None in (levels["Left"], levels["Left+Right"]) else levels["Left+Right"] - levels["Left"]
+        check.near("feed Left+Right - feed Left dB", half, -6.02, LEVEL_TOLERANCE_DB)
+        check.below("feed Right: wet rms dB (silent)", levels["Right"], -120.0)
+        graph.set("eigenghost", defaults)
+        graph.bypass("eigenghost", True)
+        graph.reader.poll(SETTLE_EXACT)
+        measure_both(graph, window)
+        check.info(f"bypass, right input unplugged: left peak {graph.out('meter', 'peak')} dB, right peak "
+                   f"{graph.out('meterR', 'peak')} dB")
+        graph.bypass("eigenghost", False)
+    finally:
+        modui.connect("siggen/out", "eigenghost/inR")
+        graph.set("eigenghost", defaults)
 
 
 def check_levels(graph, check, defaults, expected):
@@ -271,6 +314,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     before, _ = devicetest.stats_from_log(graph.reader.log, since=start)
     modui.add_plugin("eigenghost", URI_BASE + "eigenghost", x=350, y=200)
     modui.connect("siggen/out", "eigenghost/in")
+    modui.connect("siggen/out", "eigenghost/inR")
     modui.connect("eigenghost/outL", "meter/signal")
     modui.connect("eigenghost/outR", "meterR/signal")
     modui.connect("eigenghost/outL", "meterR/reference")
@@ -327,6 +371,7 @@ def run(restore):
             processing = check_cpu(graph, check, 5.0, defaults)
             steps = [
                 ("exact outputs", lambda: check_exact(graph, check, defaults)),
+                ("stereo input", lambda: check_stereo(graph, check, defaults)),
                 ("wet levels", lambda: check_levels(graph, check, defaults, expected)),
                 ("pitch lines", lambda: check_pitch(graph, check, defaults)),
                 ("modulation", lambda: check_modulation(graph, check, defaults)),

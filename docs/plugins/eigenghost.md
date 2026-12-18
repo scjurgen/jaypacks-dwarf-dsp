@@ -1,7 +1,7 @@
 # eigenghost: diffused FDN reverb with two pitch-shifting lines
 
 `plugins/eigenghost/` (`jp::EigenghostPedal`), bundle `jaypacks-eigenghost.lv2`, URI
-`https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/eigenghost`. Mono in, stereo out. A
+`https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/eigenghost`. Mono or stereo in, stereo out. A
 16-line feedback delay network reverb after AbacDsp's `examples/minireverb`: after a
 pre-delay six allpass diffusers smear the input, the delay lines are mixed by a Hadamard
 matrix, two of the lines shift the pitch on every pass, so the tail can climb or fall in
@@ -13,13 +13,18 @@ intervals (shimmer), and two others are slowly modulated.
 
 ```mermaid
 flowchart LR
-    input([in]) --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
+    input([in L, in R]) --> feed["reverb feed (mono)"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
     lines --> processing["lines 0-1 lowpass (damping), 2-3 highpass (low cut), 4-5 vibrato (0.5 Hz), 6-7 pitch shifters"]
     processing --> matrix["Hadamard 16 x 16"] --> gain["gain per line"] --> lines
     lines --> taps["taps L/R"] --> width["width"] --> wet["wet"] --> output([out L, out R])
-    input -- dry --> output
+    input -- dry, per side --> output
 ```
 
+- **Inputs.** With Input Mono (the default) the left input is both dry sides and the reverb's feed; the right one is
+  not heard. With Input Stereo each dry side is its own input, and the reverb stays mono: Reverb feed gives it
+  (L + R) / 2, the left or the right input. A change glides in 20 ms. The same signal on both inputs sounds exactly as
+  in mono. A source that is wide by inversion (Jays Chorus: each side carries the other delay inverted) partly cancels
+  in the sum; Left or Right gives the reverb one whole side.
 - **Pre-delay.** A whole-sample delay of 0 to 200 ms before the diffuser (default 20 ms);
   the dry signal is not delayed. A change crossfades in 50 ms, as the size does; a change
   during a fade waits for its end (the newest wins).
@@ -121,6 +126,8 @@ I/O in `run()`.
 | Low cut | 10 to 500 Hz | 20 | Highpass in two lines |
 | Mod depth | 0 to 20 cents | 4 | Peak pitch deviation of the two modulated lines (0.5 Hz) |
 | Width | 0 to 150 % | 100 | 0: mono wet signal |
+| Input | Mono, Stereo | Mono | Mono: the left input for both sides |
+| Reverb feed | Left+Right, Left, Right | Left+Right | What the reverb gets in Stereo; no effect in Mono |
 
 Presets: "Hall" (decay 3 s, no pitch shifting, damping 6 kHz), "Shimmer" (decay 8 s,
 size 16 m, pitch +12 and +19 at 60 %, damping 8 kHz), "Dark octave down" (decay 6 s,
@@ -142,6 +149,9 @@ nothing is left over from the preset before.
 ## Using it
 
 Suggestions, not measurements:
+
+- Stereo needs both inputs connected and Input set to Stereo. The presets leave Input and Reverb feed as they are.
+- With only In L connected, bypass passes the left side only: the right output is silent (measured on the Dwarf).
 
 - Pitch amount is the strongest control: a few percent adds a halo, 50 % and more makes the
   intervals ring on their own. With both lines going up, the tail keeps climbing (every pass
@@ -166,17 +176,17 @@ Silent input and outputs (at or below -80 dBFS) for the pre-delay plus the six d
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 9.8 | 9.7 to 10.1 |
-| preset Hall | 9.8 | 9.7 to 10.2 |
-| preset Shimmer | 10.1 | 10.0 to 10.4 |
-| preset Dark octave down | 9.8 | 9.6 to 9.9 |
-| preset Plate | 9.7 | 9.5 to 10.1 |
-| preset Small room | 9.8 | 9.7 to 10.1 |
-| silent input, defaults | 0.9 | 0.6 to 1.0 |
+| defaults | 9.9 | 9.6 to 10.1 |
+| preset Hall | 9.8 | 9.8 to 10.0 |
+| preset Shimmer | 10.1 | 10.0 to 10.3 |
+| preset Dark octave down | 9.8 | 9.5 to 10.1 |
+| preset Plate | 9.8 | 9.6 to 10.1 |
+| preset Small room | 9.9 | 9.7 to 10.0 |
+| silent input, defaults | 0.8 | 0.6 to 0.9 |
 
-Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 62 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 62 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.2, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit 3d7041c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The two modulated lines cost about 17 us per 128 frames on the Dwarf (timed by a cross-built
@@ -189,12 +199,12 @@ real time).
 
 `tests/unit/Plugins/EigenghostPedal_test.cpp` (pedal: geometry, exact dry and wet, levels,
 width, shimmer stability, block size independence, reset, sample rates, size fades,
-pre-delay timing and held changes, slow mod depth), the DSP blocks' unit tests
+pre-delay timing and held changes, slow mod depth, mono and stereo input, reverb feed), the DSP blocks' unit tests
 (`tests/unit/Reverbs/`, `Diffuser/`, `Delays/`, `BlockProcessors/`, the vibrato among
 them), `tests/host/Eigenghost_test.cpp` (through the binary: TTL against the pedal, decay
 times, pitch lines in the tail, dry/wet jumps, decay jumps, size and pre-delay sweeps without
-clicks, pre-delay onset, mod depth reaching the tail) and on
-the device `tools/jp.py test-device eigenghost` (37 checks: exact outputs, wet levels
+clicks, pre-delay onset, mod depth reaching the tail, stereo input and reverb feed) and on
+the device `tools/jp.py test-device eigenghost` (42 checks: exact outputs, stereo input and reverb feed, wet levels
 against the Mac within 0.02 dB, pitch lines, modulation, zipper, extremes, addressing,
 xruns).
 

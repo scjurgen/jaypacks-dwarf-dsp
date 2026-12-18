@@ -35,7 +35,7 @@ double wetLevelDb(const float sampleRate, const double settle, const double wind
     for (size_t i = 0; i < total; ++i)
     {
         const float x = 2.0f * random.uniform() - 1.0f;
-        const float* in[1] = {&x};
+        const float* in[2] = {&x, &x};
         float* out[2] = {&left, &right};
         pedal.process(in, out, 1);
         if (i >= settleSamples)

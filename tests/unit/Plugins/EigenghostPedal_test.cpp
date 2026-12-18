@@ -28,7 +28,7 @@ Stereo run(EigenghostPedal& pedal, const std::vector<float>& input, const size_t
     for (size_t pos = 0; pos < input.size(); pos += blockSize)
     {
         const size_t n = std::min(blockSize, input.size() - pos);
-        const float* in[1] = {input.data() + pos};
+        const float* in[2] = {input.data() + pos, input.data() + pos};
         float* outs[2] = {out.left.data() + pos, out.right.data() + pos};
         pedal.process(in, outs, n);
     }
@@ -352,12 +352,144 @@ TEST(EigenghostPedal, InPlaceEqualsSeparateBuffers)
     for (size_t pos = 0; pos < input.size(); pos += 128)
     {
         const size_t n = std::min<size_t>(128, input.size() - pos);
-        const float* in[1] = {shared.data() + pos};
+        const float* in[2] = {shared.data() + pos, shared.data() + pos};
         float* outs[2] = {shared.data() + pos, right.data() + pos};
         pedal->process(in, outs, n);
     }
     EXPECT_EQ(shared, separate.left);
     EXPECT_EQ(right, separate.right);
+}
+
+Stereo runStereo(EigenghostPedal& pedal, const std::vector<float>& left, const std::vector<float>& right)
+{
+    Stereo out{std::vector<float>(left.size()), std::vector<float>(left.size())};
+    for (size_t pos = 0; pos < left.size(); pos += 128)
+    {
+        const size_t n = std::min<size_t>(128, left.size() - pos);
+        const float* in[2] = {left.data() + pos, right.data() + pos};
+        float* outs[2] = {out.left.data() + pos, out.right.data() + pos};
+        pedal.process(in, outs, n);
+    }
+    return out;
+}
+
+const auto c_stereoInput = [](const int feed)
+{
+    return [feed](EigenghostPedal& p)
+    {
+        p.setInput(1.0f);
+        p.setFeed(static_cast<float>(feed));
+    };
+};
+
+TEST(EigenghostPedal, MonoInputIgnoresTheRightOne)
+{
+    const auto left = noise(24000);
+    const auto expected = run(*makePedal(c_noSettings), left);
+    const auto out = runStereo(*makePedal(c_noSettings), left, noise(24000, 2));
+    EXPECT_EQ(out.left, expected.left);
+    EXPECT_EQ(out.right, expected.right);
+}
+
+TEST(EigenghostPedal, StereoWithTheSameSignalIsMono)
+{
+    const auto input = noise(24000);
+    const auto mono = run(*makePedal(c_noSettings), input);
+    for (const int feed : {EigenghostPedal::c_feedBoth, EigenghostPedal::c_feedLeft, EigenghostPedal::c_feedRight})
+    {
+        const auto out = run(*makePedal(c_stereoInput(feed)), input);
+        EXPECT_EQ(out.left, mono.left) << feed;
+        EXPECT_EQ(out.right, mono.right) << feed;
+    }
+}
+
+TEST(EigenghostPedal, StereoDryStaysOnItsSide)
+{
+    const auto left = noise(4800);
+    const auto right = noise(4800, 2);
+    const auto pedal = makePedal(
+        [](EigenghostPedal& p)
+        {
+            p.setInput(1.0f);
+            p.setWet(EigenghostPedal::c_muteDb);
+        });
+    const auto out = runStereo(*pedal, left, right);
+    EXPECT_EQ(out.left, left);
+    EXPECT_EQ(out.right, right);
+}
+
+TEST(EigenghostPedal, ReverbFeedSelectsTheInputs)
+{
+    const auto left = noise(24000);
+    const auto right = noise(24000, 2);
+    std::vector<float> sum(left.size());
+    for (size_t i = 0; i < sum.size(); ++i)
+    {
+        sum[i] = 0.5f * left[i] + 0.5f * right[i];
+    }
+    const std::vector<std::pair<int, const std::vector<float>*>> cases{{EigenghostPedal::c_feedBoth, &sum},
+                                                                       {EigenghostPedal::c_feedLeft, &left},
+                                                                       {EigenghostPedal::c_feedRight, &right}};
+    for (const auto& [feed, fed] : cases)
+    {
+        const auto wetOnly = [feed = feed](EigenghostPedal& p)
+        {
+            c_stereoInput(feed)(p);
+            p.setDry(EigenghostPedal::c_muteDb);
+            p.setWet(0.0f);
+        };
+        const auto expected = run(*makePedal(wetOnly), *fed);
+        const auto out = runStereo(*makePedal(wetOnly), left, right);
+        EXPECT_EQ(out.left, expected.left) << feed;
+        EXPECT_EQ(out.right, expected.right) << feed;
+    }
+}
+
+TEST(EigenghostPedal, OppositePhaseCancelsOnlyInTheSum)
+{
+    const auto left = noise(24000);
+    std::vector<float> right(left);
+    for (auto& x : right)
+    {
+        x = -x;
+    }
+    for (const int feed : {EigenghostPedal::c_feedBoth, EigenghostPedal::c_feedLeft})
+    {
+        const auto pedal = makePedal(
+            [feed](EigenghostPedal& p)
+            {
+                c_stereoInput(feed)(p);
+                p.setDry(EigenghostPedal::c_muteDb);
+                p.setWet(0.0f);
+            });
+        const auto out = runStereo(*pedal, left, right);
+        const double level = rms(out.left, 12000, out.left.size());
+        if (feed == EigenghostPedal::c_feedBoth)
+        {
+            EXPECT_EQ(level, 0.0);
+        }
+        else
+        {
+            EXPECT_GT(level, 0.01);
+        }
+    }
+}
+
+TEST(EigenghostPedal, InputSwitchGlides)
+{
+    // left silent, right at 1: switching to stereo fades the right dry side in without a step
+    const std::vector<float> left(4800, 0.0f);
+    const std::vector<float> right(4800, 1.0f);
+    const auto pedal = makePedal([](EigenghostPedal& p) { p.setWet(EigenghostPedal::c_muteDb); });
+    pedal->setInput(1.0f);
+    const auto out = runStereo(*pedal, left, right);
+    float previous = 0.0f;
+    for (const float x : out.right)
+    {
+        ASSERT_LT(std::abs(x - previous), 0.002f);
+        previous = x;
+    }
+    EXPECT_GT(out.right.back(), 0.99f);
 }
 
 TEST(EigenghostPedal, ResetSilences)

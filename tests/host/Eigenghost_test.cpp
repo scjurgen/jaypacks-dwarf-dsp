@@ -127,7 +127,9 @@ TEST_F(Eigenghost, TtlDefaultsAreThePedalDefaults)
                                                 {"lowCut", P::c_defaultLowCut},
                                                 {"width", P::c_defaultWidth},
                                                 {"predelay", P::c_defaultPredelay},
-                                                {"modDepth", P::c_defaultModDepth}};
+                                                {"modDepth", P::c_defaultModDepth},
+                                                {"input", P::c_defaultInput},
+                                                {"feed", P::c_defaultFeed}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {
@@ -148,6 +150,27 @@ TEST_F(Eigenghost, TtlDefaultsAreThePedalDefaults)
             EXPECT_FLOAT_EQ(port.minimum, P::c_muteDb) << port.symbol;
         }
     }
+}
+
+TEST_F(Eigenghost, StereoInputKeepsTheDrySidesAndSelectsTheFeed)
+{
+    constexpr size_t length{24000};
+    const std::vector<std::vector<float>> channels{sine(237.0, 0.5, length), sine(1000.0, 0.25, length)};
+    const std::vector<float> silent(length, 0.0f);
+
+    const auto dry = instance({{"input", 1.0f}, {"wet", -60.0f}})->processAll(channels, length, 128);
+    EXPECT_EQ(dry[0], channels[0]);
+    EXPECT_EQ(dry[1], channels[1]);
+
+    // the right input alone: heard by the reverb through Right, not through Left
+    const std::vector<std::vector<float>> rightOnly{silent, channels[1]};
+    const Settings wetOnly{{"input", 1.0f}, {"dry", -60.0f}, {"wet", 0.0f}};
+    Settings fedLeft = wetOnly;
+    fedLeft["feed"] = 1.0f;
+    Settings fedRight = wetOnly;
+    fedRight["feed"] = 2.0f;
+    EXPECT_EQ(instance(fedLeft)->processAll(rightOnly, length, 128)[0], silent);
+    EXPECT_NE(instance(fedRight)->processAll(rightOnly, length, 128)[0], silent);
 }
 
 TEST_F(Eigenghost, DecayKnobSetsTheDecayTime)

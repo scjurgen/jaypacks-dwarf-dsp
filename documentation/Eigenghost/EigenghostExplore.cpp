@@ -51,7 +51,7 @@ Stereo run(EigenghostPedal& pedal, const std::vector<float>& input)
     for (size_t pos = 0; pos < input.size(); pos += 128)
     {
         const size_t n = std::min<size_t>(128, input.size() - pos);
-        const float* in[1] = {input.data() + pos};
+        const float* in[2] = {input.data() + pos, input.data() + pos};
         float* outs[2] = {out.left.data() + pos, out.right.data() + pos};
         pedal.process(in, outs, n);
     }
