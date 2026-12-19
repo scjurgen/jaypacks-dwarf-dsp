@@ -1,6 +1,6 @@
 # eigenghost
 
-Charts of `jp::EigenghostPedal` (`plugins/eigenghost/EigenghostPedal.h`), the diffused FDN
+Charts of `jp::EigenghostPedal` (`plugins/ghostparts/GhostReverb.h` with its pitch lines), the diffused FDN
 reverb with two pitch-shifting lines, and of its tank `jp::FdnTank`
 (`dsp/Reverbs/FdnTank.h`). Everything is measured on the running classes at 48 kHz, with the
 plugin defaults unless a chart says otherwise, dry muted and wet at 0 dB, left output.

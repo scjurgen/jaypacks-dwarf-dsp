@@ -106,7 +106,7 @@ Chronochroma at 0.1 s). `DISABLED_ReportHoldSweep` (run with `--gtest_also_run_d
 against the hold for choosing a hold time. Plugins with a free-running modulation have it pinned to 0 for the test.
 Unit tests: `tests/unit/Analysis/SilenceGate_test.cpp` (the detector), `tests/unit/Lv2/Lv2AdapterSilence_test.cpp` (the
 adapter with a doubling pedal: hold, bypass copy, sample-exact wake, in place, output keeps it open, the pedal's
-`silenceTail()` wins), the `silenceTail()` tests of Jays Bman, Eigenghost and Chronochroma, and
+`silenceTail()` wins), the `silenceTail()` tests of Jays Bman, Eigenghost and Chronochroma (Strangers Ghost shares Eigenghost's), and
 `MorphexsynthEffects.TheSilenceGateIsTransparentAfterALongSilence`.
 
 ## L3: device tests
@@ -117,7 +117,8 @@ shipahoy and runs `tools/device_tests/test_shipahoy.py`: 284 checks at step 10. 
 expected filter responses come from the C++ program `shipahoy_expected` of the test build,
 so the theory exists once. `tools/jp.py test-device eigenghost` does the same for the
 reverb with two meters (left against the input, right against left); its expected wet
-levels come from `eigenghost_expected`, which runs the pedal itself.
+levels come from `eigenghost_expected`, which runs the pedal itself. `test_strangersghost.py` checks the aux input of the
+second reverb (never dry, the level at each entry point against `strangersghost_expected`).
 
 **Which part of a device test to run.** The full run belongs before a commit of a change that ships. While developing,
 `test_morphexsynth.py` runs only the steps named with `--steps` (comma separated; `tools/jp.py test-device morphexsynth

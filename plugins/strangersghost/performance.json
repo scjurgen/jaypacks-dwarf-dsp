@@ -1,0 +1,52 @@
+{
+  "plugin": "strangersghost",
+  "version": "0.1.0",
+  "date": "2026-12-19",
+  "commit": "f51ce11+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 9.1,
+      "min": 9.02,
+      "max": 9.19
+    },
+    {
+      "settings": "preset Hall",
+      "median": 9.2,
+      "min": 8.67,
+      "max": 9.2
+    },
+    {
+      "settings": "preset Plate",
+      "median": 8.93,
+      "min": 8.78,
+      "max": 8.95
+    },
+    {
+      "settings": "preset Small room",
+      "median": 9.1,
+      "min": 8.88,
+      "max": 9.12
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.77,
+      "min": 0.48,
+      "max": 0.98
+    }
+  ],
+  "memory_kb": {
+    "allocated": 1610.0,
+    "peak": 1610.0,
+    "counted": "2026-12-19",
+    "binary": 62
+  },
+  "xruns": 0
+}

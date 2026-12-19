@@ -35,6 +35,9 @@
 #define PluginPorts SilenceRigJaystwinpreampPorts
 #include "gen/jaystwinpreamp/ports.h"
 #undef PluginPorts
+#define PluginPorts SilenceRigStrangersghostPorts
+#include "gen/strangersghost/ports.h"
+#undef PluginPorts
 
 namespace jp::test
 {
@@ -142,6 +145,8 @@ inline std::vector<GateSubject> gateSubjects()
         makeGateSubject<SilenceRigEigenghostPorts>("eigenghost", 8.0f, {{"modDepth", 0.0f}, {"shimmer", 0.0f}},
                                                    {{"decay", 1.0f}, {"predelay", 200.0f}, {"size", 40.0f}}),
         makeGateSubject<SilenceRigChronochromaPorts>("chronochroma", 30.0f),
+        makeGateSubject<SilenceRigStrangersghostPorts>("strangersghost", 8.0f, {{"modDepth", 0.0f}},
+                                                       {{"decay", 1.0f}, {"predelay", 200.0f}, {"size", 40.0f}}),
     };
 }
 

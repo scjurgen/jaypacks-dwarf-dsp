@@ -5,7 +5,8 @@
 16-line feedback delay network reverb after AbacDsp's `examples/minireverb`: after a
 pre-delay six allpass diffusers smear the input, the delay lines are mixed by a Hadamard
 matrix, two of the lines shift the pitch on every pass, so the tail can climb or fall in
-intervals (shimmer), and two others are slowly modulated.
+intervals (shimmer), and two others are slowly modulated. The reverb is `plugins/ghostparts/GhostReverb.h`, shared with
+strangersghost (`docs/plugins/strangersghost.md`).
 
 ![eigenghost pedal face in mod-ui](images/eigenghost.png)
 
@@ -98,8 +99,8 @@ lengths per bulge, and the modulation (pitch deviation, late tail spectrum per d
 | Vibrato in two lines: sine-modulated delay with first-order allpass interpolation, its nominal delay subtracted from the line (exact loop length) | `dsp/BlockProcessors/BlockProcVibrato.h`, `dsp/Reverbs/FdnTank.h` | `documentation/Eigenghost/` (modulation), https://ccrma.stanford.edu/~jos/pasp/First_Order_Allpass_Interpolation.html |
 | Pre-delay as a one-channel block delay with crossfaded changes | `dsp/Delays/ParallelPlainDelay.h` | |
 | One-pole lowpass and one-pole, one-zero highpass in the lines | `dsp/Filters/OnePoleLowpass.h`, `dsp/Filters/OnePoleHighpass.h`, `dsp/BlockProcessors/BlockProcOnePole.h` | `documentation/Eigenghost/` (damping) |
-| Smoothing: dry, wet, width per sample; decay (log time), pitch amount, diffusion, damping and low cut (log frequency) per block; mod depth per block over 500 ms | `dsp/Parameters/ParameterSmoothing.h`, `plugins/eigenghost/EigenghostPedal.h` | |
-| 16-sample core behind a FIFO: output independent of the host's block size | `plugins/eigenghost/EigenghostPedal.h` | |
+| Smoothing: dry, wet, width per sample; decay (log time), pitch amount, diffusion, damping and low cut (log frequency) per block; mod depth per block over 500 ms | `dsp/Parameters/ParameterSmoothing.h`, `plugins/ghostparts/GhostReverb.h` | |
+| 16-sample core behind a FIFO: output independent of the host's block size | `plugins/ghostparts/GhostReverb.h` | |
 
 Common to every plugin (the LV2 adapter, `lv2/Lv2Adapter.h`): any host block size,
 flush-to-zero for denormal floats while `run()` executes (`lv2/FlushDenormals.h`), NaN
@@ -176,17 +177,17 @@ Silent input and outputs (at or below -80 dBFS) for the pre-delay plus the six d
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 9.9 | 9.6 to 10.1 |
-| preset Hall | 9.8 | 9.8 to 10.0 |
-| preset Shimmer | 10.1 | 10.0 to 10.3 |
-| preset Dark octave down | 9.8 | 9.5 to 10.1 |
-| preset Plate | 9.8 | 9.6 to 10.1 |
-| preset Small room | 9.9 | 9.7 to 10.0 |
-| silent input, defaults | 0.8 | 0.6 to 0.9 |
+| defaults | 10.4 | 10.1 to 10.4 |
+| preset Hall | 10.2 | 10.2 to 10.8 |
+| preset Shimmer | 10.3 | 10.3 to 10.8 |
+| preset Dark octave down | 10.2 | 10.1 to 10.2 |
+| preset Plate | 10.3 | 10.1 to 10.5 |
+| preset Small room | 10.3 | 10.2 to 10.5 |
+| silent input, defaults | 1.2 | 1.0 to 1.2 |
 
-Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 62 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-19); the binary is 62 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.2.0, commit 3d7041c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-19 with tools/jp.py perf: plugin 0.2.0, commit f51ce11+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The two modulated lines cost about 17 us per 128 frames on the Dwarf (timed by a cross-built

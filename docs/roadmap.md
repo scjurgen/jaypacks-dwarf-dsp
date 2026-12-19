@@ -1570,6 +1570,19 @@ retrofits the existing rows.
 feed (Left+Right, Left, Right). Stereo keeps the dry sides; the reverb stays mono. Tests, device test and performance
 done; listening open. Bypassed with only In L connected, the right output is silent.
 
+## Strangers Ghost
+
+A second reverb beside Eigenghost (the author, 2026-12-19): no pitch lines, a mono aux input into the reverb only,
+entering before the pre-delay, before the diffuser or into the tank. The core is `plugins/ghostparts/GhostReverb.h`.
+
+| Step | What | Status |
+|---|---|---|
+| 1 | Core moved out of `EigenghostPedal.h`; Eigenghost's output bit identical before and after (44.1, 48, 96 kHz) | done |
+| 2 | Aux path with unit tests | done |
+| 3 | Plugin `strangersghost`, host tests, silence gate subject | done |
+| 4 | `documentation/StrangersGhost/`, plugin page, snapshot | done |
+| 5 | Dwarf: device test, performance, listening | device tests and performance done, for Eigenghost on the shared core too; listening open |
+
 ## Licence split
 
 Code stays MIT; the pedal artwork and the brand names are reserved (plan of 2026-10-23). Artwork covered:

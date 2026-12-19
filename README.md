@@ -74,6 +74,19 @@ Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 
 <br clear="left">
 
+### Strangers Ghost
+
+<a href="docs/plugins/strangersghost.md"><img src="docs/plugins/images/strangersghost.png" width="131" alt="strangersghost in mod-ui" align="left" hspace="12"></a>
+
+The reverb of Eigenghost without the pitch lines, with a third input that goes into the reverb only: patch a pitch
+shifter, delays or distortion there, before the pre-delay, before the diffuser or straight into the tank.
+
+Page: `docs/plugins/strangersghost.md`, charts: `documentation/StrangersGhost/`
+
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device strangersghost`); listening is open.
+
+<br clear="left">
+
 ### Chronochroma
 
 <a href="docs/plugins/chronochroma.md"><img src="docs/plugins/images/chronochroma.png" width="131" alt="chronochroma in mod-ui" align="left" hspace="12"></a>
@@ -277,7 +290,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 |---|---|---|---|---|
 | `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
-| `eigenghost` | 0.2.0 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
+| `eigenghost` | 0.2.0 | 11 % (defaults) | 1648 kB | 62 kB |
 | `jaysbasement` | 0.2.0 | 12 % (preset Detune down) | 318 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jayschorus` | 0.1.0 | 2 % (defaults) | 16 kB | 14 kB |
@@ -293,6 +306,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
 | `shipahoy` | 0.3.0 | 5 % (preset Slow drift) | 71 kB | 375 kB |
 | `siggen` | 0.2.0 | 3 % (defaults) | 0.4 kB | 18 kB |
+| `strangersghost` | 0.1.0 | 10 % (preset Hall) | 1610 kB | 62 kB |
 <!-- perf:end -->
 
 ## Quick start
@@ -352,7 +366,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |
@@ -360,7 +374,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | `third_party/lua/` | Lua 5.4.8 as released (MIT) |
 | `third_party/pffft/` | PFFFT, float transforms, unmodified (BSD-like) |
 | `tests/unit/` | GoogleTest unit tests (one `unit_tests` executable), in the folders of `dsp/` plus `Plugins/` (pedals), `Lv2/` and `Scripting/` |
-| `tests/host/` | Minimal LV2 host, generic tests for every built bundle and integration tests per plugin (`host_tests`), modgui check, `shipahoy_expected`, `eigenghost_expected` (the integration tests of `dissanova` and the others are in the same folder) |
+| `tests/host/` | Minimal LV2 host, generic tests for every built bundle and integration tests per plugin (`host_tests`), modgui check, `shipahoy_expected`, `eigenghost_expected`, `strangersghost_expected` (the integration tests of `dissanova` and the others are in the same folder) |
 | `tools/` | `jp.py`: generate, build on the Mac and the Dwarf, install, deploy, test-device; `modui.py`: device client; `device_tests/`: tests on the Dwarf |
 | `docker/` | Dockerfile of the cross build image (moddwarf-new, GCC 9.4) |
 | `dev-scripts/` | One-step wrappers for configure, build, test, warnings, explore, venv, charts |

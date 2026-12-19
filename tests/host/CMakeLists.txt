@@ -66,6 +66,13 @@ add_executable(
 )
 target_include_directories(eigenghost_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
+# expected values for the strangersghost device test (tools/device_tests/test_strangersghost.py)
+add_executable(
+    strangersghost_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/StrangersGhostExpected.cpp
+)
+target_include_directories(strangersghost_expected PRIVATE ${PROJECT_SOURCE_DIR})
+
 # expected values for the jaystwin device test (tools/device_tests/test_jaystwin.py)
 add_executable(
     jaystwin_expected

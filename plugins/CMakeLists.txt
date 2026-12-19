@@ -23,6 +23,7 @@ set(JP_PLUGINS
     khansvoice
     jaystetrachoir
     jayschorus
+    strangersghost
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
