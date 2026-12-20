@@ -1,0 +1,52 @@
+{
+  "plugin": "rotary",
+  "version": "0.1.0",
+  "date": "2026-12-20",
+  "commit": "8f4e154",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 5.02,
+      "min": 4.88,
+      "max": 5.18
+    },
+    {
+      "settings": "defaults, Speed Fast",
+      "median": 5.25,
+      "min": 5.0,
+      "max": 5.3
+    },
+    {
+      "settings": "defaults, reflections on and Doppler 0.75 ms",
+      "median": 8.47,
+      "min": 8.29,
+      "max": 8.48
+    },
+    {
+      "settings": "defaults, everything on, Speed Fast",
+      "median": 8.55,
+      "min": 8.53,
+      "max": 8.65
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 5.07,
+      "min": 4.88,
+      "max": 5.28
+    }
+  ],
+  "memory_kb": {
+    "allocated": 3.7,
+    "peak": 3.7,
+    "counted": "2026-12-20",
+    "binary": 26
+  },
+  "xruns": 1
+}

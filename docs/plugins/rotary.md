@@ -77,7 +77,17 @@ it measures the rotation rate and the standstill and checks the rest as the othe
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
-Not measured yet.
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 5.0 | 4.9 to 5.2 |
+| defaults, Speed Fast | 5.2 | 5.0 to 5.3 |
+| defaults, reflections on and Doppler 0.75 ms | 8.5 | 8.3 to 8.5 |
+| defaults, everything on, Speed Fast | 8.6 | 8.5 to 8.7 |
+| silent input, defaults | 5.1 | 4.9 to 5.3 |
+
+Memory: the plugin allocates 3.7 kB when it is created (at 48 kHz, peak 3.7 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 26 kB. Xruns while processing: 1.
+
+Measured 2026-12-20 with tools/jp.py perf: plugin 0.1.0, commit 8f4e154, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Sources
