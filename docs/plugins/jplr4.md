@@ -67,8 +67,8 @@ Measured 2026-12-20 with tools/jp.py perf: plugin 0.1.0, commit 2857467+changes,
 
 ## Status
 
-0.1.0 alpha. Mac tests and device test pass, performance measured, checked in the web UI; not yet listened to
-(`docs/roadmap.md`, JP LR4).
+0.1.0 alpha. Mac tests and device test pass, performance measured, checked in the web UI and ready (`docs/roadmap.md`,
+JP LR4).
 
 ## Sources
 

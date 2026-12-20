@@ -1560,7 +1560,7 @@ A mono Linkwitz-Riley band split (Low and High outputs), so that effects work on
 | 1 | `dsp/Filters/LinkwitzRileySplit.h`, `dsp/Delays/CrossfadeDelay.h` with tests | done |
 | 2 | Plugin `jplr4`, host tests | done |
 | 3 | `documentation/LinkwitzRiley/`, plugin page, snapshot | done |
-| 4 | Dwarf: device test, performance, listening | device test, performance and web UI look done; listening open |
+| 4 | Dwarf: device test, performance, listening | done |
 
 ## References
 
