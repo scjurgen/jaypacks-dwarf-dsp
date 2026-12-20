@@ -1,8 +1,8 @@
 {
   "plugin": "rotorhorn",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "date": "2026-12-20",
-  "commit": "df45dc5+changes",
+  "commit": "e116f8b+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,22 +13,40 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 1.62,
-      "min": 1.42,
-      "max": 1.95
+      "median": 2.3,
+      "min": 1.92,
+      "max": 2.4
+    },
+    {
+      "settings": "defaults, angle filter 1",
+      "median": 2.48,
+      "min": 2.27,
+      "max": 2.65
+    },
+    {
+      "settings": "defaults, reflections on",
+      "median": 5.68,
+      "min": 5.25,
+      "max": 5.92
+    },
+    {
+      "settings": "defaults, angle filter 1 and reflections on",
+      "median": 5.67,
+      "min": 5.18,
+      "max": 5.93
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.62,
-      "min": 1.55,
-      "max": 1.75
+      "median": 2.33,
+      "min": 1.88,
+      "max": 2.53
     }
   ],
   "memory_kb": {
-    "allocated": 2.4,
-    "peak": 2.4,
+    "allocated": 2.5,
+    "peak": 2.5,
     "counted": "2026-12-20",
-    "binary": 14
+    "binary": 18
   },
   "xruns": 0
 }

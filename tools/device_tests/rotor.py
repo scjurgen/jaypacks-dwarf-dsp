@@ -165,7 +165,7 @@ class RotorBench(twinsplit.Bench):
         self.set(self.defaults)
 
 
-def make(plugin, kind, label, cases, knobs, audible):
+def make(plugin, kind, label, cases, knobs, loud, audible):
     bench = RotorBench(plugin, kind, audible)
     jumps = [(symbol, *bench.ranges[symbol]) for symbol in bench.ranges]
     steps = [
@@ -173,7 +173,7 @@ def make(plugin, kind, label, cases, knobs, audible):
         ("unplugged", bench.check_unplugged),
         ("off", bench.check_off),
         ("jumps", lambda: bench.check_jumps(jumps)),
-        ("extremes", lambda: bench.check_extremes(PEAK_LIMIT_DB, {"level": 12, "depth": 1, "crosstalk": 1})),
+        ("extremes", lambda: bench.check_extremes(PEAK_LIMIT_DB, loud)),
         ("addressing", lambda: bench.check_addressing(knobs, label)),
     ]
     missing = devicetest.missing_plugins(["rotormotor"])

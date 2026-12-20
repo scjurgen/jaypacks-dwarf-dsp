@@ -5,7 +5,7 @@
   "plugintype": "SimulatorPlugin",
   "color": "Rotary",
   "major": 0,
-  "minor": 1,
+  "minor": 2,
   "micro": 0,
   "shortdescription": "Rotary speaker treble horn with two mics, turned by a control voltage",
   "description": [
@@ -79,6 +79,25 @@
       "minimum": -60,
       "maximum": 12,
       "unit": "db"
+    },
+    {
+      "hasUI": 0,
+      "display": "Angle Filter",
+      "symbol": "angleFilter",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 0,
+      "display": "Reflections",
+      "symbol": "reflections",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Off",
+        "On"
+      ]
     }
   ],
   "CPP": {

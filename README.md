@@ -263,11 +263,11 @@ Page: `docs/plugins/jplr4.md`, charts: `documentation/LinkwitzRiley/`
 <a href="docs/plugins/rotormotor.md"><img src="docs/plugins/images/rotormotor.png" width="131" alt="rotormotor in mod-ui" align="left" hspace="12"></a>
 
 The motor of a rotary speaker: the angles of horn and drum as two control voltages, with stop, slow and fast, the
-acceleration and braking of each rotor, and a stop at a chosen angle.
+acceleration and braking of each rotor (linear or curved), and a stop at a chosen angle.
 
 Page: `docs/plugins/rotormotor.md`, charts: `documentation/Rotary/`
 
-**Status:** 0.1.0 alpha. device test and performance measured, not listened to.
+**Status:** 0.2.0 alpha. device test and performance measured, not listened to.
 
 <br clear="left">
 
@@ -275,12 +275,12 @@ Page: `docs/plugins/rotormotor.md`, charts: `documentation/Rotary/`
 
 <a href="docs/plugins/rotorhorn.md"><img src="docs/plugins/images/rotorhorn.png" width="131" alt="rotorhorn in mod-ui" align="left" hspace="12"></a>
 
-The treble horn of a rotary speaker heard by two mics: Doppler shift and amplitude modulation, turned by a control
-voltage. Behind the High output of JP LR4.
+The treble horn of a rotary speaker heard by two mics: Doppler shift and amplitude modulation, optionally with an
+angle-dependent lowpass and the cabinet's reflections, turned by a control voltage. Behind the High output of JP LR4.
 
 Page: `docs/plugins/rotorhorn.md`, charts: `documentation/Rotary/`
 
-**Status:** 0.1.0 alpha. device test and performance measured, not listened to.
+**Status:** 0.2.0 alpha. device test and performance measured, not listened to.
 
 <br clear="left">
 
@@ -288,12 +288,13 @@ Page: `docs/plugins/rotorhorn.md`, charts: `documentation/Rotary/`
 
 <a href="docs/plugins/rotordrum.md"><img src="docs/plugins/images/rotordrum.png" width="131" alt="rotordrum in mod-ui" align="left" hspace="12"></a>
 
-The bass drum of a rotary speaker heard by two mics: amplitude modulation, turned by a control voltage. Behind the
+The bass drum of a rotary speaker heard by two mics: amplitude modulation, optionally with a Doppler shift, turned by a
+control voltage. Behind the
 Low output of JP LR4.
 
 Page: `docs/plugins/rotordrum.md`, charts: `documentation/Rotary/`
 
-**Status:** 0.1.0 alpha. device test and performance measured, not listened to.
+**Status:** 0.2.0 alpha. device test and performance measured, not listened to.
 
 <br clear="left">
 
@@ -358,9 +359,9 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
-| `rotordrum` | 0.1.0 | 2 % (defaults) | 0.5 kB | 10 kB |
-| `rotorhorn` | 0.1.0 | 2 % (defaults) | 2.4 kB | 14 kB |
-| `rotormotor` | 0.1.0 | 1 % (defaults) | 0.5 kB | 14 kB |
+| `rotordrum` | 0.2.0 | 3 % (defaults, Doppler 0.75 ms) | 0.9 kB | 14 kB |
+| `rotorhorn` | 0.2.0 | 6 % (defaults, reflections on) | 2.5 kB | 18 kB |
+| `rotormotor` | 0.2.0 | 2 % (defaults) | 0.6 kB | 14 kB |
 | `shipahoy` | 0.3.0 | 5 % (preset Slow drift) | 71 kB | 375 kB |
 | `siggen` | 0.2.0 | 3 % (defaults) | 0.4 kB | 18 kB |
 | `strangersghost` | 0.1.0 | 10 % (preset Hall) | 1610 kB | 62 kB |

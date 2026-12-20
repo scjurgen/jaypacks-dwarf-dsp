@@ -64,6 +64,18 @@ class RotorHornPedal
         m_horn.setCrosstalk(crosstalk);
     }
 
+    /// 0: off, above 0.5: on (RotaryHorn::setReflections).
+    void setReflections(const float value) noexcept
+    {
+        m_horn.setReflections(value > 0.5f ? 1.f : 0.f);
+    }
+
+    /// 0 to 1: how far the lowpass closes as the horn turns away from a mic (RotaryHorn::setAngleFilter).
+    void setAngleFilter(const float amount) noexcept
+    {
+        m_horn.setAngleFilter(amount);
+    }
+
     void setLevel(const float db) noexcept
     {
         m_level.setTarget(db <= c_offDb ? 0.f : std::pow(10.f, std::min(db, c_maxDb) / 20.f));

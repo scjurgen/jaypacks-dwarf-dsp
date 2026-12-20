@@ -5,7 +5,7 @@
   "plugintype": "SimulatorPlugin",
   "color": "Rotary",
   "major": 0,
-  "minor": 1,
+  "minor": 2,
   "micro": 0,
   "shortdescription": "Rotary speaker bass drum with two mics, turned by a control voltage",
   "description": [
@@ -70,6 +70,15 @@
       "minimum": -60,
       "maximum": 12,
       "unit": "db"
+    },
+    {
+      "hasUI": 0,
+      "display": "Doppler",
+      "symbol": "doppler",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 0.75,
+      "unit": "ms"
     }
   ],
   "CPP": {

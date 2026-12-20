@@ -5,7 +5,7 @@ Needs siggen, meter and rotormotor installed (tools/jp.py test-device rotormotor
 adds the motor; its two CV outputs are recorded on the device with jack_capture:
   - cpu: mean mod-ui CPU with the plugin against the same graph before it was added (reported only),
   - speeds: stop holds the angle; slow and fast turn at the knobs' rates within 0.5 %, between 0 and 10 V,
-  - ramp: from slow to fast: never backwards, never faster than fast, no jump,
+  - ramp: from slow to fast: never backwards, never faster than fast, no jump; again with Ramp Curve 1 (step curve),
   - aligned: Stop Mode aligned rests each rotor at its stop angle,
   - extremes: every control at its minimum and at its maximum: finite, between 0 and 10 V,
   - addressing: knobs 1 to 3 -> speed, horn fast, drum fast, footswitch B -> bypass, confirmed by mod-ui's hw_map,
@@ -53,8 +53,8 @@ def check_speeds(bench):
     bench.set(values)
 
 
-def check_ramp(bench):
-    bench.set(dict(bench.defaults, speed=1))
+def check_ramp(bench, curve=0):
+    bench.set(dict(bench.defaults, speed=1, rampCurve=curve))
     bench.graph.reader.poll(RAMP_SECONDS)
     ports = rotor.jack_ports()
     bench.set({"speed": 2})
@@ -63,9 +63,10 @@ def check_ramp(bench):
         _, lowest, highest = rotor.rotor_hz(cv)
         final = rotor.rotor_hz(cv[-48000:])[0]
         # a float CV near 10 V resolves about 1e-6 V: 0.005 Hz per sample
-        bench.check.above(f"ramp: {name} lowest Hz (not backwards)", lowest, -0.01)
-        bench.check.below(f"ramp: {name} highest Hz (no jump)", highest, bench.defaults[key] + 0.01)
-        bench.check.near(f"ramp: {name} final Hz", round(final, 5), bench.defaults[key],
+        what = f"ramp, curve {curve}: {name}"
+        bench.check.above(f"{what} lowest Hz (not backwards)", lowest, -0.01)
+        bench.check.below(f"{what} highest Hz (no jump)", highest, bench.defaults[key] + 0.01)
+        bench.check.near(f"{what} final Hz", round(final, 5), bench.defaults[key],
                          bench.defaults[key] * RATE_TOLERANCE)
     bench.set(bench.defaults)
 
@@ -95,6 +96,7 @@ def make(audible):
     steps = [
         ("speeds", lambda: check_speeds(bench)),
         ("ramp", lambda: check_ramp(bench)),
+        ("curve", lambda: check_ramp(bench, 1)),
         ("aligned", lambda: check_aligned(bench)),
         ("extremes", lambda: check_extremes(bench)),
         ("addressing", lambda: bench.check_addressing([("speed", 3), ("hornFast", 131), ("drumFast", 91)],

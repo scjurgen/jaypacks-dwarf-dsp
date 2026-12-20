@@ -16,9 +16,9 @@
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
 | `plugins/jplr4.md` | jplr4: the Linkwitz-Riley band split with low and high outputs, controls, using it around an effect |
-| `plugins/rotormotor.md` | rotormotor: the motor of a rotary speaker as two control voltages, the four plugins together |
-| `plugins/rotorhorn.md` | rotorhorn: the treble horn, Doppler shift and amplitude modulation, controls |
-| `plugins/rotordrum.md` | rotordrum: the bass drum, amplitude modulation, controls |
+| `plugins/rotormotor.md` | rotormotor: the motor of a rotary speaker as two control voltages, ramp curve, the four plugins together |
+| `plugins/rotorhorn.md` | rotorhorn: the treble horn, Doppler shift, amplitude modulation, angle filter, reflections, controls |
+| `plugins/rotordrum.md` | rotordrum: the bass drum, amplitude modulation, optional Doppler, controls |
 | `plugins/dissanova.md` | dissanova: ring modulator steered by Lua scripts: how it works, timing, scripting, controls |
 | `plugins/jaysbasement.md` | jaysbasement: phase vocoder pitch shifter, mainly an octaver: controls, presets, limits |
 | `plugins/khansvoice.md` | khansvoice: four voice pitch shifter after Steve Khan's chords: controls, presets, limits |

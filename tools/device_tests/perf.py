@@ -89,6 +89,12 @@ EXTRA_SETTINGS = {
         ("defaults, four voices", {"on4": 1}),
     ],
     "jaysbasement": [("defaults, Economy", {"economy": 1})],
+    "rotorhorn": [
+        ("defaults, angle filter 1", {"angleFilter": 1}),
+        ("defaults, reflections on", {"reflections": 1}),
+        ("defaults, angle filter 1 and reflections on", {"angleFilter": 1, "reflections": 1}),
+    ],
+    "rotordrum": [("defaults, Doppler 0.75 ms", {"doppler": 0.75})],
     "khansvoice": [
         ("defaults, Economy", {"economy": 1}),
         ("defaults, one voice", {"on2": 0, "on3": 0, "on4": 0}),

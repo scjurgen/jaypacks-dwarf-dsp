@@ -1574,10 +1574,25 @@ Three plugins fed by JP LR4, the rotor angles sent as control voltages, the firs
 | 3 | `RotaryHorn.h`, plugin `rotorhorn` | done; device test and performance done |
 | 4 | `RotaryDrum.h`, plugin `rotordrum`, band sum | done; device test and performance done; listening open |
 | 5 | Tuning by ear: depth, radius, mic angle, drum level, ramp times | open |
-| 6 | Early reflections for the horn, optional | open |
-| 7 | Optional: angle-dependent lowpass, drum Doppler, ramp curve, directivity exponent | open |
+| 6 | Early reflections for the horn | done in part 2 below |
+| 7 | Angle-dependent lowpass, drum Doppler, ramp curve (directivity exponent not done) | done in part 2 below |
 
 `documentation/Rotary/`: at the default radius the two bands dip 3.6 dB around 950 Hz with the rotors at rest.
+
+### Rotary speaker, part 2
+
+Settings added to the three plugins, all off by default (the author, 2026-12-20); plan
+`.claude/done-rotary-reflections-doppler-curve.md`.
+
+| Step | What | Status |
+|---|---|---|
+| 1 | Ramp curve in `RotorMotor`, rotormotor 0.2.0: Ramp Curve | done |
+| 2 | Drum Doppler in `RotaryDrum`, rotordrum 0.2.0: Doppler (0 to 0.75 ms) | done |
+| 3 | Angle-dependent lowpass in `RotaryHorn`, rotorhorn 0.2.0: Angle Filter | done |
+| 4 | Horn reflections in `RotaryHorn`: Reflections (three bounces, not the plan's four images: the front image would arrive before the direct sound) | done |
+| 5 | Explore program and charts in `documentation/Rotary/` | done |
+| 6 | Device tests and performance of the three plugins | see the plugin pages |
+| 7 | Listening and tuning of the constants (the reflections are strong at the first numbers: a 10 dB comb) | open |
 
 ## References
 

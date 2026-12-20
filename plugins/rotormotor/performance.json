@@ -1,8 +1,8 @@
 {
   "plugin": "rotormotor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "date": "2026-12-20",
-  "commit": "df45dc5+changes",
+  "commit": "e116f8b+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,14 +13,14 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 0.96,
-      "min": 0.85,
-      "max": 1.02
+      "median": 1.03,
+      "min": 0.88,
+      "max": 1.12
     }
   ],
   "memory_kb": {
-    "allocated": 0.5,
-    "peak": 0.5,
+    "allocated": 0.6,
+    "peak": 0.6,
     "counted": "2026-12-20",
     "binary": 14
   },

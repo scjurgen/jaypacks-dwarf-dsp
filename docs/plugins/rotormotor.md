@@ -2,7 +2,7 @@
 
 `plugins/rotormotor/` (`jp::RotorMotorPedal` on `jp::RotorMotor`), bundle `jaypacks-rotormotor.lv2`, URI
 `https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/rotormotor`, display name "JP Rotor Motor". No audio, two CV
-outputs (Horn Phase, Drum Phase), version 0.1.0 (alpha). Deployed on the Dwarf.
+outputs (Horn Phase, Drum Phase), version 0.2.0 (alpha). Deployed on the Dwarf.
 
 ![rotormotor pedal face in mod-ui](images/rotormotor.png)
 
@@ -38,10 +38,13 @@ own.
 | Switch Delay | 0 to 1 s | 0 | settings |
 | Stop Mode | Random, Aligned | Random | settings |
 | Horn Stop Angle, Drum Stop Angle | 0 to 360 degrees | 0 (front) | settings |
+| Ramp Curve | 0 to 1 | 0 (linear) | settings |
 
 - Accel and brake times are for the full range between rest and the fast speed; Slow to Fast takes the matching part.
 - Stop Mode Aligned: the rotor keeps turning until braking at its brake rate brings it to rest at the stop angle, so
   stopping takes longer than the brake time. A rotor already at rest is not moved by a new angle.
+- Ramp Curve blends the linear ramp (0) with a first-order lag (1): fast at the start, a long tail at the end. The
+  aligned stop stays linear. No measured Leslie curve exists; the shape is by ear (`documentation/Rotary/`).
 - Address Speed to a footswitch or knob to switch while playing.
 
 The speeds and times are starting values for listening, not measurements of a cabinet.
@@ -58,11 +61,11 @@ The speeds and times are starting values for listening, not measurements of a ca
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.0 | 0.8 to 1.0 |
+| defaults | 1.0 | 0.9 to 1.1 |
 
-Memory: the plugin allocates 0.5 kB when it is created (at 48 kHz, peak 0.5 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 14 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.6 kB when it is created (at 48 kHz, peak 0.6 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 14 kB. Xruns while processing: 0.
 
-Measured 2026-12-20 with tools/jp.py perf: plugin 0.1.0, commit df45dc5+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-20 with tools/jp.py perf: plugin 0.2.0, commit e116f8b+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Sources

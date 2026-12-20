@@ -166,8 +166,10 @@ well, so that the flat sum, the inversion and the delays show on the device).
 The rotor plugins share `tools/device_tests/rotor.py`, which records JACK ports, audio and CV alike, on the device with
 `jack_capture`. `test_rotorhorn.py` and `test_rotordrum.py` rebuild the outputs on the Mac from the recorded input and
 phase CV (`rotor_expected`, the pedal itself; step `render`, with `rotormotor` at fast on the CV input), then check the
-unplugged CV input, Level off, knob jumps, extremes and addressing. `test_rotormotor.py` measures the recorded CV
-outputs: rates, the ramp from slow to fast, the aligned stop, extremes, addressing.
+unplugged CV input, Level off, knob jumps, extremes and addressing; the render cases include the horn's Angle Filter and
+Reflections and the drum's Doppler (the expected program takes them as `angleFilter=`, `reflections=`, `doppler=`).
+`test_rotormotor.py` measures the recorded CV outputs: rates, the ramp from slow to fast (step `ramp`, and again with
+Ramp Curve 1, step `curve`), the aligned stop, extremes, addressing.
 
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it

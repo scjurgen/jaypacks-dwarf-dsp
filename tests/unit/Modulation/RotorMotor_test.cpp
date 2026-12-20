@@ -217,4 +217,95 @@ TEST(RotorMotor, SlowAgainDuringAnAlignedStopDropsTheAlignment)
     EXPECT_NEAR(m.speedHz(), 0.8f, 1e-5f);
 }
 
+
+TEST(RotorMotor, ACurveOfZeroIsTheLinearRamp)
+{
+    auto m = motor(Mode::Stop);
+    m.setCurve(0.f);
+    m.setMode(Mode::Fast);
+    for (size_t n = 1; n <= 24000; ++n)
+    {
+        std::ignore = m.step();
+        ASSERT_NEAR(static_cast<double>(m.speedHz()), 6.7 / (1.2 * 48000.0) * static_cast<double>(n), 1e-5);
+    }
+}
+
+TEST(RotorMotor, ALagRampOnlyMovesTowardsTheTargetAndSnapsToIt)
+{
+    auto m = motor(Mode::Stop);
+    m.setCurve(1.f);
+    m.setMode(Mode::Fast);
+    float previous = 0.f;
+    for (size_t n = 1; n <= static_cast<size_t>(1.2 * 48000.0); ++n)
+    {
+        std::ignore = m.step();
+        ASSERT_GE(m.speedHz(), previous) << "sample " << n;
+        ASSERT_LE(m.speedHz(), 6.7f);
+        previous = m.speedHz();
+    }
+    // 99.3 percent of the change after the ramp time
+    EXPECT_NEAR(m.speedHz(), 6.7f * (1.f - std::exp(-5.f)), 0.01f);
+    EXPECT_LT(samplesUntil(m, 6.7f), 48000u) << "the lag snaps to the target within a second more";
+    EXPECT_EQ(m.speedHz(), 6.7f);
+
+    m.setMode(Mode::Stop);
+    previous = m.speedHz();
+    for (size_t n = 0; n < 4 * 48000 && !m.isAtRest(); ++n)
+    {
+        std::ignore = m.step();
+        ASSERT_LE(m.speedHz(), previous);
+        previous = m.speedHz();
+    }
+    EXPECT_TRUE(m.isAtRest());
+}
+
+TEST(RotorMotor, ABlendLiesBetweenTheLinearRampAndTheLag)
+{
+    const auto speedAfter = [](const float curve)
+    {
+        auto m = motor(Mode::Stop);
+        m.setCurve(curve);
+        m.setMode(Mode::Fast);
+        for (size_t n = 0; n < 12000; ++n)
+        {
+            std::ignore = m.step();
+        }
+        return m.speedHz();
+    };
+    EXPECT_LT(speedAfter(0.f), speedAfter(0.5f));
+    EXPECT_LT(speedAfter(0.5f), speedAfter(1.f));
+}
+
+TEST(RotorMotor, AnAlignedStopStillLandsOnItsAngleWithACurve)
+{
+    for (const float curve : {0.5f, 1.f})
+    {
+        auto m = motor(Mode::Fast);
+        m.setCurve(curve);
+        m.setStopAligned(true);
+        m.setStopAngle(0.3f);
+        m.setMode(Mode::Stop);
+        runToRest(m);
+        EXPECT_LT(degreesApart(m.angle(), 0.3), 0.001) << "curve " << curve;
+    }
+}
+
+TEST(RotorMotor, TheAngleStaysTheIntegralOfTheSpeedWithACurve)
+{
+    auto m = motor(Mode::Stop);
+    m.setCurve(1.f);
+    m.setMode(Mode::Fast);
+    double turns = 0.0;
+    double integral = 0.0;
+    float previous = m.angle();
+    for (size_t i = 0; i < 3 * 48000; ++i)
+    {
+        const float angle = m.step();
+        turns += static_cast<double>(angle - previous - std::floor(angle - previous));
+        integral += static_cast<double>(m.speedHz()) / 48000.0;
+        previous = angle;
+    }
+    EXPECT_NEAR(turns, integral, 1e-3);
+}
+
 }

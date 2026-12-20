@@ -90,6 +90,13 @@ class RotorMotorPedal
         m_drum.setBrakeSeconds(seconds);
     }
 
+    /// 0: linear ramps, 1: first-order lag (RotorMotor::setCurve).
+    void setRampCurve(const float curve) noexcept
+    {
+        m_horn.setCurve(curve);
+        m_drum.setCurve(curve);
+    }
+
     void setSwitchDelay(const float seconds) noexcept
     {
         m_horn.setSwitchDelaySeconds(seconds);

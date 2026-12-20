@@ -59,6 +59,12 @@ class RotorDrumPedal
         m_drum.setCrosstalk(crosstalk);
     }
 
+    /// The peak swing of the delay in milliseconds (RotaryDrum::setDoppler).
+    void setDoppler(const float milliseconds) noexcept
+    {
+        m_drum.setDoppler(milliseconds);
+    }
+
     void setLevel(const float db) noexcept
     {
         m_level.setTarget(db <= c_offDb ? 0.f : std::pow(10.f, std::min(db, c_maxDb) / 20.f));

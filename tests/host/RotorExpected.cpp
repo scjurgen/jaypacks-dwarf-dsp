@@ -53,11 +53,26 @@ bool applyAll(jp::RotorHornPedal& pedal, const std::string& symbol, const float 
         pedal.setRadius(value);
         return true;
     }
+    if (symbol == "angleFilter")
+    {
+        pedal.setAngleFilter(value);
+        return true;
+    }
+    if (symbol == "reflections")
+    {
+        pedal.setReflections(value);
+        return true;
+    }
     return apply(pedal, symbol, value);
 }
 
 bool applyAll(jp::RotorDrumPedal& pedal, const std::string& symbol, const float value)
 {
+    if (symbol == "doppler")
+    {
+        pedal.setDoppler(value);
+        return true;
+    }
     return apply(pedal, symbol, value);
 }
 

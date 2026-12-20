@@ -97,6 +97,23 @@ TEST(RotorMotorPlugin, AnAlignedStopHoldsTheStopAngles)
     EXPECT_EQ(out[0].back(), out[0][out[0].size() - 48000]);
 }
 
+TEST(RotorMotorPlugin, TheRampCurveSpeedsUpTheStartOfARamp)
+{
+    const Plugin motor("rotormotor");
+    const auto turnsInFirstHalfSecond = [&motor](const float curve)
+    {
+        Instance instance(motor.library.descriptor(), motor.bundle, 48000.0);
+        instance.setControl("speed", 0.f);
+        instance.setControl("rampCurve", curve);
+        instance.reactivate();
+        instance.setControl("speed", 2.f);
+        return turnsOf(instance.processAll({}, 24000, 128)[0]);
+    };
+    const double linear = turnsInFirstHalfSecond(0.f);
+    EXPECT_NEAR(linear, 0.5 * (6.7 / 1.2) * 0.25, 0.01);
+    EXPECT_GT(turnsInFirstHalfSecond(1.f), 1.5 * linear);
+}
+
 TEST(RotorHornPlugin, ACvOfMinusFiveToFiveVoltsTurnsLikeZeroToTen)
 {
     const Plugin horn("rotorhorn");
@@ -141,6 +158,56 @@ TEST(RotorHornPlugin, AWrapOfTheCvDoesNotClick)
     }
 }
 
+TEST(RotorHornPlugin, TheAngleFilterDarkensAHornTurnedAwayAndIsOffByDefault)
+{
+    const Plugin horn("rotorhorn");
+    const auto tone = sine(8000.0);
+    // mics at -0.25 and +0.25 turns; 10 V per turn: 7.5 V puts the horn at 0.75 turns, facing the left mic and
+    // directly away from the right one
+    const std::vector<float> turned(c_length, 7.5f);
+    const auto render = [&](const float amount)
+    {
+        Instance instance(horn.library.descriptor(), horn.bundle, 48000.0);
+        instance.setControl("depth", 0.f);
+        instance.setControl("micAngle", 180.f);
+        instance.setControl("crosstalk", 0.f);
+        instance.setControl("angleFilter", amount);
+        instance.reactivate();
+        return instance.processAll({tone, turned}, c_length, 128);
+    };
+    const Audio off = render(0.f);
+    const Audio on = render(1.f);
+    EXPECT_LT(largest(on[1], 24000), 0.5f * largest(off[1], 24000));
+    EXPECT_NEAR(largest(on[0], 24000), largest(off[0], 24000), 0.1f * largest(off[0], 24000));
+}
+
+TEST(RotorHornPlugin, TheReflectionsSettingAddsTheCabinetAndIsOffByDefault)
+{
+    const Plugin horn("rotorhorn");
+    std::vector<float> impulse(c_length, 0.f);
+    impulse[0] = 1.f;
+    const std::vector<float> front(c_length, 2.5f);
+    const auto render = [&](const float reflections)
+    {
+        Instance instance(horn.library.descriptor(), horn.bundle, 48000.0);
+        instance.setControl("depth", 0.f);
+        instance.setControl("reflections", reflections);
+        instance.reactivate();
+        return instance.processAll({impulse, front}, c_length, 128)[0];
+    };
+    const auto off = render(0.f);
+    const auto on = render(1.f);
+    float late = 0.f;
+    float lateOff = 0.f;
+    for (size_t i = 130; i < 400; ++i)
+    {
+        late = std::max(late, std::abs(on[i]));
+        lateOff = std::max(lateOff, std::abs(off[i]));
+    }
+    EXPECT_EQ(lateOff, 0.f);
+    EXPECT_GT(late, 0.01f);
+}
+
 TEST(RotorHornPlugin, AnUnconnectedPhaseIsAHornAtTheFrontAndLevelOffIsSilent)
 {
     const Plugin horn("rotorhorn");
@@ -153,6 +220,35 @@ TEST(RotorHornPlugin, AnUnconnectedPhaseIsAHornAtTheFrontAndLevelOffIsSilent)
     instance.setControl("level", -60.f);
     const Audio silent = instance.processAll({tone, none}, c_length, 128);
     EXPECT_EQ(largest(silent[0], 24000), 0.f);
+}
+
+TEST(RotorDrumPlugin, TheDopplerSettingBendsTheToneOfATurningDrum)
+{
+    const Plugin drum("rotordrum");
+    const auto tone = sine(1000.0);
+    std::vector<float> cv(c_length);
+    for (size_t i = 0; i < c_length; ++i)
+    {
+        const double turns = 5.7 * static_cast<double>(i) / 48000.0;
+        cv[i] = static_cast<float>(10.0 * (turns - std::floor(turns)));
+    }
+    const auto render = [&](const float dopplerMs)
+    {
+        Instance instance(drum.library.descriptor(), drum.bundle, 48000.0);
+        instance.setControl("depth", 0.f);
+        instance.setControl("doppler", dopplerMs);
+        instance.reactivate();
+        return instance.processAll({tone, cv}, c_length, 128)[0];
+    };
+    const auto plain = render(0.f);
+    const auto bent = render(0.75f);
+    float difference = 0.f;
+    for (size_t i = 24000; i < c_length; ++i)
+    {
+        difference = std::max(difference, std::abs(plain[i] - bent[i]));
+    }
+    EXPECT_GT(difference, 0.05f);
+    EXPECT_EQ(render(0.f), plain) << "the default is a setting of 0";
 }
 
 TEST(RotorDrumPlugin, TheDefaultLevelPutsItAtFourTenths)

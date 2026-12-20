@@ -15,6 +15,12 @@ namespace jp
  * fast / accel time (or fast / brake time) per second, also between slow and fast. step() advances one sample and
  * returns the angle in [0, 1); only the speed is ever ramped, the angle is its integral and never jumps.
  *
+ * setCurve(c) blends that linear ramp (0) with a first-order lag (1): per sample the speed moves by (1 - c) times the
+ * linear step plus c times the share 1 - exp(-1 / (tau fs)) of the way to the target, tau = time / 5 (the lag is at
+ * 99.3 percent of a full-range change after the time), and snaps to the target within c_snapHz. The shape is a choice
+ * by ear: no measured spin-up curve of a real Leslie is known, only rise and fall times. The curve does not touch the
+ * aligned stop (below), whose exact landing needs its constant deceleration.
+ *
  * A change of mode takes effect after the switch delay; a further change in between restarts the delay, and a change
  * back to the mode in effect cancels it.
  *
@@ -40,6 +46,7 @@ class RotorMotor
     void setSampleRate(const float sampleRate) noexcept
     {
         m_sampleRate = static_cast<double>(sampleRate);
+        updateLag();
     }
 
     void setSlowHz(const float hz) noexcept
@@ -55,11 +62,19 @@ class RotorMotor
     void setAccelSeconds(const float seconds) noexcept
     {
         m_accelSeconds = static_cast<double>(std::max(seconds, c_minSeconds));
+        updateLag();
     }
 
     void setBrakeSeconds(const float seconds) noexcept
     {
         m_brakeSeconds = static_cast<double>(std::max(seconds, c_minSeconds));
+        updateLag();
+    }
+
+    /// 0: linear ramps, 1: first-order lag; in between a blend of the two.
+    void setCurve(const float curve) noexcept
+    {
+        m_curve = static_cast<double>(std::clamp(curve, 0.f, 1.f));
     }
 
     void setSwitchDelaySeconds(const float seconds) noexcept
@@ -115,7 +130,7 @@ class RotorMotor
         }
         else
         {
-            m_speed = slewed(m_speed, modeHz());
+            m_speed = curved(m_speed, modeHz());
             m_angle = wrap(m_angle + m_speed / m_sampleRate);
         }
         return static_cast<float>(m_angle);
@@ -154,7 +169,7 @@ class RotorMotor
         return m_fastHz / m_brakeSeconds;
     }
 
-    /// The speed one sample later on its way to the target.
+    /// The speed one sample later on its way to the target at a constant rate.
     [[nodiscard]] double slewed(const double speed, const double target) const noexcept
     {
         if (speed < target)
@@ -162,6 +177,25 @@ class RotorMotor
             return std::min(target, speed + m_fastHz / (m_accelSeconds * m_sampleRate));
         }
         return std::max(target, speed - brakeRate() / m_sampleRate);
+    }
+
+    /// slewed(), blended with a first-order lag by the curve; exactly slewed() at a curve of 0.
+    [[nodiscard]] double curved(const double speed, const double target) const noexcept
+    {
+        const double linear = slewed(speed, target);
+        if (m_curve == 0.0)
+        {
+            return linear;
+        }
+        const double lag = speed + (target - speed) * (speed < target ? m_lagUp : m_lagDown);
+        const double next = (1.0 - m_curve) * linear + m_curve * lag;
+        return std::abs(target - next) < c_snapHz ? target : next;
+    }
+
+    void updateLag() noexcept
+    {
+        m_lagUp = 1.0 - std::exp(-5.0 / (m_accelSeconds * m_sampleRate));
+        m_lagDown = 1.0 - std::exp(-5.0 / (m_brakeSeconds * m_sampleRate));
     }
 
     void takeEffect() noexcept
@@ -201,6 +235,7 @@ class RotorMotor
     }
 
     static constexpr double c_arrived{1e-7};
+    static constexpr double c_snapHz{0.001};
 
     double m_sampleRate{48000.0};
     double m_slowHz{0.8};
@@ -208,6 +243,9 @@ class RotorMotor
     double m_accelSeconds{1.2};
     double m_brakeSeconds{1.8};
     double m_delaySeconds{0.0};
+    double m_curve{0.0};
+    double m_lagUp{0.0};
+    double m_lagDown{0.0};
     double m_stopAngle{0.0};
     double m_angle{0.0};
     double m_speed{0.0};

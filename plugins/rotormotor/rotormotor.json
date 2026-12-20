@@ -5,7 +5,7 @@
   "plugintype": "ControlVoltagePlugin",
   "color": "Rotary",
   "major": 0,
-  "minor": 1,
+  "minor": 2,
   "micro": 0,
   "shortdescription": "Rotary speaker motor: the angles of horn and drum as control voltages",
   "description": [
@@ -150,6 +150,14 @@
       "minimum": 0,
       "maximum": 360,
       "unit": "deg"
+    },
+    {
+      "hasUI": 0,
+      "display": "Ramp Curve",
+      "symbol": "rampCurve",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1
     }
   ],
   "CPP": {
