@@ -50,6 +50,12 @@ that `build-mac` warns about none), then search `README.md`, `docs/` and the
 plugin pages for every statement, table or picture the change touches. The
 author should never have to point out stale docs or pictures.
 
+**Plans update the documentation meticulously.** Every plan (`.claude/<slug>.md`) lists each document and
+picture it has to touch, file by file, and has a step that checks them before the work is reported as done. Find
+them by searching, not from memory: grep `README.md` and `docs/` for a comparable plugin or feature, and take in
+every list, index and table that names it (for a new plugin also the index in `docs/README.md` and the directory
+map in `docs/architecture.md`).
+
 The public download site (sibling repository `jaypacks-krachpedale`, `docs/roadmap.md`
 "Krachpedal site") shows the snapshots and the bundles: a release of a public pedal, or a
 changed snapshot, means refreshing that site there (`tools/refresh.py`, then staging;
