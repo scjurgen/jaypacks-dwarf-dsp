@@ -159,6 +159,9 @@ intervals of the scale, and its `hold` step a note outside it.
 the level window holds whole periods of the LFO); its step `mono` unplugs the right input to tell the Input settings
 apart.
 
+`test_jplr4.py` runs on the same bench (levels against `jplr4_expected`; its step `sum` wires High into the low meter as
+well, so that the flat sum, the inversion and the delays show on the device).
+
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it
 (needs the MIDI interface on the Mac and `python-rtmidi`; its test message has Python tests in

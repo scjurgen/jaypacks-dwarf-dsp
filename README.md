@@ -244,6 +244,20 @@ Page: `docs/plugins/jayschorus.md`, charts: `documentation/DimensionChorus/`
 
 <br clear="left">
 
+### JP LR4
+
+<a href="docs/plugins/jplr4.md"><img src="docs/plugins/images/jplr4.png" width="131" alt="jplr4 in mod-ui" align="left" hspace="12"></a>
+
+A Linkwitz-Riley band split with a Low and a High output, so that a chorus, ring modulator or rotary simulation works on
+the upper frequencies and the bass stays dry. Cutoff and a level per band; 12 or 24 dB per octave and a delay per output
+(for an effect's latency) in the settings.
+
+Page: `docs/plugins/jplr4.md`, charts: `documentation/LinkwitzRiley/`
+
+**Status:** 0.1.0 alpha. Mac tests and device test pass, performance measured; not yet listened to.
+
+<br clear="left">
+
 ### Morphexsynth
 
 <a href="docs/plugins/morphexsynth.md"><img src="docs/plugins/images/morphexsynth.png" width="156" alt="morphexsynth in mod-ui" align="left" hspace="12"></a>
@@ -299,6 +313,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
 | `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
+| `jplr4` | 0.1.0 | 2 % (silent input, defaults) | 20 kB | 18 kB |
 | `khansvoice` | 0.1.0 | 26 % (preset Detune Echo) | 4774 kB | 98 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
@@ -366,7 +381,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

@@ -31,6 +31,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Spectral/PhaseVocoderPitchShifter.h`, `dsp/Analysis/ToneFit.h`, `tests/unit/TestHelpers.h` | `PhaseVocoder/PhaseVocoderExplore.cpp` | `PhaseVocoderExplore` |
 | `dsp/Analysis/PeakNoteReader.h`, `dsp/Spectral/PhaseVocoderPitchShifter.h`, `dsp/Numbers/Random.h`, `tests/unit/TestHelpers.h` | `PeakPitch/PeakPitchExplore.cpp` | `PeakPitchExplore` |
 | `dsp/Modulation/DimensionChorus.h` (with `dsp/Filters/OnePoleHighpass.h`, `dsp/Numbers/Interpolation.h`), `dsp/Numbers/Random.h` | `DimensionChorus/DimensionChorusExplore.cpp` | `DimensionChorusExplore` |
+| `dsp/Filters/LinkwitzRileySplit.h` (with `dsp/Filters/Biquad.h`) | `LinkwitzRiley/LinkwitzRileyExplore.cpp` | `LinkwitzRileyExplore` |
 | `plugins/strangersghost/StrangersGhostPedal.h` (on `plugins/ghostparts/GhostReverb.h`), `tests/unit/TestHelpers.h` | `StrangersGhost/StrangersGhostExplore.cpp` | `StrangersGhostExplore` |
 | `tests/unit/TestHelpers.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Eigenghost/EigenghostExplore.cpp`, `Wavetables/WavetablesExplore.cpp`, `Chronochroma/ChronochromaExplore.cpp` | `PoleMixingExplore`, `EigenghostExplore`, `WavetablesExplore`, `ChronochromaExplore` |
 

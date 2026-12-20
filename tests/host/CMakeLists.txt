@@ -186,3 +186,15 @@ add_executable(
     ${CMAKE_CURRENT_SOURCE_DIR}/ChronochromaExpected.cpp
 )
 target_include_directories(chronochroma_expected PRIVATE ${PROJECT_SOURCE_DIR})
+
+# expected values for the jplr4 device test (tools/device_tests/test_jplr4.py)
+add_executable(
+    jplr4_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JpLr4Expected.cpp
+)
+target_include_directories(jplr4_expected PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(
+    jplr4_expected
+    SYSTEM
+    PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+)

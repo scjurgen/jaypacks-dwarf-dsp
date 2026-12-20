@@ -1550,6 +1550,18 @@ stereo in and out with a Mono/Stereo switch, Speed and Depth (the author, 2026-1
 Open (the author, 2026-12-18): to be listened to at leisure. Under consideration, not decided: Speed 0.1 to 10 Hz
 instead of 4 Hz, and the Depth range (the swing is up to 3 ms each way).
 
+## JP LR4
+
+A mono Linkwitz-Riley band split (Low and High outputs), so that effects work on the high band only (the author,
+2026-12-20). Levels -60 (off) to +12 dB, a delay per output for an effect's latency, slope 12 or 24 dB.
+
+| Step | What | Status |
+|---|---|---|
+| 1 | `dsp/Filters/LinkwitzRileySplit.h`, `dsp/Delays/CrossfadeDelay.h` with tests | done |
+| 2 | Plugin `jplr4`, host tests | done |
+| 3 | `documentation/LinkwitzRiley/`, plugin page, snapshot | done |
+| 4 | Dwarf: device test, performance, listening | device test, performance and web UI look done; listening open |
+
 ## References
 
 Bring `docs/references.md` section 2 and the header briefs up to the rules of `CLAUDE.md` ("References"): durable sources,

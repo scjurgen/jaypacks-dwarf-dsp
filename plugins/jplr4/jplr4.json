@@ -1,0 +1,33 @@
+{
+  "name": "jplr4",
+  "displayname": "JP LR4",
+  "status": "alpha",
+  "plugintype": "UtilityPlugin",
+  "color": "Filter",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Linkwitz-Riley band split: one input, a low and a high output",
+  "description": [
+    "Splits the input into two bands, so that an effect (chorus, ring modulator, rotary) works on the high one and the bass stays dry. Join both outputs again after the effect.",
+    "Slope 24 dB (LR4) or 12 dB per octave (LR2, high output inverted by the plugin). With both levels at 0 dB and no delay, low plus high is flat in level.",
+    "Low Delay and High Delay make up for the latency of an effect: with the effect on High, delay Low. A level of -60 dB is off."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Low", "symbol": "low"},
+    {"name": "High", "symbol": "high"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Cutoff", "symbol": "cutoff", "default": 500, "minimum": 40, "maximum": 8000, "unit": "hz", "property": "logarithmic"},
+    {"hasUI": 0, "display": "Slope", "symbol": "slope", "default": 1, "property": "enumeration", "listitems": ["12 dB", "24 dB"]},
+    {"hasUI": 1, "display": "Low", "symbol": "lowLevel", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 1, "display": "High", "symbol": "highLevel", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 0, "display": "Low Delay", "symbol": "lowDelay", "default": 0, "minimum": 0, "maximum": 50, "unit": "ms"},
+    {"hasUI": 0, "display": "High Delay", "symbol": "highDelay", "default": 0, "minimum": 0, "maximum": 50, "unit": "ms"},
+    {"hasUI": 0, "display": "Invert High", "symbol": "invertHigh", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"}
+  ],
+  "CPP": {"CLASS_NAME": "jp::JpLr4Pedal", "INCLUDE": "plugins/jplr4/JpLr4Pedal.h"}
+}
