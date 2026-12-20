@@ -171,6 +171,12 @@ Reflections and the drum's Doppler (the expected program takes them as `angleFil
 `test_rotormotor.py` measures the recorded CV outputs: rates, the ramp from slow to fast (step `ramp`, and again with
 Ramp Curve 1, step `curve`), the aligned stop, extremes, addressing.
 
+`test_rotary.py` (the combined plugin) runs on the twin bench too, but cannot rebuild the outputs on the Mac, as the
+rotors start when Speed changes: its step `turning` records the output with `jack_capture` and counts the turns of the
+level swing (a 4 kHz tone for the horn, 100 Hz for the drum) at Fast, and checks that it stands still at Stop. The
+sample-exact check against the modular chain is the unit test `RotaryPedal_test.cpp`. The jumps leave out the
+crossover (its coefficients jump) and the rotor settings.
+
 `tools/device_tests/midi_check.py` checks the MIDI path with the probe plugin (below,
 `docs/test-plugins.md`: MIDI on the device); `tools/device_tests/sysex_check.py` measures how SysEx travels through it
 (needs the MIDI interface on the Mac and `python-rtmidi`; its test message has Python tests in

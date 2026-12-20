@@ -1594,6 +1594,20 @@ Settings added to the three plugins, all off by default (the author, 2026-12-20)
 | 6 | Device tests and performance of the three plugins | see the plugin pages |
 | 7 | Listening and tuning of the constants (the reflections are strong at the first numbers: a 10 dB comb) | open |
 
+### Rotary speaker, combined
+
+JP Rotary: the four plugins in one, no CV (the author, 2026-12-20); plan `.claude/rotary-combined-plugin.md`. The
+three modular plugins and JP LR4 stay.
+
+| Step | What | Status |
+|---|---|---|
+| 1 | `RotaryPedal`, blueprint, unit test against the modular chain | done |
+| 2 | Host test (no expected program: the rotors cannot be reproduced on the Mac) | done |
+| 3 | Device test, perf settings | done |
+| 4 | Snapshot and documentation | done |
+| 5 | Verification and device runs | see the plugin page |
+| 6 | Listening (the author's) | open |
+
 ## References
 
 Bring `docs/references.md` section 2 and the header briefs up to the rules of `CLAUDE.md` ("References"): durable sources,

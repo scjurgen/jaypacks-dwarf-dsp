@@ -9,7 +9,8 @@ outputs (Horn Phase, Drum Phase), version 0.2.0 (alpha). Deployed on the Dwarf.
 ## The rotary speaker
 
 Four plugins make it: [JP LR4](jplr4.md) splits at 800 Hz, [JP Rotor Horn](rotorhorn.md) takes the high band,
-[JP Rotor Drum](rotordrum.md) the low band, and this motor turns both.
+[JP Rotor Drum](rotordrum.md) the low band, and this motor turns both. [JP Rotary](rotary.md) is the same four in one
+plugin, without the control voltages.
 
 ```mermaid
 flowchart LR

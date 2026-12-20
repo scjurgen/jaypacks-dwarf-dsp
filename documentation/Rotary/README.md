@@ -3,6 +3,9 @@
 Checks `dsp/Modulation/RotorMotor.h`, `RotaryHorn.h` and `RotaryDrum.h`, the blocks of the plugins JP Rotor Motor, Horn
 and Drum. 48 kHz; numbers from `generated/summary.txt` of `RotaryExplore` (`dev-scripts/dev-docs-plots.sh Rotary`).
 
+JP Rotary is the same blocks in one plugin (`plugins/rotary/`); `tests/unit/Modulation/RotaryPedal_test.cpp` checks that
+it equals the chain of these blocks, so the charts here apply to it unchanged.
+
 ## Speed
 
 ![speed](rotor_speed.png)

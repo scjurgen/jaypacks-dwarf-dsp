@@ -95,6 +95,11 @@ EXTRA_SETTINGS = {
         ("defaults, angle filter 1 and reflections on", {"angleFilter": 1, "reflections": 1}),
     ],
     "rotordrum": [("defaults, Doppler 0.75 ms", {"doppler": 0.75})],
+    "rotary": [
+        ("defaults, Speed Fast", {"speed": 2}),
+        ("defaults, reflections on and Doppler 0.75 ms", {"reflections": 1, "doppler": 0.75}),
+        ("defaults, everything on, Speed Fast", {"speed": 2, "reflections": 1, "doppler": 0.75, "angleFilter": 1}),
+    ],
     "khansvoice": [
         ("defaults, Economy", {"economy": 1}),
         ("defaults, one voice", {"on2": 0, "on3": 0, "on4": 0}),

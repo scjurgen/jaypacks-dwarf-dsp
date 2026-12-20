@@ -1,0 +1,265 @@
+{
+  "name": "rotary",
+  "displayname": "JP Rotary",
+  "status": "alpha",
+  "plugintype": "SimulatorPlugin",
+  "color": "Rotary",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Rotary speaker: split, horn and drum with their motors in one plugin",
+  "description": [
+    "A whole rotary speaker in one plugin: the input is split at the crossover, the high band goes through a turning horn and the low band through a turning drum, each heard by two mics and driven by its own motor.",
+    "Speed switches between stop, slow and fast with the acceleration and braking of each rotor. The same blocks as JP LR4, JP Rotor Motor, JP Rotor Horn and JP Rotor Drum, without their control voltages."
+  ],
+  "audio-ports-in": [
+    {
+      "name": "In",
+      "symbol": "in"
+    }
+  ],
+  "audio-ports-out": [
+    {
+      "name": "Out L",
+      "symbol": "outL"
+    },
+    {
+      "name": "Out R",
+      "symbol": "outR"
+    }
+  ],
+  "ports-control": [
+    {
+      "hasUI": 1,
+      "display": "Speed",
+      "symbol": "speed",
+      "default": 1,
+      "property": "enumeration",
+      "listitems": [
+        "Stop",
+        "Slow",
+        "Fast"
+      ]
+    },
+    {
+      "hasUI": 1,
+      "display": "Horn Radius",
+      "symbol": "radius",
+      "default": 0.15,
+      "minimum": 0.05,
+      "maximum": 0.3,
+      "unit": "m"
+    },
+    {
+      "hasUI": 1,
+      "display": "Horn Depth",
+      "symbol": "hornDepth",
+      "default": 0.5,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 1,
+      "display": "Drum Depth",
+      "symbol": "drumDepth",
+      "default": 0.4,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 1,
+      "display": "Mic Angle",
+      "symbol": "micAngle",
+      "default": 90,
+      "minimum": 0,
+      "maximum": 180,
+      "unit": "deg"
+    },
+    {
+      "hasUI": 1,
+      "display": "Level",
+      "symbol": "level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 12,
+      "unit": "db"
+    },
+    {
+      "hasUI": 0,
+      "display": "Crossover",
+      "symbol": "crossover",
+      "default": 800,
+      "minimum": 200,
+      "maximum": 2000,
+      "unit": "hz",
+      "property": "logarithmic"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Level",
+      "symbol": "drumLevel",
+      "default": -8,
+      "minimum": -60,
+      "maximum": 12,
+      "unit": "db"
+    },
+    {
+      "hasUI": 0,
+      "display": "Crosstalk",
+      "symbol": "crosstalk",
+      "default": 0.3,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 0,
+      "display": "Angle Filter",
+      "symbol": "angleFilter",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 0,
+      "display": "Reflections",
+      "symbol": "reflections",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Off",
+        "On"
+      ]
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Doppler",
+      "symbol": "doppler",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 0.75,
+      "unit": "ms"
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Slow",
+      "symbol": "hornSlow",
+      "default": 0.8,
+      "minimum": 0.1,
+      "maximum": 2,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Fast",
+      "symbol": "hornFast",
+      "default": 6.7,
+      "minimum": 3,
+      "maximum": 16,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Slow",
+      "symbol": "drumSlow",
+      "default": 0.67,
+      "minimum": 0.1,
+      "maximum": 2,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Fast",
+      "symbol": "drumFast",
+      "default": 5.7,
+      "minimum": 1,
+      "maximum": 10,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Accel",
+      "symbol": "hornAccel",
+      "default": 1.2,
+      "minimum": 0.2,
+      "maximum": 6,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Brake",
+      "symbol": "hornBrake",
+      "default": 1.8,
+      "minimum": 0.2,
+      "maximum": 6,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Accel",
+      "symbol": "drumAccel",
+      "default": 6,
+      "minimum": 1,
+      "maximum": 20,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Brake",
+      "symbol": "drumBrake",
+      "default": 7,
+      "minimum": 1,
+      "maximum": 20,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Ramp Curve",
+      "symbol": "rampCurve",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 0,
+      "display": "Switch Delay",
+      "symbol": "switchDelay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Stop Mode",
+      "symbol": "stopMode",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Random",
+        "Aligned"
+      ]
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Stop Angle",
+      "symbol": "hornStopAngle",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 360,
+      "unit": "deg"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Stop Angle",
+      "symbol": "drumStopAngle",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 360,
+      "unit": "deg"
+    }
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::RotaryPedal",
+    "INCLUDE": "plugins/rotary/RotaryPedal.h"
+  }
+}

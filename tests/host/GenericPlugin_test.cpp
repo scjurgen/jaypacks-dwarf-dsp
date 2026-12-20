@@ -331,11 +331,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
-        // rotormotor after activate() runs steadily at the slow speed: the fast speeds, the ramp times and everything
-        // about stopping act only on a change of speed (tests/unit/Modulation/RotorMotor_test.cpp,
+        // rotormotor and rotary after activate() run steadily at the slow speed: the fast speeds, the ramp times and
+        // everything about stopping act only on a change of speed (tests/unit/Modulation/RotorMotor_test.cpp,
         // tests/host/Rotor_test.cpp)
-        if (m_bundle.uri.find("/rotormotor") != std::string::npos && port.symbol != "speed" &&
-            port.symbol != "hornSlow" && port.symbol != "drumSlow")
+        if ((m_bundle.uri.find("/rotormotor") != std::string::npos ||
+             m_bundle.uri.find("/rotary") != std::string::npos) &&
+            port.symbol != "speed" && port.symbol != "hornSlow" && port.symbol != "drumSlow")
         {
             continue;
         }
