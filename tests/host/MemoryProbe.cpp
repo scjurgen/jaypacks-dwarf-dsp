@@ -240,7 +240,9 @@ int main(const int argc, const char* const* argv)
     const LV2_Feature workFeature{LV2_WORKER__schedule, &workSchedule};
     const LV2_Feature* features[3]{&mapFeature, &workFeature, nullptr};
 
-    constexpr uint32_t audio = Ports::c_audioInputs + Ports::c_audioOutputs;
+    // audio and CV ports: buffers, in the port order audio in, audio out, CV in, CV out
+    constexpr uint32_t firstCv = Ports::c_audioInputs + Ports::c_audioOutputs;
+    constexpr uint32_t audio = firstCv + Ports::c_cvInputs + Ports::c_cvOutputs;
     constexpr uint32_t controlPorts = audio + Ports::c_controlInputs.size() + Ports::c_controlOutputs.size();
     constexpr uint32_t portCount = controlPorts + (Ports::c_midiInput ? 1u : 0u) + (Ports::c_midiOutput ? 1u : 0u);
     MidiOut midiOut{};
@@ -302,8 +304,12 @@ int main(const int argc, const char* const* argv)
     {
         for (size_t b = 0; b < blocks; ++b)
         {
-            for (uint32_t i = 0; i < Ports::c_audioInputs; ++i)
+            for (uint32_t i = 0; i < firstCv + Ports::c_cvInputs; ++i)
             {
+                if (i >= Ports::c_audioInputs && i < firstCv)
+                {
+                    continue;
+                }
                 for (auto& x : buffers[i])
                 {
                     noise = noise * 1664525u + 1013904223u;

@@ -38,7 +38,8 @@ host refuse them), feeds a MIDI input (`sendMidi()`, and `sendSysex()` for event
 events of a MIDI output (`takeMidiOut()`, system exclusive messages longer than 3 bytes with `takeSysexOut()`), which
 it checks in every block: a sequence of the right type, events of 1 to 3 bytes or complete system exclusive messages
 (F0 ... F7), frames in order and inside the block. It finds every
-`jaypacks-*.lv2` in `<build>/lv2/`. ctest lists the host tests when it runs
+`jaypacks-*.lv2` in `<build>/lv2/`. CV ports are buffers like audio ports there: the CV inputs are further inputs after
+the audio inputs (the generic tests feed them the same noise), the CV outputs further outputs. ctest lists the host tests when it runs
 (`DISCOVERY_MODE PRE_TEST`), so a newly added bundle gets its generic tests without a change
 to `host_tests` itself.
 

@@ -512,17 +512,21 @@ def render_screenshot(desc, face, strip, foot):
     """Face with input jacks left, output jacks right, the knobs of the face controls and
     the footswitch in the active state."""
     plugs = {name: open_image(ASSETS / f"{name}.png").convert("RGBA")
-             for name in ("audioInput", "audioOutput", "midiInput", "midiOutput")}
+             for name in ("audioInput", "audioOutput", "cvInput", "cvOutput", "midiInput", "midiOutput")}
     width, height = face.size
-    pad = max(plug.size[0] for plug in plugs.values())
+    # the CV jacks are wider: only a plugin that has them gets the wider margin
+    has_cv = desc.get("cv-ports-in") or desc.get("cv-ports-out")
+    pad = max(plug.size[0] for name, plug in plugs.items() if has_cv or not name.startswith("cv"))
     image = Image.new("RGBA", (width + 2 * pad, height), 0)
     image.paste(face, (pad, 0), face)
     # the jacks as mod-ui draws them (img/audio-input.png etc. of the device, cropped to the jack): 56 px
-    # high, 13 px apart; the MIDI jack, if any, comes after the audio jacks (as in icon.html)
-    kinds = (("audioInput", len(desc["audio-ports-in"])), ("midiInput", 1 if desc.get("midi-in") else 0))
+    # high, 13 px apart; the MIDI jack and then the CV jacks, if any, come after the audio jacks (as in icon.html)
+    kinds = (("audioInput", len(desc["audio-ports-in"])), ("midiInput", 1 if desc.get("midi-in") else 0),
+             ("cvInput", len(desc.get("cv-ports-in", []))))
     for row, name in enumerate(name for name, count in kinds for _ in range(count)):
         image.alpha_composite(plugs[name], (pad - plugs[name].size[0], JACK_TOP + row * JACK_PITCH))
-    kinds = (("audioOutput", len(desc["audio-ports-out"])), ("midiOutput", 1 if desc.get("midi-out") else 0))
+    kinds = (("audioOutput", len(desc["audio-ports-out"])), ("midiOutput", 1 if desc.get("midi-out") else 0),
+             ("cvOutput", len(desc.get("cv-ports-out", []))))
     for row, name in enumerate(name for name, count in kinds for _ in range(count)):
         image.alpha_composite(plugs[name], (width + pad, JACK_TOP + row * JACK_PITCH))
     active = foot.crop((0, FOOT, FOOT, 2 * FOOT))

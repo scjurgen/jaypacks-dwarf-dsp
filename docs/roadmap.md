@@ -1562,6 +1562,23 @@ A mono Linkwitz-Riley band split (Low and High outputs), so that effects work on
 | 3 | `documentation/LinkwitzRiley/`, plugin page, snapshot | done |
 | 4 | Dwarf: device test, performance, listening | done |
 
+## Rotary speaker
+
+Three plugins fed by JP LR4, the rotor angles sent as control voltages, the first CV ports of this project (the author,
+2026-12-20). Names: `rotormotor`, `rotorhorn`, `rotordrum`.
+
+| Step | What | Status |
+|---|---|---|
+| 1 | CV ports in generator, adapter, test host and memory probe | done; checked on the Dwarf (cable, same cycle, `docs/device.md`); CV jacks in the web UI to be looked at |
+| 2 | `dsp/Modulation/RotorMotor.h` with tests, plugin `rotormotor` | done on the Mac |
+| 3 | `RotaryHorn.h`, plugin `rotorhorn` | done on the Mac |
+| 4 | `RotaryDrum.h`, plugin `rotordrum`, band sum | done on the Mac; deployed and patched on the Dwarf; device tests, performance and listening open |
+| 5 | Tuning by ear: depth, radius, mic angle, drum level, ramp times | open |
+| 6 | Early reflections for the horn, optional | open |
+| 7 | Optional: angle-dependent lowpass, drum Doppler, ramp curve, directivity exponent | open |
+
+`documentation/Rotary/`: at the default radius the two bands dip 3.6 dB around 950 Hz with the rotors at rest.
+
 ## References
 
 Bring `docs/references.md` section 2 and the header briefs up to the rules of `CLAUDE.md` ("References"): durable sources,
@@ -1614,8 +1631,8 @@ the artwork terms.
 
 ## Next
 
-- Jays SpringTank: the kick from outside through a CV input port (the Dwarf has CV jacks, not used yet in this
-  project; the generator has no CV ports yet) rather than a second audio input (the author, 2026-12-16).
+- Jays SpringTank: the kick from outside through a CV input port (`cv-ports-in`, `docs/plugin-json.md`; the
+  Dwarf's CV jacks are not used yet) rather than a second audio input (the author, 2026-12-16).
 - `jp.py`: warn when a bundle in `build-dwarf/bundles/` is older than the generator or its
   templates (siggen and meter went to the device with the modgui from before the drag-handle
   fix until Jays Twin step 3).

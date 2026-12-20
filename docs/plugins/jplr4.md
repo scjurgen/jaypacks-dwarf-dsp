@@ -20,6 +20,9 @@ flowchart LR
     high --> fx["effect"] --> mix
 ```
 
+The rotary speaker: [JP Rotor Horn](rotorhorn.md) on High and [JP Rotor Drum](rotordrum.md) on Low, both turned by
+[JP Rotor Motor](rotormotor.md), at a cutoff of 800 Hz.
+
 ## Controls
 
 | Control | Range | Default | Where |

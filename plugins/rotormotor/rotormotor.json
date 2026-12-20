@@ -1,0 +1,159 @@
+{
+  "name": "rotormotor",
+  "displayname": "JP Rotor Motor",
+  "status": "alpha",
+  "plugintype": "ControlVoltagePlugin",
+  "color": "Rotary",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Rotary speaker motor: the angles of horn and drum as control voltages",
+  "description": [
+    "The two rotors of a rotary speaker, one control voltage each: a ramp of 0 to 10 V for one turn, for JP Rotor Horn and JP Rotor Drum.",
+    "Speed switches between stop, slow and fast with the acceleration and braking of each rotor. Stop Mode aligned brakes each rotor to rest at its stop angle (0 degrees is the front)."
+  ],
+  "audio-ports-in": [],
+  "audio-ports-out": [],
+  "cv-ports-out": [
+    {
+      "name": "Horn Phase",
+      "symbol": "hornPhase",
+      "minimum": 0,
+      "maximum": 10
+    },
+    {
+      "name": "Drum Phase",
+      "symbol": "drumPhase",
+      "minimum": 0,
+      "maximum": 10
+    }
+  ],
+  "ports-control": [
+    {
+      "hasUI": 1,
+      "display": "Speed",
+      "symbol": "speed",
+      "default": 1,
+      "property": "enumeration",
+      "listitems": [
+        "Stop",
+        "Slow",
+        "Fast"
+      ]
+    },
+    {
+      "hasUI": 1,
+      "display": "Horn Slow",
+      "symbol": "hornSlow",
+      "default": 0.8,
+      "minimum": 0.1,
+      "maximum": 2,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 1,
+      "display": "Horn Fast",
+      "symbol": "hornFast",
+      "default": 6.7,
+      "minimum": 3,
+      "maximum": 16,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 1,
+      "display": "Drum Slow",
+      "symbol": "drumSlow",
+      "default": 0.67,
+      "minimum": 0.1,
+      "maximum": 2,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 1,
+      "display": "Drum Fast",
+      "symbol": "drumFast",
+      "default": 5.7,
+      "minimum": 1,
+      "maximum": 10,
+      "unit": "hz"
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Accel",
+      "symbol": "hornAccel",
+      "default": 1.2,
+      "minimum": 0.2,
+      "maximum": 6,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Brake",
+      "symbol": "hornBrake",
+      "default": 1.8,
+      "minimum": 0.2,
+      "maximum": 6,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Accel",
+      "symbol": "drumAccel",
+      "default": 6,
+      "minimum": 1,
+      "maximum": 20,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Brake",
+      "symbol": "drumBrake",
+      "default": 7,
+      "minimum": 1,
+      "maximum": 20,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Switch Delay",
+      "symbol": "switchDelay",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "unit": "s"
+    },
+    {
+      "hasUI": 0,
+      "display": "Stop Mode",
+      "symbol": "stopMode",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Random",
+        "Aligned"
+      ]
+    },
+    {
+      "hasUI": 0,
+      "display": "Horn Stop Angle",
+      "symbol": "hornStopAngle",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 360,
+      "unit": "deg"
+    },
+    {
+      "hasUI": 0,
+      "display": "Drum Stop Angle",
+      "symbol": "drumStopAngle",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 360,
+      "unit": "deg"
+    }
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::RotorMotorPedal",
+    "INCLUDE": "plugins/rotormotor/RotorMotorPedal.h"
+  }
+}

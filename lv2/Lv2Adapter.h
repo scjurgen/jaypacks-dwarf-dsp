@@ -79,6 +79,21 @@ struct PortsSilenceTail<Ports, std::void_t<decltype(Ports::c_silenceTail)>>
     static constexpr float value{Ports::c_silenceTail};
 };
 
+/// The control voltage ports of a plugin: Ports::c_cvInputs and c_cvOutputs, 0 if the port table has none.
+template <typename Ports, typename = void>
+struct PortsCv
+{
+    static constexpr uint32_t c_inputs{0};
+    static constexpr uint32_t c_outputs{0};
+};
+
+template <typename Ports>
+struct PortsCv<Ports, std::void_t<decltype(Ports::c_cvInputs), decltype(Ports::c_cvOutputs)>>
+{
+    static constexpr uint32_t c_inputs{Ports::c_cvInputs};
+    static constexpr uint32_t c_outputs{Ports::c_cvOutputs};
+};
+
 /// Whether a pedal states its silence hold time itself: silenceTail() const, in seconds.
 template <typename Pedal, typename = void>
 struct HasSilenceTail : std::false_type
@@ -106,8 +121,13 @@ struct HasSilenceTail<Pedal, std::void_t<decltype(std::declval<const Pedal&>().s
  *   static constexpr bool c_midiOutput;        whether the plugin has a MIDI output
  *   static constexpr uint32_t c_midiOutIndex;  its port index (only used if c_midiOutput)
  *   static constexpr bool c_worker;            whether the plugin uses the host's worker thread
- * Port indices are audio inputs, then audio outputs, then the control inputs, then the control
- * outputs, each in table order, then the MIDI input, then the MIDI output (checked at compile time).
+ * Port indices are audio inputs, audio outputs, CV inputs, CV outputs (c_cvInputs, c_cvOutputs, 0 if absent), then
+ * the control inputs, then the control outputs, each in table order, then the MIDI input, then the MIDI output
+ * (checked at compile time).
+ *
+ * A control voltage port is a buffer like an audio port. process() sees the CV inputs after the audio inputs in one
+ * array and the CV outputs after the audio outputs, and its signature follows these totals. The silence gate looks
+ * at audio ports only; a plugin with CV outputs is never gated (checked at compile time).
  *
  * Pedal needs setSampleRate(float), reset(), one setter per control input taking the port
  * value and one const getter per control output; for one input and one output
@@ -182,9 +202,13 @@ class Lv2Adapter
     using Pedal = typename Ports::Pedal;
     static constexpr uint32_t c_audioInputs{Ports::c_audioInputs};
     static constexpr uint32_t c_audioOutputs{Ports::c_audioOutputs};
+    static constexpr uint32_t c_cvInputs{detail::PortsCv<Ports>::c_inputs};
+    static constexpr uint32_t c_cvOutputs{detail::PortsCv<Ports>::c_outputs};
+    static constexpr uint32_t c_inputs{c_audioInputs + c_cvInputs};
+    static constexpr uint32_t c_outputs{c_audioOutputs + c_cvOutputs};
     static constexpr size_t c_controlCount{Ports::c_controlInputs.size()};
     static constexpr size_t c_outputCount{Ports::c_controlOutputs.size()};
-    static constexpr uint32_t c_firstControl{c_audioInputs + c_audioOutputs};
+    static constexpr uint32_t c_firstControl{c_inputs + c_outputs};
     static constexpr uint32_t c_firstOutput{c_firstControl + static_cast<uint32_t>(c_controlCount)};
     static constexpr bool c_midiInput{Ports::c_midiInput};
     static constexpr uint32_t c_midiIndex{Ports::c_midiIndex};
@@ -226,7 +250,8 @@ class Lv2Adapter
                   "the MIDI input follows the control outputs");
     static_assert(!c_midiOutput || c_midiOutIndex == c_firstOutput + c_outputCount + (c_midiInput ? 1u : 0u),
                   "the MIDI output follows the MIDI input");
-    static_assert(c_audioOutputs > 0 || c_midiOutput, "a pedal has audio outputs or a MIDI output");
+    static_assert(c_outputs > 0 || c_midiOutput, "a pedal has audio, CV or MIDI outputs");
+    static_assert(!c_silenceGated || c_cvOutputs == 0, "the silence gate cannot stop a CV output");
 
     /// What instantiate() takes from the host's features.
     struct HostFeatures
@@ -305,13 +330,9 @@ class Lv2Adapter
     static void connectPort(LV2_Handle instance, const uint32_t port, void* data) noexcept
     {
         auto& self = *static_cast<Lv2Adapter*>(instance);
-        if (port < c_audioInputs)
+        if (port < c_firstControl)
         {
-            self.m_inputs[port] = static_cast<const float*>(data);
-        }
-        else if (port < c_firstControl)
-        {
-            self.m_outputs[port - c_audioInputs] = static_cast<float*>(data);
+            self.connectSignal(port, data);
         }
         else if (port < c_firstOutput)
         {
@@ -328,6 +349,28 @@ class Lv2Adapter
         else if (c_midiOutput && port == c_midiOutIndex)
         {
             self.m_midiOutPort = static_cast<LV2_Atom_Sequence*>(data);
+        }
+    }
+
+    /// Ports below c_firstControl: audio inputs, audio outputs, CV inputs, CV outputs.
+    void connectSignal(const uint32_t port, void* data) noexcept
+    {
+        constexpr uint32_t firstCv{c_audioInputs + c_audioOutputs};
+        if (port < c_audioInputs)
+        {
+            m_inputs[port] = static_cast<const float*>(data);
+        }
+        else if (port < firstCv)
+        {
+            m_outputs[port - c_audioInputs] = static_cast<float*>(data);
+        }
+        else if (port < firstCv + c_cvInputs)
+        {
+            m_inputs[c_audioInputs + port - firstCv] = static_cast<const float*>(data);
+        }
+        else
+        {
+            m_outputs[c_audioOutputs + port - firstCv - c_cvInputs] = static_cast<float*>(data);
         }
     }
 
@@ -506,15 +549,15 @@ class Lv2Adapter
         {
             m_midiOut.setCallOffset(offset);
         }
-        if constexpr (c_audioInputs == 0 && c_audioOutputs == 0)
+        if constexpr (c_inputs == 0 && c_outputs == 0)
         {
             m_pedal.process(count);
         }
-        else if constexpr (c_audioInputs == 1 && c_audioOutputs == 1)
+        else if constexpr (c_inputs == 1 && c_outputs == 1)
         {
             m_pedal.process(m_inputs[0] + offset, m_outputs[0] + offset, count);
         }
-        else if constexpr (c_audioInputs == 0 && c_audioOutputs == 1)
+        else if constexpr (c_inputs == 0 && c_outputs == 1)
         {
             m_pedal.process(m_outputs[0] + offset, count);
         }
@@ -524,13 +567,13 @@ class Lv2Adapter
         }
         else
         {
-            std::array<const float*, c_audioInputs> inputs{};
-            std::array<float*, c_audioOutputs> outputs{};
-            for (size_t i = 0; i < c_audioInputs; ++i)
+            std::array<const float*, c_inputs> inputs{};
+            std::array<float*, c_outputs> outputs{};
+            for (size_t i = 0; i < c_inputs; ++i)
             {
                 inputs[i] = m_inputs[i] + offset;
             }
-            for (size_t i = 0; i < c_audioOutputs; ++i)
+            for (size_t i = 0; i < c_outputs; ++i)
             {
                 outputs[i] = m_outputs[i] + offset;
             }
@@ -635,8 +678,8 @@ class Lv2Adapter
     }
 
     Pedal m_pedal;
-    std::array<const float*, c_audioInputs> m_inputs{};
-    std::array<float*, c_audioOutputs> m_outputs{};
+    std::array<const float*, c_inputs> m_inputs{};
+    std::array<float*, c_outputs> m_outputs{};
     std::array<const float*, c_controlCount> m_controls{};
     std::array<float, c_controlCount> m_applied{};
     std::array<bool, c_controlCount> m_hasApplied{};

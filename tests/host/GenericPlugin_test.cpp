@@ -65,7 +65,7 @@ std::vector<PortInfo> controlInputs(const BundleInfo& bundle)
     std::vector<PortInfo> controls;
     for (const PortInfo& port : bundle.ports)
     {
-        if (!port.audio && !port.atom && port.input)
+        if (!port.audio && !port.cv && !port.atom && port.input)
         {
             controls.push_back(port);
         }
@@ -78,7 +78,7 @@ std::vector<PortInfo> controlOutputs(const BundleInfo& bundle)
     std::vector<PortInfo> outputs;
     for (const PortInfo& port : bundle.ports)
     {
-        if (!port.audio && !port.atom && !port.input)
+        if (!port.audio && !port.cv && !port.atom && !port.input)
         {
             outputs.push_back(port);
         }
@@ -328,6 +328,14 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         }
         // shipahoy's drift rate acts only with a drift depth above 0 (tests/host/ShipAhoy_test.cpp)
         if (m_bundle.uri.find("/shipahoy") != std::string::npos && port.symbol == "modRate")
+        {
+            continue;
+        }
+        // rotormotor after activate() runs steadily at the slow speed: the fast speeds, the ramp times and everything
+        // about stopping act only on a change of speed (tests/unit/Modulation/RotorMotor_test.cpp,
+        // tests/host/Rotor_test.cpp)
+        if (m_bundle.uri.find("/rotormotor") != std::string::npos && port.symbol != "speed" &&
+            port.symbol != "hornSlow" && port.symbol != "drumSlow")
         {
             continue;
         }

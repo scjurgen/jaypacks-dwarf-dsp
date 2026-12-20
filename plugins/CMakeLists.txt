@@ -25,6 +25,9 @@ set(JP_PLUGINS
     jayschorus
     strangersghost
     jplr4
+    rotormotor
+    rotorhorn
+    rotordrum
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there

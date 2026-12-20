@@ -121,6 +121,11 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   input is noise at -85 to -80 dBFS, and a bypassed plugin passes it. A closed abGate (the standard noise gate, threshold
   from -70 dB, attack, hold, decay and range) outputs exact 0.0. Behind abGate the input of a plugin is digital silence,
   which is why the silence gate (`documentation/SilenceGate/`) uses one fixed threshold of -80 dBFS.
+- **CV** (measured 2026-12-20, jackd at 128 frames, `rotormotor` into `rotorhorn`, recorded with
+  `jack_capture -b FLOAT`): a CV port of our plugins is a JACK port that mod-ui cables like an audio port
+  (`/effect/connect`); the values are not limited to -1 .. 1 (a 0 to 10 ramp arrives unchanged) and reach the reader
+  in the same cycle: the horn's output rebuilt on the Mac from the recorded input and CV matches to -124 dB at lag 0,
+  -50 dB one sample off. CV between other plugins, the hardware CV jacks and CV in a feedback loop were not tried.
 - **SysEx** (measured 2026-12-06, jackd at 256 frames, probe 0.2.0, `tools/device_tests/sysex_check.py`; test messages
   of `docs/plugins/probe.md`, 10 to 4096 bytes, 40 per run, three spacings per size).
   - *Inside the device* (ALSA sequencer, jackd's bridge, mod-midi-merger, probe): every message of 10, 64, 256, 512,

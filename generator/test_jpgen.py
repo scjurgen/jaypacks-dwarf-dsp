@@ -573,6 +573,65 @@ class WorkerTest(unittest.TestCase):
         self.assertInvalid(desc, "worker: true or false")
 
 
+def with_cv(desc):
+    desc["cv-ports-in"] = [{"name": "Phase", "symbol": "phase", "minimum": 0, "maximum": 10}]
+    desc["cv-ports-out"] = [{"name": "Out", "symbol": "cvOut", "minimum": -5, "maximum": 5}]
+    return desc
+
+
+class CvPortTest(unittest.TestCase):
+    """cv-ports-in, cv-ports-out: control voltage ports after the audio ports."""
+
+    def assertInvalid(self, desc, fragment):
+        with self.assertRaises(jpgen.ValidationError) as caught:
+            jpgen.validate(desc)
+        self.assertIn(fragment, str(caught.exception))
+
+    def test_cv_ports_follow_the_audio_ports_and_the_controls_move_up(self):
+        plain = jpgen.generate(shipahoy(), "x.json")["header/ports.h"]
+        self.assertIn("c_cvInputs{0}", plain)
+        self.assertIn('{2, "mix"', plain)
+        files = jpgen.generate(jpgen.validate(with_cv(shipahoy())), "x.json")
+        header = files["header/ports.h"]
+        self.assertIn("c_cvInputs{1}", header)
+        self.assertIn("c_cvOutputs{1}", header)
+        self.assertIn('{4, "mix"', header)
+        ttl = files["bundle/shipahoy.ttl"]
+        self.assertIn("a lv2:InputPort, lv2:CVPort, mod:CVPort ;\n        lv2:index 2 ;", ttl)
+        self.assertIn("a lv2:OutputPort, lv2:CVPort, mod:CVPort ;\n        lv2:index 3 ;", ttl)
+        self.assertIn('lv2:symbol "cvOut" ;\n        lv2:name "Out" ;\n        lv2:minimum -5.0 ;', ttl)
+
+    def test_the_icon_template_has_cv_jacks(self):
+        html = jpgen.generate(with_cv(shipahoy()), "x.json", modgui=True)["bundle/modgui/jaypacks-shipahoy.html"]
+        self.assertIn('mod-role="input-cv-port"', html)
+        self.assertIn('mod-role="output-cv-port"', html)
+
+    def test_a_cv_source_needs_no_audio_port(self):
+        desc = with_cv(shipahoy())
+        desc["audio-ports-in"] = []
+        desc["audio-ports-out"] = []
+        desc["cv-ports-in"] = []
+        files = jpgen.generate(jpgen.validate(desc), "x.json")
+        self.assertIn("c_audioOutputs{0}", files["header/ports.h"])
+
+    def test_the_mod_class_of_a_cv_plugin(self):
+        desc = with_cv(shipahoy())
+        desc["plugintype"] = "ControlVoltagePlugin"
+        ttl = jpgen.generate(jpgen.validate(desc), "x.json")["bundle/shipahoy.ttl"]
+        self.assertIn("a lv2:Plugin, mod:ControlVoltagePlugin ;", ttl)
+
+    def test_validation(self):
+        desc = with_cv(shipahoy())
+        del desc["cv-ports-in"][0]["minimum"]
+        self.assertInvalid(desc, "missing keys ['minimum']")
+        desc = with_cv(shipahoy())
+        desc["cv-ports-out"][0]["maximum"] = -5
+        self.assertInvalid(desc, "minimum must be below maximum")
+        desc = with_cv(shipahoy())
+        desc["cv-ports-out"][0]["symbol"] = "phase"
+        self.assertInvalid(desc, "'phase' is used twice")
+
+
 class KnobLayoutTest(unittest.TestCase):
     """jpgen.knob_positions() and lower_layout(): where the stylesheet puts knobs and
     footswitch and graphics.py draws labels, title and brand."""

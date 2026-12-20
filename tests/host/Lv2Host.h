@@ -38,6 +38,7 @@ struct PortInfo
     uint32_t index{0};
     std::string symbol;
     bool audio{false};
+    bool cv{false};   ///< a control voltage port: a buffer like audio
     bool atom{false}; ///< an atom port (the MIDI input or output), neither audio nor control
     bool input{false};
     bool enumeration{false};
@@ -174,6 +175,7 @@ inline BundleInfo readBundle(const fs::path& dir)
         port.index = static_cast<uint32_t>(std::stoul(match(block, R"(lv2:index (\d+))")));
         port.symbol = match(block, R"(lv2:symbol "([^"]+)\")");
         port.audio = block.find("lv2:AudioPort") != std::string::npos;
+        port.cv = block.find("lv2:CVPort") != std::string::npos;
         port.atom = block.find("atom:AtomPort") != std::string::npos;
         port.input = block.find("lv2:InputPort") != std::string::npos;
         port.enumeration = block.find("lv2:enumeration") != std::string::npos;
@@ -284,7 +286,9 @@ struct SysexMessage
 
 /// One plugin instance with every port connected: control inputs start at the TTL defaults,
 /// control outputs are read with output(); process() gives every audio input the same signal,
-/// processChannels() one signal per input; both return the first audio output, processAll() every one. The host
+/// processChannels() one signal per input; both return the first audio output, processAll() every one. CV ports are
+/// buffers like audio ports: the CV inputs are further inputs after the audio inputs, the CV outputs further outputs
+/// after the audio outputs. The host
 /// provides urid:map and the worker; a MIDI input is fed from the messages queued with sendMidi() and sendSysex(),
 /// the messages a MIDI output wrote are collected by takeMidiOut() (1 to 3 bytes) and takeSysexOut() (system
 /// exclusive messages longer than 3 bytes).
@@ -322,7 +326,7 @@ class Instance
         }
         for (const PortInfo& port : m_ports)
         {
-            if (port.audio)
+            if (port.audio || port.cv)
             {
                 (port.input ? m_inputIndices : m_outputIndices).push_back(port.index);
             }
@@ -407,7 +411,7 @@ class Instance
     {
         for (const PortInfo& port : m_ports)
         {
-            if (port.symbol == symbol && !port.audio && !port.atom && !port.input)
+            if (port.symbol == symbol && !port.audio && !port.cv && !port.atom && !port.input)
             {
                 return m_controls[port.index];
             }
@@ -421,7 +425,7 @@ class Instance
         std::vector<float> values;
         for (const PortInfo& port : m_ports)
         {
-            if (!port.audio && !port.atom && !port.input)
+            if (!port.audio && !port.cv && !port.atom && !port.input)
             {
                 values.push_back(m_controls[port.index]);
             }

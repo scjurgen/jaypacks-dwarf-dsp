@@ -46,9 +46,11 @@ PLUGIN_TYPES = {
     "PitchPlugin", "ReverbPlugin", "SimulatorPlugin", "SpatialPlugin", "SpectralPlugin",
     "UtilityPlugin", "WaveshaperPlugin",
 }
+# classes of the MOD extension, not of lv2core: written as mod:<name>
+MOD_PLUGIN_TYPES = {"ControlVoltagePlugin"}
 # JSON unit -> LV2 units: name
 UNITS = {"pc": "pc", "hz": "hz", "oct": "oct", "ms": "ms", "s": "s", "db": "db", "bpm": "bpm",
-         "semitone": "semitone12TET", "cent": "cent", "m": "m"}
+         "semitone": "semitone12TET", "cent": "cent", "m": "m", "deg": "degree"}
 # trigger: a momentary switch (LV2 pprops:trigger, also lv2:toggled): the host sets it for one press and returns it
 # to its default, 0
 PROPERTIES = {"logarithmic", "enumeration", "integer", "toggled", "trigger"}
@@ -144,9 +146,10 @@ KNOB_CLASSES = ["mod-no-knobs", "mod-one-knob", "mod-two-knobs", "mod-three-knob
 
 TOP_KEYS = {"name", "displayname", "status", "plugintype", "color", "major", "minor", "micro",
             "shortdescription", "description", "audio-ports-in", "audio-ports-out", "ports-control",
-            "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker", "silence-tail"}
+            "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker", "silence-tail", "cv-ports-in",
+            "cv-ports-out"}
 TOP_REQUIRED = TOP_KEYS - {"presets", "status", "ports-control-out", "midi-in", "midi-out", "worker",
-                           "silence-tail"}
+                           "silence-tail", "cv-ports-in", "cv-ports-out"}
 MAX_SILENCE_TAIL = 10.0  # seconds
 # the MIDI input port (an atom sequence that supports midi:MidiEvent) comes after the control outputs, the MIDI
 # output port after it
@@ -155,6 +158,8 @@ MIDI_NAME = "MIDI In"
 MIDI_OUT_SYMBOL = "midiOut"
 MIDI_OUT_NAME = "MIDI Out"
 AUDIO_KEYS = {"name", "symbol"}
+# control voltage ports carry the range of their signal in volts
+CV_KEYS = {"name", "symbol", "minimum", "maximum"}
 CONTROL_KEYS = {"hasUI", "display", "symbol", "default", "minimum", "maximum", "unit", "property",
                 "listitems", "designation"}
 # a control input the host fills with the board's tempo or transport state (lv2:designation of the LV2 time extension)
@@ -218,7 +223,7 @@ def validate(desc):
     check_ascii("displayname", desc["displayname"])
     if not desc["displayname"] or len(desc["displayname"]) > MOD_LABEL_MAX:
         raise ValidationError(f"displayname: 1 to {MOD_LABEL_MAX} characters (mod:label)")
-    if desc["plugintype"] not in PLUGIN_TYPES:
+    if desc["plugintype"] not in PLUGIN_TYPES | MOD_PLUGIN_TYPES:
         raise ValidationError(f"plugintype: '{desc['plugintype']}' is not an LV2 plugin class")
     for key in ("major", "minor", "micro"):
         if not isinstance(desc[key], int) or isinstance(desc[key], bool) or desc[key] < 0:
@@ -250,7 +255,8 @@ def validate(desc):
             raise ValidationError("silence-tail needs an audio input and an audio output")
     for group in ("audio-ports-in", "audio-ports-out"):
         # a signal source has no audio input; every plugin has an audio output unless it has a MIDI output
-        needs_output = group == "audio-ports-out" and not desc.get("midi-out", False)
+        needs_output = (group == "audio-ports-out" and not desc.get("midi-out", False)
+                        and not desc.get("cv-ports-out"))
         if not isinstance(desc[group], list) or (needs_output and not desc[group]):
             raise ValidationError(f"{group}: expected a {'non-empty ' if needs_output else ''}list")
         for i, port in enumerate(desc[group]):
@@ -262,6 +268,24 @@ def validate(desc):
             if port["symbol"] in symbols:
                 raise ValidationError(f"{where}.symbol: '{port['symbol']}' is used twice")
             symbols.add(port["symbol"])
+
+    for group in ("cv-ports-in", "cv-ports-out"):
+        if not isinstance(desc.get(group, []), list):
+            raise ValidationError(f"{group}: expected a list")
+        for i, port in enumerate(desc.get(group, [])):
+            where = f"{group}[{i}]"
+            check_keys(where, port, CV_KEYS, CV_KEYS)
+            check_ascii(f"{where}.name", port["name"])
+            if not isinstance(port["symbol"], str) or not SYMBOL_RE.match(port["symbol"]):
+                raise ValidationError(f"{where}.symbol: letters and digits, starting lower case")
+            if port["symbol"] in symbols:
+                raise ValidationError(f"{where}.symbol: '{port['symbol']}' is used twice")
+            symbols.add(port["symbol"])
+            for key in ("minimum", "maximum"):
+                if not is_number(port[key]):
+                    raise ValidationError(f"{where}.{key}: number required")
+            if port["minimum"] >= port["maximum"]:
+                raise ValidationError(f"{where}: minimum must be below maximum")
 
     controls = desc["ports-control"]
     if not isinstance(controls, list):
@@ -409,6 +433,12 @@ def audio_port_ttl(index, port, direction):
             f'        lv2:symbol "{port["symbol"]}" ;\n        lv2:name "{turtle_string(port["name"])}"\n    ]')
 
 
+def cv_port_ttl(index, port, direction):
+    return (f'[\n        a lv2:{direction}, lv2:CVPort, mod:CVPort ;\n        lv2:index {index} ;\n'
+            f'        lv2:symbol "{port["symbol"]}" ;\n        lv2:name "{turtle_string(port["name"])}" ;\n'
+            f'        lv2:minimum {number(port["minimum"])} ;\n        lv2:maximum {number(port["maximum"])}\n    ]')
+
+
 def control_port_ttl(index, port):
     low, high = control_range(port)
     discrete = is_discrete(port)
@@ -534,6 +564,14 @@ def generate(desc, json_path, modgui=False):
     for port in audio_out:
         ports.append(audio_port_ttl(index, port, "OutputPort"))
         index += 1
+    cv_in = desc.get("cv-ports-in", [])
+    cv_out = desc.get("cv-ports-out", [])
+    for port in cv_in:
+        ports.append(cv_port_ttl(index, port, "InputPort"))
+        index += 1
+    for port in cv_out:
+        ports.append(cv_port_ttl(index, port, "OutputPort"))
+        index += 1
     first_control = index
     for port in controls:
         ports.append(control_port_ttl(index, port))
@@ -558,7 +596,8 @@ def generate(desc, json_path, modgui=False):
     comment = "\n".join(desc["description"])
     files = {}
     files["bundle/" + name + ".ttl"] = render(
-        "plugin.ttl", json_path=json_path, uri=uri, plugin_type=desc["plugintype"],
+        "plugin.ttl", json_path=json_path, uri=uri,
+        plugin_type=("mod:" if desc["plugintype"] in MOD_PLUGIN_TYPES else "lv2:") + desc["plugintype"],
         display_name=turtle_string(desc["displayname"]), author=AUTHOR, homepage=HOMEPAGE, brand=BRAND,
         label=turtle_string(desc["displayname"]), minor=desc["minor"], micro=desc["micro"],
         comment=turtle_string(comment), ports=", ".join(ports),
@@ -596,7 +635,7 @@ def generate(desc, json_path, modgui=False):
         "ports.h.in", json_path=json_path, name=name, include=desc["CPP"]["INCLUDE"],
         struct_name=name[0].upper() + name[1:] + "Ports", class_name=desc["CPP"]["CLASS_NAME"], uri=uri,
         version=f"{desc['major']}.{desc['minor']}.{desc['micro']}", audio_inputs=len(audio_in),
-        audio_outputs=len(audio_out), control_count=len(controls), controls="\n".join(entries),
+        audio_outputs=len(audio_out), cv_inputs=len(cv_in), cv_outputs=len(cv_out), control_count=len(controls), controls="\n".join(entries),
         output_count=len(outputs), outputs="\n".join(output_entries),
         midi_input="true" if midi_in else "false", midi_index=midi_index if midi_in else 0,
         midi_output="true" if midi_out else "false", midi_out_index=midi_out_index if midi_out else 0,

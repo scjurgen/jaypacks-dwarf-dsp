@@ -1,0 +1,88 @@
+{
+  "name": "rotorhorn",
+  "displayname": "JP Rotor Horn",
+  "status": "alpha",
+  "plugintype": "SimulatorPlugin",
+  "color": "Rotary",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Rotary speaker treble horn with two mics, turned by a control voltage",
+  "description": [
+    "The treble horn of a rotary speaker heard by two mics: Doppler shift and amplitude modulation, turned by the control voltage at Phase (JP Rotor Motor, 10 V per turn).",
+    "Meant for the High output of JP LR4 at 800 Hz, with JP Rotor Drum on the Low output."
+  ],
+  "audio-ports-in": [
+    {
+      "name": "In",
+      "symbol": "in"
+    }
+  ],
+  "audio-ports-out": [
+    {
+      "name": "Out L",
+      "symbol": "outL"
+    },
+    {
+      "name": "Out R",
+      "symbol": "outR"
+    }
+  ],
+  "cv-ports-in": [
+    {
+      "name": "Phase",
+      "symbol": "phase",
+      "minimum": 0,
+      "maximum": 10
+    }
+  ],
+  "ports-control": [
+    {
+      "hasUI": 1,
+      "display": "Radius",
+      "symbol": "radius",
+      "default": 0.15,
+      "minimum": 0.05,
+      "maximum": 0.3,
+      "unit": "m"
+    },
+    {
+      "hasUI": 1,
+      "display": "Depth",
+      "symbol": "depth",
+      "default": 0.5,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 1,
+      "display": "Mic Angle",
+      "symbol": "micAngle",
+      "default": 90,
+      "minimum": 0,
+      "maximum": 180,
+      "unit": "deg"
+    },
+    {
+      "hasUI": 0,
+      "display": "Crosstalk",
+      "symbol": "crosstalk",
+      "default": 0.3,
+      "minimum": 0,
+      "maximum": 1
+    },
+    {
+      "hasUI": 1,
+      "display": "Level",
+      "symbol": "level",
+      "default": 0,
+      "minimum": -60,
+      "maximum": 12,
+      "unit": "db"
+    }
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::RotorHornPedal",
+    "INCLUDE": "plugins/rotorhorn/RotorHornPedal.h"
+  }
+}

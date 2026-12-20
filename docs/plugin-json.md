@@ -11,11 +11,12 @@ reference of every field; `plugins/shipahoy/shipahoy.json` is a complete example
 |---|---|---|
 | `name` | yes | Lower case letters and digits, starting with a letter; must equal the file name. Gives the URI `https://github.com/scjurgen/jaypacks-dwarf-dsp/plugins/<name>`, the bundle `jaypacks-<name>.lv2` and the binary `jaypacks-<name>.so`. |
 | `displayname` | yes | Name shown by hosts (`doap:name`, `mod:label`); 1 to 16 characters. |
-| `plugintype` | yes | LV2 plugin class without prefix, e.g. `FilterPlugin`, `DelayPlugin`, `ReverbPlugin` (the list is in `jpgen.py`). |
+| `plugintype` | yes | LV2 plugin class without prefix, e.g. `FilterPlugin`, `DelayPlugin`, `ReverbPlugin`, or the MOD class `ControlVoltagePlugin` (the lists are in `jpgen.py`). |
 | `major`, `minor`, `micro` | yes | Version. `minor` and `micro` become `lv2:minorVersion` and `lv2:microVersion`. LV2 has no major version: an incompatible change needs a new URI, so `major` only appears in `ports.h` (`c_version`). LV2 treats an odd `minor` as a development version; mod-ui shows `minor.micro` as the version and calls 0.1.0 "testing". |
 | `shortdescription` | yes | One line. |
 | `description` | yes | List of lines; joined with newlines into `rdfs:comment`. |
-| `audio-ports-in`, `audio-ports-out` | yes | Lists of `{"name": ..., "symbol": ...}`. `audio-ports-in` may be empty (a signal source such as siggen); `audio-ports-out` may not, unless the plugin has `"midi-out"` (a MIDI processor has no audio ports at all). |
+| `audio-ports-in`, `audio-ports-out` | yes | Lists of `{"name": ..., "symbol": ...}`. `audio-ports-in` may be empty (a signal source such as siggen); `audio-ports-out` may not, unless the plugin has `"midi-out"` (a MIDI processor has no audio ports at all) or `"cv-ports-out"`. |
+| `cv-ports-in`, `cv-ports-out` | no | Control voltage ports, see below. |
 | `ports-control` | yes | List of control inputs, see below; the order is the port order. |
 | `ports-control-out` | no | List of control outputs (values the plugin reports), see below. |
 | `midi-in` | no | `true` adds a MIDI input, see below. Default `false`. |
@@ -36,11 +37,19 @@ Unknown keys are errors, so a typo does not go unnoticed.
 | `display` | yes | Name shown by hosts. |
 | `default` | yes | Inside the range; an integer for discrete ports. |
 | `minimum`, `maximum` | yes, except for enumerations | `minimum < maximum`. |
-| `unit` | no | `pc`, `hz`, `oct`, `ms`, `s`, `db`, `bpm`, `semitone`, `cent`, `m` (LV2 units). |
+| `unit` | no | `pc`, `hz`, `oct`, `ms`, `s`, `db`, `bpm`, `semitone`, `cent`, `m`, `deg` (LV2 units). |
 | `property` | no | `logarithmic` (needs `minimum > 0`), `enumeration`, `integer`, `toggled`, `trigger` (a momentary button: `minimum` 0, `maximum` 1, `default` 0, `hasUI` 0; TTL `lv2:toggled, pprops:trigger`; the host sets it to 1 for a press and back to 0, the adapter also reads it at the end of each run). |
 | `designation` | no | `beatsPerMinute` or `speed`: the host fills the port with the board's tempo (BPM) or the transport state (0 stopped, 1 rolling) through `lv2:designation time:beatsPerMinute` / `time:speed`. Each at most once per plugin. Measured on the Dwarf in docs/device.md. |
 | `listitems` | for enumerations | Menu entries; the port takes the values 0 to n-1, `minimum`/`maximum` may be left out. |
 | `hasUI` | yes | 0 or 1: whether the control is a knob on the pedal face (modgui), in JSON order; at most 6. The face width follows their number (none or one: 190 px, two to four: 230 px, five or six: 280 px; layouts in `jpgen.knob_positions()`). All controls stay reachable in mod-ui's settings and on the Dwarf. |
+
+## Control voltage ports
+
+`cv-ports-in` and `cv-ports-out` are lists of `{"name": ..., "symbol": ..., "minimum": ..., "maximum": ...}`, all
+required; the range is in volts. In the TTL a port is `lv2:CVPort, mod:CVPort` with that range. They follow the audio
+ports, in that order (inputs, then outputs), and `process()` gets them after the audio buffers
+(`docs/architecture.md`). The pedal face gets CV jacks. `plugins/rotormotor/rotormotor.json` is a CV source,
+`plugins/rotorhorn/rotorhorn.json` has a CV input.
 
 ## Control outputs
 

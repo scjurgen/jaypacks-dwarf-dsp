@@ -14,7 +14,7 @@
 @prefix work:   <http://lv2plug.in/ns/ext/worker#> .
 
 <${uri}>
-    a lv2:Plugin, lv2:${plugin_type} ;
+    a lv2:Plugin, ${plugin_type} ;
     doap:name "${display_name}" ;
     doap:license <https://spdx.org/licenses/MIT> ;
     doap:developer [

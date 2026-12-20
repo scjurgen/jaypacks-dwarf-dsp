@@ -94,8 +94,8 @@ def check_bundle(bundle):
     html = named["iconTemplate"].read_text(encoding="ascii")
     if len(ports) <= jpgen.MAX_UI_CONTROLS and f" {jpgen.KNOB_CLASSES[len(ports)]} " not in html:
         problems.append(f"icon template lacks the class {jpgen.KNOB_CLASSES[len(ports)]}")
-    for role in ("input-control-port", "bypass", "input-audio-port", "input-midi-port", "output-audio-port",
-                 "output-midi-port"):
+    for role in ("input-control-port", "bypass", "input-audio-port", "input-cv-port", "input-midi-port",
+                 "output-audio-port", "output-cv-port", "output-midi-port"):
         if f'mod-role="{role}"' not in html:
             problems.append(f"icon template has no mod-role {role}")
 

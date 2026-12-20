@@ -18,6 +18,8 @@ struct ${struct_name}
     static constexpr const char* c_version{"${version}"};
     static constexpr uint32_t c_audioInputs{${audio_inputs}};
     static constexpr uint32_t c_audioOutputs{${audio_outputs}};
+    static constexpr uint32_t c_cvInputs{${cv_inputs}};
+    static constexpr uint32_t c_cvOutputs{${cv_outputs}};
     static constexpr std::array<ControlInput<Pedal>, ${control_count}> c_controlInputs{{
 ${controls}
     }};

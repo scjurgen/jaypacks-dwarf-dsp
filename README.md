@@ -254,7 +254,46 @@ the upper frequencies and the bass stays dry. Cutoff and a level per band; 12 or
 
 Page: `docs/plugins/jplr4.md`, charts: `documentation/LinkwitzRiley/`
 
-**Status:** 0.1.0 alpha. Mac tests and device test pass, performance measured; not yet listened to.
+**Status:** 0.1.0 alpha. Mac tests and device test pass, performance measured, ready.
+
+<br clear="left">
+
+### JP Rotor Motor
+
+<a href="docs/plugins/rotormotor.md"><img src="docs/plugins/images/rotormotor.png" width="131" alt="rotormotor in mod-ui" align="left" hspace="12"></a>
+
+The motor of a rotary speaker: the angles of horn and drum as two control voltages, with stop, slow and fast, the
+acceleration and braking of each rotor, and a stop at a chosen angle.
+
+Page: `docs/plugins/rotormotor.md`, charts: `documentation/Rotary/`
+
+**Status:** 0.1.0 alpha. Mac tests pass, runs on the Dwarf; no device test or performance figures yet, not listened to.
+
+<br clear="left">
+
+### JP Rotor Horn
+
+<a href="docs/plugins/rotorhorn.md"><img src="docs/plugins/images/rotorhorn.png" width="131" alt="rotorhorn in mod-ui" align="left" hspace="12"></a>
+
+The treble horn of a rotary speaker heard by two mics: Doppler shift and amplitude modulation, turned by a control
+voltage. Behind the High output of JP LR4.
+
+Page: `docs/plugins/rotorhorn.md`, charts: `documentation/Rotary/`
+
+**Status:** 0.1.0 alpha. Mac tests pass, runs on the Dwarf; no device test or performance figures yet, not listened to.
+
+<br clear="left">
+
+### JP Rotor Drum
+
+<a href="docs/plugins/rotordrum.md"><img src="docs/plugins/images/rotordrum.png" width="131" alt="rotordrum in mod-ui" align="left" hspace="12"></a>
+
+The bass drum of a rotary speaker heard by two mics: amplitude modulation, turned by a control voltage. Behind the
+Low output of JP LR4.
+
+Page: `docs/plugins/rotordrum.md`, charts: `documentation/Rotary/`
+
+**Status:** 0.1.0 alpha. Mac tests pass, runs on the Dwarf; no device test or performance figures yet, not listened to.
 
 <br clear="left">
 
@@ -380,8 +419,8 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 
 | Path | Content |
 |---|---|
-| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, and the test plugins `probe`, `siggen`, `meter` |
+| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

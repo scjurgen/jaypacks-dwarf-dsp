@@ -74,8 +74,13 @@ The JSON's `minor` and `micro` become `lv2:minorVersion` and `lv2:microVersion`;
 appears in `ports.h`. An incompatible change (ports removed or reordered, meaning of values
 changed) needs a new URI, i.e. a new plugin name. mod-ui shows `minor.micro` as the version.
 
-Port indices: audio inputs, audio outputs, control inputs, control outputs, each in JSON
+Port indices: audio inputs, audio outputs, CV inputs, CV outputs, control inputs, control outputs, each in JSON
 order, then the MIDI input and the MIDI output if the plugin has them. The adapter checks this order at compile time.
+
+A control voltage port is a buffer like an audio port: `process()` sees the CV inputs after the audio inputs in one
+array and the CV outputs after the audio outputs, and its signature follows these totals (a plugin with two CV outputs
+and nothing else has `process(const float* const* in, float* const* out, size_t n)`). The silence gate looks at audio
+ports only, and a plugin with CV outputs cannot be gated.
 
 ## The adapter contract
 
@@ -153,7 +158,7 @@ in `docs/device.md`; the test plugins and the measurement protocol in
 |---|---|
 | `dsp/` | DSP blocks by category as in AbacDsp: `Filters/` (one-pole lowpass and highpass, pole mixing, biquads, ramped biquads and their cascade, bilinear transform, Fender tone stack (with source and load for the Bassman), bright cap, Twin and Bassman cabinets, the pole-mixing filter with band-pass feedback and its fitted corrections, for the synth voice, the 4-pole phaser, and the tuned comb), `NonLinear/` (atan drive, distortion tables), `Dynamics/` (compressor), `Generators/` (Ornstein-Uhlenbeck, LFO, brown noise, envelopes), `Numbers/` (random numbers, pan law, primes, bulge curve, interpolation, note conversions, note values at a tempo, polynomial sine, cosine and arctangent), `Parameters/` (smoothing, fixed-step ramps), `Synthesizer/` (MPE curves, routing slots, zone, voice allocator, modulation targets, the synth voice, its effects bus), `SynthHandling/` (sustain pedal), `Wavetables/` (band-limited tables, oscillator), `Delays/` (parallel block delay, granular pitch shifter, modulated delay of the chorus, multitap line with crossfaded times), `Diffuser/` (Schroeder allpass chain), `Modulation/` (Dimension-style stereo chorus), `Reverbs/` (FDN tank, Walsh-Hadamard), `BlockProcessors/` (block callbacks for delay lines), `Spectral/` (phase vocoder), `Analysis/` (measurement blocks) |
 | `plugins/twinparts/`, `plugins/voiceparts/` | code shared by plugins: the Twin blocks; the voice pitch shifter of Jays Basement, Khans Voice and Jays Tetrachoir |
-| `plugins/<name>/` | JSON and pedal class per plugin (`shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`; test plugins `probe`, `siggen`, `meter`) |
+| `plugins/<name>/` | JSON and pedal class per plugin (`shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`; test plugins `probe`, `siggen`, `meter`) |
 | `lv2/` | Adapter, port table types, entry point, denormal guard |
 | `generator/` | `jpgen.py`, `graphics.py`, `style.py`, templates, assets (jack images, Inter font), their tests |
 | `third_party/lv2/` | LV2 core, urid, atom, midi and worker headers (ISC) |
