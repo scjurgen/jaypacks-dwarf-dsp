@@ -606,6 +606,21 @@ class CvPortTest(unittest.TestCase):
         self.assertIn('mod-role="input-cv-port"', html)
         self.assertIn('mod-role="output-cv-port"', html)
 
+    def test_cv_jacks_are_centred_on_the_face(self):
+        desc = jpgen.validate(with_cv(shipahoy()))
+        self.assertEqual(jpgen.cv_jacks_top(desc, "in"), (jpgen.FACE_HEIGHT - jpgen.JACK_HEIGHT) // 2)
+        css = jpgen.generate(desc, "x.json", modgui=True)["bundle/modgui/jaypacks-shipahoy.css"]
+        rows = jpgen.jacks_before_cv(desc, "in")
+        margin = jpgen.cv_jacks_top(desc, "in") - jpgen.PORTS_TOP - rows * 69 + 13
+        self.assertIn(f'[mod-role="input-cv-port"][mod-port-symbol="phase"] {{\n    margin-top:{margin}px;', css)
+        self.assertNotIn("cv-port", jpgen.generate(shipahoy(), "x.json", modgui=True)
+                         ["bundle/modgui/jaypacks-shipahoy.css"])
+
+    def test_cv_jacks_stay_below_many_audio_jacks(self):
+        desc = with_cv(shipahoy())
+        desc["audio-ports-in"] = [{"name": f"In {k}", "symbol": f"in{k}"} for k in range(4)]
+        self.assertEqual(jpgen.cv_jacks_top(desc, "in"), jpgen.PORTS_TOP + 4 * 69)
+
     def test_a_cv_source_needs_no_audio_port(self):
         desc = with_cv(shipahoy())
         desc["audio-ports-in"] = []

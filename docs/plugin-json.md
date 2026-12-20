@@ -48,7 +48,7 @@ Unknown keys are errors, so a typo does not go unnoticed.
 `cv-ports-in` and `cv-ports-out` are lists of `{"name": ..., "symbol": ..., "minimum": ..., "maximum": ...}`, all
 required; the range is in volts. In the TTL a port is `lv2:CVPort, mod:CVPort` with that range. They follow the audio
 ports, in that order (inputs, then outputs), and `process()` gets them after the audio buffers
-(`docs/architecture.md`). The pedal face gets CV jacks. `plugins/rotormotor/rotormotor.json` is a CV source,
+(`docs/architecture.md`). The pedal face gets CV jacks, centred vertically unless the audio and MIDI jacks reach that far down. `plugins/rotormotor/rotormotor.json` is a CV source,
 `plugins/rotorhorn/rotorhorn.json` has a CV input.
 
 ## Control outputs

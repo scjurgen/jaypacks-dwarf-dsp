@@ -198,3 +198,10 @@ target_include_directories(
     SYSTEM
     PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
 )
+
+# expected values for the device tests of the rotor plugins (tools/device_tests/test_rotorhorn.py, test_rotordrum.py)
+add_executable(
+    rotor_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/RotorExpected.cpp
+)
+target_include_directories(rotor_expected PRIVATE ${PROJECT_SOURCE_DIR})

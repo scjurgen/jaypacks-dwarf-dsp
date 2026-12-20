@@ -267,7 +267,7 @@ acceleration and braking of each rotor, and a stop at a chosen angle.
 
 Page: `docs/plugins/rotormotor.md`, charts: `documentation/Rotary/`
 
-**Status:** 0.1.0 alpha. Mac tests pass, runs on the Dwarf; no device test or performance figures yet, not listened to.
+**Status:** 0.1.0 alpha. device test and performance measured, not listened to.
 
 <br clear="left">
 
@@ -280,7 +280,7 @@ voltage. Behind the High output of JP LR4.
 
 Page: `docs/plugins/rotorhorn.md`, charts: `documentation/Rotary/`
 
-**Status:** 0.1.0 alpha. Mac tests pass, runs on the Dwarf; no device test or performance figures yet, not listened to.
+**Status:** 0.1.0 alpha. device test and performance measured, not listened to.
 
 <br clear="left">
 
@@ -293,7 +293,7 @@ Low output of JP LR4.
 
 Page: `docs/plugins/rotordrum.md`, charts: `documentation/Rotary/`
 
-**Status:** 0.1.0 alpha. Mac tests pass, runs on the Dwarf; no device test or performance figures yet, not listened to.
+**Status:** 0.1.0 alpha. device test and performance measured, not listened to.
 
 <br clear="left">
 
@@ -352,12 +352,15 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
 | `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
-| `jplr4` | 0.1.0 | 2 % (silent input, defaults) | 20 kB | 18 kB |
+| `jplr4` | 0.1.0 | 2 % (defaults) | 20 kB | 18 kB |
 | `khansvoice` | 0.1.0 | 26 % (preset Detune Echo) | 4774 kB | 98 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
+| `rotordrum` | 0.1.0 | 2 % (defaults) | 0.5 kB | 10 kB |
+| `rotorhorn` | 0.1.0 | 2 % (defaults) | 2.4 kB | 14 kB |
+| `rotormotor` | 0.1.0 | 1 % (defaults) | 0.5 kB | 14 kB |
 | `shipahoy` | 0.3.0 | 5 % (preset Slow drift) | 71 kB | 375 kB |
 | `siggen` | 0.2.0 | 3 % (defaults) | 0.4 kB | 18 kB |
 | `strangersghost` | 0.1.0 | 10 % (preset Hall) | 1610 kB | 62 kB |

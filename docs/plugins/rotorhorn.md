@@ -34,14 +34,21 @@ from the CV at Phase, 10 V per turn: use it with [JP Rotor Motor](rotormotor.md)
 
 `tests/unit/Modulation/Rotary_test.cpp` (delay and gain against the geometry, Doppler shift, band sum),
 `tests/host/Rotor_test.cpp` (through the binary: CV ranges, no click at the wrap, level), the generic host tests and
-the memory probe. No device test yet.
+the memory probe. Device test `tools/jp.py test-device rotorhorn`
+(`docs/testing.md`, L3).
 
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
-<!-- perf:end -->
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 1.6 | 1.4 to 1.9 |
+| silent input, defaults | 1.6 | 1.6 to 1.8 |
 
-Not measured yet.
+Memory: the plugin allocates 2.4 kB when it is created (at 48 kHz, peak 2.4 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 14 kB. Xruns while processing: 0.
+
+Measured 2026-12-20 with tools/jp.py perf: plugin 0.1.0, commit df45dc5+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+<!-- perf:end -->
 
 ## Sources
 

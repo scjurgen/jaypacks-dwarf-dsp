@@ -1570,9 +1570,9 @@ Three plugins fed by JP LR4, the rotor angles sent as control voltages, the firs
 | Step | What | Status |
 |---|---|---|
 | 1 | CV ports in generator, adapter, test host and memory probe | done; checked on the Dwarf (cable, same cycle, `docs/device.md`); CV jacks in the web UI to be looked at |
-| 2 | `dsp/Modulation/RotorMotor.h` with tests, plugin `rotormotor` | done on the Mac |
-| 3 | `RotaryHorn.h`, plugin `rotorhorn` | done on the Mac |
-| 4 | `RotaryDrum.h`, plugin `rotordrum`, band sum | done on the Mac; deployed and patched on the Dwarf; device tests, performance and listening open |
+| 2 | `dsp/Modulation/RotorMotor.h` with tests, plugin `rotormotor` | done; device test and performance done |
+| 3 | `RotaryHorn.h`, plugin `rotorhorn` | done; device test and performance done |
+| 4 | `RotaryDrum.h`, plugin `rotordrum`, band sum | done; device test and performance done; listening open |
 | 5 | Tuning by ear: depth, radius, mic angle, drum level, ramp times | open |
 | 6 | Early reflections for the horn, optional | open |
 | 7 | Optional: angle-dependent lowpass, drum Doppler, ramp curve, directivity exponent | open |

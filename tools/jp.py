@@ -323,12 +323,16 @@ def cmd_deploy(plugins, unload):
     return 0 if all(results) else 1
 
 
+# plugins a device test needs beside siggen, meter and the plugin under test
+TEST_HELPERS = {"rotorhorn": ["rotormotor"], "rotordrum": ["rotormotor"]}
+
+
 def cmd_test_device(plugin, build, no_deploy, restore, steps=None, mute=False):
     script = REPO_DIR / "tools" / "device_tests" / f"test_{plugin}.py"
     if not script.exists():
         print(f"no device test for {plugin}: {script} is missing")
         return 1
-    plugins = ["siggen", "meter", plugin]
+    plugins = ["siggen", "meter", *TEST_HELPERS.get(plugin, []), plugin]
     if build and cmd_build_dwarf(plugins) != 0:
         return 1
     if not no_deploy:

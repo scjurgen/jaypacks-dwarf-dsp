@@ -23,7 +23,7 @@
 .mod-pedal-boxy{{{cns}}} .mod-pedal-output {
     top:${ports_top}px;
 }
-
+${cv_jack_rules}
 /* = FOOTSWITCH: top frame bypassed (class "on"), bottom frame active
 ================================================ */
 .mod-pedal-boxy{{{cns}}} .mod-footswitch {

@@ -88,6 +88,8 @@ FOOTSWITCH_SIZE = 64
 TITLE_HEIGHT = 26.0
 BRAND_HEIGHT = 14.0
 PORTS_TOP = 50                  # top of the audio jacks (old stylesheet)
+JACK_HEIGHT = 56                # a jack's box and the gap to the next one (mod-ui pedals.css)
+JACK_GAP = 13
 
 
 def face_size(count):
@@ -202,6 +204,35 @@ def check_keys(where, item, allowed, required):
     missing = sorted(required - set(item))
     if missing:
         raise ValidationError(f"{where}: missing keys {missing}")
+
+
+def jacks_before_cv(desc, direction):
+    """Number of audio and MIDI jacks above the CV jacks of one side, direction "in" or "out"."""
+    return len(desc[f"audio-ports-{direction}"]) + (1 if desc.get(f"midi-{direction}") else 0)
+
+
+def cv_jacks_top(desc, direction):
+    """Top of the first CV jack's box on one side: the CV jacks are centred on the face, unless the audio and MIDI
+    jacks above reach that far."""
+    count = len(desc.get(f"cv-ports-{direction}", []))
+    centred = (FACE_HEIGHT - (count * JACK_HEIGHT + (count - 1) * JACK_GAP)) // 2
+    return max(PORTS_TOP + jacks_before_cv(desc, direction) * (JACK_HEIGHT + JACK_GAP), centred)
+
+
+def cv_jack_rules(desc):
+    """CSS that moves the first CV jack of each side down to cv_jacks_top(); the others follow it."""
+    rules = ""
+    for direction, side in (("in", "input"), ("out", "output")):
+        ports = desc.get(f"cv-ports-{direction}", [])
+        if not ports:
+            continue
+        rows = jacks_before_cv(desc, direction)
+        # the jack above ends JACK_GAP early with its own margin, which this one absorbs (margins collapse)
+        margin = cv_jacks_top(desc, direction) - PORTS_TOP - rows * (JACK_HEIGHT + JACK_GAP) + (JACK_GAP if rows else 0)
+        rules += (f'.mod-pedal-boxy{{{{{{cns}}}}}} .mod-pedal-{side} '
+                  f'[mod-role="{side}-cv-port"][mod-port-symbol="{ports[0]["symbol"]}"] {{\n'
+                  f"    margin-top:{margin}px;\n}}\n")
+    return rules
 
 
 def control_range(port):
@@ -542,7 +573,7 @@ def modgui_files(desc, json_path):
     files["bundle/" + css] = render(
         "modgui/icon.css", json_path=json_path, width=width, height=height, ports_top=PORTS_TOP,
         footswitch_left=(width - FOOTSWITCH_SIZE) // 2, footswitch_top=lower_layout()["footswitch_top"],
-        knob_rules=knob_rules)
+        knob_rules=knob_rules, cv_jack_rules=cv_jack_rules(desc))
     return files
 
 

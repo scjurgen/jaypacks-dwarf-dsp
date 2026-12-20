@@ -520,15 +520,19 @@ def render_screenshot(desc, face, strip, foot):
     image = Image.new("RGBA", (width + 2 * pad, height), 0)
     image.paste(face, (pad, 0), face)
     # the jacks as mod-ui draws them (img/audio-input.png etc. of the device, cropped to the jack): 56 px
-    # high, 13 px apart; the MIDI jack and then the CV jacks, if any, come after the audio jacks (as in icon.html)
-    kinds = (("audioInput", len(desc["audio-ports-in"])), ("midiInput", 1 if desc.get("midi-in") else 0),
-             ("cvInput", len(desc.get("cv-ports-in", []))))
-    for row, name in enumerate(name for name, count in kinds for _ in range(count)):
-        image.alpha_composite(plugs[name], (pad - plugs[name].size[0], JACK_TOP + row * JACK_PITCH))
-    kinds = (("audioOutput", len(desc["audio-ports-out"])), ("midiOutput", 1 if desc.get("midi-out") else 0),
-             ("cvOutput", len(desc.get("cv-ports-out", []))))
-    for row, name in enumerate(name for name, count in kinds for _ in range(count)):
-        image.alpha_composite(plugs[name], (width + pad, JACK_TOP + row * JACK_PITCH))
+    # high, 13 px apart; the MIDI jack, if any, comes after the audio jacks (as in icon.html)
+    # the CV jacks are centred on the face (jpgen.cv_jacks_top(), as in icon.css)
+    for direction, side in (("in", "Input"), ("out", "Output")):
+        kinds = (("audio", len(desc[f"audio-ports-{direction}"])), ("midi", 1 if desc.get(f"midi-{direction}") else 0))
+        places = [(kind, JACK_TOP + row * JACK_PITCH)
+                  for row, kind in enumerate(kind for kind, count in kinds for _ in range(count))]
+        for row in range(len(desc.get(f"cv-ports-{direction}", []))):
+            # the cropped CV image sits in the middle of its jack box
+            box = jpgen.cv_jacks_top(desc, direction) + row * JACK_PITCH
+            places.append(("cv", box + (jpgen.JACK_HEIGHT - plugs[f"cv{side}"].size[1]) // 2))
+        for kind, top in places:
+            plug = plugs[f"{kind}{side}"]
+            image.alpha_composite(plug, (pad - plug.size[0] if direction == "in" else width + pad, top))
     active = foot.crop((0, FOOT, FOOT, 2 * FOOT))
     image.paste(active, (pad + (width - FOOT) // 2, jpgen.lower_layout()["footswitch_top"]), active)
     count = len(jpgen.ui_controls(desc))

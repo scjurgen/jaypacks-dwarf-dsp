@@ -24,12 +24,18 @@ Low output of [JP LR4](jplr4.md).
 
 ## Tests
 
-`tests/unit/Modulation/Rotary_test.cpp`, `tests/host/Rotor_test.cpp`, the generic host tests and the memory probe. No
-device test yet. Analysis: `documentation/Rotary/`.
+`tests/unit/Modulation/Rotary_test.cpp`, `tests/host/Rotor_test.cpp`, the generic host tests and the memory probe. Device test
+`tools/jp.py test-device rotordrum` (`docs/testing.md`, L3). Analysis: `documentation/Rotary/`.
 
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
-<!-- perf:end -->
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 1.5 | 1.1 to 1.6 |
+| silent input, defaults | 1.3 | 1.2 to 1.4 |
 
-Not measured yet.
+Memory: the plugin allocates 0.5 kB when it is created (at 48 kHz, peak 0.5 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 10 kB. Xruns while processing: 0.
+
+Measured 2026-12-20 with tools/jp.py perf: plugin 0.1.0, commit df45dc5+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+<!-- perf:end -->
