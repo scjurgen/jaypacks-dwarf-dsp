@@ -15,6 +15,7 @@
 | `plugins/chronochroma.md` | chronochroma: background, how the tempo delay and its colour modules work, note values, techniques, controls, presets, using it |
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
+| `plugins/jplr4.md` | jplr4: the Linkwitz-Riley band split with low and high outputs, controls, using it around an effect |
 | `plugins/images/` | Pedal face snapshots (`tools/jp.py snapshot`) |
 | `midi-sysex.md` | The SysEx messages between the test plugins and the Mac: frame, packing, message table, golden messages, the C++ and Python codec |
 | `reaper.md` | Listening and testing in REAPER on the Mac, null tests between builds |
