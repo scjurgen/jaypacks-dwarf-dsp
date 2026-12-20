@@ -16,6 +16,18 @@
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
 | `plugins/jplr4.md` | jplr4: the Linkwitz-Riley band split with low and high outputs, controls, using it around an effect |
+| `plugins/dissanova.md` | dissanova: ring modulator steered by Lua scripts: how it works, timing, scripting, controls |
+| `plugins/jaysbasement.md` | jaysbasement: phase vocoder pitch shifter, mainly an octaver: controls, presets, limits |
+| `plugins/khansvoice.md` | khansvoice: four voice pitch shifter after Steve Khan's chords: controls, presets, limits |
+| `plugins/jaystetrachoir.md` | jaystetrachoir: four voice scale harmonizer: controls, just intonation, presets, limits |
+| `plugins/jayschorus.md` | jayschorus: stereo chorus after the Dimension D: how it works, controls, using it |
+| `plugins/jaysbman.md` | jaysbman: Fender Bassman amp and cabinet for bass: how it works, techniques, controls, aliasing |
+| `plugins/jaystwin.md` | jaystwin: Fender Twin Reverb amp and cabinet: how it works, techniques, controls, aliasing |
+| `plugins/jaystwinpreamp.md` | jaystwinpreamp: the preamp of jaystwin as a plugin of its own: controls, using it |
+| `plugins/jaysspringtank.md` | jaysspringtank: the spring reverb of jaystwin as a plugin of its own: controls, using it |
+| `plugins/jaystwincab.md` | jaystwincab: stereo power amp and speakers of jaystwin: controls, using it |
+| `plugins/morphexsynth.md` | morphexsynth: MPE subtractive synth: how it works, controls, scripts, MIDI, using it |
+| `plugins/morphexsynth-patches.md` | morphexsynth-patches: the ten factory patches of morphexsynth: controllers and measured effect |
 | `plugins/images/` | Pedal face snapshots (`tools/jp.py snapshot`) |
 | `midi-sysex.md` | The SysEx messages between the test plugins and the Mac: frame, packing, message table, golden messages, the C++ and Python codec |
 | `reaper.md` | Listening and testing in REAPER on the Mac, null tests between builds |
