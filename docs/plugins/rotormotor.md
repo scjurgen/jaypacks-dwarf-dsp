@@ -43,7 +43,8 @@ own.
 
 - Accel and brake times are for the full range between rest and the fast speed; Slow to Fast takes the matching part.
 - Stop Mode Aligned: the rotor keeps turning until braking at its brake rate brings it to rest at the stop angle, so
-  stopping takes longer than the brake time. A rotor already at rest is not moved by a new angle.
+  stopping takes longer than the brake time. Turning the stop angle while stopped moves the rotor to that angle at once
+  (by hand, no glide); while it is still braking, it lands on the new angle.
 - Ramp Curve blends the linear ramp (0) with a first-order lag (1): fast at the start, a long tail at the end. The
   aligned stop stays linear. No measured Leslie curve exists; the shape is by ear (`documentation/Rotary/`).
 - Address Speed to a footswitch or knob to switch while playing.

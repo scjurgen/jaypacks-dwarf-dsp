@@ -54,7 +54,7 @@ In the settings (not on the face):
 | Ramp Curve | 0 to 1 | 0 (linear) |
 | Switch Delay | 0 to 1 s | 0 |
 | Stop Mode | Random, Aligned | Random |
-| Horn Stop Angle, Drum Stop Angle | 0 to 360 degrees | 0 (front) |
+| Horn Stop Angle, Drum Stop Angle | 0 to 360 degrees | 0 (front); in Stop with Aligned they turn the stopped rotor by hand |
 
 - The meaning, ranges and numbers of every control are those of the modular plugins: [rotormotor](rotormotor.md) for
   Speed, the speeds, the times, Ramp Curve, Switch Delay and Stop Mode, [rotorhorn](rotorhorn.md) for Radius, Horn

@@ -27,8 +27,9 @@ namespace jp
  * Stop with setStopAligned(true): when the stop takes effect, the rotor keeps turning (at its speed, at least the
  * slow speed) until a constant deceleration of the brake rate, v = sqrt(2 a d), brings it to rest at the stop angle
  * d turns ahead. It therefore takes longer than the brake time. The last step, at most one sample of movement, sets
- * the angle exactly. A rotor at rest is not moved: it starts only with slow or fast. Without alignment the speed ramps
- * to 0 and the angle stays where it lands.
+ * the angle exactly. A rotor at rest in Stop is placed at once by a new stop angle (a manual turn of the rotor, so the
+ * angle can be set by hand), and one still braking re-plans its landing; the rotor starts moving only with slow or
+ * fast. Without alignment the speed ramps to 0 and the angle stays where it lands.
  *
  * reset() puts the rotor where the mode in effect would have it: at its speed, or at rest (at the stop angle if
  * aligned, else at 0). Real-time safe throughout.
@@ -90,6 +91,18 @@ class RotorMotor
     void setStopAngle(const float turns) noexcept
     {
         m_stopAngle = wrap(static_cast<double>(turns));
+        if (!m_stopAligned || m_mode != Mode::Stop)
+        {
+            return;
+        }
+        if (m_aligning)
+        {
+            planDistance();
+        }
+        else if (m_speed == 0.0)
+        {
+            m_angle = m_stopAngle;
+        }
     }
 
     void setMode(const Mode mode) noexcept
@@ -207,13 +220,19 @@ class RotorMotor
             return;
         }
         m_holdSpeed = std::max(m_speed, m_slowHz);
+        planDistance();
+        m_aligning = true;
+    }
+
+    /// The distance ahead to the stop angle, a whole number of turns longer if the braking needs it.
+    void planDistance() noexcept
+    {
         const double needed = m_holdSpeed * m_holdSpeed / (2.0 * brakeRate());
         m_distance = wrap(m_stopAngle - m_angle);
         if (needed > m_distance)
         {
             m_distance += std::ceil(needed - m_distance);
         }
-        m_aligning = true;
     }
 
     void stepAligning() noexcept

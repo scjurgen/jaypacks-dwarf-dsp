@@ -199,6 +199,41 @@ TEST(RotorMotor, AtRestAlignedItStartsFromTheStopAngle)
     EXPECT_NEAR(first, 0.25f, 1e-6f);
 }
 
+TEST(RotorMotor, AtRestAlignedANewStopAngleMovesTheRotorAtOnce)
+{
+    auto m = motor(Mode::Stop);
+    m.setStopAligned(true);
+    m.setStopAngle(0.25f);
+    m.reset();
+    m.setStopAngle(0.75f);
+    EXPECT_FLOAT_EQ(m.angle(), 0.75f);
+    EXPECT_FLOAT_EQ(m.step(), 0.75f);
+    EXPECT_TRUE(m.isAtRest());
+}
+
+TEST(RotorMotor, AtRestRandomANewStopAngleDoesNotMoveTheRotor)
+{
+    auto m = motor(Mode::Stop);
+    m.reset();
+    m.setStopAngle(0.75f);
+    EXPECT_FLOAT_EQ(m.angle(), 0.f);
+}
+
+TEST(RotorMotor, ANewStopAngleDuringAnAlignedStopChangesTheLanding)
+{
+    auto m = motor(Mode::Fast);
+    m.setStopAligned(true);
+    m.setStopAngle(0.5f);
+    m.setMode(Mode::Stop);
+    for (size_t i = 0; i < 24000; ++i)
+    {
+        std::ignore = m.step();
+    }
+    m.setStopAngle(0.1f);
+    runToRest(m);
+    EXPECT_LT(degreesApart(m.angle(), 0.1f), 0.001);
+}
+
 TEST(RotorMotor, SlowAgainDuringAnAlignedStopDropsTheAlignment)
 {
     auto m = motor(Mode::Fast);
