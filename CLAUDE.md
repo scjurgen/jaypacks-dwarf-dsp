@@ -188,6 +188,7 @@ dev-scripts/dev-test.sh [regex]     build and run the tests (build-tests/)
 dev-scripts/dev-warnings.sh         clean rebuild, list warnings in own code
 dev-scripts/dev-explore.sh [file]   throwaway C++17 program in explore/
 dev-scripts/dev-docs-plots.sh [dir] rebuild and render the charts in documentation/
+dev-scripts/dev-deploy-all.sh [name...]  build-dwarf, empty the Dwarf's graph, deploy (all by default)
 dev-scripts/dev-venv.sh             create/update .venv (charts, modgui images)
 dev-scripts/dev-lua-editor.sh [--local]  lua-editor: repo/ scripts + device/ over ssh (--local: repo only)
 tools/jp.py build-mac [name] [--install]  release LV2 bundles, optionally into ~/Library/Audio/Plug-Ins/LV2

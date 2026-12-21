@@ -22,6 +22,7 @@ dev-scripts/dev-warnings.sh          clean rebuild, list warnings in own code (t
 cmake --preset mac-asan && cmake --build build-mac-asan && ctest --test-dir build-mac-asan
 dev-scripts/dev-explore.sh [file]    throwaway C++17 program in explore/ against dsp/
 dev-scripts/dev-docs-plots.sh [dir]  rebuild and render the charts of documentation/
+dev-scripts/dev-deploy-all.sh [name...]  cross-build for the Dwarf, empty its graph, install (all plugins by default)
 ```
 
 Logs of the dev-scripts go to `build-tests/scratch/`.

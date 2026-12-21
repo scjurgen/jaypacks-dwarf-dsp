@@ -18,6 +18,7 @@ each script and the daily loop are in `docs/building.md`.
 | `dev-explore.sh [file] [--plugin NAME]` | `clang++ -std=c++17 -I. [-Iplugins/NAME] file -o explore/<name>`, then run it |
 | `dev-venv.sh` | `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt` (only when missing or changed); prints the venv's python |
 | `dev-docs-plots.sh [folder]` | configure `build-docs/` with `-DJP_BUILD_DOCS=ON`, build `docs_explore`, run each `documentation/<folder>/plots.sh` |
+| `dev-deploy-all.sh [plugin...]` | `tools/jp.py build-dwarf [plugin...]`, empty the Dwarf's graph, `tools/jp.py deploy [plugin...]` (all plugins by default) |
 | `dev-lua-editor.sh [--local]` | start lua-editor on the Dwarf (`.venv/bin/python -m lua_editor --device 192.168.51.1 --apis lua-editor/apis`); `--local` uses the sandbox; installs `lua-editor/requirements.txt` into the venv when needed |
 
 `_env.sh` holds the shared paths and is sourced by the others, not run.
