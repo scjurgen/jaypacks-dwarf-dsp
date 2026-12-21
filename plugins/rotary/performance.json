@@ -1,8 +1,8 @@
 {
   "plugin": "rotary",
   "version": "0.1.0",
-  "date": "2026-12-20",
-  "commit": "8f4e154",
+  "date": "2026-12-21",
+  "commit": "f64f09b",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,40 +13,40 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 5.02,
-      "min": 4.88,
-      "max": 5.18
+      "median": 8.35,
+      "min": 8.05,
+      "max": 8.38
     },
     {
       "settings": "defaults, Speed Fast",
-      "median": 5.25,
-      "min": 5.0,
-      "max": 5.3
+      "median": 8.01,
+      "min": 7.9,
+      "max": 8.42
     },
     {
       "settings": "defaults, reflections on and Doppler 0.75 ms",
-      "median": 8.47,
-      "min": 8.29,
-      "max": 8.48
+      "median": 8.35,
+      "min": 8.25,
+      "max": 8.45
     },
     {
       "settings": "defaults, everything on, Speed Fast",
-      "median": 8.55,
-      "min": 8.53,
-      "max": 8.65
+      "median": 8.58,
+      "min": 8.51,
+      "max": 8.58
     },
     {
       "settings": "silent input, defaults",
-      "median": 5.07,
-      "min": 4.88,
-      "max": 5.28
+      "median": 8.03,
+      "min": 7.97,
+      "max": 8.13
     }
   ],
   "memory_kb": {
     "allocated": 3.7,
     "peak": 3.7,
-    "counted": "2026-12-20",
-    "binary": 26
+    "counted": "2026-12-21",
+    "binary": 30
   },
-  "xruns": 1
+  "xruns": 0
 }

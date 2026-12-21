@@ -391,7 +391,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
-| `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.7 kB | 26 kB |
+| `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.7 kB | 30 kB |
 | `rotordrum` | 0.2.0 | 3 % (defaults, Doppler 0.75 ms) | 0.9 kB | 14 kB |
 | `rotorhorn` | 0.2.0 | 6 % (defaults, reflections on) | 2.5 kB | 18 kB |
 | `rotormotor` | 0.2.0 | 2 % (defaults) | 0.6 kB | 14 kB |
