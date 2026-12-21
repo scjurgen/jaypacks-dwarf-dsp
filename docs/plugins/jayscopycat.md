@@ -175,4 +175,4 @@ Measured 2026-12-21 with tools/jp.py perf: plugin 0.1.0, commit 858e9f7+changes,
 
 0.1.0 alpha. The loop (`dsp/Delays/HoldLoop.h`), the analog return stage (`dsp/Filters/TapeRepeat.h`), the pedal and the
 JSON have unit, host and silence gate tests on the Mac and a device test and performance measurement on the Dwarf; the
-numbers are in `docs/roadmap.md`, section Jays Copycat. Not listened to yet.
+numbers are in `docs/roadmap.md`, section Jays Copycat. Listened to on the Dwarf by the author (2026-12-21): very good, works as expected.

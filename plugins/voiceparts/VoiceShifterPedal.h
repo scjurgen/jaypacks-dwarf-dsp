@@ -206,7 +206,9 @@ class VoiceShifterPedal
         m_hold = 0;
     }
 
-    void process(const float* const* in, float* const* out, const size_t numSamples) noexcept
+    /// Stereo out. wetOut, when not null, gets the sum of the voices after their wet level and delay, before pan.
+    void process(const float* const* in, float* const* out, const size_t numSamples,
+                 float* const wetOut = nullptr) noexcept
     {
         for (size_t i = 0; i < numSamples; ++i)
         {
@@ -216,6 +218,7 @@ class VoiceShifterPedal
             const float dry = m_dry.next() * x * c_centreGain;
             float left = dry;
             float right = dry;
+            float wetSum = 0.f;
             Shifter& shifter = *m_shifters[m_active];
             for (size_t v = 0; v < Voices; ++v)
             {
@@ -234,11 +237,16 @@ class VoiceShifterPedal
                     voice.panned = position;
                     voice.gains = constantPowerMix(position);
                 }
+                wetSum += y;
                 left += voice.gains.dry * y;
                 right += voice.gains.wet * y;
             }
             out[0][i] = left;
             out[1][i] = right;
+            if (wetOut != nullptr)
+            {
+                wetOut[i] = wetSum;
+            }
             m_write = m_write + 1 == m_voices[0].line.size() ? 0 : m_write + 1;
             if (shifter.push(x))
             {

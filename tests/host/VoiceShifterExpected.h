@@ -82,7 +82,8 @@ int run(const int argc, char** argv, const char* name, const Apply set = &apply<
                [&pedal](const float x, float* y)
                {
                    const float* in[1] = {&x};
-                   float* out[2] = {&y[0], &y[1]};
+                   float wetOut = 0.f; // the third output of Jays Basement, not measured
+                   float* out[3] = {&y[0], &y[1], &wetOut};
                    pedal.process(in, out, 1);
                });
     return 0;

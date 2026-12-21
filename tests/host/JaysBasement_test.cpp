@@ -114,6 +114,26 @@ TEST_F(JaysBasement, DryIsNotDelayedStaysInTheCentreAndIsInDb)
     }
 }
 
+TEST_F(JaysBasement, WetOutputIsTheShiftedSignalAloneAtTheWetLevelUnpanned)
+{
+    const auto input = sine(440.0, 72000);
+    for (const float wet : {0.f, -6.f, 6.f})
+    {
+        for (const float pan : {-100.f, 0.f, 100.f})
+        {
+            const auto out = run({{"dry", 0.f}, {"wet1", wet}, {"pan1", pan}}, input);
+            ASSERT_EQ(out.size(), 3u);
+            EXPECT_NEAR(levelDb(out[2], 220.0), static_cast<double>(wet), 0.2) << wet << " " << pan;
+            EXPECT_LT(levelDb(out[2], 440.0), -40.0) << "no dry in the wet output";
+        }
+    }
+    const auto muted = run({{"dry", 0.f}, {"wet1", -60.f}}, input);
+    for (const float sample : muted[2])
+    {
+        ASSERT_EQ(sample, 0.f);
+    }
+}
+
 TEST_F(JaysBasement, PanPlacesTheShiftedSignalAtConstantPower)
 {
     const auto input = sine(440.0, 72000);

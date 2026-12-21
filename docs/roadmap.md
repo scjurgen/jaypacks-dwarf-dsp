@@ -18,7 +18,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Lua scripting | the scripting core, morphexsynth, midiscript | done (steps 1 to 10); candidates in `docs/outlook-lua.md` | `plans/lua-scripting.md` |
 | Ship Ahoy scripting | shipahoy | done except step 6 | `plans/ship-ahoy.md` |
 | Dissanova | dissanova | done; listening open | `plans/dissanova.md` |
-| Krachpedal site | (the public download site) | done; going live only on the author's word | `plans/krachpedal-site.md` |
+| Krachpedal site | (the public download site) | done; third release live on 2026-12-21 (20 pedals in six sections); going live only on the author's word | `plans/krachpedal-site.md` |
 | Chronochroma (with MIDI) | chronochroma | done; listening and the look in the web UI open | `plans/chronochroma.md` |
 | Silence gate | every plugin with audio in and out | done; listening open | `plans/silence-gate.md` |
 | Jays Basement, Khans Voice, Tetrachoir | jaysbasement, khansvoice, jaystetrachoir | done; step 7 open; MIDI out closed | `plans/pitch-shifters.md` |
@@ -27,7 +27,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Licence split | (all) | steps 2 and 3 open | `plans/licence-split.md` |
 | Recorder | (documentation tool) | step 6 in progress | below |
 | References | (all) | planned, not started | below |
-| Jays Copycat | jayscopycat | in progress | below |
+| Jays Copycat | jayscopycat | done | below |
 
 ## Active plans
 
@@ -81,7 +81,7 @@ plugin itself, a send and return instead (the author, 2026-12-21, after step 2);
 | 4 | `documentation/JaysCopycat/`: explore program, charts, README | done |
 | 5 | Generator designation `beatsPerBar` (measured on the Dwarf), Time in bars | done |
 | 6 | Face, snapshot, plugin page, README, Mac build for listening | done |
-| 7 | Dwarf: build, device test, `perf`, sanitizer build; the author's listening | done except the listening |
+| 7 | Dwarf: build, device test, `perf`, sanitizer build; the author's listening (2026-12-21: very good, works as expected) | done |
 
 Measured in step 1 (`tests/unit/Delays/HoldLoop_test.cpp`, `tests/unit/Filters/TapeRepeat_test.cpp`, 20 tests, also green
 under `mac-asan`): the old pedal's hold logic (a release before any hold, a second hold, a feedback change during a

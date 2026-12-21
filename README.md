@@ -117,7 +117,7 @@ Parallel) takes any effect into the loop, such as an octave down. Six knobs: Tim
 
 Page: `docs/plugins/jayscopycat.md`, charts: `documentation/JaysCopycat/`
 
-**Status:** 0.1.0 alpha. Mac tests and device test pass, performance measured, not listened to.
+**Status:** 0.1.0 alpha. Mac tests and device test pass, performance measured, listened to on the Dwarf.
 
 <br clear="left">
 
@@ -210,7 +210,8 @@ Page: `docs/plugins/jaysbman.md`, charts: `documentation/JaysBman/`
 
 A pitch shifter from an octave down to an octave up, mainly an octaver: a phase vocoder shifting the mono input by up to
 12 semitones (fractions included), with a delay for the shifted signal, dry and wet levels, pan and an Economy switch
-(27 ms of latency, 21 ms with Economy, taken out of the delay). The dry signal is not delayed.
+(27 ms of latency, 21 ms with Economy, taken out of the delay). The dry signal is not delayed. A third output carries the
+wet signal alone at the Wet level.
 
 Page: `docs/plugins/jaysbasement.md`, charts: `documentation/PhaseVocoder/`
 
@@ -375,7 +376,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
 | `eigenghost` | 0.2.0 | 11 % (defaults) | 1648 kB | 62 kB |
-| `jaysbasement` | 0.2.0 | 12 % (preset Detune down) | 318 kB | 82 kB |
+| `jaysbasement` | 0.3.0 | 12 % (preset Detune down) | 318 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jayschorus` | 0.1.0 | 2 % (defaults) | 16 kB | 14 kB |
 | `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
