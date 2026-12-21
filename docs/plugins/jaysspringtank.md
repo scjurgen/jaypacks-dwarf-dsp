@@ -34,7 +34,7 @@ flowchart LR
   same, the line level of the three plugins: after Jays TwinPreamp the driver sees what it sees in the amp. Reverb 0
   passes the input exactly (also with quality Off).
 - **Tone** is not a circuit of the amp (the 6G15 reverb unit's tone network acts as a level in the Twin's wet band,
-  `docs/roadmap.md` "Jays Twin split"): two cookbook shelves on the wet, after the return. 5 is neutral (the
+  `docs/plans/jays-twin.md` "Jays Twin split"): two cookbook shelves on the wet, after the return. 5 is neutral (the
   shelves are skipped); towards 0 a high shelf at 2 kHz takes the sparkle out, down to -12 dB at 0; towards 10 a low
   shelf at 500 Hz takes the low end out, down to -12 dB at 10. Charts: `documentation/JaysTwin/` ("Tone of
   SpringTank"). The wet lies mostly between 240 Hz and 4.6 kHz, so Tone 0 is the stronger end (2.8 dB less wet in

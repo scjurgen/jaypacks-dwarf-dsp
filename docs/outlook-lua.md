@@ -1,7 +1,7 @@
 # Outlook: Lua scripting on the MOD Dwarf
 
 Research note (2026-10-15), measured on the device on 2026-10-17 (`docs/device.md`, "Worker, script directory, MIDI
-out and tempo"); the plan is the roadmap section "Lua scripting". The question: can special algorithms be written as
+out and tempo"); the plan is `docs/plans/lua-scripting.md`. The question: can special algorithms be written as
 Lua scripts, generated and refined with an LLM, and run inside a jaypacks plugin on the Dwarf, and how does a
 script get onto the device and get edited there, by a user who has only the installed plugin, a USB cable and ssh?
 Facts marked "checked" were looked at on the device or in the source; "to verify" marks what is assumed.
@@ -84,7 +84,7 @@ string parameters (to verify).
 
 ## Recommendation
 
-Decided with the author on 2026-10-17 (roadmap section "Lua scripting"):
+Decided with the author on 2026-10-17 (`docs/plans/lua-scripting.md`):
 
 1. Lua at event and block rate, C++ for the samples, as in AbacDsp.
 2. A plugin-independent core (`scripting/`) that every scripted plugin uses; a plugin supplies only its bindings.

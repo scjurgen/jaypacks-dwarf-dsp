@@ -114,4 +114,4 @@ Nyquist. A guitar chord as input is shifted as a whole; single notes sound clean
 0.1.0 alpha. Mac tests and the device test (`tools/jp.py test-device khansvoice`) pass, performance measured (the presets from C5 (-5 -12) on and both detune
 presets are not in the table yet). The author's listening (2026-12-18): very good with Economy off, good with
 Economy on when playing above about the low A. MIDI input for the intervals is open
-(`docs/roadmap.md`, Jays Basement).
+(`docs/plans/pitch-shifters.md`, Jays Basement).

@@ -22,7 +22,7 @@ memory, in layers that are cheap to read:
 | Layer | Content | Read |
 |---|---|---|
 | `CLAUDE.md` | Binding rules: language standard, style, real-time rules, ASCII, commits, device use, no local information | Always, loaded automatically |
-| `docs/roadmap.md` | Status, what is next, open findings | At the start |
+| `docs/roadmap.md` | Status index of all plans, active plans, what is next, open findings (finished plans: `docs/plans/`) | At the start |
 | `docs/working-with-claude-code.md` | How to work here: editing technique, verification routine, measuring and device techniques, known traps | At the start |
 | `docs/*.md`, `docs/plugins/*.md` | The current facts: architecture, building, testing, device, caveats, one page per plugin | When the task touches them |
 | `docs/references.md` | Where to look in AbacDsp, provenance of ported files | Only the section a question needs |

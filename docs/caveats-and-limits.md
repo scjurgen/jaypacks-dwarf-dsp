@@ -65,7 +65,7 @@ names where it is decided or measured.
   decimals (report levels in dB), about every 12.5 ms and only on change.
 - **Version display.** mod-ui shows `minor.micro` (0.1.0 appears as "1.0") and calls it
   "testing"; which versions it calls stable is still to be looked up before a release
-  (roadmap).
+  (`docs/roadmap.md`, "Next").
 - **Port properties.** mod-ui matches `logarithmic` by name, so the old generator's wrong
   `lv2core#logarithmic` still worked there; other hosts may ignore it. We write
   `pprops:logarithmic`.

@@ -171,3 +171,4 @@ in `docs/device.md`; the test plugins and the measurement protocol in
 | `dev-scripts/` | One-step wrappers for configure, build, test, warnings, explore, venv, charts |
 | `documentation/` | Charts and analysis per algorithm |
 | `docs/` | This documentation, roadmap, references |
+| `docs/plans/` | Finished plans (steps, decisions, measured findings), moved out of the roadmap |

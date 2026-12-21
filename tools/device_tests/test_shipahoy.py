@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device integration test of shipahoy on the Dwarf (roadmap step 10).
+"""Device integration test of shipahoy on the Dwarf (`docs/plans/bootstrap.md` step 10).
 
 Needs siggen, meter and shipahoy installed (tools/jp.py test-device shipahoy deploys them)
 and the Mac test build for the expected filter responses (build-tests, target

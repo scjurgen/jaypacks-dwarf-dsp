@@ -1,6 +1,6 @@
 # Chronochroma
 
-Charts of Chronochroma (plans in `docs/roadmap.md`, sections "Chronochroma" and "Chronochroma
+Charts of Chronochroma (plans in `docs/plans/chronochroma.md`, sections "Chronochroma" and "Chronochroma
 MIDI"). The tap charts run the pedal itself (`plugins/chronochroma/ChronochromaPedal.h`): its
 tap times are consecutive, each counted from the tap before it. The blocks are shown as the
 pedal uses them: one line (`dsp/Delays/MultiTapDelay.h`) with a feedback head at note values of

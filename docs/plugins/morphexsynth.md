@@ -244,7 +244,7 @@ Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.2, commit 0c48994+changes,
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test), on the Dwarf an idle plugin (the bus runs
 all the time) costs about 10 points, one note about 4 points more and twelve notes of Retro Poly about 36 points
 more; the voices and the bus together measured 46 % of the period in the isolated benchmark with the tank of 32
-lines, before it was cut to 16 (`docs/roadmap.md`, Morphexsynth steps 5, 6 and 8). Scripts cost nothing measurable
+lines, before it was cut to 16 (`docs/plans/morphexsynth.md`, Morphexsynth steps 5, 6 and 8). Scripts cost nothing measurable
 (compared when the script host was added); a user script that defines no hook sends the worker no event.
 
 ## Tests

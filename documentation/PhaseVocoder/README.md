@@ -78,4 +78,4 @@ Every bin of a peak's region is the analysis bin turned by one angle, so the pea
 a voice needs one cosine and sine per peak instead of per bin (header brief). The unit test
 `PhaseVocoder.SameOutputAsTheMethodWrittenOutBinByBin` compares the output with the method written out bin by bin,
 on a sine, a saw chord and noise while the pitch changes: the difference is below -70 dB. Times on the device are in
-`docs/roadmap.md` (Jays Basement).
+`docs/plans/pitch-shifters.md` (Jays Basement).

@@ -70,7 +70,7 @@ Measured 2026-12-20 with tools/jp.py perf: plugin 0.1.0, commit df45dc5+changes,
 
 ## Status
 
-0.1.0 alpha. Mac tests and device test pass, performance measured, checked in the web UI and ready (`docs/roadmap.md`,
+0.1.0 alpha. Mac tests and device test pass, performance measured, checked in the web UI and ready (`docs/plans/rotary.md`,
 JP LR4).
 
 ## Sources

@@ -7,7 +7,7 @@ Test layers, as far as they exist here:
 | L0 | `tests/unit/*_test.cpp` | DSP blocks, analysis blocks, pedals, the LV2 adapter's services, the scripting core (GoogleTest, one `unit_tests` executable) | `dev-scripts/dev-test.sh` |
 | L1 | `tests/host/*_test.cpp` | The built `.so` through a minimal LV2 host (`Lv2Host.h`): generic tests for every bundle, integration tests per plugin, the test plugins wired together | `dev-scripts/dev-test.sh` |
 | Python | `generator/test_jpgen.py`, `generator/test_graphics.py`, `tools/test_*.py`, `tests/host/modgui_check.py`, `documentation/Recorder/test_*.py` | Generator and face layout; images (sizes, no clipping, fixed lighting, contrast of hand, value arc, rim edge, footswitch symbols and text for every `COLORS` entry); device client parsing; modgui of every bundle; the recorder without hardware | `dev-scripts/dev-test.sh` (ctest `generator.*`, `tools.unittest`, `host.modgui`, `documentation.recorder`) |
-| L2 | (not done) | The L1 harness inside the arm64 container against the Dwarf binary | roadmap, optional |
+| L2 | (not done) | The L1 harness inside the arm64 container against the Dwarf binary | `docs/plans/bootstrap.md`, optional |
 | L3 | `tools/device_tests/` | On the Dwarf: test plugins measure in the graph, read over the mod-ui websocket | `tools/jp.py test-device <name>` |
 
 The whole Mac suite: `dev-scripts/dev-test.sh` (191 tests at step 10), the same under

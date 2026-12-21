@@ -5,7 +5,8 @@ algorithms from AbacDsp (https://github.com/scjurgen/AbacDsp).
 
 ## Read first
 
-1. `docs/roadmap.md` - step list and status; what is done, what is next.
+1. `docs/roadmap.md` - status index of all plans, the active plans, what is next. Finished plans are in
+   `docs/plans/`; how a plugin is made from idea to device is `docs/plugin-playbook.md`.
 2. `docs/working-with-claude-code.md` - how sessions work here: the author's
    working rules, editing and verification routine, measuring and device
    techniques, known traps, open items.
@@ -56,8 +57,7 @@ them by searching, not from memory: grep `README.md` and `docs/` for a comparabl
 every list, index and table that names it (for a new plugin also the index in `docs/README.md` and the directory
 map in `docs/architecture.md`).
 
-The public download site (sibling repository `jaypacks-krachpedale`, `docs/roadmap.md`
-"Krachpedal site") shows the snapshots and the bundles: a release of a public pedal, or a
+The public download site (sibling repository `jaypacks-krachpedale`, `docs/plans/krachpedal-site.md`) shows the snapshots and the bundles: a release of a public pedal, or a
 changed snapshot, means refreshing that site there (`tools/refresh.py`, then staging;
 going live only on the author's explicit word).
 

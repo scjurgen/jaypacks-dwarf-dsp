@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device integration test of eigenghost on the Dwarf (roadmap step 16).
+"""Device integration test of eigenghost on the Dwarf (`docs/plans/bootstrap.md` step 16).
 
 Needs siggen, meter and eigenghost installed (tools/jp.py test-device eigenghost deploys them)
 and the Mac test build for the expected wet levels (build-tests, target eigenghost_expected).

@@ -380,7 +380,7 @@ as the half-band pair, the recovery tube and the return stay. The Dwarf's number
 
 ## Overdrive: what the amp does
 
-Targets for the rework of the drive (roadmap, "Jays Twin overdrive"). `twin_stages.py` analyses the
+Targets for the rework of the drive (`docs/plans/jays-twin.md`, "Jays Twin overdrive"). `twin_stages.py` analyses the
 gain stages of the AB763 Twin Reverb's vibrato channel statically with Koren's tube models and prints
 `generated/twin_stages_summary.txt`; the numbers below come from it. It runs in `plots.sh` (numpy
 only).
@@ -503,7 +503,7 @@ section less, like a master volume between the sections.
 
 ![The Tone shelves as designed](jt_split_tone.png)
 
-Not a circuit (the 6G15's tone network acts as a level in the Twin's wet band, `docs/roadmap.md` "Jays Twin split"):
+Not a circuit (the 6G15's tone network acts as a level in the Twin's wet band, `docs/plans/jays-twin.md` "Jays Twin split"):
 two cookbook shelves (R. Bristow-Johnson's Audio EQ Cookbook, Q 0.707) after the return highpass, on the wet only.
 Tone 5 is neutral (the shelves are skipped, an exact identity); towards 0 a high shelf at 2 kHz falls linearly to
 -12 dB (8 kHz: -11.96 dB at Tone 0, 1 kHz -0.88 dB), towards 10 a low shelf at 500 Hz to -12 dB (100 Hz: -11.97 dB at

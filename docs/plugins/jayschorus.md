@@ -74,7 +74,7 @@ Measured 2026-12-18 with tools/jp.py perf: plugin 0.1.0, commit b6e9cf2+changes,
 
 ## Status
 
-0.1.0 alpha. Mac tests and device test pass, performance measured; not yet listened to (`docs/roadmap.md`, Jays Chorus).
+0.1.0 alpha. Mac tests and device test pass, performance measured; not yet listened to (`docs/plans/jays-chorus.md`).
 
 ## Sources
 

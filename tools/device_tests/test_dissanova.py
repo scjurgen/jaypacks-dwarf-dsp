@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device integration test of dissanova on the Dwarf (roadmap, Dissanova step 9).
+"""Device integration test of dissanova on the Dwarf (`docs/plans/dissanova.md`, Dissanova step 9).
 
 Needs siggen, meter and dissanova installed (tools/jp.py test-device dissanova deploys them) and the Mac test build for
 the expected values (build-tests, target dissanova_expected: a sine through the engine, measured with the blocks of the

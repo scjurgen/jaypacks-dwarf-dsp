@@ -118,7 +118,7 @@ Measured 2026-10-18 with tools/jp.py perf: plugin 0.1.0, commit 2552992+changes,
 ## On the Dwarf
 
 Measured 2026-10-18 with `tools/jp.py test-device midiscript` (`tools/device_tests/test_midiscript.py`, 72 checks, all pass;
-details in `docs/roadmap.md`, Lua scripting step 9). The worker's round trip is short: at 128 frames, messages came late
+details in `docs/plans/lua-scripting.md`, Lua scripting step 9). The worker's round trip is short: at 128 frames, messages came late
 with a latency of 0 ms (all) and 2 ms (a few), none from 4 ms on, so the default of 12 ms has three times the margin; it
 may be lowered to 6 ms for a keyboard that should feel tighter, and raised if Morphexsynth and others load the Dwarf. The
 arpeggiator keeps the board's tempo to within 1 % (125.2, 166.2 and 249.9 ms per sixteenth against 125, 166.7 and 250

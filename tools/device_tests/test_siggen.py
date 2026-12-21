@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device integration test of siggen's MIDI on the Dwarf (roadmap, "MIDI SysEx" step 5).
+"""Device integration test of siggen's MIDI on the Dwarf (`docs/plans/midi-sysex.md`, "MIDI SysEx" step 5).
 
 Needs siggen 0.2.0 and the probe 0.2.0 or later installed (tools/jp.py test-device siggen deploys siggen; the probe:
 tools/jp.py deploy probe). Empties the graph and builds

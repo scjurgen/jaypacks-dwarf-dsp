@@ -153,7 +153,7 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
 
 ## Worker, script directory, MIDI out and tempo (measured 2026-10-17, throwaway probe plugin)
 
-Measured for the Lua scripting plan (`docs/roadmap.md`, "Lua scripting" step 1) with a hand-written LV2 plugin that
+Measured for the Lua scripting plan (`docs/plans/lua-scripting.md`, "Lua scripting" step 1) with a hand-written LV2 plugin that
 was not committed: a worker, the Lua 5.4 library, a MIDI input and output and the tempo ports. Numbers are from the
 Dwarf at 128 frames, 48 kHz (one period 2.67 ms).
 

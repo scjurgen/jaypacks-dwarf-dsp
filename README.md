@@ -18,7 +18,7 @@ docker), and automated tests on the device.
 - **Working with an LLM.** How this way of working is set up, and why, is
   described in the [AbacDsp](https://github.com/scjurgen/AbacDsp) library, where
   the method lives. Here it is applied: the repository states current facts, a
-  roadmap and measured results so that a session can continue the work
+  roadmap, finished plans and measured results so that a session can continue the work
   (`docs/genai-development.md`, `docs/working-with-claude-code.md`).
 - **Trust through measurement.** Every claim about the sound is checked against
   theory and measured, on the Mac and on the Dwarf itself, so creative freedom
@@ -26,8 +26,8 @@ docker), and automated tests on the device.
 
 ## Plugins
 
-The pedal faces are shown as mod-ui renders them (half size). Steps and outlook:
-`docs/roadmap.md`.
+The pedal faces are shown as mod-ui renders them (half size). Status of every plan and outlook:
+`docs/roadmap.md`, finished plans in `docs/plans/`.
 
 ### Ship Ahoy
 
@@ -57,7 +57,7 @@ and X and Y, whose meaning each script decides.
 
 Page: `docs/plugins/dissanova.md`, charts: `documentation/Dissanova/`
 
-**Status:** Mac tests pass; the Dwarf build, device test and performance are open (`docs/roadmap.md`, Dissanova).
+**Status:** Mac tests pass; the Dwarf build, device test and performance are open (`docs/plans/dissanova.md`).
 
 <br clear="left">
 
@@ -101,7 +101,7 @@ Color, Amount, Time and Pan of each tap, CC 120 clears the repeats.
 
 Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
 
-**Status:** Mac tests pass, device test passes (`tools/jp.py test-device chronochroma`: exact taps at the board tempo, module levels against the Mac, notes, control changes and All Sound Off over MIDI); the author's listening test of 0.2 (consecutive times, MIDI) is open (`docs/roadmap.md`, Chronochroma MIDI).
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device chronochroma`: exact taps at the board tempo, module levels against the Mac, notes, control changes and All Sound Off over MIDI); the author's listening test of 0.2 (consecutive times, MIDI) is open (`docs/plans/chronochroma.md`, Chronochroma MIDI).
 
 <br clear="left">
 
@@ -136,7 +136,7 @@ stereo TwinCab they make a stereo amp.
 Page: `docs/plugins/jaystwinpreamp.md`, charts: `documentation/JaysTwin/` ("The split")
 
 **Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaystwinpreamp`); the author's
-listening is open (`docs/roadmap.md`, Jays Twin split).
+listening is open (`docs/plans/jays-twin.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -154,7 +154,7 @@ separate output or another effect.
 Page: `docs/plugins/jaysspringtank.md`, charts: `documentation/JaysTwin/` ("The split")
 
 **Status:** 0.2.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysspringtank`); the author's
-listening (the Tone corners, the stereo pair, the Wet output) is open (`docs/roadmap.md`, Jays Twin split).
+listening (the Tone corners, the stereo pair, the Wet output) is open (`docs/plans/jays-twin.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -169,7 +169,7 @@ real ones do (Spread): left lower and deeper, right higher and shallower, each a
 Page: `docs/plugins/jaystwincab.md`, charts: `documentation/JaysTwin/` ("The split")
 
 **Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaystwincab`, with the stereo
-graph of the three against the Mac); the author's listening is open (`docs/roadmap.md`, Jays Twin split).
+graph of the three against the Mac); the author's listening is open (`docs/plans/jays-twin.md`, Jays Twin split).
 
 <br clear="left">
 
@@ -184,7 +184,7 @@ the face) and a Reggae preset (bass full, no mids, no treble, compressed).
 
 Page: `docs/plugins/jaysbman.md`, charts: `documentation/JaysBman/`
 
-**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaysbman`); the author's listening test with a bass on the Dwarf (the cabinet's low end, the compressor, the Reggae preset) is open (`docs/roadmap.md`, Jays Bman and Jays Bman compressor).
+**Status:** Mac tests pass, device test passes (`tools/jp.py test-device jaysbman`); the author's listening test with a bass on the Dwarf (the cabinet's low end, the compressor, the Reggae preset) is open (`docs/plans/jays-bman.md`, Jays Bman and Jays Bman compressor).
 
 <br clear="left">
 
@@ -199,7 +199,7 @@ A pitch shifter from an octave down to an octave up, mainly an octaver: a phase 
 Page: `docs/plugins/jaysbasement.md`, charts: `documentation/PhaseVocoder/`
 
 **Status:** 0.2.0 alpha. Mac tests pass, device test passes, performance measured and listened to on the Dwarf
-(`docs/roadmap.md`, Jays Basement).
+(`docs/plans/pitch-shifters.md`, Jays Basement).
 
 <br clear="left">
 
@@ -213,7 +213,7 @@ Four pitch shifted voices on one phase vocoder, after the harmonizer chords of S
 Page: `docs/plugins/khansvoice.md`, charts: `documentation/PhaseVocoder/`
 
 **Status:** 0.1.0 alpha. Mac tests pass, device test passes, performance measured and listened to on the Dwarf; MIDI
-input is open (`docs/roadmap.md`, Jays Basement).
+input is open (`docs/plans/pitch-shifters.md`, Jays Basement).
 
 <br clear="left">
 
@@ -431,7 +431,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | `docs/working-with-claude-code.md` | How an LLM session continues the work |
 | `docs/outlook-lua.md` | Lua scripting on the Dwarf: options, measurements, the decided design |
 | `docs/scripting.md`, `docs/scripting-plugins.md` | The scripting core (sandbox, commands, host, reload, logs, the user's loop) and the checklist for adding it to a plugin |
-| `docs/roadmap.md`, `docs/references.md` | Steps, status and outlook; AbacDsp sources and provenance |
+| `docs/roadmap.md`, `docs/plans/`, `docs/references.md` | Status index and outlook, finished plans; AbacDsp sources and provenance |
 | `documentation/` | Charts and analysis of the algorithms; `Recorder/` measures through the Dwarf's outputs with an audio interface |
 
 ## Layout

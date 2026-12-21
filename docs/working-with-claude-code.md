@@ -14,10 +14,10 @@ surprising) and the evidence solid (tests, measured numbers, docs that state the
 
 ## Start of a session
 
-1. Read `CLAUDE.md`, then `docs/roadmap.md` (status, open findings), `local-info/README.md`
+1. Read `CLAUDE.md`, then `docs/roadmap.md` (status index, active plans, open findings), `local-info/README.md`
    if it exists (the author's machine), and `docs/references.md` only for the section a
    question needs.
-2. Look at `git log --oneline -10` and `git status`: one roadmap step is one commit, and
+2. Look at `git log --oneline -10` and `git status`: one plan step is one commit, and
    uncommitted work may be waiting for the author's "commit".
 3. For device work: `tools/modui.py status` (read-only) shows whether the Dwarf is reachable,
    what is loaded and which jaypacks bundles are installed.
@@ -28,13 +28,13 @@ surprising) and the evidence solid (tests, measured numbers, docs that state the
   start step N" means exactly those two things; a question is answered, not acted on.
 - **Commits:** only when the author says so. The message is chosen by the session (delegated,
   no approval round), no `Co-Authored-By`, no push unless asked.
-- **Plans:** a step that is not fully specified in the roadmap (step 9 was such a step) gets
+- **Plans:** a step that is not fully specified in its plan (step 9 was such a step) gets
   a mini-plan first (goal, files, risks, verification), written to `.claude/<slug>.md`
   (gitignored), presented, and only implemented after approval; when done the file gets the prefix `done-`. Changes beyond an approved plan are
   named and agreed first.
 - **Step numbers:** every new plan numbers its steps from 1 (steps 1 to 16 of the first
-  roadmap end with Eigenghost and are not continued). In `docs/roadmap.md` the plan gets its
-  own section with its own status table; commit messages and docs name the plan with the
+  first plan end with Eigenghost and are not continued). An active plan gets its own section in
+  `docs/roadmap.md` and a row in the status index; a finished one moves to `docs/plans/<slug>.md`; commit messages and docs name the plan with the
   step ("Jays Twin step 1").
 - **Questions to the author** only for real decisions (a choice of behaviour, a protocol, what
   to leave out). Offer a recommendation as the first option.
@@ -124,7 +124,7 @@ and against theory computed by the same C++ code:
   closed form, and compared with the statistics the script's algorithm promises (uniform, an Ornstein-Uhlenbeck walk).
 - **Exact where it must be exact** (mix -100, bypass: difference at the -240 dB floor),
   tolerances where noise is measured; every tolerance is backed by a measured value.
-- **Tests print their numbers** (`[ tag      ] ...` lines), and the numbers go into the roadmap
+- **Tests print their numbers** (`[ tag      ] ...` lines), and the numbers go into the plan
   and the docs.
 - **A failing test is first suspected to be a wrong expectation**, then checked by reasoning
   about the exact behaviour (examples: a sampled sine's largest step is A sin(w) when a sample
@@ -190,6 +190,8 @@ and against theory computed by the same C++ code:
   current facts, git keeps the history.
 
 ## Adding the next plugin (checklist)
+
+The order of work from idea to device, with an exit check per phase: `docs/plugin-playbook.md`. The commands:
 
 1. JSON in `plugins/<name>/<name>.json` (`docs/plugin-json.md`), pedal class
    `plugins/<name>/<Name>Pedal.h`, DSP blocks in `dsp/` with unit tests; a port from AbacDsp

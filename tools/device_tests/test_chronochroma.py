@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Device integration test of chronochroma on the Dwarf (roadmap, Chronochroma step 5; MIDI: Chronochroma MIDI step 6).
+"""Device integration test of chronochroma on the Dwarf (`docs/plans/chronochroma.md`, Chronochroma step 5; MIDI: Chronochroma MIDI step 6).
 
 Needs siggen, meter and chronochroma installed (tools/jp.py test-device chronochroma deploys them)
 and the Mac test build for the expected module levels (build-tests, target chronochroma_expected).

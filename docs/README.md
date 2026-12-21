@@ -9,6 +9,7 @@
 | `test-plugins.md` | probe, siggen and meter: readback through mod-ui, the measure protocol, writing a device test |
 | `caveats-and-limits.md` | Compiler, floating point, real time, mod-ui and device pitfalls |
 | `plugin-json.md` | Reference of the plugin JSON format, what the generator writes, adding a plugin |
+| `effects-coverage.md` | The classic effect types against the plugins: what covers each, how it deviates from the classic form, what is not covered (slicer, flanger, ...) |
 | `plugins/shipahoy.md` | shipahoy: background, how it works, techniques, controls, the "Ship Ahoy" sound, performance |
 | `plugins/eigenghost.md` | eigenghost: how the reverb works, techniques, controls, using it, performance |
 | `plugins/strangersghost.md` | strangersghost: the reverb of eigenghost with an aux input, controls, using it |
@@ -40,7 +41,9 @@
 | `scripting.md` | The scripting core: sandbox, commands, host, hot reload, logs, API description, the user's loop (guide for an AI assistant, examples, the brief) |
 | `scripting-plugins.md` | Checklist for adding scripting to a plugin (examples and guide included), with Morphexsynth as the example |
 | `outlook-lua.md` | Lua scripting on the Dwarf: AbacDsp's engine, LV2 options, what was measured on the device, the decided design |
-| `roadmap.md` | Step list, status, what is next, findings, risks |
+| `roadmap.md` | Status index of all plans, the active plans, what is next |
+| `plans/` | Finished plans, one file each: steps, decisions, measured findings, risks |
+| `plugin-playbook.md` | How a plugin is made from idea to device: phases, checks, traps, other targets |
 | `references.md` | AbacDsp (where to look, pinned commit, provenance of ported files) and external references |
 | `DOCSTYLE.md` | How header comments are written |
 

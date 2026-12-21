@@ -278,7 +278,7 @@ More, with `tools/device_tests/perf_dissanova_extra.py` (the same method, 3 cycl
 | 1 instance, Noise family, shape 100 %, 220 Hz | 2.3 | 2.3 to 2.5 |
 
 The figures of two runs of the same scenario differ by a few tenths (the first run of the table measured one instance at 2.7),
-and part of a cheap plugin's figure is mod-ui's readback of its outputs (`docs/roadmap.md`, Lua scripting, step 2). The families lie within 1 point of
+and part of a cheap plugin's figure is mod-ui's readback of its outputs (`docs/plans/lua-scripting.md`, Lua scripting, step 2). The families lie within 1 point of
 each other (Noise lowest at 2.3); a pitch detector adds about 1.3 points; a second instance adds 1.0 (Classic) or 1.5
 (Pentatonic Follow). Device test: `tools/device_tests/test_dissanova.py` (162 checks, below).
 

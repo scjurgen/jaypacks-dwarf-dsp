@@ -44,7 +44,7 @@ Not worth writing:
 - Naming a caller, a plugin, or a feature the class happens to serve.
 - Project history: what this replaced, what it was ported from, what is
   planned. Provenance belongs in `docs/references.md`, plans in
-  `docs/roadmap.md`, history in git.
+  `docs/roadmap.md` and `docs/plans/`, history in git.
 
 ## Shape
 
