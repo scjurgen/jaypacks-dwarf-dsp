@@ -30,10 +30,11 @@ set(JP_PLUGINS
     rotorhorn
     rotordrum
     rotary
+    particklelay
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
-set(JP_SCRIPTED_PLUGINS morphexsynth midiscript shipahoy dissanova)
+set(JP_SCRIPTED_PLUGINS morphexsynth midiscript shipahoy dissanova particklelay)
 
 find_package(Python3 3.6 REQUIRED COMPONENTS Interpreter)
 

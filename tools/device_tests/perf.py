@@ -117,6 +117,14 @@ EXTRA_SETTINGS = {
         ("defaults, Loop FX Serial, Return unpatched", {"loopFx": 1}),
         ("defaults, Loop FX Parallel, Return unpatched", {"loopFx": 2}),
     ],
+    "particklelay": [
+        ("defaults, 8 taps", {"taps": 8}),
+        ("defaults, 64 taps", {"taps": 64}),
+        ("defaults, 64 taps, filters on", {"taps": 64, "lowpass": 8000, "highpass": 100}),
+        ("Reverse, 64 taps", {"script": 2, "taps": 64}),
+        ("Pitch layers, 64 taps", {"script": 3, "taps": 64}),
+        ("Chaos, 64 taps, X 100, Y 0 (grains of 5 ms)", {"script": 4, "taps": 64, "x": 100, "y": 0}),
+    ],
     "jaysspringtank": [
         ("defaults, reverb quality econ", {"quality": 1}),
         ("defaults, reverb quality off", {"quality": 0}),

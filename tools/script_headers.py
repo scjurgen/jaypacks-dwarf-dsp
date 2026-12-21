@@ -26,7 +26,7 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 BEGIN = "<!-- xy:begin -->"
 END = "<!-- xy:end -->"
-PLUGINS = ("shipahoy", "dissanova")
+PLUGINS = ("shipahoy", "dissanova", "particklelay")
 
 
 def paths(plugin):

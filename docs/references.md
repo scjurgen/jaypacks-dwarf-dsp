@@ -182,6 +182,10 @@ All links answered HTTP 200 on 2026-10-14 (the step 14 and Jays Twin additions o
 | Rotary speaker, angle-dependent horn lowpass (`RotaryHorn::setAngleFilter`): the idea that a horn's response depends on its angle is from Smith et al. (row above); the filter itself (one-pole, 2 kHz facing away, coefficient linear in the angle) is a choice by ear, not their measured filter | |
 | Rotary speaker, ramp curve (`RotorMotor::setCurve`): no measured speed-over-time curve of a real Leslie was found (searches of 2026-12-20); only rise and fall times, for comparison: horn 1.8 / 2.4 s, drum 7 / 5.5 s (Leslie 122H/142H owner's manual, defaults, "reach FAST from SLOW or STOP") and horn 2 / 2.5 s, drum 8 / 8 s (Leslie 3300 manual). The lag (tau = time / 5) and the blend are a choice by ear. HTTP 200 on 2026-12-20 | https://www.hammond.eu/download/om-142h-122h.pdf, http://web.archive.org/web/20250915152313/https://www.hammond.eu/download/om-142h-122h.pdf, https://hammondorganco.com/wp-content/uploads/2011/03/3300.pdf, http://web.archive.org/web/20220720140218/https://hammondorganco.com/wp-content/uploads/2011/03/3300.pdf |
 | Speed of sound 343 m/s in air at 20 degrees Celsius (`dsp/Modulation/RotaryMics.h`): Wikipedia, "Speed of sound". HTTP 200 on 2026-12-20 | https://en.wikipedia.org/wiki/Speed_of_sound |
+| Particle delay (`dsp/Delays/ParticleDelay.h`), the idea of many short enveloped reads of one buffer (grains, particles): Wikipedia, "Granular synthesis". HTTP 200 on 2026-12-21 | https://en.wikipedia.org/wiki/Granular_synthesis |
+| Particle delay, fade in and out as a raised cosine (Hann window): Wikipedia, "Hann function". HTTP 200 on 2026-12-21 | https://en.wikipedia.org/wiki/Hann_function |
+| Particle delay, constant power pan (cos and sin over a quarter circle, -3 dB in the centre): Wikipedia, "Panning (audio)". HTTP 200 on 2026-12-21 | https://en.wikipedia.org/wiki/Panning_(audio) |
+| Particle delay, read with the 4-point Hermite kernel of Niemitalo (row "Polynomial interpolators" above); the measured price at non-integer rates is in `documentation/Particklelay/README.md` | |
 
 ## 3. Provenance of files ported from AbacDsp
 

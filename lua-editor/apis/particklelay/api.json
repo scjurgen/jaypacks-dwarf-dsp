@@ -1,0 +1,447 @@
+{
+  "schema": 1,
+  "plugin": "particklelay",
+  "title": "Particklelay",
+  "lua": "5.4.8",
+  "limits": {
+    "textMaxLength": 31,
+    "scriptMaxBytes": 262144,
+    "memoryBytes": 1048576,
+    "handlerInstructions": 100000,
+    "loadInstructions": 2000000,
+    "handlerMillis": 20,
+    "loadMillis": 250
+  },
+  "sandbox": {
+    "libraries": [
+      "base",
+      "math",
+      "table",
+      "string"
+    ],
+    "removedGlobals": [
+      "dofile",
+      "loadfile",
+      "load",
+      "collectgarbage",
+      "warn",
+      "print"
+    ],
+    "removedFields": {
+      "string": [
+        "dump"
+      ]
+    },
+    "runtimeGlobals": [
+      "Log",
+      "print",
+      "clamp",
+      "lerp",
+      "import"
+    ]
+  },
+  "noopImports": [
+    "constants"
+  ],
+  "commands": [
+    {
+      "name": "SetTap",
+      "doc": "Gives a tap its next particle. The particle starts at once (or after wait) with the distance, rate and pan given and plays for its life with a fade in and a fade out. Rate is constant for the whole life, so the read position moves away from or towards the write head by (1 - rate) per sample; the engine shortens the life or limits the rate so that the read position stays between 4 samples and the length of the line. A tap that is not answered stays silent. A call for a tap that is not waiting for one (it is playing, or above the Taps knob) is ignored.",
+      "args": [
+        {
+          "name": "tap",
+          "kind": "integer",
+          "min": 0,
+          "max": 63,
+          "default": 0,
+          "doc": "the particle to give its next life: the tap argument of assignNextTap; counts from 0"
+        }
+      ],
+      "fields": [
+        {
+          "name": "distance",
+          "kind": "number",
+          "min": 0,
+          "max": 16,
+          "default": 0.5,
+          "doc": "how far behind the write head the particle starts reading, in seconds; the engine keeps it between 4 samples and 16 s"
+        },
+        {
+          "name": "rate",
+          "kind": "number",
+          "min": -4,
+          "max": 4,
+          "default": 1,
+          "doc": "how fast the read position moves through the delayed sound for the whole life: 1 the speed of the write head, 0.5 an octave down, 2 an octave up, negative reversed"
+        },
+        {
+          "name": "life",
+          "kind": "number",
+          "min": 0.001,
+          "max": 60,
+          "default": 0.5,
+          "doc": "how long the particle plays, in seconds, fades included; at least 64 samples"
+        },
+        {
+          "name": "fadeIn",
+          "kind": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.25,
+          "doc": "length of the fade in as a share of the life (a fade lasts at least 32 samples)"
+        },
+        {
+          "name": "fadeOut",
+          "kind": "number",
+          "min": 0,
+          "max": 1,
+          "default": 0.25,
+          "doc": "length of the fade out as a share of the life; if both fades together are longer than the life, the fade out keeps its length"
+        },
+        {
+          "name": "pan",
+          "kind": "number",
+          "min": -1,
+          "max": 1,
+          "default": 0,
+          "doc": "the pan at the start of the life, -1 left, 0 centre, 1 right"
+        },
+        {
+          "name": "panEnd",
+          "kind": "number",
+          "min": -1,
+          "max": 1,
+          "default": 0,
+          "doc": "the pan at the end of the life, reached in a straight line; if left out it is the value of pan"
+        },
+        {
+          "name": "level",
+          "kind": "number",
+          "min": 0,
+          "max": 4,
+          "default": 1,
+          "doc": "linear level of the particle, before the Wet knob"
+        },
+        {
+          "name": "wait",
+          "kind": "number",
+          "min": 0,
+          "max": 60,
+          "default": 0,
+          "doc": "start this many seconds from now: silence until then, then the life begins"
+        }
+      ]
+    },
+    {
+      "name": "GetX",
+      "doc": "The X knob of the plugin, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetY",
+      "doc": "The Y knob of the plugin, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetTaps",
+      "doc": "The number of taps that run (the Taps knob); taps with a higher index are not asked for. Returns a number from 1 to 64.",
+      "args": [],
+      "fields": []
+    }
+  ],
+  "hooks": [
+    {
+      "name": "OnStart",
+      "doc": "Runs once after the script is loaded.",
+      "args": []
+    },
+    {
+      "name": "assignNextTap",
+      "doc": "A particle has finished (or a tap is wanted for the first time) and the tap asks for its next one: answer with SetTap(tap, { ... }). tap is the index of the tap from 0; cycle counts how many particles the tap has had since the script was loaded (0 for the first request); time is the time in seconds since the script was loaded (not the audio clock: it stops while the plugin is bypassed); distance, rate and pan are those of the particle that has just finished (the pan is where it ended), or 0, 1 and 0 when cycle is 0 (there was none); x and y are the two knobs, 0 to 100. The tap is silent until the answer arrives. Called once per finished particle, up to about 750 times a second for each tap if the lives are short.",
+      "args": [
+        "tap",
+        "cycle",
+        "time",
+        "distance",
+        "rate",
+        "pan",
+        "x",
+        "y"
+      ]
+    }
+  ],
+  "enums": [],
+  "libraries": [],
+  "examples": [
+    {
+      "id": "01-fixed-echoes",
+      "file": "examples/01-fixed-echoes.lua",
+      "title": "Fixed echoes",
+      "summary": "Every tap answers with one long particle at a distance of its own: tap 0 at a quarter second, tap 1 at half a second, and so on. Shows the smallest answer to assignNextTap. Change the 0.25 to move the grid; the life must be long, or the tap asks again after it.",
+      "code": "-- Fixed echoes\n-- Every tap answers with one long particle at a distance of its own: tap 0 at a quarter second, tap 1 at half a\n-- second, and so on. Shows the smallest answer to assignNextTap. Change the 0.25 to move the grid; the life must be\n-- long, or the tap asks again after it.\nfunction assignNextTap(tap)\n    SetTap(tap, {\n        distance = 0.25 * (tap + 1),\n        life = 30,\n        fadeIn = 0.001,\n        fadeOut = 0.001,\n        pan = tap % 2 == 0 and -0.5 or 0.5,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "02-random-tap",
+      "file": "examples/02-random-tap.lua",
+      "title": "A random particle",
+      "summary": "Each time a tap finishes it gets a new distance between 0.1 and 2 seconds, a life of one second at most and a random pan. The pause of the first cycle is spread with wait, so the taps do not all start together.",
+      "code": "-- A random particle\n-- Each time a tap finishes it gets a new distance between 0.1 and 2 seconds, a life of one second at most and a\n-- random pan. The pause of the first cycle is spread with wait, so the taps do not all start together.\nfunction assignNextTap(tap, cycle)\n    SetTap(tap, {\n        distance = 0.1 + math.random() * 1.9,\n        life = 0.3 + math.random() * 0.7,\n        pan = math.random() * 2 - 1,\n        wait = cycle == 0 and math.random() or 0,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "03-reverse",
+      "file": "examples/03-reverse.lua",
+      "title": "Reverse",
+      "summary": "A rate of -1 reads the line backwards. The particle starts at the newest sound (distance 0.05 s) and runs back for its life, so one second of life plays the last second of sound reversed. Fade in long, fade out short for a swell.",
+      "code": "-- Reverse\n-- A rate of -1 reads the line backwards. The particle starts at the newest sound (distance 0.05 s) and runs back for\n-- its life, so one second of life plays the last second of sound reversed. Fade in long, fade out short for a swell.\nfunction assignNextTap(tap)\n    SetTap(tap, {\n        distance = 0.05,\n        rate = -1,\n        life = 1,\n        fadeIn = 0.5,\n        fadeOut = 0.1,\n        wait = tap / GetTaps(),\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap",
+        "GetTaps"
+      ]
+    },
+    {
+      "id": "04-scale-of-rates",
+      "file": "examples/04-scale-of-rates.lua",
+      "title": "A scale of rates",
+      "summary": "The rate of a particle is a transposition: 2 is an octave up, 0.5 an octave down, 2 ^ (n / 12) is n semitones. Each tap plays one note of a major scale. A particle at a rate above 1 catches up with the newest sound, so its distance is at least life * (rate - 1); the plugin shortens the life if it is not.",
+      "code": "-- A scale of rates\n-- The rate of a particle is a transposition: 2 is an octave up, 0.5 an octave down, 2 ^ (n / 12) is n semitones. Each\n-- tap plays one note of a major scale. A particle at a rate above 1 catches up with the newest sound, so its\n-- distance is at least life * (rate - 1); the plugin shortens the life if it is not.\nlocal scale = { 0, 2, 4, 5, 7, 9, 11, 12 }\n\nfunction assignNextTap(tap)\n    local rate = 2 ^ (scale[tap % #scale + 1] / 12)\n    local life = 0.8\n    SetTap(tap, {\n        distance = 0.1 + life * math.max(rate - 1, 0),\n        rate = rate,\n        life = life,\n        pan = (tap % #scale) / #scale * 2 - 1,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "05-pan-sweep",
+      "file": "examples/05-pan-sweep.lua",
+      "title": "A pan sweep",
+      "summary": "pan is the position at the start of the particle and panEnd the position at its end, with constant power between: here each particle crosses from one side to the other, in the direction that alternates with the cycle.",
+      "code": "-- A pan sweep\n-- pan is the position at the start of the particle and panEnd the position at its end, with constant power between:\n-- here each particle crosses from one side to the other, in the direction that alternates with the cycle.\nfunction assignNextTap(tap, cycle)\n    local side = cycle % 2 == 0 and 1 or -1\n    SetTap(tap, {\n        distance = 0.3 + 0.1 * tap,\n        life = 1.5,\n        pan = -side,\n        panEnd = side,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "06-spread-over-cycles",
+      "file": "examples/06-spread-over-cycles.lua",
+      "title": "The spread grows with the cycles",
+      "summary": "The cycle counts the particles of a tap from 0. The distances of all taps start equal and spread by 0.05 s with each cycle, up to 16 cycles, then the cycle count starts the spread over from 0 with the modulo.",
+      "code": "-- The spread grows with the cycles\n-- The cycle counts the particles of a tap from 0. The distances of all taps start equal and spread by 0.05 s with\n-- each cycle, up to 16 cycles, then the cycle count starts the spread over from 0 with the modulo.\nfunction assignNextTap(tap, cycle)\n    local spread = (cycle % 16) * 0.05\n    SetTap(tap, {\n        distance = 0.3 + tap * spread,\n        life = 0.4,\n        fadeIn = 0.15,\n        fadeOut = 0.15,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "07-read-x-and-y",
+      "file": "examples/07-read-x-and-y.lua",
+      "title": "Read X and Y",
+      "summary": "The hook gets the two knobs as its last arguments (0 to 100): here X is the distance and Y the life. GetX(), GetY() and GetTaps() give the same values anywhere in the script. The script is asked again for every particle, so a knob change is heard when the particles that play have finished.",
+      "code": "-- Read X and Y\n-- The hook gets the two knobs as its last arguments (0 to 100): here X is the distance and Y the life. GetX(), GetY()\n-- and GetTaps() give the same values anywhere in the script. The script is asked again for every particle, so a knob\n-- change is heard when the particles that play have finished.\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    SetTap(tap, {\n        distance = 0.05 + x / 100 * 3,\n        life = 0.1 + y / 100 * 2,\n        pan = math.random() * 2 - 1,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "chaos",
+      "file": "chaos.lua",
+      "title": "Chaos: a logistic map z = r z (1 - z) decides everything for each particle (distance, rate, pan); the particles are",
+      "summary": "grains of a few milliseconds, so the result is a noisy texture that follows the input's loudness. X: the chaos parameter r, 0 to 100 (0 = r 2.9, a steady value; 100 = r 4, full chaos) Y: the grain length, 0 to 100 (0 = 5 ms, 100 = 60 ms, logarithmic)",
+      "code": "-- Chaos: a logistic map z = r z (1 - z) decides everything for each particle (distance, rate, pan); the particles are\n-- grains of a few milliseconds, so the result is a noisy texture that follows the input's loudness.\n-- X: the chaos parameter r, 0 to 100 (0 = r 2.9, a steady value; 100 = r 4, full chaos)\n-- Y: the grain length, 0 to 100 (0 = 5 ms, 100 = 60 ms, logarithmic)\nlocal z = 0.37\n\nlocal function nextValue(r)\n    z = r * z * (1 - z)\n    return z\nend\n\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local r = 2.9 + 1.1 * x / 100\n    local grain = 0.005 * 12 ^ (y / 100)\n    local a = nextValue(r)\n    local b = nextValue(r)\n    local c = nextValue(r)\n    SetTap(tap, {\n        distance = 0.02 + a * 1.5,\n        rate = (b * 2 - 1) * 3,\n        life = grain * (0.5 + c),\n        fadeIn = 0.5,\n        fadeOut = 0.5,\n        pan = c * 2 - 1,\n        level = 0.7 + 0.3 * a,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "converge",
+      "file": "converge.lua",
+      "title": "Converge: the opposite of spread. It starts scattered over a wide range and collapses to one rhythmic echo, then",
+      "summary": "scatters again. Each tap has a fixed place in the scatter; the pans sweep to the centre as the scatter closes. X: how fast it breathes, 0 to 100 (0 = a round trip of 32 cycles, 100 = 4 cycles) Y: the widest scatter, 0 to 100 (0 = 0.05 s, 100 = 3 s, logarithmic)",
+      "code": "-- Converge: the opposite of spread. It starts scattered over a wide range and collapses to one rhythmic echo, then\n-- scatters again. Each tap has a fixed place in the scatter; the pans sweep to the centre as the scatter closes.\n-- X: how fast it breathes, 0 to 100 (0 = a round trip of 32 cycles, 100 = 4 cycles)\n-- Y: the widest scatter, 0 to 100 (0 = 0.05 s, 100 = 3 s, logarithmic)\nlocal base = 0.25\n\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local period = 32 - 28 * x / 100\n    local widest = 0.05 * 60 ^ (y / 100)\n    local place = (tap * 0.6180339887) % 1\n    local function closing(c)\n        return 0.5 + 0.5 * math.cos(2 * math.pi * c / period)\n    end\n    SetTap(tap, {\n        distance = base + place * widest * closing(cycle),\n        life = 0.4,\n        fadeIn = 0.15,\n        fadeOut = 0.15,\n        pan = (place * 2 - 1) * closing(cycle),\n        panEnd = (place * 2 - 1) * closing(cycle + 1),\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "dense-cloud",
+      "file": "dense-cloud.lua",
+      "title": "Dense cloud: many short, overlapping particles of the last second or so, scattered around a distance, so the",
+      "summary": "layers blend into a wash that follows what you play. X: the centre distance, 0 to 100 (50 is about 0.45 s, 100 about 4 s; logarithmic) Y: the scatter around it, 0 to 100 (0 = a tight cluster, 100 = from almost nothing to twice the centre)",
+      "code": "-- Dense cloud: many short, overlapping particles of the last second or so, scattered around a distance, so the\n-- layers blend into a wash that follows what you play.\n-- X: the centre distance, 0 to 100 (50 is about 0.45 s, 100 about 4 s; logarithmic)\n-- Y: the scatter around it, 0 to 100 (0 = a tight cluster, 100 = from almost nothing to twice the centre)\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local centre = 0.05 * 80 ^ (x / 100)\n    local scatter = 0.1 + 0.9 * y / 100\n    local spread = (math.random() * 2 - 1) * scatter\n    SetTap(tap, {\n        distance = centre * (1 + spread),\n        rate = 1 + (math.random() - 0.5) * 0.04,\n        life = 0.08 + math.random() * 0.32,\n        pan = math.random() * 2 - 1,\n        panEnd = math.random() * 2 - 1,\n        level = 0.6 + math.random() * 0.4,\n        wait = cycle == 0 and math.random() * 0.2 or 0,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "occasional",
+      "file": "occasional.lua",
+      "title": "Occasional: single clear echoes after long, irregular pauses; the taps take turns, so most of the time only a few",
+      "summary": "sound. The pause before each echo and its distance, length and pan are drawn at random. X: how often an echo comes, 0 to 100 (0 = a pause of about 8 s per tap, 100 = about 0.5 s) Y: how unpredictable the distance is, 0 to 100 (0 = always 0.8 s, 100 = anywhere from 0.05 to 12 s)",
+      "code": "-- Occasional: single clear echoes after long, irregular pauses; the taps take turns, so most of the time only a few\n-- sound. The pause before each echo and its distance, length and pan are drawn at random.\n-- X: how often an echo comes, 0 to 100 (0 = a pause of about 8 s per tap, 100 = about 0.5 s)\n-- Y: how unpredictable the distance is, 0 to 100 (0 = always 0.8 s, 100 = anywhere from 0.05 to 12 s)\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local pause = 8 * (1 / 16) ^ (x / 100)\n    local luck = y / 100\n    SetTap(tap, {\n        distance = 0.8 * 15 ^ ((math.random() * 2 - 1) * luck),\n        life = 0.6 + math.random() * 0.8,\n        fadeIn = 0.3,\n        fadeOut = 0.4,\n        pan = math.random() * 2 - 1,\n        level = 0.8 + math.random() * 0.2,\n        wait = pause * (0.2 + 1.6 * math.random()),\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "pingpong-grid",
+      "file": "pingpong-grid.lua",
+      "title": "Ping-pong grid: the taps sit on multiples of one base time (a delay with up to eight steps), odd steps left, even",
+      "summary": "steps right, each step a little softer. Particles live long, so the grid holds still. X: the base time, 0 to 100 (0 = 0.06 s, 100 = 0.48 s, logarithmic) Y: swing, 0 to 100 (0 = even steps, 100 = every even step half a base time late)",
+      "code": "-- Ping-pong grid: the taps sit on multiples of one base time (a delay with up to eight steps), odd steps left, even\n-- steps right, each step a little softer. Particles live long, so the grid holds still.\n-- X: the base time, 0 to 100 (0 = 0.06 s, 100 = 0.48 s, logarithmic)\n-- Y: swing, 0 to 100 (0 = even steps, 100 = every even step half a base time late)\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local base = 0.06 * 8 ^ (x / 100)\n    local step = tap % 8 + 1\n    local late = step % 2 == 0 and y / 100 * 0.5 or 0\n    SetTap(tap, {\n        distance = base * (step + late),\n        life = 6,\n        fadeIn = 0.03,\n        fadeOut = 0.03,\n        pan = step % 2 == 1 and -0.8 or 0.8,\n        level = 1 - 0.07 * (step - 1),\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "pitch-layers",
+      "file": "pitch-layers.lua",
+      "title": "Pitch layers: every tap keeps one interval of a scale and plays long layers at that pitch (a read rate is a",
+      "summary": "transposition, 12 semitones = 2). Low layers are panned left and high layers right. X: how many different intervals, 0 to 100 (0 = octaves only, 100 = eight intervals) Y: the share of layers above the played pitch, 0 to 100 (0 = all below, 100 = all above)",
+      "code": "-- Pitch layers: every tap keeps one interval of a scale and plays long layers at that pitch (a read rate is a\n-- transposition, 12 semitones = 2). Low layers are panned left and high layers right.\n-- X: how many different intervals, 0 to 100 (0 = octaves only, 100 = eight intervals)\n-- Y: the share of layers above the played pitch, 0 to 100 (0 = all below, 100 = all above)\nlocal intervals = { 12, 7, 5, 4, 9, 2, 10, 3 }\n\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local count = 1 + math.floor(x / 100 * 7)\n    local size = intervals[tap % count + 1]\n    local semitones = math.random() * 100 < y and size or -size\n    local layerRate = 2 ^ (semitones / 12)\n    local life = 0.6 + math.random() * 0.8\n    SetTap(tap, {\n        distance = 0.2 + life * math.max(layerRate - 1, 0),\n        rate = layerRate,\n        life = life,\n        fadeIn = 0.3,\n        fadeOut = 0.3,\n        pan = math.max(-1, math.min(1, semitones / 14)),\n        level = 0.9,\n        wait = cycle == 0 and math.random() * 0.5 or 0,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "reverse",
+      "file": "reverse.lua",
+      "title": "Reverse: phrases of what you played, read backwards, with a slow swell in and a short fade out. A particle starts",
+      "summary": "at the newest sound and runs back through the last stretch of the line; some run at half or double speed. X: the length of a phrase, 0 to 100 (0 = 0.25 s, 100 = 4 s, logarithmic) Y: how many particles play forward instead, 0 to 100 (0 = all reversed)",
+      "code": "-- Reverse: phrases of what you played, read backwards, with a slow swell in and a short fade out. A particle starts\n-- at the newest sound and runs back through the last stretch of the line; some run at half or double speed.\n-- X: the length of a phrase, 0 to 100 (0 = 0.25 s, 100 = 4 s, logarithmic)\n-- Y: how many particles play forward instead, 0 to 100 (0 = all reversed)\nlocal rates = { -1, -1, -1, -0.5, -2 }\n\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local length = 0.25 * 16 ^ (x / 100)\n    local stagger = cycle == 0 and math.random() * length or 0\n    if math.random() * 100 < y then\n        SetTap(tap, {\n            distance = length,\n            rate = 1,\n            life = length,\n            fadeIn = 0.3,\n            fadeOut = 0.3,\n            pan = math.random() * 2 - 1,\n            wait = stagger,\n        })\n    else\n        SetTap(tap, {\n            distance = 0.05,\n            rate = rates[math.random(#rates)],\n            life = length,\n            fadeIn = 0.45,\n            fadeOut = 0.1,\n            pan = math.random() * 2 - 1,\n            panEnd = math.random() * 2 - 1,\n            wait = stagger,\n        })\n    end\nend\n",
+      "uses": [
+        "assignNextTap",
+        "SetTap"
+      ]
+    },
+    {
+      "id": "spread",
+      "file": "spread.lua",
+      "title": "Spread: all taps start on the same distance (one tight echo); with every cycle the distances drift apart, up to a",
+      "summary": "maximum, then come back together, and again. Left and right take turns by tap. X: how fast it breathes, 0 to 100 (0 = a round trip of 32 cycles, 100 = 4 cycles) Y: the widest spread, 0 to 100 (0 = 0.05 s, 100 = 3 s, logarithmic)",
+      "code": "-- Spread: all taps start on the same distance (one tight echo); with every cycle the distances drift apart, up to a\n-- maximum, then come back together, and again. Left and right take turns by tap.\n-- X: how fast it breathes, 0 to 100 (0 = a round trip of 32 cycles, 100 = 4 cycles)\n-- Y: the widest spread, 0 to 100 (0 = 0.05 s, 100 = 3 s, logarithmic)\nlocal base = 0.25\n\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local period = 32 - 28 * x / 100\n    local widest = 0.05 * 60 ^ (y / 100)\n    local open = 0.5 - 0.5 * math.cos(2 * math.pi * cycle / period)\n    local count = math.max(GetTaps() - 1, 1)\n    SetTap(tap, {\n        distance = base + (tap / count) * widest * open,\n        life = 0.4,\n        fadeIn = 0.15,\n        fadeOut = 0.15,\n        pan = tap % 2 == 0 and -0.7 or 0.7,\n    })\nend\n",
+      "uses": [
+        "assignNextTap",
+        "GetTaps",
+        "SetTap"
+      ]
+    }
+  ],
+  "guide": "# Writing a Particklelay script (guide for an AI assistant)\n\nParticklelay is a delay line of 16 seconds that 1 to 64 particles read. A particle is one read head with a distance\nbehind the newest sound, a read rate (1 = as played, 2 = an octave up, -1 = backwards), a life with a fade in and a fade\nout, a level and a pan. It has no way to choose its next place: when a particle has finished, a Lua script is asked\nwhere the next one goes. This file tells you how to work here. It holds no names, ranges or limits of the API: those are\nin `API.md` and `constants.lua` next to it, generated from the plugin, and always right. Read them first.\n\n## 1. What a script is, and what is in this folder\n\n- A script is one Lua 5.4 text file. Its top-level code runs once when it is loaded. After that the plugin calls the\n  hooks the script defines (global functions such as `assignNextTap`), and the script answers by calling commands\n  (global functions such as `SetTap`). A hook that is not defined is not called.\n- The hook `assignNextTap` is called for a tap that is waiting for a particle: at the start, after a script is loaded,\n  and every time a particle has finished. The answer is one `SetTap(tap, { ... })` for that tap. The hook gets the last\n  place of the tap, so a script can move on from it; the getters (`GetX`, `GetY`, `GetTaps`) read the two knobs and the\n  number of taps.\n- A tap that has not been answered is asked again after half a second. An answer for a tap that is playing, or above\n  the Taps knob, is ignored.\n- Files here: `API.md` (every command, hook, constant, library and limit), `constants.lua`, `examples/` (small scripts\n  that run as they are), and the factory scripts (`dense-cloud.lua`, `occasional.lua`, ...). The factory scripts are\n  read only.\n\n## 2. Where a script goes\n\n- On the Dwarf a script is a file `/data/jaypacks/scripts/particklelay/user-1.lua` up to `user-8.lua`. Reach it with\n  `ssh root@192.168.51.1` and `scp`; the data partition survives a plugin update.\n- Select it with the plugin's Script setting (User 1 to User 8). The factory scripts cannot be edited: to change one, or\n  an example, copy it to a user slot.\n- A script cannot read other files; `io`, `os`, `require` and `load` do not exist.\n\n## 3. The loop to follow\n\n1. Write the script to a user slot.\n2. The plugin notices the saved file within a second and reloads it. Nothing is restarted; the particles that play\n   finish, and the new script is asked for the next ones.\n3. Read `/data/jaypacks/scripts/particklelay/user-1.log` (same name as the script, `.log`). It says whether the load\n   worked, the message with the line of an error, the calls that were ignored, and every line the script wrote with\n   `Log(...)`. The plugin's Script status output shows the same in a number (1 ok, 3 compile error, 4 runtime error,\n   5 over the budget, 6 out of memory).\n4. Fix what the log says and save again.\n\nA script that fails to load (syntax error, error at the top level) is rejected and the previous script keeps sounding,\nso a typo never silences the plugin; but the new script is not running either. Always read the log after a save. An\nerror in the hook ends only that call; that tap is asked again after half a second.\n\n## 4. Rules in short\n\n- The hook is a global function with a fixed name and argument list (`API.md`, Hooks). Write\n  `function assignNextTap(tap, cycle, time, distance, rate, pan, x, y)`, not a local. Take only the arguments you need:\n  `function assignNextTap(tap)` is fine.\n- `SetTap` takes the tap number and, last, a table of named fields: `SetTap(tap, { distance = 0.5, rate = -1 })`. A field\n  that is left out gets its default (`API.md`), except `panEnd`: left out it ends where `pan` starts.\n- Units: times (`distance`, `life`, `wait`) are in seconds; `fadeIn` and `fadeOut` are a share of the life (0 to 1);\n  `rate` is the read speed (a transposition: `2 ^ (semitones / 12)`); `pan` is -1 (left) to 1 (right); `level` is a\n  factor. `x`, `y` and `GetX()`, `GetY()` give 0 to 100. `tap` and `cycle` count from 0; a Lua list starts at 1: use\n  `notes[tap % #notes + 1]`.\n- The distance is how far behind the newest sound the particle starts. With a rate other than 1 it moves: at a rate\n  above 1 it comes closer by `rate - 1` seconds per second, at a rate below 1 (and a negative one) it moves away. The\n  plugin keeps it inside the line (4 samples to 16 s) by shortening the life, or by limiting the rate: a request is never\n  dropped, but a particle can live shorter than asked. For a particle at a rate above 1, start at a distance of at least\n  `life * (rate - 1)`.\n- `wait` delays the start of the particle (it counts from the answer), for a staggered start; use it on cycle 0.\n- Randomness is `math.random`; it gives the same numbers on every run. Keep state in locals at the top of the script.\n- Do work in the hook, not in loops that wait: the hook has a small budget of instructions and milliseconds. Many taps\n  with very short lives ask very often (64 taps at 20 ms: over 3000 times a second); a burst the queues cannot hold is\n  asked again, so the taps wait a little longer.\n- A number field outside its range is clamped. An integer argument (the tap) outside its range, or not whole, makes the\n  call ignored and is written to the log. A field name the command does not know is ignored and logged. A wrong type or\n  a missing argument is an error in the hook.\n\n## 5. Mistakes seen most\n\nEach line is a message the plugin writes to the log, and the fix.\n\n| Log says | Cause and fix |\n| --- | --- |\n| `SetTap: unknown field 'distence' is ignored` | The field is misspelt; take the name from `API.md`. |\n| `SetTap: 'tap' = 64 is outside 0..63, call ignored` | An integer argument out of range; the call did nothing. |\n| `SetTap expects 1 argument(s) and got 0` | A command called without its arguments. |\n| `SetTap: the last argument must be a table of fields, not number` | Named fields go in braces: `{ rate = -1 }`. |\n| `SetTap: 'distance' must be a number, not nil` | A variable that is nil, often a list index one past the end (lists start at 1). |\n| attempt to call a nil value (global 'SetTapp') | A misspelt command or hook name. Names are case sensitive. |\n| the script sounds like the previous one | It was rejected at load; the log has the reason. |\n| silence | No `assignNextTap`, or the name is misspelt; or the Taps knob is at a value the script does not answer. |\n\nAlso: the fades are a share of the life (0 to 1), not seconds, and `wait` and `life` are seconds, not milliseconds.\n\n## 6. The examples\n\n| File | Shows | Uses |\n| --- | --- | --- |\n| `examples/01-fixed-echoes.lua` | one long particle per tap at a distance of its own | assignNextTap, SetTap |\n| `examples/02-random-tap.lua` | a random distance, life and pan for every particle, a staggered start | assignNextTap, SetTap |\n| `examples/03-reverse.lua` | reading the line backwards with a swell | assignNextTap, SetTap, GetTaps |\n| `examples/04-scale-of-rates.lua` | the rate as a transposition: one note of a scale per tap | assignNextTap, SetTap |\n| `examples/05-pan-sweep.lua` | a pan that crosses from one side to the other | assignNextTap, SetTap |\n| `examples/06-spread-over-cycles.lua` | distances that spread further with each cycle | assignNextTap, SetTap |\n| `examples/07-read-x-and-y.lua` | the knobs X and Y as the arguments of the hook | assignNextTap, SetTap |\n\nStart from the example closest to the task and change it; each was run in the plugin.\n\n## 7. A prompt to start an assistant\n\nPaste this into an assistant started in this folder (or give it the files):\n\n> Read `AGENTS.md`, `API.md`, `constants.lua` and the files in `examples/`. Write a Particklelay script for: (describe the\n> sound you want). Use only commands, hooks and constants that exist in `API.md`. Save it as `user-1.lua`, copy it to\n> `/data/jaypacks/scripts/particklelay/` on the Dwarf, wait two seconds, read `user-1.log` and fix every problem it names.\n> Tell me what each knob does.\n",
+  "sources": [
+    {
+      "path": "plugins/particklelay/ParticklelayScript.h",
+      "sha256": "34e51c18e53d618642aa725704e020150421e0225d26b84bbb3a6c582f86ffc4"
+    },
+    {
+      "path": "plugins/particklelay/scripts/AGENTS.md",
+      "sha256": "23c82d949e90e89a6fcbdd55e85811c8b46eefebe5543e37ecba717c2ae17592"
+    },
+    {
+      "path": "plugins/particklelay/scripts/chaos.lua",
+      "sha256": "58a2702298205a7218653df922ec7ee1a9a141d9656925f1754bd3c926c11384"
+    },
+    {
+      "path": "plugins/particklelay/scripts/converge.lua",
+      "sha256": "63f44784471edf85d714af3662d6991e3035b785caae33957447774edc52d69e"
+    },
+    {
+      "path": "plugins/particklelay/scripts/dense-cloud.lua",
+      "sha256": "02b99187a623e8393d065f1d5738b9c800dc7a261fdb15625058527583c569d3"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/01-fixed-echoes.lua",
+      "sha256": "5828d3e1744a4b83b0802517f10437dc654a5128d831e9b90d6ad092a29999e4"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/02-random-tap.lua",
+      "sha256": "de67881bcea568b84ea3d15456efa2aefb8a32bb610fdccae4130daa89043ad2"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/03-reverse.lua",
+      "sha256": "45349319b044557ca2a5c6958ba4c8e535c182a896dc1aeee178365964a2a842"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/04-scale-of-rates.lua",
+      "sha256": "39437874b9cb78aeb697298a6ea0bc88b5c5d69aadb7550e44fc184bbcedd0f9"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/05-pan-sweep.lua",
+      "sha256": "7bc0957234bf7bc0b46bb4bcbd2dd9c017069acf9036f1ac65c79b4c2cd7a27b"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/06-spread-over-cycles.lua",
+      "sha256": "5cb63f4e9625afa8568e3c253637845d84107a3bb07153d30b002771ca299f6e"
+    },
+    {
+      "path": "plugins/particklelay/scripts/examples/07-read-x-and-y.lua",
+      "sha256": "c016d98b11044d017aadf4177f18cf149a376d3b7f673269f7fdeee1aecb90e4"
+    },
+    {
+      "path": "plugins/particklelay/scripts/occasional.lua",
+      "sha256": "db9fd27f666d37dd011ae293bd3f604e105118cfa85e21c3e504beba374f52ff"
+    },
+    {
+      "path": "plugins/particklelay/scripts/pingpong-grid.lua",
+      "sha256": "4a380193bce225a67f616a31581a4feee1b5d086fa566f61ee8a7b865f9077e3"
+    },
+    {
+      "path": "plugins/particklelay/scripts/pitch-layers.lua",
+      "sha256": "1b2a21fe9e5c6bc37cd44cad6c0c4ffb515a4b99aab7f1d5c17208188bda22ff"
+    },
+    {
+      "path": "plugins/particklelay/scripts/reverse.lua",
+      "sha256": "1457449550a3f68454161b3797ddf0a04fba563ec8291a824289eb91cbcac124"
+    },
+    {
+      "path": "plugins/particklelay/scripts/spread.lua",
+      "sha256": "58949a2185e3837182ed08e9d739ca2f61dda4e0beace6ca105d8c1da68b99fc"
+    },
+    {
+      "path": "scripting/ApiDescription.cpp",
+      "sha256": "dbe66a8db60401ea5b8978640315e3ab7ba35caea79f926977bc6c39fb7982eb"
+    },
+    {
+      "path": "scripting/Binding.h",
+      "sha256": "03126c68990d4d54262c514fc619b0bee566b56f6768a8f6778f1ae4952b927e"
+    },
+    {
+      "path": "scripting/LuaRuntime.cpp",
+      "sha256": "7389c139f541b57969c671b6c1f39952734bb59b70909f96bf88e329079d681d"
+    },
+    {
+      "path": "scripting/LuaRuntime.h",
+      "sha256": "596b0a665922d9b1a13ad62baee1779bf4bbefe806f93aac0e5312271bd5a1a8"
+    },
+    {
+      "path": "scripting/ScriptHost.h",
+      "sha256": "16dd3333179e88f637bb26a28e9e3f08262985253c23859c2dbf33bc8f1f5f86"
+    },
+    {
+      "path": "scripting/Timers.h",
+      "sha256": "f0762a73f40b0a39580f7656700ee4547c772eb072a3a840284694b32f537d7b"
+    },
+    {
+      "path": "third_party/lua/lua.h",
+      "sha256": "3b77329f9deed929a5cbe7a7d5fc81ebbb63fd869a49e0a9302fe9240caf1930"
+    }
+  ]
+}

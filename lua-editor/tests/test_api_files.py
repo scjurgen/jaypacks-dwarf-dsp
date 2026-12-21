@@ -36,6 +36,7 @@ COUNTS = {
     "morphexsynth": {"commands": 14, "fields": 45, "hooks": 6, "enums": 6, "members": 44, "libraries": 0},
     "midiscript": {"commands": 10, "fields": 19, "hooks": 11, "enums": 1, "members": 8, "libraries": 3},
     "shipahoy": {"commands": 9, "fields": 11, "hooks": 9, "enums": 2, "members": 24, "libraries": 1},
+    "particklelay": {"commands": 4, "fields": 9, "hooks": 2, "enums": 0, "members": 0, "libraries": 0},
 }
 
 

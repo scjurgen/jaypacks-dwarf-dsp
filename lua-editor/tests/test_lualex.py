@@ -27,7 +27,7 @@ def kinds(line: str, vocab: Vocabulary, state: int = NORMAL) -> list[tuple[str, 
 
 
 def test_the_registry_has_all_plugins() -> None:
-    assert APIS.plugins() == ["midiscript", "morphexsynth", "shipahoy"]
+    assert APIS.plugins() == ["midiscript", "morphexsynth", "particklelay", "shipahoy"]
     assert APIS.for_path("midiscript/a.lua") is not APIS.for_path("morphexsynth/a.lua")
     assert APIS.for_path("other/a.lua") is None
 

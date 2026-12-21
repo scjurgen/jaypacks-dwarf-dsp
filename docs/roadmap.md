@@ -28,6 +28,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Recorder | (documentation tool) | step 6 in progress | below |
 | References | (all) | planned, not started | below |
 | Jays Copycat | jayscopycat | done | below |
+| Particklelay | particklelay | built and measured on the Dwarf; listening open | below |
 
 ## Active plans
 
@@ -160,6 +161,99 @@ samples, three knobs and Hold addressed, no xruns, journal clean). Findings: byp
 5.1 points at the defaults, 5.6 to 5.7 with Repeats Analog, 5.0 with Loop FX Serial or Parallel unpatched, 0.7 with a
 silent input; 1568 kB allocated, 42 kB binary, no xruns. The sanitizer build (`mac-asan`) passes for the pedal tests.
 
+### Particklelay
+
+An experimental particle delay (plan of 2026-12-21, `.claude/particklelay-plugin.md`): mono in, stereo out, one write-only
+delay line of 16 s (no feedback) read by 1 to 64 particles. Each particle has a distance, a signed read rate (fractional,
+reverse), a life with raised-cosine fades, a level and a pan that moves over its life; when it has finished, a Lua script is
+asked for the next one (`assignNextTap`, answered by a `SetTap{...}` command). Dry and Wet knobs, a lowpass and a highpass on the
+wet (cutoff only, 12 dB/oct), X and Y knobs for the scripts as in Ship Ahoy, a set of factory scripts (dense layers, occasional
+echoes, reverse, pitched layers, chaos, spreading and converging distances, a rhythmic grid). Decided by the author
+(2026-12-21): the script is asked when a particle finishes (the gap is not audible, the fade is nearly silent there); the wet
+is scaled by 1/sqrt(Taps); the `SetTap` command has an optional `wait`; the name is on purpose.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | DSP `dsp/Delays/ParticleDelay.h` with unit tests (`tests/unit/Delays/ParticleDelay_test.cpp`, 16 tests) and `documentation/Particklelay/` (explore program, 5 charts, README) | done |
+| 2 | Performance probe (`documentation/Particklelay/ParticklelayBench.cpp`, cross-built and run on the Dwarf): cost per block for 8, 16, 32 and 64 taps; the knob's maximum and the shortest life stay for the author to decide | done |
+| 3 | Scripting binding `plugins/particklelay/ParticklelayScript.h` (command `SetTap`, hook `assignNextTap`, getters), `ScriptDoc.cpp`, 15 binding tests (`tests/unit/Plugins/ParticklelayScript_test.cpp`) | done |
+| 4 | Pedal `plugins/particklelay/ParticklelayPedal.h`, `particklelay.json` with two presets, the script `dense-cloud`, 16 pedal tests and 5 host tests (`tests/unit/Plugins/ParticklelayPedal_test.cpp`, `tests/host/Particklelay_test.cpp`), silence tail | done |
+| 5 | Eight factory scripts (`dense-cloud` default, `occasional`, `reverse`, `pitch-layers`, `chaos`, `spread`, `converge`, `ping-pong-grid`), seven examples, `scripts/AGENTS.md`, lua-editor registration, 6 factory tests | done |
+| 6 | Face (Taps, Script, X, Y, Dry, Wet; Low pass and High pass in the settings), snapshot, plugin page `docs/plugins/particklelay.md`, README, effects coverage, Mac build (`build-mac-release/`, not installed) | done |
+| 7 | Dwarf: `build-dwarf`, device test `tools/device_tests/test_particklelay.py` (142 checks), `perf`, sanitizer build; the author's listening | done except the listening |
+
+Measured in step 1 (`documentation/Particklelay/summary.txt`): the fades follow the raised cosine to better than 0.0005 and are
+exactly 0 at the first and last sample of a life. A tone read at a whole-number rate (1, -1, 2, 4) has no residual (below -134 dB)
+and loses only the kernel's lowpass (-0.013 dB at 4 kHz, -0.195 dB at 8 kHz, -0.906 dB at 12 kHz, -5.72 dB at 20 kHz); at any
+other rate the Hermite kernel leaves noise next to the tone that depends on the written frequency: -91 dB at 1 kHz, -55 dB at
+4 kHz, -35 dB at 8 kHz, -23 dB at 12 kHz (no oversampling; material above 24 kHz / rate folds back, not shown by a pure tone).
+The guard (distance clamped to [4, line], rate to [-4, 4], life shortened to the arrival at a bound, or the rate limited when
+less than the shortest life of 64 samples is left) kept the path of a million random requests between 4 and 768000 samples; a
+rate of 1 always fits, so a request is never refused (the plan said a particle could be dropped: it cannot). A request at the
+minimum distance with a rate above 1 gets the shortest life. Pan stays within 0.0005 dB of constant power with gains ramped
+between blocks of 32 samples. A cloud of random particles adds in power (18.08 dB from 1 to 64 taps at level 1, 10 log10 of 64
+is 18.06), and a level of 1/sqrt(Taps) keeps the wet within 0.03 dB over 1 to 64 taps. Mutation check: without the life
+shortening the three guard tests fail.
+
+Measured in step 2 (engine alone, per block of 128 frames at 48 kHz, budget 2666.7 us, on the Dwarf, 2026-12-21): 64 playing
+particles take 1282 us (48.1 %), 32 take 675 us (25.3 %), 16 take 360 us (13.5 %), 8 take 210 us (7.9 %), about 157 ns per
+particle and sample at 64 taps; the Mac is about 30 times faster (4.9 ns). Particles of 64 samples (answered at once) add 12 %
+at 64 taps; idle costs 65 us (2.4 %). Statistics only, nothing optimised; the plugin's own cost (filters, scripting) comes in step 4.
+
+Measured in step 3 (`tests/unit/Plugins/ParticklelayScript_test.cpp`, 15 tests, also green under `mac-asan`): the command is
+`SetTap(tap, { distance, rate, life, fadeIn, fadeOut, pan, panEnd, level, wait })` (the plan said `tap{...}`; `SetTap`
+follows `SetCutoff` of Ship Ahoy), in seconds, with fades as a share of the life (0 to 1, the engine keeps 32 samples and the
+fade out wins when both are too long). `panEnd` left out ends where `pan` starts (the call's `given[]` tells it from a
+0; checked by mutation: two tests fail without it). The hook `assignNextTap(tap, cycle, time, distance, rate, pan, x, y)`
+has the eight arguments the Lua runtime passes at most (`c_maxHookArguments`), so the number of taps is a getter,
+`GetTaps()`, next to `GetX()` and `GetY()`; the previous level is not passed (a script knows what it set). A tap outside
+0 to 63 or a non-finite value drops the call with a log line; a field that does not exist is ignored with a log line
+(the runtime's rule); 64 `SetTap` calls in `OnStart` are fine (the host stages up to 256). No constants table. The
+runtime does not call `OnStart` itself: the host does after a load (the test calls it).
+
+Measured in step 4 (pedal and host tests, also green under `mac-asan`; the memory probe shows no allocation in `run()`): the
+pedal asks the script for a tap that is waiting at the start of a block, the worker answers after that block and the answer is
+applied at the start of the next one, so a particle starts a block after its tap finished (3 ms at 128 frames); the generic
+test `OutputDoesNotDependOnTheBlockSize` is skipped for particklelay for that reason (as for shipahoy), the timing is tested at
+a fixed block of 128. An answer for a tap that is playing or above the Taps knob is ignored and counted; a tap that was not
+answered (or whose hook failed) is asked again after 0.5 s; a new script that takes over resets the taps and asks again. The
+wet is divided by sqrt(Taps) (4 and 16 taps give 2 and 4 times one tap, within 0.1 %), the filters act on the wet only and are
+off at 20 kHz (lowpass) and 20 Hz (highpass). The silence tail is 16.1 s (the line plus 0.1 s); the JSON key is capped at 10 s
+by the generator, the pedal's `silenceTail()` wins. A user script that cannot be read does not replace the running one
+(status 2, "file missing"). Mutation checks: without the 1/sqrt(Taps) scaling, without the retry, with any tap state accepted
+and with the highpass of one channel off, one or two pedal tests fail each. LP and HP have no place on the face (hasUI 0:
+at most 6 knobs), they stay as ports; the face is step 6. The gate rig of `tests/host/SilenceGateRig.h` (reference without gate against shipped gate)
+is not used: it compares the output of two runs, and a gate that stops the plugin freezes the clocks and states of the
+particles (their positions, the script's random numbers), so the second burst meets other particles than in a run that never
+stopped, by design. What is tested is the hold itself: 16.1 s, the line plus 0.1 s, so that the line has emptied when the gate closes.
+
+Measured in step 5 (`tests/unit/Plugins/ParticklelayPedal_test.cpp`, `ParticklelayPedalFactory`, 6 tests, also green under `mac-asan`;
+`lua-editor` 452 tests): every factory script runs 12 s at X and Y of 0, 50 and 100 with 16 taps without a failed hook, an
+ignored answer or silence, and every example 5 s at 8 taps (a misspelt command in an example fails the test). `spread` and
+`converge` do what the plan says: at X 100 and Y 100 the largest distance between the taps goes from under 10 ms to 2.5 to 3 s
+(not exactly 3 s: the taps are answered a block apart); `spread` starts on one distance and `converge` starts scattered; the grid
+of `ping-pong-grid` sits on multiples of 0.06 s within 2 ms. The scripts were not listened to yet (step 7). Script port items:
+Dense cloud, Occasional, Reverse, Pitch layers, Chaos, Spread, Converge, Ping-pong grid, User 1 to 8; the preset "Sparse" now
+uses Occasional. The lua-editor extractor takes a plugin without `c_enums` (Particklelay has no named constants); the API
+files of the other three plugins were regenerated for the hashes of the core sources (no content change).
+
+Step 6: the face needed no change (the six `hasUI` controls, Delay accent). The menu item "Ping-pong grid" and its file
+`ping-pong-grid.lua` are named alike, as `tools/script_headers.py` needs for the X and Y table of the page (it covers
+Particklelay now, checked by `tools/test_script_headers.py`). The page has the performance markers with a "not measured
+yet" line until step 7 writes `performance.json`.
+
+Measured in step 7 (2026-12-21, MOD OS v1.13.5.3315, 128 frames, `plugins/particklelay/performance.json`): the whole plugin
+costs 14.9 points of mod-ui's DSP load at the defaults (16 taps), 25.9 with the preset Dense cloud (32 taps), 7.9 with Sparse
+(8 taps), 9.4 at 8 taps, 47.0 at 64 taps (48.2 with both filters on), 46.2 to 47.0 for Reverse and Pitch layers at 64 taps and 37.0
+for Chaos at 64 taps (grains of 5 ms); 5.0 with silent input before the silence gate closes. Memory 3114 kB allocated (the 16 s line
+is 3 MB), 363 kB binary, no xruns. The engine alone was 1282 us = 48 % of a block at 64 taps (step 2), so the pedal's filters and
+scripting add little. The device test found three faults that no Mac test had, all in the take-over of a new script: the old
+particles were not cut (a script with long lives was not heard for its whole life); a particle that ended by itself during the new
+fade-out stayed marked and swallowed every later answer of its tap (found by the script's log: the same tap asked every
+0.5 s and never answered); an answer kept for a tap that was lowered meanwhile started it later. Each has a test that fails
+without the fix (engine: `RestartAll...`, pedal: `ANewScriptReplaces...`, `AnAnswerThatArrives...`, `AnAnswerKeptFor...`).
+Open: listening to the scripts on the Dwarf, the decision on the Taps maximum (64 is usable at 47 points; 32 would be 26).
+
 ## Next
 
 - Jays SpringTank: the kick from outside through a CV input port (`cv-ports-in`, `docs/plugin-json.md`; the
@@ -185,7 +279,7 @@ silent input; 1568 kB allocated, 42 kB binary, no xruns. The sanitizer build (`m
   could be spread in a controlled range, for example +-30 degrees, taking the voices in turn (or the notes of one pitch in
   turn), so that repeated notes of one pitch differ slightly and add up less coherently, the way a sampler's round robin does;
   the range would be a setting (0 degrees is the behaviour of step 2).
-- Lua scripting examples and AI guide: done for the three scripted plugins (`plugins/<name>/scripts/examples/`, seven each,
+- Lua scripting examples and AI guide: done for the scripted plugins of Ship Ahoy, MIDI Script and Morphexsynth and for Particklelay (`plugins/<name>/scripts/examples/`, seven each,
   and `AGENTS.md`, shipped in the bundles; checked by `lua-editor/tests/test_examples.py` and by a unit test per plugin).
   Open: one example per plugin tried and listened to on the Dwarf, and the practical test of the guide (an assistant
   given `AGENTS.md`, `API.md` and the examples writes a small script per plugin, `<name>.log` clean).

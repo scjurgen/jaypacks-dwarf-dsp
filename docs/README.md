@@ -22,6 +22,7 @@
 | `plugins/rotorhorn.md` | rotorhorn: the treble horn, Doppler shift, amplitude modulation, angle filter, reflections, controls |
 | `plugins/rotordrum.md` | rotordrum: the bass drum, amplitude modulation, optional Doppler, controls |
 | `plugins/rotary.md` | rotary: the whole rotary speaker in one plugin, face and settings |
+| `plugins/particklelay.md` | particklelay: a particle delay placed by Lua scripts: the line, the particle and the guard, scripting, factory scripts, controls, cost |
 | `plugins/dissanova.md` | dissanova: ring modulator steered by Lua scripts: how it works, timing, scripting, controls |
 | `plugins/jaysbasement.md` | jaysbasement: phase vocoder pitch shifter, mainly an octaver: controls, presets, limits |
 | `plugins/khansvoice.md` | khansvoice: four voice pitch shifter after Steve Khan's chords: controls, presets, limits |

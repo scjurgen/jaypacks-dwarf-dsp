@@ -53,7 +53,7 @@ to `host_tests` itself.
 | `EveryControlAtItsMinimumAndMaximumStaysFinite` | Each control alone and all together at the extremes |
 | `EveryControlReachesThePlugin` | The extreme farther from the default changes the audio or a control output (a plugin with a MIDI input gets a note on channel 1, a pitch bend and a note on channel 3 first) |
 | `OutOfRangeAndNanControlsAreHarmless` | -1e9, 1e9, NaN on every control |
-| `OutputDoesNotDependOnTheBlockSize` | Blocks of 1, 7, 16, 128, 4096 give identical audio and control outputs |
+| `OutputDoesNotDependOnTheBlockSize` | Blocks of 1, 7, 16, 128, 4096 give identical audio and control outputs (skipped for shipahoy and particklelay: a script answer is applied at a block boundary) |
 | `MidiEventsActAtTheirSampleWhateverTheBlockSize` | Plugins with a MIDI input: channel voice messages of every kind on all channels at random sample positions give identical audio and control outputs for blocks of 1, 7, 16, 128, 4096 (skipped without MIDI input) |
 | `InPlaceProcessingEqualsSeparateBuffers` | Shared input/output buffer (skipped without audio input) |
 | `ActivateClearsTheState` | Silence in, silence out after `activate()` (skipped without audio input) |
@@ -141,6 +141,15 @@ carrier of every family, the knobs of the first script, the played-note scripts 
 `dissanova_expected` (the engine measured with the meter's blocks: the RMS and the level of the fitted sine at each line),
 the CPU is reported and not judged. A carrier that follows a detected pitch is measured with the meter's bands (2.9 Hz wide),
 not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a line a few tenths of a hertz off.
+
+`tools/jp.py test-device particklelay` runs `tools/device_tests/test_particklelay.py` (142 checks, about 4 minutes, on the
+`twinsplit.py` bench with Out L and Out R each on a meter): Wet 0 gives the input bit for bit; every factory script plays;
+identical particles of a user script add coherently, so the level follows 10 log10 of the taps (0.01 dB from the
+expectation at 1, 4, 16 and 64 taps) and a particle panned left leaves Out R silent; a noise burst comes back after a particle
+of 5 s to the sample after five seconds of silent input (a recording from Out L, so the silence gate holds); a user script,
+a broken file (status 3, the old script keeps playing) and a removed file (status 2); Dry, Wet, Low pass and High pass
+jumping every 50 ms; every control at its ends; the CPU at 16 and 64 taps and with Chaos reported, not judged. Steps: `exact`,
+`scripts`, `taps`, `arrival`, `user`, `jumps`, `extremes`, `load`, `addressing`.
 
 The three plugins of the Jays Twin split share their device test's steps in `tools/device_tests/twinsplit.py` (a
 bench of siggen, the plugin and one meter per output; bypass and exact settings, band gains and sine levels against the

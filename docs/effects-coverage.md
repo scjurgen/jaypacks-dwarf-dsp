@@ -34,7 +34,8 @@ are quoted there with their measurements.
 | Looper (record and overdub) | Record a phrase, play it back, overdub | Partly: Jays Copycat Hold plus Feed gives layering over a loop of at most 8 s | No record, undo or stop buttons; it is a delay that can be held, not a looper |
 | Multitap / rhythmic delay | Several taps at rhythmic positions | Chronochroma | See tempo delay |
 | Slapback, doubler | One delay of 40 to 120 ms | Jays Basement presets (Doubler -0.05 semitone at 51 ms, Detune down -0.1 at 36 ms), Chronochroma tap | The shifted signal is the delayed one, the dry signal is not delayed, so a detune is also a short delay |
-| Reverse delay | Repeats played backwards | Not covered | |
+| Reverse delay | Repeats played backwards | Particklelay (`particklelay`): particles read the 16 s line at a negative rate; the Reverse script plays reversed phrases with a swell, and a user script can mix forward and reversed ones | No feedback: reversed repeats are not fed back, each is a read of the line. A reversed phrase starts at the newest sound and runs back for its life; read at -1 the distance grows by 2 samples per sample |
+| Granular or cloud delay | Many short enveloped reads of a buffer at scattered positions and pitches | Particklelay: up to 64 particles with a distance, a constant rate (transposition, reverse), a life with fades, a pan that moves and a level, placed by a Lua script each time one finishes (Dense cloud, Occasional, Pitch layers, Chaos, Spread, Converge, Ping-pong grid) | Experimental. The rate is constant for a life (no modulated read); no oversampling, so material above 24 kHz / rate folds back at a rate above 1; the script is asked after a particle has finished, a block (3 ms) before the next starts |
 
 ## 3. Reverb
 
@@ -120,7 +121,7 @@ The table above holds each row's reasoning. Here only the rows that are not cove
    used in Jays Bman.
 7. **Auto-pan, vibrato, frequency shifter, bit crusher, tuner, IR loader.** Not covered.
 
-Rows that are covered but differ from the classic form on purpose (Ship Ahoy as a phaser with notch mixes, Jays Basement
+Rows that are covered but differ from the classic form on purpose (Particklelay as a delay of particles, Ship Ahoy as a phaser with notch mixes, Jays Basement
 as a whammy with one octave, Eigenghost as the shimmer, Dissanova and Ship Ahoy steered by scripts, the modular rotary)
 are not gaps; they are the author's choices.
 

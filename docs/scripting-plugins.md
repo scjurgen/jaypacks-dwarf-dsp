@@ -72,7 +72,7 @@ complete plugin loop without a plugin; `plugins/midiscript/MidiScriptPedal.h` is
 
 - Every example loaded into the plugin's real runtime with a few events, the script state ok and no late or dropped
   commands (`ShipAhoyPedalFactory.EveryExampleLoadsAndRunsWithoutErrorsOrLateCommands`,
-  `MidiScript.EveryExampleLoadsRunsAndLeavesNoNoteHanging`,
+  `MidiScript.EveryExampleLoadsRunsAndLeavesNoNoteHanging`, `ParticklelayPedalFactory.EveryExampleLoadsAndRunsClean`,
   `MorphexsynthScript.EveryExampleLoadsSoundsAndSurvivesItsHooks`).
 
 - The binding table against the original where there is one (ranges, defaults, constants with the numbers of the

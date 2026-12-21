@@ -356,6 +356,22 @@ Page: `docs/plugins/midiscript.md`, scripting: `docs/scripting.md`
 
 <br clear="left">
 
+### Particklelay
+
+<a href="docs/plugins/particklelay.md"><img src="docs/plugins/images/particklelay.png" width="131" alt="particklelay in mod-ui" align="left" hspace="12"></a>
+
+An experimental particle delay: mono in, stereo out, one 16 second line that is never fed back, read by 1 to 64
+particles. Each particle has a distance, a read rate (an octave up, down or backwards), a life with fades, a level and a
+pan that moves; when it has finished, a Lua script decides where the next one goes. Eight factory scripts (dense
+layers, occasional echoes, reverse, pitched layers, chaos, spreading and converging distances, a ping-pong grid). Six
+knobs: Taps, Script, X, Y, Dry and Wet.
+
+Page: `docs/plugins/particklelay.md`, scripting: `docs/scripting.md`
+
+**Status:** alpha. Mac tests pass; the engine costs 48 % of a block at 64 taps on the Dwarf (13.5 % at 16); device test and listening are open.
+
+<br clear="left">
+
 ### Test plugins
 
 `probe`, `siggen` and `meter` measure inside the device's graph and report through
@@ -390,6 +406,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
+| `particklelay` | 0.1.0 | 49 % (defaults, 64 taps, filters on) | 3114 kB | 363 kB |
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
 | `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.7 kB | 30 kB |
 | `rotordrum` | 0.2.0 | 3 % (defaults, Doppler 0.75 ms) | 0.9 kB | 14 kB |
@@ -457,7 +474,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

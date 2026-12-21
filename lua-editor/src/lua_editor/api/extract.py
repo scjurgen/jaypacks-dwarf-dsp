@@ -48,6 +48,7 @@ PLUGINS: dict[str, Plugin] = {
     ),
     "midiscript": Plugin("plugins/midiscript/MidiScript.h"),
     "shipahoy": Plugin("plugins/shipahoy/ShipAhoyScript.h"),
+    "particklelay": Plugin("plugins/particklelay/ParticklelayScript.h"),
 }
 
 
@@ -80,7 +81,8 @@ def extract_plugin(dsp: Path, name: str) -> dict:
     commands = tables.commands("c_commands")
     commands += tables.getters("c_getters")
     hooks = tables.hooks("c_hooks")
-    enums = tables.enum_tables("c_enums")
+    # a plugin without named constants (particklelay) declares no c_enums
+    enums = tables.enum_tables("c_enums") if "c_enums" in tables.declarations else []
     for kind, items in (("command", commands), ("hook", hooks), ("enum", enums)):
         names = [item["name"] for item in items]
         if len(names) != len(set(names)):

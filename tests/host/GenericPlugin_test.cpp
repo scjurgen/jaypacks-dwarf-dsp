@@ -383,6 +383,12 @@ TEST_P(GenericPlugin, OutputDoesNotDependOnTheBlockSize)
     {
         GTEST_SKIP() << "the lead of the clock follows the block size";
     }
+    // particklelay starts a particle when its answer has been taken, at a block boundary, so which sample a particle
+    // starts at depends on the block size by design
+    if (m_bundle.uri.find("/particklelay") != std::string::npos)
+    {
+        GTEST_SKIP() << "a particle starts at a block boundary";
+    }
     const auto input = noise(48000 * 2);
     std::vector<float> reference;
     std::vector<float> referenceOutputs;

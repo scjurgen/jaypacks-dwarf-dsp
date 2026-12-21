@@ -1,0 +1,167 @@
+{
+  "name": "particklelay",
+  "displayname": "Particklelay",
+  "status": "alpha",
+  "plugintype": "DelayPlugin",
+  "color": "Delay",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Particle delay: up to 64 short, fading echoes of the last 16 seconds, placed by Lua scripts",
+  "worker": true,
+  "silence-tail": 10.0,
+  "description": [
+    "A delay that is made of particles. Everything you play is written into a 16 second line that is never fed back. Up to 64 particles (Taps) read that line, each for a short life: it fades in, plays, fades out, and then a Lua script says where the next one goes. A particle has a distance behind the write head, a speed of reading (1 as it was played, 0.5 an octave down, 2 an octave up, negative backwards), a pan that moves while it plays, and a level.",
+    "The script decides all of it and is asked every time a tap has finished: dense layers, occasional unpredictable echoes, reverse swells, pitched layers, noise, distances that spread and converge. X and Y are two knobs without a meaning of their own; each script says what they do at its top. Your own scripts go to user slots 1 to 8.",
+    "Dry is the input, Wet the sum of the particles (divided by the square root of Taps, so the number of taps does not change the loudness). Low pass and High pass shape the wet only, 12 dB per octave, and are off at 20 kHz and 20 Hz. Mono in, stereo out."
+  ],
+  "audio-ports-in": [
+    {
+      "name": "In",
+      "symbol": "in"
+    }
+  ],
+  "audio-ports-out": [
+    {
+      "name": "Out L",
+      "symbol": "outL"
+    },
+    {
+      "name": "Out R",
+      "symbol": "outR"
+    }
+  ],
+  "ports-control": [
+    {
+      "hasUI": 1,
+      "display": "Taps",
+      "symbol": "taps",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 64,
+      "property": "integer"
+    },
+    {
+      "hasUI": 1,
+      "display": "Script",
+      "symbol": "script",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Dense cloud",
+        "Occasional",
+        "Reverse",
+        "Pitch layers",
+        "Chaos",
+        "Spread",
+        "Converge",
+        "Ping-pong grid",
+        "User 1",
+        "User 2",
+        "User 3",
+        "User 4",
+        "User 5",
+        "User 6",
+        "User 7",
+        "User 8"
+      ]
+    },
+    {
+      "hasUI": 1,
+      "display": "X",
+      "symbol": "x",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "Y",
+      "symbol": "y",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "Dry",
+      "symbol": "dry",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "Wet",
+      "symbol": "wet",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 0,
+      "display": "Low pass",
+      "symbol": "lowpass",
+      "default": 20000,
+      "minimum": 500,
+      "maximum": 20000,
+      "unit": "hz",
+      "property": "logarithmic"
+    },
+    {
+      "hasUI": 0,
+      "display": "High pass",
+      "symbol": "highpass",
+      "default": 20,
+      "minimum": 20,
+      "maximum": 2000,
+      "unit": "hz",
+      "property": "logarithmic"
+    }
+  ],
+  "ports-control-out": [
+    {
+      "display": "Script status",
+      "symbol": "scriptStatus",
+      "minimum": 0,
+      "maximum": 6,
+      "property": "integer"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Dense cloud",
+      "values": {
+        "taps": 32,
+        "script": 0,
+        "x": 50,
+        "y": 50,
+        "dry": 100,
+        "wet": 60,
+        "lowpass": 20000,
+        "highpass": 20
+      }
+    },
+    {
+      "name": "Sparse",
+      "values": {
+        "taps": 8,
+        "script": 1,
+        "x": 70,
+        "y": 90,
+        "dry": 100,
+        "wet": 50,
+        "lowpass": 8000,
+        "highpass": 100
+      }
+    }
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::ParticklelayPedal",
+    "INCLUDE": "plugins/particklelay/ParticklelayPedal.h"
+  }
+}
