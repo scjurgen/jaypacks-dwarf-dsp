@@ -137,6 +137,15 @@ class GenerationTest(unittest.TestCase):
     def setUp(self):
         self.files = jpgen.generate(jpgen.validate(shipahoy()), "plugins/shipahoy/shipahoy.json")
 
+    def test_build_count_is_added_to_micro_in_the_ttl_only(self):
+        desc = jpgen.validate(shipahoy())
+        base = jpgen.generate(desc, "x.json")
+        counted = jpgen.generate(desc, "x.json", build_count=7)
+        name = f"bundle/{desc['name']}.ttl"
+        self.assertIn(f"lv2:microVersion {desc['micro']} ;", base[name])
+        self.assertIn(f"lv2:microVersion {desc['micro'] + 7} ;", counted[name])
+        self.assertEqual(base["header/ports.h"], counted["header/ports.h"])
+
     def test_writes_header_manifest_plugin_and_presets(self):
         self.assertEqual(sorted(self.files), ["bundle/manifest.ttl", "bundle/presets.ttl", "bundle/shipahoy.ttl",
                                               "header/ports.h"])

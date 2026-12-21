@@ -129,15 +129,23 @@ function(jp_add_plugin name)
 
     # The generator rewrites a file only when its content changes, so a stamp file carries
     # the dependency; it re-runs when the JSON, the generator or a template changes.
+    # tools/jp.py writes the commit count of the plugin's sources there; micro in the TTL is micro of the JSON plus it
+    set(count_file ${gen_dir}/build-count.txt)
+    set(count_args "")
+    set(count_depends "")
+    if(EXISTS ${count_file})
+        set(count_args --build-count-file ${count_file})
+        set(count_depends ${count_file})
+    endif()
     set(stamp ${gen_dir}/jpgen.stamp)
     add_custom_command(
         OUTPUT ${stamp}
         BYPRODUCTS ${generated}
         COMMAND
             Python3::Interpreter ${JP_GENERATOR} ${json} --header-dir ${gen_dir}
-            --bundle-dir ${bundle_dir} ${modgui_flag}
+            --bundle-dir ${bundle_dir} ${modgui_flag} ${count_args}
         COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
-        DEPENDS ${json} ${JP_GENERATOR} ${JP_GENERATOR_TEMPLATES}
+        DEPENDS ${json} ${JP_GENERATOR} ${JP_GENERATOR_TEMPLATES} ${count_depends}
         COMMENT "jpgen ${name}"
         VERBATIM
     )

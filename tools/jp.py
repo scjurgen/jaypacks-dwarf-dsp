@@ -104,11 +104,37 @@ def own_warnings(log, source_dir=REPO_DIR):
     return sorted(set(pattern.findall(log.read_text(errors="replace"))))
 
 
+def build_count(name):
+    """Commits that touched the sources of a plugin (its folder without performance.json, dsp/, lv2/, generator/),
+    plus 1 while those have uncommitted changes. It is added to micro in the TTL, so that the version mod-ui shows
+    follows the source."""
+    paths = [f"plugins/{name}", f":(exclude)plugins/{name}/performance.json", "dsp", "lv2", "generator"]
+    commits = subprocess.run(["git", "rev-list", "--count", "HEAD", "--", *paths], cwd=REPO_DIR,
+                             capture_output=True, text=True)
+    changed = subprocess.run(["git", "status", "--porcelain", "--", *paths], cwd=REPO_DIR,
+                             capture_output=True, text=True)
+    if commits.returncode != 0 or changed.returncode != 0:
+        return 0
+    return int(commits.stdout.strip()) + (1 if changed.stdout.strip() else 0)
+
+
+def write_build_counts(build_dir):
+    """build_dir/gen/<name>/build-count.txt for every plugin, rewritten only when the number changes (jpgen runs again
+    when the file changes)."""
+    for name in available_plugins():
+        target = build_dir / "gen" / name / "build-count.txt"
+        text = f"{build_count(name)}\n"
+        if not target.exists() or target.read_text() != text:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(text)
+
+
 def configure_mac():
     log = BUILD_MAC / "scratch" / "venv.log"
     if not run_logged(["bash", str(REPO_DIR / "dev-scripts" / "dev-venv.sh")], log):
         print(f"creating the venv failed, see {log}")
         return False
+    write_build_counts(BUILD_MAC)
     if (BUILD_MAC / "CMakeCache.txt").exists():
         return True
     log = BUILD_MAC / "scratch" / "configure.log"
@@ -189,6 +215,7 @@ def cmd_snapshot(plugins):
 
 def docker_build(plugins):
     """Configure and build the plugin targets in the container; write readelf reports."""
+    write_build_counts(BUILD_DWARF)
     build = f"{CONTAINER_REPO}/build-dwarf"
     targets = " ".join(f"jaypacks-{name}" for name in plugins)
     reports = "\n".join(

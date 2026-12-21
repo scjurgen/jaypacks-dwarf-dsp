@@ -63,7 +63,8 @@ names where it is decided or measured.
 - **Control outputs** reach websocket clients only when listed in `modgui:monitoredOutputs`
   (the generator does it), only while the client echoes `data_ready`, as text with six
   decimals (report levels in dB), about every 12.5 ms and only on change.
-- **Version display.** mod-ui shows `minor.micro` (0.1.0 appears as "1.0") and calls it
+- **Version display.** mod-ui shows `minor.micro` (0.1.0 appears as "1.0"; the build adds the commit count of the sources to
+  `micro`, so 0.1.0 shows e.g. "1.34", see `docs/architecture.md`) and calls it
   "testing"; which versions it calls stable is still to be looked up before a release
   (`docs/roadmap.md`, "Next").
 - **Port properties.** mod-ui matches `logarithmic` by name, so the old generator's wrong

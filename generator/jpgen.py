@@ -578,7 +578,7 @@ def modgui_files(desc, json_path):
     return files
 
 
-def generate(desc, json_path, modgui=False):
+def generate(desc, json_path, modgui=False, build_count=0):
     """Return {relative output name: text} for the bundle and the header; with modgui also
     the modgui text files (the images come from graphics.py)."""
     name = desc["name"]
@@ -631,7 +631,7 @@ def generate(desc, json_path, modgui=False):
         "plugin.ttl", json_path=json_path, uri=uri,
         plugin_type=("mod:" if desc["plugintype"] in MOD_PLUGIN_TYPES else "lv2:") + desc["plugintype"],
         display_name=turtle_string(desc["displayname"]), author=AUTHOR, homepage=HOMEPAGE, brand=BRAND,
-        label=turtle_string(desc["displayname"]), minor=desc["minor"], micro=desc["micro"],
+        label=turtle_string(desc["displayname"]), minor=desc["minor"], micro=desc["micro"] + build_count,
         comment=turtle_string(comment), ports=", ".join(ports),
         required_feature=(f"\n    lv2:requiredFeature {', '.join(features)} ;" if features else "") +
         ("\n    lv2:extensionData work:interface ;" if worker else ""))
@@ -709,6 +709,9 @@ def main(argv=None):
     parser.add_argument("--bundle-dir", type=Path, help="LV2 bundle directory for the TTL files")
     parser.add_argument("--modgui", action="store_true", help="also write modgui.ttl, the icon template and the stylesheet")
     parser.add_argument("--check", action="store_true", help="validate only")
+    parser.add_argument("--build-count-file", type=Path,
+                        help="file with a whole number added to micro in the TTL (tools/jp.py writes the commit "
+                             "count there, so that mod-ui shows a version that follows the source); absent: 0")
     args = parser.parse_args(argv)
     if not args.check and (args.header_dir is None or args.bundle_dir is None):
         parser.error("--header-dir and --bundle-dir are required unless --check is given")
@@ -725,7 +728,14 @@ def main(argv=None):
         shown_path = args.json.resolve().relative_to(Path(__file__).resolve().parent.parent).as_posix()
     except ValueError:
         shown_path = args.json.name
-    files = generate(desc, shown_path, args.modgui)
+    build_count = 0
+    if args.build_count_file is not None and args.build_count_file.exists():
+        try:
+            build_count = int(args.build_count_file.read_text().strip())
+        except ValueError:
+            print(f"jpgen: {args.build_count_file}: not a whole number", file=sys.stderr)
+            return 1
+    files = generate(desc, shown_path, args.modgui, build_count)
     for relative, text in files.items():
         kind, filename = relative.split("/", 1)
         target = (args.header_dir if kind == "header" else args.bundle_dir) / filename

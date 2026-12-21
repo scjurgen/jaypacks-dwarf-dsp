@@ -73,6 +73,11 @@ template changes.
 The JSON's `minor` and `micro` become `lv2:minorVersion` and `lv2:microVersion`; `major` only
 appears in `ports.h`. An incompatible change (ports removed or reordered, meaning of values
 changed) needs a new URI, i.e. a new plugin name. mod-ui shows `minor.micro` as the version.
+The build adds the number of commits that touched the plugin's sources (`plugins/<name>/` without
+`performance.json`, `dsp/`, `lv2/`, `generator/`), plus 1 while they have uncommitted changes, to `micro` in the TTL:
+`tools/jp.py` writes it to `<build>/gen/<name>/build-count.txt` and `jpgen.py --build-count-file` adds it. The JSON's
+`micro` stays the hand-set base (0), `ports.h` keeps the version of the JSON. Without the file (a plain cmake build)
+the TTL has the JSON's `micro`.
 
 Port indices: audio inputs, audio outputs, CV inputs, CV outputs, control inputs, control outputs, each in JSON
 order, then the MIDI input and the MIDI output if the plugin has them. The adapter checks this order at compile time.
