@@ -28,14 +28,14 @@ surprising) and the evidence solid (tests, measured numbers, docs that state the
   start step N" means exactly those two things; a question is answered, not acted on.
 - **Commits:** only when the author says so. The message is chosen by the session (delegated,
   no approval round), no `Co-Authored-By`, no push unless asked.
-- **Plans:** a step that is not fully specified in its plan (step 9 was such a step) gets
-  a mini-plan first (goal, files, risks, verification), written to `.claude/<slug>.md`
-  (gitignored), presented, and only implemented after approval; when done the file gets the prefix `done-`. Changes beyond an approved plan are
-  named and agreed first.
-- **Step numbers:** every new plan numbers its steps from 1 (steps 1 to 16 of the first
-  first plan end with Eigenghost and are not continued). An active plan gets its own section in
-  `docs/roadmap.md` and a row in the status index; a finished one moves to `docs/plans/<slug>.md`; commit messages and docs name the plan with the
-  step ("Jays Twin step 1").
+- **Plans:** anything that is not a small change gets a plan first (goal, steps, files, risks,
+  verification), written to `.claude/<slug>.md` (gitignored), presented, and implemented only
+  after approval; when done the file gets the prefix `done-`. Changes beyond an approved plan
+  are named and agreed first. What a plan contains and how its steps are ordered:
+  `docs/plugin-playbook.md`, phase 2.
+- **Step numbers:** every plan numbers its steps from 1 and commit messages name the plan with
+  the step ("Jays Twin step 1"). An active plan has a section in `docs/roadmap.md` and a row in
+  its status index; a finished one moves to `docs/plans/<slug>.md`.
 - **Questions to the author** only for real decisions (a choice of behaviour, a protocol, what
   to leave out). Offer a recommendation as the first option.
 - **The device** may be used freely: deploy, run tests, leave the test board loaded.
@@ -85,7 +85,7 @@ surprising) and the evidence solid (tests, measured numbers, docs that state the
 ## Verification routine (every step)
 
 ```
-dev-scripts/dev-test.sh                                   all tests (191 at step 10)
+dev-scripts/dev-test.sh                                   all tests
 cmake --build build-mac-asan && ctest --test-dir build-mac-asan   ASan/UBSan
 dev-scripts/dev-warnings.sh                               0 warnings in own code
 clang-format --dry-run --Werror <changed .h/.cpp>
@@ -189,25 +189,17 @@ and against theory computed by the same C++ code:
 - When a statement in a doc turns out wrong, it is corrected in place; the docs state the
   current facts, git keeps the history.
 
-## Adding the next plugin (checklist)
+## Adding the next plugin
 
-The order of work from idea to device, with an exit check per phase: `docs/plugin-playbook.md`. The commands:
-
-1. JSON in `plugins/<name>/<name>.json` (`docs/plugin-json.md`), pedal class
-   `plugins/<name>/<Name>Pedal.h`, DSP blocks in `dsp/` with unit tests; a port from AbacDsp
-   gets a provenance row in `docs/references.md`.
-2. Add the name to `JP_PLUGINS` in `plugins/CMakeLists.txt`; `dev-scripts/dev-test.sh` runs
-   the generic host tests on it automatically (every control must change the audio or an
-   output; output independent of block size) and its memory probe (`host.memory.<name>`:
-   no allocation in `run()`, nothing left after `cleanup()`).
-3. Plugin behaviour through the binary in `tests/host/<Name>_test.cpp`; charts in
-   `documentation/<Name>/` where the algorithm needs explaining.
-4. `tools/jp.py build-mac <name> --install` for listening in Reaper (author),
-   `tools/jp.py build-dwarf <name>`, a device test `tools/device_tests/test_<name>.py`, run by
-   `tools/jp.py test-device <name>`.
-5. Docs: roadmap, `docs/plugins/<name>.md`, README.
+The order of work, with an exit check per phase, is `docs/plugin-playbook.md`. The files to
+write (JSON, pedal class, `JP_PLUGINS`, tests, device test, docs) are the checklist "Adding a
+plugin" in `docs/plugin-json.md`; the test layers and their commands are in `docs/testing.md`.
+Session specifics: the generic host tests and the memory probe (`host.memory.<name>`) run on a
+new plugin automatically once it is in `JP_PLUGINS`; the author listens on the Dwarf, so a
+Mac build with `tools/jp.py build-mac <name> --install` comes early; docs mean the plan's
+status and the roadmap index row, `docs/plugins/<name>.md`, the README, the snapshot and
+`docs/effects-coverage.md`.
 
 ## Open items
 
-Listed in `docs/roadmap.md` ("Next"). Still to do by hand on the device: turn knob 1 and press
-footswitch B (assigned by the device test).
+The open items are the status index and "Next" in `docs/roadmap.md`.
