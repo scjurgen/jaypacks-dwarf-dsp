@@ -45,7 +45,7 @@ In the settings (not on the face):
 | Drum Level | -60 (off) to +12 dB | -8 dB |
 | Crosstalk | 0 to 1 (mono) | 0.3 |
 | Angle Filter | 0 to 1 | 0 (off) |
-| Reflections | Off, On | Off |
+| Reflections | Off, On | On |
 | Drum Doppler | 0 to 0.75 ms | 0 (off) |
 | Horn Slow, Horn Fast | 0.1 to 2 Hz, 3 to 16 Hz | 0.8, 6.7 Hz |
 | Drum Slow, Drum Fast | 0.1 to 2 Hz, 1 to 10 Hz | 0.67, 5.7 Hz |
@@ -53,7 +53,7 @@ In the settings (not on the face):
 | Drum Accel, Drum Brake | 1 to 20 s | 6, 7 s |
 | Ramp Curve | 0 to 1 | 0 (linear) |
 | Switch Delay | 0 to 1 s | 0 |
-| Stop Mode | Random, Aligned | Random |
+| Stop Mode | Random, Aligned | Aligned |
 | Horn Stop Angle, Drum Stop Angle | 0 to 360 degrees | 0 (front); in Stop with Aligned they turn the stopped rotor by hand |
 
 - The meaning, ranges and numbers of every control are those of the modular plugins: [rotormotor](rotormotor.md) for
@@ -70,7 +70,7 @@ In the settings (not on the face):
 
 `tests/unit/Modulation/RotaryPedal_test.cpp` (the combined pedal equals the modular chain sample by sample, Level off,
 a stopped rotor, the depths act on their own band, extremes), `tests/host/Rotary_test.cpp` (through the binary: the
-rotation rates, Stop, Level, the defaults of Reflections and Doppler), the generic host tests and the memory probe.
+rotation rates, Stop, Level, the defaults of Reflections, Doppler and Stop Mode), the generic host tests and the memory probe.
 Device test `tools/jp.py test-device rotary` (`docs/testing.md`, L3): the rotors cannot be rebuilt on the Mac there, so
 it measures the rotation rate and the standstill and checks the rest as the other plugins.
 

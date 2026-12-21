@@ -123,15 +123,15 @@ TEST(RotaryPlugin, ALevelOfMinusSixtyIsSilent)
     }
 }
 
-TEST(RotaryPlugin, ReflectionsAndDrumDopplerChangeTheSoundAndAreOffByDefault)
+TEST(RotaryPlugin, ReflectionsAreOnAndDrumDopplerIsOffByDefault)
 {
     const Plugin rotary("rotary");
     const auto tone = sine(1500.0);
     const Audio base = render(rotary, tone, {{"speed", 0.f}});
-    const Audio explicitOff = render(rotary, tone, {{"speed", 0.f}, {"reflections", 0.f}, {"doppler", 0.f}});
-    EXPECT_EQ(base[0], explicitOff[0]);
-    const Audio reflected = render(rotary, tone, {{"speed", 0.f}, {"reflections", 1.f}});
-    EXPECT_NE(base[0], reflected[0]);
+    const Audio explicitDefaults = render(rotary, tone, {{"speed", 0.f}, {"reflections", 1.f}, {"doppler", 0.f}});
+    EXPECT_EQ(base[0], explicitDefaults[0]);
+    const Audio unreflected = render(rotary, tone, {{"speed", 0.f}, {"reflections", 0.f}});
+    EXPECT_NE(base[0], unreflected[0]);
     const Audio bent = render(rotary, sine(100.0), {{"speed", 2.f}, {"doppler", 0.75f}});
     const Audio flat = render(rotary, sine(100.0), {{"speed", 2.f}});
     EXPECT_NE(bent[0], flat[0]);
