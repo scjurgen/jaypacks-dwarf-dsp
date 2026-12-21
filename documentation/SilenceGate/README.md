@@ -31,6 +31,7 @@ the hold tests of the pedals.
 | Jays Bman | 0.1 s + 9 release times (1.0 s at the default release of 100 ms, 9.1 s at 1000 ms) | the compressor's gain error falls by 12 dB per release time, see below |
 | Jays TwinPreamp, Jays TwinCab, Jays Twin, Jays SpringTank | 0.1 s (blueprint key `silence-tail`) | filters and the spring tank; the reverb decay is covered by the output meter |
 | Chronochroma | the longest delay of a tap or the feedback head at the set tempo, plus 0.1 s (8.1 s for four taps of 1/1 at 120 bpm, 24.1 s at 40 bpm) | what sits in the line does not show until it comes out; repeats are covered by the output meter |
+| Jays Copycat | the loop time (Time, or the note value at the board tempo, at most 8 s) plus 0.1 s | the repeats of a quiet note do not show between two passes; a held loop is audible, so the gate stays open by itself |
 | Eigenghost, Strangers Ghost | pre-delay + six diffuser stages at their longest + the longest tank line (at most 0.5 s) + 0.1 s | the decay is covered by the output meter |
 | Morphexsynth | inside the pedal, on the effects bus: the longest line of the bus (chorus 50 ms, the tank's longest line at the current size, at most 0.5 s) + 0.1 s | the voice sum is the input meter, a sounding voice keeps the gate open |
 | Ship Ahoy, Dissanova | none yet | a script clock runs inside `process()`, see the end |
@@ -73,6 +74,7 @@ long pre-delay and size). The largest difference in dBFS (output peak in bracket
 | jaysspringtank | -79 (-6) | -240 (-6) | -240 (+17) | |
 | eigenghost | -65 (-5) | -240 (-6) | -240 (+13) | -79 (-6) |
 | chronochroma | -100 (-4) | -240 (-6) | -240 (-10) | |
+| jayscopycat | -89 (-2) | -240 (-5) | -240 (+2) | |
 
 A value of -240 dBFS means identical to the bit (the gate never closed or the state was exactly zero). The test
 allows a difference of 50 dB below the output peak (or 4 times the threshold): what a closed gate freezes is at or

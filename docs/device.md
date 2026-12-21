@@ -126,6 +126,12 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   (`/effect/connect`); the values are not limited to -1 .. 1 (a 0 to 10 ramp arrives unchanged) and reach the reader
   in the same cycle: the horn's output rebuilt on the Mac from the recorded input and CV matches to -124 dB at lag 0,
   -50 dB one sample off. CV between other plugins, the hardware CV jacks and CV in a feedback loop were not tried.
+- **A cable from a plugin's output to its own input** (measured 2026-12-21, jackd at 128 frames, `jayscopycat` 0.1.0,
+  Loop FX Serial, a noise burst from siggen, `jack_capture -p effect_1:send`): mod-ui (`/effect/connect`) and JACK accept
+  it. The cycle runs with one period of delay: with Send cabled straight to Return the repeats come every 4928 samples
+  at a loop of 4800 (Time 100 ms), 128 frames more. Through `jaysbasement` (Pitch 0, Delay 0, 1280 samples of its own
+  latency) between Send and Return at Time 300 ms they come every 15840 samples (14400 + 128 + 1280, to within the
+  31 samples of the onset detection). So a loop through other plugins is longer by one JACK period plus their latencies.
 - **SysEx** (measured 2026-12-06, jackd at 256 frames, probe 0.2.0, `tools/device_tests/sysex_check.py`; test messages
   of `docs/plugins/probe.md`, 10 to 4096 bytes, 40 per run, three spacings per size).
   - *Inside the device* (ALSA sequencer, jackd's bridge, mod-midi-merger, probe): every message of 10, 64, 256, 512,
@@ -199,6 +205,12 @@ Dwarf at 128 frames, 48 kHz (one period 2.67 ms).
   position object (`time:beatsPerMinute`, `time:speed`, further properties) at every block while the transport
   rolls (1213 atoms in 3 s); while stopped there is one at the start and none after that, a tempo change then
   updates only the port (the atom still said 120 when the port said 90). The default is 120 BPM, stopped.
+  A control input with the designation `time:beatsPerBar` is filled the same way, from the board's beats per bar
+  (websocket `transport-bpb N`; mod-ui lists the designation and mod-host has `transport <rolling> <beats_per_bar>
+  <beats_per_minute>`). Measured 2026-12-21 with Jays Copycat 0.1.0 at Sync Bars, Bars 1/2, Feedback 100, a noise burst
+  recorded from its Send: the repeat period was the half bar of the board's meter to the sample, 36000 samples at 3 beats
+  and 120 bpm, 48000 at 3 beats and 90 bpm, 48000 at 4 and 120, 84000 at 7 and 120 (recorded with `jack_capture`; a
+  noise burst's two edges split some periods into two gaps that add up to the period).
 
 ## Scripts on the device
 

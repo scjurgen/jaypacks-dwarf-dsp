@@ -14,6 +14,7 @@
 | `plugins/eigenghost.md` | eigenghost: how the reverb works, techniques, controls, using it, performance |
 | `plugins/strangersghost.md` | strangersghost: the reverb of eigenghost with an aux input, controls, using it |
 | `plugins/chronochroma.md` | chronochroma: background, how the tempo delay and its colour modules work, note values, techniques, controls, presets, using it |
+| `plugins/jayscopycat.md` | jayscopycat: hold delay for solo playing: how it works, Hold and Feed, Loop FX, controls, presets, limits |
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
 | `plugins/jplr4.md` | jplr4: the Linkwitz-Riley band split with low and high outputs, controls, using it around an effect |

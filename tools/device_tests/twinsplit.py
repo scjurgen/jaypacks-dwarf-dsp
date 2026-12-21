@@ -227,8 +227,9 @@ class Bench:
                                 f"(Mac {mac[output]:.3f})", level, mac[output], tolerance_db)
         self.set(self.defaults)
 
-    def check_jumps(self, controls):
-        """controls: (symbol, low, high); the control jumps between low and high every 50 ms on a 237 Hz sine."""
+    def check_jumps(self, controls, factor=ZIPPER_FACTOR):
+        """controls: (symbol, low, high); the control jumps between low and high every 50 ms on a 237 Hz sine; the
+        largest sample step may be factor times the largest steady one."""
         window = 2.0
         self.graph.set("siggen", {"waveform": SINE, "frequency": 237, "level": -12})
         self.set_window(window)
@@ -263,7 +264,7 @@ class Bench:
                                 + ", ".join(f"{values[output]:.3f}" for values in steady)
                                 + f" dB; jumping ({jumps} jumps) {jumping} dB")
                 self.check.below(f"{symbol} jumping {low} <-> {high} every 50 ms: {self.side(meter)}"
-                                 "largest sample step dB", jumping, largest + 20.0 * math.log10(ZIPPER_FACTOR))
+                                 "largest sample step dB", jumping, largest + 20.0 * math.log10(factor))
             self.no_bad_samples(f"{symbol} jumps")
         self.set(self.defaults)
 
@@ -291,14 +292,14 @@ class Bench:
         self.no_bad_samples(f"silence after noise at {describe(loud)}")
         self.set(self.defaults)
 
-    def check_addressing(self, knobs, footswitch_label):
-        """knobs: (symbol, steps) for knob 1, 2, ...; footswitch B -> bypass. Confirmed by mod-ui's hw_map messages
-        to a new client."""
+    def check_addressing(self, knobs, footswitch_label, footswitch_port=":bypass"):
+        """knobs: (symbol, steps) for knob 1, 2, ...; footswitch B -> bypass (or another port, e.g. "hold").
+        Confirmed by mod-ui's hw_map messages to a new client."""
         for number, (symbol, steps) in enumerate(knobs, start=1):
             low, high = self.ranges[symbol]
             modui.address(f"/graph/{self.plugin}/{symbol}", f"/hmi/knob{number}", symbol.capitalize(), low, high,
                           self.defaults[symbol], steps)
-        modui.address(f"/graph/{self.plugin}/:bypass", "/hmi/footswitch1", footswitch_label, 0.0, 1.0, 0.0, 33)
+        modui.address(f"/graph/{self.plugin}/{footswitch_port}", "/hmi/footswitch1", footswitch_label, 0.0, 1.0, 0.0, 33)
         fresh = modui.WebSocket()  # a new client gets the whole state, hw_map messages included
         try:
             maps = {modui.parse_hw_map(message) for message in fresh.drain(2.0)}
@@ -307,8 +308,8 @@ class Bench:
         for number, (symbol, _) in enumerate(knobs, start=1):
             self.check.record((self.plugin, symbol, f"/hmi/knob{number}") in maps,
                               f"hw_map: knob {number} -> {self.plugin} {symbol}")
-        self.check.record((self.plugin, ":bypass", "/hmi/footswitch1") in maps,
-                          f"hw_map: footswitch B -> {self.plugin} bypass")
+        self.check.record((self.plugin, footswitch_port, "/hmi/footswitch1") in maps,
+                          f"hw_map: footswitch B -> {self.plugin} {footswitch_port.lstrip(':')}")
 
     def cpu_of_graph(self, what):
         """Mean CPU over one window minus the baseline of check_cpu (siggen and the meters alone)."""

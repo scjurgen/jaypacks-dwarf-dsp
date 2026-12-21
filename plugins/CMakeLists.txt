@@ -19,6 +19,7 @@ set(JP_PLUGINS
     midiscript
     dissanova
     chronochroma
+    jayscopycat
     jaysbasement
     khansvoice
     jaystetrachoir

@@ -80,8 +80,8 @@ plugin itself, a send and return instead (the author, 2026-12-21, after step 2);
 | 3 | The pedal `plugins/jayscopycat/JaysCopycatPedal.h`, JSON, host tests, silence tail, stereo wet, presets, Send and Return ports and Loop FX; a test on the Dwarf of a cable from Send back to Return | done |
 | 4 | `documentation/JaysCopycat/`: explore program, charts, README | done |
 | 5 | Generator designation `beatsPerBar` (measured on the Dwarf), Time in bars | done |
-| 6 | Face, snapshot, plugin page, README, Mac build for listening | open |
-| 7 | Dwarf: build, device test, `perf`, sanitizer build; the author's listening | open |
+| 6 | Face, snapshot, plugin page, README, Mac build for listening | done |
+| 7 | Dwarf: build, device test, `perf`, sanitizer build; the author's listening | done except the listening |
 
 Measured in step 1 (`tests/unit/Delays/HoldLoop_test.cpp`, `tests/unit/Filters/TapeRepeat_test.cpp`, 20 tests, also green
 under `mac-asan`): the old pedal's hold logic (a release before any hold, a second hold, a feedback change during a
@@ -117,7 +117,7 @@ plugins: Jays Basement and Khans Voice say that Delay is the whole delay of a vo
 shifted pitch the delay of a voice moves by the same (latency / 2) (1/r - 1), measured here only in a loop, not in
 those plugins. Left as it is until the author decides.
 
-Measured in step 3 (`tests/unit/Plugins/JaysCopycatPedal_test.cpp`, 21 tests, `tests/host/JaysCopycat_test.cpp`, 8 tests, the
+Measured in step 3 (`tests/unit/Plugins/JaysCopycatPedal_test.cpp`, 24 tests (three of them from step 5), `tests/host/JaysCopycat_test.cpp`, 8 tests, the
 12 generic host tests and the silence gate test of the new plugin; the whole suite 1916 of 1916, the new tests also
 green under `mac-asan`; mutation checks: an analog stage that does nothing fails 2 tests, Parallel treated like Serial
 fails 2): a held 1:1 loop is bit exact after 40 passes through the pedal and through the built LV2 binary; Serial with
@@ -150,6 +150,15 @@ Measured in step 5: with the new designation `beatsPerBar` mod-ui lists the port
 sample: 3 beats at 120 bpm 36000 samples, 3 at 90 bpm 48000, 4 at 120 bpm 48000, 7 at 120 bpm 84000 (2026-12-21,
 `docs/device.md`). A bar count that does not fit in 8 s falls back to the longest one that does (`barSamples()`); Beats
 per bar is clamped to 1 to 16. Three pedal tests, one host test and two generator tests cover it.
+
+Measured in step 7 (2026-12-21): device test `tools/jp.py test-device jayscopycat` all green (levels within 0.001 dB of the
+Mac, a held 1:1 loop bit for bit over 18 passes, an Analog one -12.3 dB after 18 passes at Age 100, Sync Bars to the
+sample at 3 beats 120 and 90 bpm and 7 beats 120 bpm, Parallel unpatched exactly Time, Serial through a cable +128
+samples, three knobs and Hold addressed, no xruns, journal clean). Findings: bypassed, only Out L carries the input
+(the host copies input i to output i, Out R gets the Return); the jump test needed a factor of 1.5 instead of 1.3
+(Feedback 1.35, Diffusion 1.32: the amplitude of a loop itself moves). Performance (`plugins/jayscopycat/performance.json`):
+5.1 points at the defaults, 5.6 to 5.7 with Repeats Analog, 5.0 with Loop FX Serial or Parallel unpatched, 0.7 with a
+silent input; 1568 kB allocated, 42 kB binary, no xruns. The sanitizer build (`mac-asan`) passes for the pedal tests.
 
 ## Next
 

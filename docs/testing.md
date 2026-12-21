@@ -107,7 +107,7 @@ Chronochroma at 0.1 s). `DISABLED_ReportHoldSweep` (run with `--gtest_also_run_d
 against the hold for choosing a hold time. Plugins with a free-running modulation have it pinned to 0 for the test.
 Unit tests: `tests/unit/Analysis/SilenceGate_test.cpp` (the detector), `tests/unit/Lv2/Lv2AdapterSilence_test.cpp` (the
 adapter with a doubling pedal: hold, bypass copy, sample-exact wake, in place, output keeps it open, the pedal's
-`silenceTail()` wins), the `silenceTail()` tests of Jays Bman, Eigenghost and Chronochroma (Strangers Ghost shares Eigenghost's), and
+`silenceTail()` wins), the `silenceTail()` tests of Jays Bman, Eigenghost, Chronochroma and Jays Copycat (Strangers Ghost shares Eigenghost's), and
 `MorphexsynthEffects.TheSilenceGateIsTransparentAfterALongSilence`.
 
 ## L3: device tests
@@ -159,6 +159,15 @@ intervals of the scale, and its `hold` step a note outside it.
 `test_jayschorus.py` runs on the same bench (exact at Depth 0, levels against `jayschorus_expected` at Speed 10, where
 the level window holds whole periods of the LFO); its step `mono` unplugs the right input to tell the Input settings
 apart.
+
+`test_jayscopycat.py` runs on the same bench (Return unpatched; levels against `jayscopycat_expected`, steps `exact`,
+`levels`, `hold`, `bars`, `loopfx`, `jumps`, `extremes`, `addressing`). `hold` and `bars` record the left output and Send
+with `jack_capture` (`rotor.py`): a held 1:1 loop of noise must repeat bit for bit over 18 passes, an Analog one lose more
+than 6 dB, and the period of the repeats at Sync Bars is the half bar of the board's beats per bar (`transport-bpb`,
+`transport-bpm`) to the sample; `loopfx` finds the period with Parallel and the Return unpatched equal to Time, and with a
+cable from Send to Return in Serial the extra latency (one JACK period). Bypass is checked on the left output only (Out R
+carries the Return). The jumps allow a step of 1.5 times the largest steady one instead of 1.3, because a loop moves the
+amplitude itself between the steady states at the ends of Feedback and Diffusion.
 
 `test_jplr4.py` runs on the same bench (levels against `jplr4_expected`; its step `sum` wires High into the low meter as
 well, so that the flat sum, the inversion and the delays show on the device).

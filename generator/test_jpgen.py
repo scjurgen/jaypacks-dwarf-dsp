@@ -426,7 +426,7 @@ class MidiOutputTest(unittest.TestCase):
 
 
 class DesignationTest(unittest.TestCase):
-    """designation: the host fills a control input with the board's tempo or transport state."""
+    """designation: the host fills a control input with the board's tempo, beats per bar or transport state."""
 
     def assertInvalid(self, desc, fragment):
         with self.assertRaises(jpgen.ValidationError) as caught:
@@ -445,6 +445,22 @@ class DesignationTest(unittest.TestCase):
         desc = shipahoy()
         control(desc, "mix")["designation"] = "speed"
         self.assertIn("lv2:designation time:speed", jpgen.generate(jpgen.validate(desc), "x.json")["bundle/shipahoy.ttl"])
+
+    def test_beats_per_bar_is_a_designation(self):
+        desc = shipahoy()
+        control(desc, "mix")["designation"] = "beatsPerBar"
+        ttl = jpgen.generate(jpgen.validate(desc), "x.json")["bundle/shipahoy.ttl"]
+        self.assertIn("lv2:designation time:beatsPerBar", ttl)
+        self.assertEqual(ttl.count("lv2:designation"), 1)
+
+    def test_tempo_and_beats_per_bar_can_share_a_plugin(self):
+        desc = shipahoy()
+        control(desc, "mix")["designation"] = "beatsPerMinute"
+        other = next(p for p in desc["ports-control"] if p["symbol"] != "mix")
+        other["designation"] = "beatsPerBar"
+        ttl = jpgen.generate(jpgen.validate(desc), "x.json")["bundle/shipahoy.ttl"]
+        self.assertIn("lv2:designation time:beatsPerMinute", ttl)
+        self.assertIn("lv2:designation time:beatsPerBar", ttl)
 
     def test_an_unknown_designation_is_refused(self):
         desc = shipahoy()

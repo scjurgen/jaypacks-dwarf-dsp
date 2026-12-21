@@ -105,6 +105,22 @@ Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
 
 <br clear="left">
 
+### Jays Copycat
+
+<a href="docs/plugins/jayscopycat.md"><img src="docs/plugins/images/jayscopycat.png" width="131" alt="jayscopycat in mod-ui" align="left" hspace="12"></a>
+
+A delay for solo playing that can hold what you played: Hold keeps the loop repeating, Feed layers new playing over
+it (0 freezes it). Repeats come back 1:1, bit for bit, or ageing like a tape (a highpass, a lowpass and a soft
+saturation by Age). An input diffuser, a soft limiter as the level guard, a decorrelated stereo wet. Time is 20 ms to
+8 s, a note value or 1/2 to 8 bars at the board's tempo and beats per bar. A send and return (Loop FX: None, Serial,
+Parallel) takes any effect into the loop, such as an octave down. Six knobs: Time, Feedback, Feed, Diffusion, Age, Mix.
+
+Page: `docs/plugins/jayscopycat.md`, charts: `documentation/JaysCopycat/`
+
+**Status:** 0.1.0 alpha. Mac tests and device test pass, performance measured, not listened to.
+
+<br clear="left">
+
 ### Jays Twin
 
 <a href="docs/plugins/jaystwin.md"><img src="docs/plugins/images/jaystwin.png" width="156" alt="jaystwin in mod-ui" align="left" hspace="12"></a>
@@ -362,6 +378,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jaysbasement` | 0.2.0 | 12 % (preset Detune down) | 318 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 5 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jayschorus` | 0.1.0 | 2 % (defaults) | 16 kB | 14 kB |
+| `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
 | `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystetrachoir` | 0.1.0 | 26 % (preset Four Voices) | 4774 kB | 98 kB |
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
@@ -439,7 +456,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

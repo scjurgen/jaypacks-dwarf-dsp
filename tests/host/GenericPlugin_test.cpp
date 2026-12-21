@@ -283,6 +283,15 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jayscopycat's Feedback acts from the second repeat on, Feed only while Hold is on, Age only with Repeats
+        // Analog, and Sync, Note, Tempo, Beats per bar and Bars only with Sync Note or Bars (whose default note value
+        // is the default Time): tests/host/JaysCopycat_test.cpp switches each on and checks it
+        if (m_bundle.uri.find("/jayscopycat") != std::string::npos &&
+            (port.symbol == "feedback" || port.symbol == "feed" || port.symbol == "age" || port.symbol == "sync" ||
+             port.symbol == "note" || port.symbol == "tempo" || port.symbol == "beatsPerBar" || port.symbol == "bars"))
+        {
+            continue;
+        }
         // jaysbman's compressor is off by default (ratio 1, threshold 0 dB): threshold, ratio, attack and release act
         // only with a ratio above 1 and a threshold below the noise, which tests/host/JaysBman_test.cpp sets before it
         // checks that each of them changes the audio

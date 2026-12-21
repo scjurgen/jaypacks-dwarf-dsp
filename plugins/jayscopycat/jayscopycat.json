@@ -1,0 +1,55 @@
+{
+  "name": "jayscopycat",
+  "displayname": "Jays Copycat",
+  "status": "alpha",
+  "plugintype": "DelayPlugin",
+  "color": "Delay",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Delay that can hold what you played, with exact or ageing repeats and a send and return in the loop",
+  "description": [
+    "A delay for solo playing. Time sets the loop (20 ms to 8 s, or with Sync a note value at the board tempo, or 1/2 to 8 bars of the board's beats per bar; a count that does not fit in 8 s falls back to the longest that does), Feedback how much of each repeat returns, Mix blends the input and the repeats at constant power. Mono in, stereo out: the repeats are decorrelated into left and right, Width sets how far apart.",
+    "Hold keeps what is in the loop: the feedback goes to 100 % and the loop repeats until you release it. Feed is the level of your live playing into the loop while it is held: at 0 the loop is frozen and repeats exactly as it is, above 0 new playing layers over it. The Feedback and Feed settings are not changed by Hold; Feedback takes over again on release. A soft limiter in the loop keeps layered material from running away.",
+    "Repeats 1:1 returns every repeat unchanged: a held loop stays bit for bit the same for as long as you like. Repeats Analog sends every repeat through a highpass, a lowpass and a soft saturation, all set by Age, so the loop darkens and thins a little on each pass. Diffusion smears what enters the loop through four allpass sections.",
+    "Loop FX is a send and return for any effect, as on an amplifier. Send carries the repeat, Return comes back. None ignores the Return. Serial puts the effect in the loop (patch a pitch shifter and every repeat drops again); the loop is then longer than Time by the effect's latency, and an unpatched Return empties the loop. Parallel adds the Return to the repeat, so what you inject can feed back on itself and run away; the limiter bounds the level."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"},
+    {"name": "Return", "symbol": "returnIn"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"},
+    {"name": "Send", "symbol": "send"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Time", "symbol": "time", "default": 500, "minimum": 20, "maximum": 8000, "unit": "ms", "property": "logarithmic"},
+    {"hasUI": 1, "display": "Feedback", "symbol": "feedback", "default": 40, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Feed", "symbol": "feed", "default": 0, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Diffusion", "symbol": "diffusion", "default": 0, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Age", "symbol": "age", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Mix", "symbol": "mix", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Hold", "symbol": "hold", "default": 0, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Repeats", "symbol": "repeats", "default": 0, "property": "enumeration", "listitems": ["1:1", "Analog"]},
+    {"hasUI": 0, "display": "Loop FX", "symbol": "loopFx", "default": 0, "property": "enumeration", "listitems": ["None", "Serial", "Parallel"]},
+    {"hasUI": 0, "display": "Sync", "symbol": "sync", "default": 0, "property": "enumeration", "listitems": ["Time", "Note", "Bars"]},
+    {"hasUI": 0, "display": "Note", "symbol": "note", "default": 10, "property": "enumeration", "listitems": ["1/32 T", "1/32", "1/16 T", "1/32 D", "1/16", "1/8 T", "1/16 D", "1/8", "1/4 T", "1/8 D", "1/4", "1/2 T", "1/4 D", "1/2", "1/1 T", "1/2 D", "1/1", "2/1 T", "1/1 D", "2/1"]},
+    {"hasUI": 0, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 40, "maximum": 300, "unit": "bpm", "designation": "beatsPerMinute"},
+    {"hasUI": 0, "display": "Beats per bar", "symbol": "beatsPerBar", "default": 4, "minimum": 1, "maximum": 16, "property": "integer", "designation": "beatsPerBar"},
+    {"hasUI": 0, "display": "Bars", "symbol": "bars", "default": 1, "property": "enumeration", "listitems": ["1/2", "1", "2", "4", "8"]},
+    {"hasUI": 0, "display": "Width", "symbol": "width", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"}
+  ],
+  "presets": [
+    {"name": "Hold and play", "values": {"time": 2000, "feedback": 40, "feed": 0, "diffusion": 0, "age": 0, "mix": 70, "repeats": 0, "loopFx": 0, "sync": 0, "note": 10, "width": 100}},
+    {"name": "Tape echo", "values": {"time": 380, "feedback": 45, "feed": 0, "diffusion": 10, "age": 60, "mix": 40, "repeats": 1, "loopFx": 0, "sync": 0, "note": 10, "width": 80}},
+    {"name": "Worn tape", "values": {"time": 600, "feedback": 60, "feed": 0, "diffusion": 0, "age": 90, "mix": 45, "repeats": 1, "loopFx": 0, "sync": 0, "note": 10, "width": 60}},
+    {"name": "Quarter note", "values": {"time": 500, "feedback": 35, "feed": 0, "diffusion": 0, "age": 30, "mix": 40, "repeats": 1, "loopFx": 0, "sync": 1, "note": 10, "width": 100}},
+    {"name": "Dotted eighth", "values": {"time": 500, "feedback": 40, "feed": 0, "diffusion": 20, "age": 20, "mix": 35, "repeats": 1, "loopFx": 0, "sync": 1, "note": 9, "width": 100}},
+    {"name": "Wash", "values": {"time": 1200, "feedback": 70, "feed": 0, "diffusion": 80, "age": 40, "mix": 55, "repeats": 1, "loopFx": 0, "sync": 0, "note": 10, "width": 100}}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysCopycatPedal",
+    "INCLUDE": "plugins/jayscopycat/JaysCopycatPedal.h"
+  }
+}

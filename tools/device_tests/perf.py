@@ -111,6 +111,12 @@ EXTRA_SETTINGS = {
         ("defaults, three springs", {"spring": 1}),
         ("defaults, one spring", {"spring": 2}),
     ],
+    "jayscopycat": [
+        ("defaults, Repeats Analog", {"repeats": 1}),
+        ("defaults, Analog, Diffusion 100, Hold on, Feed 50", {"repeats": 1, "diffusion": 100, "hold": 1, "feed": 50}),
+        ("defaults, Loop FX Serial, Return unpatched", {"loopFx": 1}),
+        ("defaults, Loop FX Parallel, Return unpatched", {"loopFx": 2}),
+    ],
     "jaysspringtank": [
         ("defaults, reverb quality econ", {"quality": 1}),
         ("defaults, reverb quality off", {"quality": 0}),

@@ -36,3 +36,4 @@ jp_docs_explore(DimensionChorusExplore DimensionChorus/DimensionChorusExplore.cp
 jp_docs_explore(StrangersGhostExplore StrangersGhost/StrangersGhostExplore.cpp)
 jp_docs_explore(LinkwitzRileyExplore LinkwitzRiley/LinkwitzRileyExplore.cpp)
 jp_docs_explore(RotaryExplore Rotary/RotaryExplore.cpp)
+jp_docs_explore(JaysCopycatExplore JaysCopycat/JaysCopycatExplore.cpp)

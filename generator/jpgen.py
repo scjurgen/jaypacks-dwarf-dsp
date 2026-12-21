@@ -164,8 +164,9 @@ AUDIO_KEYS = {"name", "symbol"}
 CV_KEYS = {"name", "symbol", "minimum", "maximum"}
 CONTROL_KEYS = {"hasUI", "display", "symbol", "default", "minimum", "maximum", "unit", "property",
                 "listitems", "designation"}
-# a control input the host fills with the board's tempo or transport state (lv2:designation of the LV2 time extension)
-DESIGNATIONS = {"beatsPerMinute": "time:beatsPerMinute", "speed": "time:speed"}
+# a control input the host fills with the board's tempo, beats per bar or transport state (lv2:designation of the LV2
+# time extension)
+DESIGNATIONS = {"beatsPerMinute": "time:beatsPerMinute", "beatsPerBar": "time:beatsPerBar", "speed": "time:speed"}
 CONTROL_REQUIRED = {"hasUI", "display", "symbol", "default"}
 # control outputs (measurements the plugin reports): no default, no face control
 OUTPUT_KEYS = {"display", "symbol", "minimum", "maximum", "unit", "property"}

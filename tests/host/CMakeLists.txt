@@ -187,6 +187,18 @@ add_executable(
 )
 target_include_directories(chronochroma_expected PRIVATE ${PROJECT_SOURCE_DIR})
 
+# expected values for the jayscopycat device test (tools/device_tests/test_jayscopycat.py)
+add_executable(
+    jayscopycat_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysCopycatExpected.cpp
+)
+target_include_directories(jayscopycat_expected PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(
+    jayscopycat_expected
+    SYSTEM
+    PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+)
+
 # expected values for the jplr4 device test (tools/device_tests/test_jplr4.py)
 add_executable(
     jplr4_expected
