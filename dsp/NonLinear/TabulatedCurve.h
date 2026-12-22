@@ -27,7 +27,8 @@ class TabulatedCurve
 {
   public:
     /// Samples f on [lo, hi]; with a knot inside, the grid is shifted by less than a step so the knot is a point
-    /// (a corner of f there is then reproduced exactly instead of being cut by the interpolation).
+    /// (a corner of f there is then reproduced exactly instead of being cut by the interpolation). f is called once
+    /// per point, in ascending order.
     template <typename F>
     void build(F&& f, const double lo, const double hi, const size_t points, const std::optional<double> knot = {})
     {

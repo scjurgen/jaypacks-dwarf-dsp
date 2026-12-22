@@ -72,6 +72,10 @@ Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, 
 Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
+Adding the plugin to a board takes about 340 ms (Jays Twin 460 ms, a small plugin 110 to 160 ms, most of that
+mod-ui's own; median of 8 adds on an empty graph, 2026-12-22). The time goes into the tube stage tables, solved
+from the circuit when the plugin is created; the two channels have the same tables, so they are solved once.
+
 The stereo graph of "Using it" (TwinPreamp, two SpringTanks, TwinCab, all at their defaults), measured as a whole in
 the device test on 2026-12-16 and 2026-12-17 (siggen and two meters running beside it, their load subtracted; four
 runs): 57.8 to 58.2 points with both tanks at High, 46.1 to 46.7 with both at Econ. That is less than the sum of the single figures

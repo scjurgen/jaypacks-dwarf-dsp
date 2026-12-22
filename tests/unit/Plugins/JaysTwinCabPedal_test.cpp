@@ -41,6 +41,31 @@ TEST(JaysTwinCabPedalTest, SpreadZeroGivesEqualChannels)
     EXPECT_EQ(out.left, out.right);
 }
 
+TEST(JaysTwinCabPedalTest, TheRightSideWithCopiedTablesEqualsOneThatSolvedItsOwn)
+{
+    const auto in = twin::chord(4800, 0.25);
+    for (const float rate : {48000.0f, 44100.0f})
+    {
+        JaysTwinCabPedal pedal;
+        pedal.setSampleRate(rate);
+        pedal.reset();
+        TwinPowerCabBlock own{TwinCabinetSide::Right};
+        own.setSampleRate(rate);
+        own.setSpread(JaysTwinCabPedal::c_defaultSpread);
+        own.reset();
+        std::vector<float> left(in.size());
+        std::vector<float> right(in.size());
+        const float* ins[] = {in.data(), in.data()};
+        float* outs[] = {left.data(), right.data()};
+        pedal.process(ins, outs, in.size());
+        EXPECT_EQ(pedal.getRight().getSide(), TwinCabinetSide::Right);
+        for (size_t i = 0; i < in.size(); ++i)
+        {
+            ASSERT_EQ(right[i], own.process(in[i] * TwinCircuit::c_lineVolts)) << rate << " " << i;
+        }
+    }
+}
+
 TEST(JaysTwinCabPedalTest, TheSpeakersDifferButKeepTheLevel)
 {
     const auto in = twin::chord(96000, 0.25);

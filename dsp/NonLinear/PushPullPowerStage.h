@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <vector>
 
 #include "dsp/NonLinear/GridCoupling.h"
 #include "dsp/NonLinear/KorenTube.h"
@@ -65,12 +66,20 @@ class PushPullPowerStage
         const double loadB = 1.0 / (1.0 / inv.plateB + 1.0 / m_circuit.gridLeak);
         const double openA = (m_sourceA + m_circuit.gridLeak) / m_circuit.gridLeak;
         const double openB = (m_sourceB + m_circuit.gridLeak) / m_circuit.gridLeak;
-        m_swingA.build([&](const double d)
-                       { return openA * Koren::longTailedPairSwing(inv, m_pair, d, loadA, loadB).a; },
-                       -m_circuit.inverterRange, m_circuit.inverterRange, c_inverterPoints);
-        m_swingB.build([&](const double d)
-                       { return openB * Koren::longTailedPairSwing(inv, m_pair, d, loadA, loadB).b; },
-                       -m_circuit.inverterRange, m_circuit.inverterRange, c_inverterPoints);
+        // one solve gives both plates: table A is built from it, plate B's values wait for table B
+        std::vector<double> swingB;
+        swingB.reserve(c_inverterPoints);
+        m_swingA.build(
+            [&](const double d)
+            {
+                const Koren::PairSwing swing = Koren::longTailedPairSwing(inv, m_pair, d, loadA, loadB);
+                swingB.push_back(openB * swing.b);
+                return openA * swing.a;
+            },
+            -m_circuit.inverterRange, m_circuit.inverterRange, c_inverterPoints);
+        size_t point{0};
+        m_swingB.build([&](const double) { return swingB[point++]; }, -m_circuit.inverterRange, m_circuit.inverterRange,
+                       c_inverterPoints);
         m_restSwingA = m_swingA.value(0.0);
         m_restSwingB = m_swingB.value(0.0);
         setSampleRate(sampleRate);

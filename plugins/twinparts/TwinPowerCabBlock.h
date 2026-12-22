@@ -27,8 +27,9 @@ namespace jp
  * fit's), c_outputDb per type makes the amp's defaults as loud as its input. Level is smoothed per sample
  * (c_smoothingMs). Cabinet and spread are settings: a new type exchanges the coefficients and clears the cabinet's
  * state (a click, accepted), a new spread exchanges the coefficients only. The constructor and setSampleRate() at a
- * new rate build the stage tables (allocates); a cabinet design (tens of transcendental calls, no allocation)
- * happens in setCabinet() and setSpread() when they change; process() is real-time safe.
+ * new rate build the stage tables (allocates, and solves the circuit at every point); both sides of a pair have
+ * the same tables, so the second side copies the first one's. A cabinet design (tens of transcendental calls, no
+ * allocation) happens in setCabinet() and setSpread() when they change; process() is real-time safe.
  */
 class TwinPowerCabBlock
 {
@@ -65,6 +66,15 @@ class TwinPowerCabBlock
         reset();
     }
 
+    /// The other side of a pair: a copy of built (settings and stage tables, nothing solved again) on side, at rest.
+    TwinPowerCabBlock(const TwinPowerCabBlock& built, const TwinCabinetSide side)
+        : TwinPowerCabBlock(built)
+    {
+        m_side = side;
+        applyCabinet();
+        reset();
+    }
+
     /// Rebuilds the stage tables when the rate is new (allocates); the filters always.
     void setSampleRate(const float sampleRate)
     {
@@ -77,6 +87,19 @@ class TwinPowerCabBlock
         }
         m_inverterHighpass.setPole(onePoleLowpassPole(m_inverterHighpassHz, sampleRate));
         applyCabinet();
+    }
+
+    /// As setSampleRate(), but copies the stage tables of built when that already runs at the new rate (allocates).
+    void setSampleRate(const float sampleRate, const TwinPowerCabBlock& built)
+    {
+        if (sampleRate != m_stageRate && sampleRate == built.m_stageRate)
+        {
+            m_stages = built.m_stages;
+            m_stages.v4b.reset();
+            m_stages.power.reset();
+            m_stageRate = sampleRate;
+        }
+        setSampleRate(sampleRate);
     }
 
     /// Output level in dB.

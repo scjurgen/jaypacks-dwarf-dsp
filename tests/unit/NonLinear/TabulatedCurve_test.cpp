@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <vector>
 
 #include "dsp/NonLinear/TabulatedCurve.h"
 
@@ -16,6 +17,20 @@ TEST(TabulatedCurveTest, LinearFunctionIsReproducedWithItsExactIntegral)
     const auto f = [](const double x) { return 1.5 * (x * x - 4.0) - (x + 2.0); };
     EXPECT_NEAR(sut.antiderivative(0.37), f(0.37), 1e-12);
     EXPECT_NEAR(sut.average(-0.5, 1.25), (f(1.25) - f(-0.5)) / 1.75, 1e-12);
+}
+
+TEST(TabulatedCurveTest, BuildSamplesEveryPointOnceInAscendingOrder)
+{
+    std::vector<double> seen;
+    TabulatedCurve sut;
+    sut.build(
+        [&seen](const double x)
+        {
+            seen.push_back(x);
+            return x;
+        },
+        -1.0, 1.0, 5);
+    EXPECT_EQ(seen, (std::vector<double>{-1.0, -0.5, 0.0, 0.5, 1.0}));
 }
 
 TEST(TabulatedCurveTest, AverageOfACornerIsExactForTheInterpolant)

@@ -37,7 +37,7 @@ class JaysTwinCabPedal
     void setSampleRate(const float sampleRate)
     {
         m_left.setSampleRate(sampleRate);
-        m_right.setSampleRate(sampleRate);
+        m_right.setSampleRate(sampleRate, m_left);
     }
 
     void setLevel(const float db) noexcept
@@ -87,7 +87,7 @@ class JaysTwinCabPedal
 
   private:
     TwinPowerCabBlock m_left{TwinCabinetSide::Left};
-    TwinPowerCabBlock m_right{TwinCabinetSide::Right};
+    TwinPowerCabBlock m_right{m_left, TwinCabinetSide::Right}; ///< after m_left: copies its stage tables
 };
 
 }
