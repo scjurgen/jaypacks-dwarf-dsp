@@ -1,11 +1,14 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <vector>
 
 #include "dsp/Delays/ParticleDelay.h"
+#include "dsp/Numbers/Approximation.h"
+#include "dsp/Numbers/Interpolation.h"
 #include "dsp/Numbers/Random.h"
 #include "tests/unit/TestHelpers.h"
 
@@ -16,7 +19,10 @@ namespace
 {
 constexpr size_t c_maxDelay{20000};
 constexpr double c_slope{1.0e-5};
-const float c_centre = static_cast<float>(std::cos(c_pi / 4.0));
+/// The gains of the engine at the centre: cos and sin of 45 degrees by its polynomials (0.70710678 exactly; the pan
+/// tests check the polynomials against the circle, the other tests take the engine's own value).
+const float c_centre = Approximation::remezCosP4<Approximation::DomainMinusOneToOne>(0.5f);
+const float c_centreRight = Approximation::remezSinP3<Approximation::DomainMinusOneToOne>(0.5f);
 
 /// Runs a line with the ramp x[m] = c_slope * m as input; `time` is the number of samples processed so far.
 struct RampRig
@@ -84,6 +90,92 @@ TEST(ParticleDelay, ReadsTheLineAtItsDistanceWithEveryRate)
     }
 }
 
+TEST(ParticleDelay, AReadThatStraddlesTheEndOfTheRingReturnsTheSamplesOfTheModel)
+{
+    constexpr size_t c_short = 100;
+    constexpr size_t c_ring = c_short + 4;
+    Random random(99);
+    std::vector<float> input(c_ring * 4);
+    for (auto& x : input)
+    {
+        x = random.uniform() - 0.5f;
+    }
+    const float hardLeft = Approximation::remezCosP4<Approximation::DomainMinusOneToOne>(0.0f); // pan -1
+    size_t compared = 0;
+    for (double distance = 10.0; distance < static_cast<double>(c_short) - 0.5; distance += 0.37)
+    {
+        ParticleDelay sut(c_short);
+        ParticleRequest r = request(distance, 1.0, 100000.0);
+        r.fadeIn = 32.0;
+        r.fadeOut = 32.0;
+        r.pan = -1.0f;
+        r.panEnd = -1.0f;
+        size_t tap = 0;
+        sut.setTaps(1);
+        ASSERT_TRUE(sut.popFinished(tap));
+        sut.assign(0, r);
+        const auto whole = static_cast<size_t>(distance);
+        const auto fraction = static_cast<float>(distance - static_cast<double>(whole));
+        for (size_t n = 0; n < input.size(); ++n)
+        {
+            const float out = sut.process(input[n]).left;
+            if (n < 40 || n < whole + 2)
+            {
+                continue; // still in the fade in, or before the model has history
+            }
+            const std::array<float, 4> y{input[n - whole - 2], input[n - whole - 1], input[n - whole],
+                                         input[n - whole + 1]};
+            EXPECT_NEAR(out, hermite43x(y.data(), 1.0f - fraction) * hardLeft, 2.0e-5f)
+                << "distance " << distance << " call " << n << " write index " << n % c_ring;
+            ++compared;
+        }
+    }
+    EXPECT_GT(compared, 10000u);
+}
+
+TEST(ParticleDelay, TheSlotsAboveTheHighestTapThatWaitsOrPlaysAreNotVisited)
+{
+    ParticleDelay sut(c_maxDelay);
+    sut.setReleaseSamples(100);
+    sut.setTaps(4);
+    EXPECT_EQ(sut.visitedSlots(), 0u) << "four taps asked for, nothing answered";
+    size_t tap = 0;
+    while (sut.popFinished(tap))
+    {
+    }
+    ParticleRequest r = request(1000.0, 1.0, 1000.0);
+    sut.assign(0, r);
+    r.wait = 500.0;
+    sut.assign(2, r);
+    EXPECT_EQ(sut.visitedSlots(), 3u) << "a waiting particle is visited too";
+    for (size_t n = 0; n < 1100; ++n)
+    {
+        (void) sut.process(1.0f);
+    }
+    EXPECT_EQ(sut.visitedSlots(), 3u) << "the first one has ended, the third ends at 1500";
+    for (size_t n = 0; n < 500; ++n)
+    {
+        (void) sut.process(1.0f);
+    }
+    EXPECT_EQ(sut.visitedSlots(), 0u);
+    sut.assign(1, request(1000.0, 1.0, 5000.0));
+    sut.assign(3, request(1000.0, 1.0, 5000.0));
+    EXPECT_EQ(sut.visitedSlots(), 4u);
+    sut.setTaps(2);
+    for (size_t n = 0; n < 200; ++n)
+    {
+        (void) sut.process(1.0f);
+    }
+    EXPECT_EQ(sut.visitedSlots(), 2u) << "tap 3 was released and is gone";
+    sut.restartAll();
+    for (size_t n = 0; n < 200; ++n)
+    {
+        (void) sut.process(1.0f);
+    }
+    EXPECT_EQ(sut.visitedSlots(), 0u) << "the restart faded tap 1 out";
+    EXPECT_EQ(sut.playingCount(), 0u);
+}
+
 TEST(ParticleDelay, AnImpulseArrivesAfterTheDistanceAtTheLongestDelayToo)
 {
     for (const size_t distance : {size_t{4}, size_t{1000}, c_maxDelay})
@@ -143,7 +235,43 @@ TEST(ParticleDelay, FirstAndLastSampleOfALifeAreExactlyZeroAndThenItIsSilent)
     }
 }
 
-TEST(ParticleDelay, FadesAreRaisedCosines)
+TEST(ParticleDelay, FadesAreRaisedCosinesWithinTheLinearRuns)
+{
+    // The fade is a chain of linear runs (at most 32 samples, at least 8 per fade) between points of remezCosP4 shaped
+    // as 1 - cos^2: the largest chord error of the raised cosine is (1 / runs)^2 * pi^2 / 16 = 9.6e-3 for 8 runs,
+    // the polynomial adds 1.2e-3.
+    for (const double fade : {32.0, 40.0, 100.0, 255.0, 400.0, 4800.0})
+    {
+        const double life = 3.0 * fade + 100.0;
+        ParticleDelay sut(c_maxDelay);
+        for (size_t n = 0; n < 3000; ++n)
+        {
+            (void) sut.process(1.0f);
+        }
+        ParticleRequest r = request(1000.0, 1.0, life);
+        r.fadeIn = fade;
+        r.fadeOut = fade;
+        sut.assign(0, r);
+        double worst = 0.0;
+        for (size_t n = 0; n < static_cast<size_t>(life); ++n)
+        {
+            const float value = sut.process(1.0f).left / c_centre;
+            double expected = 1.0;
+            if (static_cast<double>(n) < fade)
+            {
+                expected = 0.5 * (1.0 - std::cos(c_pi * static_cast<double>(n) / fade));
+            }
+            else if (static_cast<double>(n) >= life - fade)
+            {
+                expected = 0.5 * (1.0 - std::cos(c_pi * (life - 1.0 - static_cast<double>(n)) / fade));
+            }
+            worst = std::max(worst, std::abs(static_cast<double>(value) - expected));
+        }
+        EXPECT_LT(worst, 1.1e-2) << "fade of " << fade << " samples";
+    }
+}
+
+TEST(ParticleDelay, TheFadeMeetsTheHoldAndTheEndsExactly)
 {
     ParticleDelay sut(c_maxDelay);
     for (size_t n = 0; n < 3000; ++n)
@@ -151,25 +279,27 @@ TEST(ParticleDelay, FadesAreRaisedCosines)
         (void) sut.process(1.0f);
     }
     ParticleRequest r = request(1000.0, 1.0, 2000.0);
-    r.fadeIn = 400.0;
-    r.fadeOut = 400.0;
+    r.fadeIn = 333.0;
+    r.fadeOut = 777.0;
     sut.assign(0, r);
-    double worst = 0.0;
-    for (size_t n = 0; n < 2000; ++n)
+    std::vector<float> out(2000);
+    for (auto& value : out)
     {
-        const float value = sut.process(1.0f).left / c_centre;
-        double expected = 1.0;
-        if (n < 400)
-        {
-            expected = 0.5 * (1.0 - std::cos(c_pi * static_cast<double>(n) / 400.0));
-        }
-        else if (n >= 1600)
-        {
-            expected = 0.5 * (1.0 - std::cos(c_pi * static_cast<double>(1999 - n) / 400.0));
-        }
-        worst = std::max(worst, std::abs(static_cast<double>(value) - expected));
+        value = sut.process(1.0f).left / c_centre;
     }
-    EXPECT_LT(worst, 1.0e-4);
+    EXPECT_EQ(out.front(), 0.0f);
+    EXPECT_EQ(out.back(), 0.0f);
+    EXPECT_NEAR(out[333], 1.0f, 1.0e-6f) << "the first sample after the fade in is the hold";
+    EXPECT_NEAR(out[332], 1.0f, 2.0e-3f);
+    EXPECT_NEAR(out[2000 - 778], 1.0f, 1.0e-6f) << "the last sample before the fade out";
+    for (size_t n = 1; n < 333; ++n)
+    {
+        EXPECT_GE(out[n], out[n - 1]) << "monotonic in " << n;
+    }
+    for (size_t n = 1222; n < 2000; ++n)
+    {
+        EXPECT_LE(out[n], out[n - 1]) << "monotonic out " << n;
+    }
 }
 
 TEST(ParticleDelay, PanIsConstantPowerAndMovesOverTheLife)
@@ -217,7 +347,7 @@ TEST(ParticleDelay, PanIsConstantPowerAndMovesOverTheLife)
                 lastRight = out.right;
             }
         }
-        EXPECT_LT(worstPower, 1.0e-4) << c.from << " to " << c.to;
+        EXPECT_LT(worstPower, 3.0e-3) << c.from << " to " << c.to;
         if (c.from == -1.0f)
         {
             EXPECT_GT(firstLeft, 10.0f * firstRight);
@@ -231,6 +361,51 @@ TEST(ParticleDelay, PanIsConstantPowerAndMovesOverTheLife)
             EXPECT_GT(firstRight, 10.0f * firstLeft);
         }
     }
+}
+
+TEST(ParticleDelay, PanGainsFollowTheQuarterCircleWithinTheApproximationError)
+{
+    // A life of 200000 samples makes the step of the pan between two gain updates so small that the linear ramp between
+    // them is exact to 1e-9. What is left is the error of remezCosP4 (6e-4) and remezSinP3 (4.5e-3) against the circle,
+    // so the sum of the squares is off by up to 1 %; against the polynomials themselves at the exact position the
+    // gains must hold to the float sum of the steps (3.5e-5 measured after 4700 blocks, an error of the position of
+    // 0.002 degrees).
+    constexpr double c_life = 200000.0;
+    ParticleDelay sut(c_maxDelay);
+    for (size_t n = 0; n < 3000; ++n)
+    {
+        (void) sut.process(1.0f);
+    }
+    ParticleRequest r = request(1000.0, 1.0, c_life);
+    r.fadeIn = 32.0;
+    r.fadeOut = 32.0;
+    r.pan = -1.0f;
+    r.panEnd = 1.0f;
+    sut.assign(0, r);
+    double worstCircle = 0.0;
+    double worstPower = 0.0;
+    double worstModel = 0.0;
+    for (size_t n = 0; n < 150000; ++n)
+    {
+        const auto out = sut.process(1.0f);
+        if (n < 64)
+        {
+            continue;
+        }
+        const double angle = static_cast<double>(n) / c_life * c_pi / 2.0;
+        worstCircle = std::max(worstCircle, std::abs(static_cast<double>(out.left) - std::cos(angle)));
+        worstCircle = std::max(worstCircle, std::abs(static_cast<double>(out.right) - std::sin(angle)));
+        const auto u = static_cast<float>(static_cast<double>(n) / c_life);
+        worstModel = std::max(worstModel, std::abs(static_cast<double>(out.left) -
+                                                   Approximation::remezCosP4<Approximation::DomainMinusOneToOne>(u)));
+        worstModel = std::max(worstModel, std::abs(static_cast<double>(out.right) -
+                                                   Approximation::remezSinP3<Approximation::DomainMinusOneToOne>(u)));
+        const double power = static_cast<double>(out.left) * out.left + static_cast<double>(out.right) * out.right;
+        worstPower = std::max(worstPower, std::abs(power - 1.0));
+    }
+    EXPECT_LT(worstCircle, 5.0e-3);
+    EXPECT_LT(worstPower, 1.5e-2);
+    EXPECT_LT(worstModel, 1.0e-4) << "the position advances by a step per block: its float sum may not drift";
 }
 
 TEST(ParticleDelay, GuardGivesTheDocumentedPlanForTheBoundaryCases)
@@ -473,6 +648,61 @@ TEST(ParticleDelay, TheReleaseIsAnLinearFadeWithoutAStep)
     EXPECT_LT(previous, 0.01f);
 }
 
+TEST(ParticleDelay, AReleaseInTheMiddleOfAFadeRunOnlyScalesTheRestOfTheLife)
+{
+    // Two identical engines, one gets its tap lowered at a sample that is neither a pan block nor the end of a fade run
+    // (17: the run of 12 to 23 of a fade in of 100 samples is under way, where the raised cosine is far from a line):
+    // from then on its output is the other one's times the release ramp.
+    constexpr uint32_t c_release = 100;
+    ParticleDelay plain(c_maxDelay);
+    ParticleDelay released(c_maxDelay);
+    Random random(5);
+    for (size_t n = 0; n < 3000; ++n) // history for the particles to read
+    {
+        const float x = random.uniform() - 0.5f;
+        (void) plain.process(x);
+        (void) released.process(x);
+    }
+    for (ParticleDelay* sut : {&plain, &released})
+    {
+        sut->setReleaseSamples(c_release);
+        sut->setTaps(1);
+        size_t tap = 0;
+        ASSERT_TRUE(sut->popFinished(tap));
+        ParticleRequest r = request(1000.0, 1.0, 3000.0);
+        r.fadeIn = 100.0;
+        r.fadeOut = 500.0;
+        r.pan = -0.5f;
+        r.panEnd = 0.6f;
+        sut->assign(0, r);
+    }
+    constexpr size_t c_at = 17;
+    double largest = 0.0;
+    for (size_t n = 0; n < 400; ++n)
+    {
+        if (n == c_at)
+        {
+            released.setTaps(0);
+        }
+        const float x = random.uniform() - 0.5f;
+        const auto a = plain.process(x);
+        const auto b = released.process(x);
+        if (n < c_at)
+        {
+            EXPECT_EQ(a.left, b.left) << n;
+            continue;
+        }
+        largest = std::max(largest, static_cast<double>(std::abs(a.left)));
+        const size_t k = n - c_at;
+        const float ramp = k < c_release ? 1.0f - static_cast<float>(k) / static_cast<float>(c_release) : 0.0f;
+        EXPECT_NEAR(b.left, a.left * ramp, 2.0e-6f) << "sample " << n;
+        EXPECT_NEAR(b.right, a.right * ramp, 2.0e-6f) << "sample " << n;
+    }
+    EXPECT_GT(largest, 0.05) << "the particle plays something while it is released";
+    EXPECT_EQ(released.playingCount(), 0u);
+    EXPECT_EQ(plain.playingCount(), 1u);
+}
+
 TEST(ParticleDelay, RaisingTapsAgainDuringTheReleaseFadesBackIn)
 {
     ParticleDelay sut(c_maxDelay);
@@ -576,7 +806,7 @@ TEST(ParticleDelay, SixtyFourParticlesAddUp)
     }
     const auto out = sut.process(1.0f);
     EXPECT_NEAR(out.left, c_centre, 1.0e-4f);
-    EXPECT_NEAR(out.right, c_centre, 1.0e-4f);
+    EXPECT_NEAR(out.right, c_centreRight, 1.0e-4f);
     EXPECT_EQ(sut.playingCount(), 64u);
 }
 

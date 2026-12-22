@@ -182,16 +182,16 @@ is scaled by 1/sqrt(Taps); the `SetTap` command has an optional `wait`; the name
 | 6 | Face (Taps, Script, X, Y, Dry, Wet; Low pass and High pass in the settings), snapshot, plugin page `docs/plugins/particklelay.md`, README, effects coverage, Mac build (`build-mac-release/`, not installed) | done |
 | 7 | Dwarf: `build-dwarf`, device test `tools/device_tests/test_particklelay.py` (142 checks), `perf`, sanitizer build; the author's listening | done except the listening |
 
-Measured in step 1 (`documentation/Particklelay/summary.txt`): the fades follow the raised cosine to better than 0.0005 and are
-exactly 0 at the first and last sample of a life. A tone read at a whole-number rate (1, -1, 2, 4) has no residual (below -134 dB)
+Measured in step 1 (`documentation/Particklelay/summary.txt`): the fades followed the raised cosine to better than 0.0005 (0.0093 at worst since
+optimization step 3) and are exactly 0 at the first and last sample of a life. A tone read at a whole-number rate (1, -1, 2, 4) has no residual (below -134 dB)
 and loses only the kernel's lowpass (-0.013 dB at 4 kHz, -0.195 dB at 8 kHz, -0.906 dB at 12 kHz, -5.72 dB at 20 kHz); at any
 other rate the Hermite kernel leaves noise next to the tone that depends on the written frequency: -91 dB at 1 kHz, -55 dB at
 4 kHz, -35 dB at 8 kHz, -23 dB at 12 kHz (no oversampling; material above 24 kHz / rate folds back, not shown by a pure tone).
 The guard (distance clamped to [4, line], rate to [-4, 4], life shortened to the arrival at a bound, or the rate limited when
 less than the shortest life of 64 samples is left) kept the path of a million random requests between 4 and 768000 samples; a
 rate of 1 always fits, so a request is never refused (the plan said a particle could be dropped: it cannot). A request at the
-minimum distance with a rate above 1 gets the shortest life. Pan stays within 0.0005 dB of constant power with gains ramped
-between blocks of 32 samples. A cloud of random particles adds in power (18.08 dB from 1 to 64 taps at level 1, 10 log10 of 64
+minimum distance with a rate above 1 gets the shortest life. Pan stayed within 0.0005 dB of constant power with gains ramped
+between blocks of 32 samples (0.038 dB since optimization step 2c). A cloud of random particles adds in power (18.08 dB from 1 to 64 taps at level 1, 10 log10 of 64
 is 18.06), and a level of 1/sqrt(Taps) keeps the wet within 0.03 dB over 1 to 64 taps. Mutation check: without the life
 shortening the three guard tests fail.
 
@@ -242,7 +242,13 @@ Step 6: the face needed no change (the six `hasUI` controls, Delay accent). The 
 Particklelay now, checked by `tools/test_script_headers.py`). The page has the performance markers with a "not measured
 yet" line until step 7 writes `performance.json`.
 
-Measured in step 7 (2026-12-21, MOD OS v1.13.5.3315, 128 frames, `plugins/particklelay/performance.json`): the whole plugin
+Measured after optimization step 4 (2026-12-22, `tools/jp.py perf particklelay`, median of 3 cycles; the device test passed all
+its checks, 0 xruns): 9.5 points of mod-ui's DSP load at the defaults (14.9 in step 7), 17.3 with Dense cloud (25.9), 4.6 with Sparse
+(7.9), 5.6 at 8 taps (9.4), 32.8 at 64 taps (47.0; 33.9 with both filters on, 48.2), 31.7 for Reverse and 32.6 for Pitch layers at 64
+taps, 27.6 for Chaos at 64 taps (37.0), 3.8 with silent input (5.0). Memory 3116 kB, 367 kB binary. The device test's own one-off
+readings (12.7 to 24.7 %, 16 taps 22.5 %, 64 taps 46.5 %) include the siggen and the meters and are not the figures to quote.
+
+Measured in step 7 before the optimization (2026-12-21, MOD OS v1.13.5.3315, 128 frames, `plugins/particklelay/performance.json`): the whole plugin
 costs 14.9 points of mod-ui's DSP load at the defaults (16 taps), 25.9 with the preset Dense cloud (32 taps), 7.9 with Sparse
 (8 taps), 9.4 at 8 taps, 47.0 at 64 taps (48.2 with both filters on), 46.2 to 47.0 for Reverse and Pitch layers at 64 taps and 37.0
 for Chaos at 64 taps (grains of 5 ms); 5.0 with silent input before the silence gate closes. Memory 3114 kB allocated (the 16 s line
@@ -253,6 +259,115 @@ fade-out stayed marked and swallowed every later answer of its tap (found by the
 0.5 s and never answered); an answer kept for a tap that was lowered meanwhile started it later. Each has a test that fails
 without the fix (engine: `RestartAll...`, pedal: `ANewScriptReplaces...`, `AnAnswerThatArrives...`, `AnAnswerKeptFor...`).
 Open: listening to the scripts on the Dwarf, the decision on the Taps maximum (64 is usable at 47 points; 32 would be 26).
+
+### Particklelay optimization
+
+Plan of 2026-12-22 (`.claude/done-particklelay-optimization.md`): lower the cost of the engine's per-sample loop, one
+optimization per step, each measured on the Dwarf before and after (`documentation/Particklelay/ParticklelayBench.cpp`,
+32, 50 and 64 taps, three runs, the median and the range; a gain inside the range is "not measurable"). Only `fastSinCos`
+of `dsp/Numbers/FastTrig.h` is used for sine and cosine. Steps are numbered from 1.
+
+| Step | What | Status |
+|---|---|---|
+| 0 | Baseline on the Dwarf (3 runs), golden reference program (`explore/`, gitignored) | done |
+| 1 | Wrapped line of N + 4 floats, `read()` without a copy (bit-exact) | done |
+| 2 | Pan gains with `fastSinCos` | done (no gain on the Dwarf; replaced by 2b) |
+| 2b | Pan gains with the Remez polynomials `remezCosP6`, `remezSinP5` of AbacDsp's `Approximation.h` (the author, 2026-12-22) | done (no gain on the Dwarf; replaced by 2c) |
+| 2c | Pan position advanced by a step per block in float (no division, no double), `remezCosP4`, `remezSinP3` (the author, 2026-12-22) | done (no measurable gain on the Dwarf) |
+| 3 | Fades as linear runs with the shape from `remezCosP4`, the table removed (the author: also the Remez versions) | done: 13 to 16 % on the Dwarf |
+| 4 | 4a the slots above the highest active tap are skipped (not a list: it cost 20 %), 4b events counted down per particle (bit-exact) | done: 4b 8 to 12 % on the Dwarf, 4a for few taps only |
+
+Measured in step 0 (engine alone, per block of 128 frames, budget 2666.7 us, median of 3 runs on the Dwarf, 2026-12-22):
+playing 659 us (24.7 %) at 32 taps, 1045 us (39.2 %) at 50, 1318 us (49.4 %) at 64 (ranges 635 to 696, 1040 to 1052, 1314
+to 1322); churn 775, 1169, 1471 us (29.1, 43.8, 55.2 %; the range at 64 taps is 1419 to 1487, so a gain under 5 % is not
+measurable there); idle 71 to 75 us (2.6 to 2.8 %). About 160 ns per playing particle and sample; the Mac 21.4, 31.3 and
+40.4 us (playing). The bench fills the line with 160000 samples before the timing (it was 200000; the largest read
+distance is 154800).
+
+Measured in optimization step 1 (wrapped line: the ring of maxDelay + 4 samples is followed by a copy of its first 4, the write
+patches it, `read()` takes the window straight from the line; median of 3 runs on the Dwarf, us per block, range in brackets,
+2026-12-22): playing 32 taps 659 to 627 (-4.8 %; 635 to 696 before, 608 to 631 after), 50 taps 1045 to 954 (-8.7 %; 1040 to
+1052 / 949 to 985), 64 taps 1318 to 1192 (-9.6 %; 1314 to 1322 / 1180 to 1232); churn 32 taps 775 to 723 (-6.7 %), 50 taps
+1169 to 1091 (-6.7 %), 64 taps 1471 to 1357 (-7.7 %; 1419 to 1487 / 1311 to 1413: the ranges do not overlap, only just);
+idle 74.5 to 71.5 (inside the range, not measurable). 145.5 ns per playing particle and sample at 64 taps (160.9 before);
+the Mac 40.4 to 38.1 us. The output is bit-identical (golden scenario, 0 of 1440000 samples differ). Test
+`ParticleDelay.AReadThatStraddlesTheEndOfTheRingReturnsTheSamplesOfTheModel` (reads at 243 fractional distances over four
+rings against the Hermite of the input history); without the mirror, or with 2 mirrored samples, it fails (3 are used, 4
+kept for the window).
+
+Measured in optimization step 2 (pan gains by `fastSinCos` of `dsp/Numbers/FastTrig.h`; median of 3 runs on the Dwarf, us per
+block, 2026-12-22): not measurable on the Dwarf. Playing 32 taps 627 to 647 (+3.1 %; 608 to 631 before, 633 to 653 after),
+50 taps 954 to 975 (+2.3 %; 949 to 985 / 951 to 976), 64 taps 1192 to 1224 (+2.7 %; 1180 to 1232 / 1205 to 1239); churn 64 taps
+1357 to 1348 (-0.7 %; 1311 to 1413 / 1345 to 1368); idle 71.5 to 76.8. The pan is computed every 32 samples per particle, so
+the saved `cos` and `sin` are about 1/16 of a call per particle and sample. On the Mac it gains 19 to 23 % (playing 64 taps
+38.1 to 30.4 us, churn 64 taps 43.0 to 33.2 us). Output against the baseline: 951392 of 1440000 samples differ, by at most
+4.5e-7 = -109.5 dB against the rms (the plan expected -120 dB; the gain error of `fastSinCos` is 1.44e-7 and `l^2 + r^2` is
+within 2.9e-7 of 1, a sum of 64 particles reaches a few ulps of float). New test
+`ParticleDelay.PanGainsFollowTheQuarterCircle...` (a 200000 sample pan sweep; with `fastSinCos` it held 2e-6 and 5e-6,
+the float ramp being the larger part; the bounds are those of step 2b now); a gain 1e-5 too large and swapped sine and
+cosine failed it. Replaced by step 2b.
+
+Measured in optimization step 2b (the pan gains from `remezCosP6` and `remezSinP5<DomainMinusOneToOne>` of
+`dsp/Numbers/Approximation.h`, ported from AbacDsp with its 24 accuracy tests; median of 3 runs on the Dwarf, us per block,
+2026-12-22): not measurable. Playing 32 taps 627 to 636 (+1.5 %; 608 to 631 before, 623 to 638 after), 50 taps 954 to 961
+(+0.8 %; 949 to 985 / 936 to 962), 64 taps 1192 to 1208 (+1.3 %; 1180 to 1232 / 1192 to 1209); churn 32 taps 723 to 713 (-1.5 %),
+50 taps 1091 to 1070 (-1.9 %), 64 taps 1357 to 1349 (-0.6 %; 1311 to 1413 / 1348 to 1359); idle 71.5 to 75.8. The Mac: playing 64
+taps 38.1 (step 1) to 29.5 us. The output differs from the baseline in 1407931 of 1440000 samples by at most 6.1e-5 = -66.8 dB
+against the rms; the author said the golden output may break here. The gains are off by at most 6.9e-5 and `l^2 + r^2` by
+1.1e-4 (tests `ParticleDelay.PanGainsFollowTheQuarterCircleWithinTheApproximationError`: bounds 1e-4 and 2e-4; the P4 cosine
+and a mirrored sine fail it, 10 and 2 tests). Costs and statements of steps 2 and 2b agree: on the Dwarf the pan is not
+where the time goes (it is computed every 32 samples); the next steps look at the fade and the loop.
+
+Measured in optimization step 2c (the pan position `(pan + 1) / 2` is a float per particle moved by a precomputed step per block of
+32 samples and clamped between its ends; the gains are `remezCosP4` and `remezSinP3`; median of 3 runs on the Dwarf, us per
+block, range in brackets, 2026-12-22). Step 0, the baseline, is in every row: playing 32 taps 659 (635 to 696) to 627 after step 1 to
+639 (591 to 640) now; 50 taps 1045 (1040 to 1052), 954, 962 (933 to 965); 64 taps 1318 (1314 to 1322), 1192, 1170 (1163 to 1217);
+churn 32 taps 775, 723, 707; 50 taps 1169, 1091, 1069; 64 taps 1471 (1419 to 1487), 1357, 1327 (1321 to 1342); idle 74.5, 71.5, 69.5.
+Against step 2b: playing 64 taps -3.1 % (ranges overlap, not measurable), 32 and 50 taps no change, churn 64 taps -1.6 % (the
+ranges do not overlap, a small gain), idle -8 % (the idle loop does not run the pan: the run to run spread). Against the baseline
+the playing runs gain 3.0 % (32 taps, within the range), 7.9 % and 11.2 %, all of it from step 1 and the churn runs 8.5 to 9.8 %.
+The pan is not where the time goes: the 32-sample update is a small part of a particle's 143 ns per sample. Accuracy: the
+output differs from the baseline by at most 3.6e-3 (-31.4 dB against the rms; 1411019 of 1440000 samples differ; the author
+accepted it), the power of a pan sweep stays within 0.038 dB, a hard pan leaks 6e-4, the float position is within 3.5e-5 of the
+exact one after 4700 blocks. Tests: `ParticleDelay.PanGainsFollowTheQuarterCircleWithinTheApproximationError` (against the circle
+5e-3, power 1.5e-2, against the polynomials at the exact position 1e-4: a 10 % faster advance and a wrong clamp fail it), the
+other engine tests take the engine's own centre gains (`c_centre`, `c_centreRight`) so they keep their tight bounds. The charts
+`pd_pan.png`, `pd_cloud.png`, `pd_fade.png` and `pd_rate.png` were regenerated.
+
+Measured in optimization step 3 (the fades are linear runs of at most 32 samples, at least 8 per fade, between values of
+`1 - (remezCosP4(x) / remezCosP4(0))^2`; the 256 point table, `window()` and the `if` chain are gone; the envelope costs
+`value += step; --count` per sample; median of 3 runs on the Dwarf, us per block, range in brackets, 2026-12-22). Row 0 (baseline), step 1,
+step 2c, step 3: playing 32 taps 659 (635 to 696), 627, 639, 539 (523 to 541); 50 taps 1045 (1040 to 1052), 954, 962, 813 (811 to 817);
+64 taps 1318 (1314 to 1322), 1192, 1170, 1020 (968 to 1021); churn 32 taps 775, 723, 707, 672 (666 to 672); 50 taps 1169, 1091, 1069, 1014
+(1011 to 1015); 64 taps 1471 (1419 to 1487), 1357, 1327, 1278 (1231 to 1289); idle 74.5, 71.5, 69.5, 70.9. Against step 2c: playing
+-15.6 %, -15.5 % and -12.9 %, churn -4.9 %, -5.1 % and -3.7 %, every range apart from the one before; idle not measurable. Against the baseline: playing
+-18 %, -22 % and -23 %, churn -13 %. A playing particle costs 124.4 ns per sample at 64 taps (160.9 at the baseline, 142.7 after step 2c).
+The Mac is slower by 16 to 20 % (playing 64 taps 30.0 to 34.7 us, churn 64 taps 32.8 to 39.4 us); the Dwarf is the target and the
+reason was not looked into. Accuracy: the gain follows the raised cosine to 0.0093 (fades of 32 and 64 samples), 0.0086 (100), 0.0088
+(255), 0.0027 (480) and 0.0016 (4800), the chord error of 8 runs being 9.6e-3 at most; exactly 0 at the first and last sample and exactly 1
+where a fade ends. Output against step 2c: at most 1.5e-3 (-39.0 dB against the rms), against the baseline 3.8e-3 (-31.0 dB); the author
+accepted that the golden output does not hold. Tests: `ParticleDelay.FadesAreRaisedCosinesWithinTheLinearRuns` (six fade lengths, bound
+1.1e-2; runs of 32 samples for every fade fail it) and `ParticleDelay.TheFadeMeetsTheHoldAndTheEndsExactly` (fades of 333 and 777 samples:
+0 at both ends, 1 where the fades end, monotonic; a fade in that ends at 0.99 fails it, the last sample not being a run of its own fails 4
+tests). The release fade (`releaseGain`) stays a per-sample ternary: a candidate of step 4.
+
+Measured in optimization step 4 (the graph was emptied and the device found idle before each run, versions interleaved three
+times each, medians in us per block; a first attempt with a loaded graph is void). 4a, the slots above the highest tap that waits or
+plays are not walked: idle 68 to 4.4 us; playing 32, 50 and 64 taps 522, 784, 982 to 511, 805, 1036 (-2 %, +3 %, +5.5 %: the cost
+when nothing is skipped; in another session 32 taps -6 %), churn 64 taps 1298 to 1276. A list of active indices cost 20 % at 64 taps
+(1009 to 1217; with a prefetch 1257) on the in-order Cortex-A53 and was dropped. 4b, one countdown to the next event per particle
+(pan block, end of a run of the fades, end of the life, every sample while a release changes the gain; the release division per
+sample is a member now): playing 511, 805, 1036 to 450 (-12.0 %), 707 (-12.3 %) and 955 (-7.9 %); churn 32 and 50 taps -3 and -6 %,
+64 taps unchanged; ranges apart. 4b on its own, on step 3 (third session): playing 541, 815, 1019 to 478, 718, 944 (-11.7, -11.8,
+-7.3 %), churn 64 taps 1299 to 1195 (-8.0 %); 4a on top of it: 467, 735, 944 and 1275, i.e. -2 % at 32 taps, +2 % at 50, nothing at
+64 and +6 % in churn 64 taps; whether 4a stays is the author's decision (it is for the default of 16 taps: 48 idle slots, not measured).
+Against the baseline of row 0: playing -29 %, -30 %, -28 % (467, 735, 945 us against 661, 1054, 1312), churn -18 %, -15 %, -13.5 %;
+a playing particle costs 115.3 ns per sample at 64 taps (160.9). The Mac: playing 64 taps 34.7 to 19.7 us. The output of 4a and 4b is
+bit-identical to step 3 (0 of 1440000 samples). Tests: `TheSlotsAboveTheHighestTapThatWaitsOrPlaysAreNotVisited` (assign, ends,
+release and restart; a missing refresh in `assign()`, a wrong end and ended particles keeping the end fail it) and
+`AReleaseInTheMiddleOfAFadeRunOnlyScalesTheRestOfTheLife` (the output of a released engine is the other one's times the release ramp,
+from a sample inside a fade run; releases that do not set the flag, ignore the pan block or lose the elapsed samples of the run
+fail it). The flag of the per-sample release path never cleared is a speed bug that no test sees.
 
 ## Next
 

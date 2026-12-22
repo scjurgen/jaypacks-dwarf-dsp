@@ -174,7 +174,12 @@ and against theory computed by the same C++ code:
   `$CXX $CXXFLAGS -O3`, copied with `scp -O` to `/tmp` on the Dwarf, run over ssh and
   removed. It separates memory from arithmetic and showed what to optimise for eigenghost.
   Keep an optimisation bit-identical where possible and prove it by comparing a recorded
-  output (`cmp` of two raw dumps) before and after.
+  output (`cmp` of two raw dumps) before and after. **Empty the graph first** (`modui.reset()`;
+  a device test leaves its board loaded, and a plugin that runs in it competes with the
+  benchmark for the cores and the memory bus) and check that the device is idle (about 1 %
+  busy over 5 s in `/proc/stat`) before every run; compare two versions in one session on
+  the same boot, interleaving their runs. Numbers taken with a graph loaded are not
+  comparable with numbers taken without.
 - Unexpected device behaviour is isolated with a small experiment script in
   `build-dwarf/scratch/` (e.g. 40 add/remove cycles to see whether xruns come with plugin
   adds) before the test or the code is changed.

@@ -406,7 +406,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
-| `particklelay` | 0.1.0 | 49 % (defaults, 64 taps, filters on) | 3114 kB | 363 kB |
+| `particklelay` | 0.1.0 | 34 % (defaults, 64 taps, filters on) | 3116 kB | 367 kB |
 | `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
 | `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.7 kB | 30 kB |
 | `rotordrum` | 0.2.0 | 3 % (defaults, Doppler 0.75 ms) | 0.9 kB | 14 kB |

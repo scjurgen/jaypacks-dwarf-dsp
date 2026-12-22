@@ -36,7 +36,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Modulation/RotorMotor.h`, `RotaryHorn.h`, `RotaryDrum.h`, `RotaryMics.h` (with `dsp/Numbers/FastTrig.h`, `Interpolation.h`, `dsp/Parameters/ParameterSmoothing.h`), `dsp/Filters/LinkwitzRileySplit.h` | `Rotary/RotaryExplore.cpp` | `RotaryExplore` |
 | `plugins/strangersghost/StrangersGhostPedal.h` (on `plugins/ghostparts/GhostReverb.h`), `tests/unit/TestHelpers.h` | `StrangersGhost/StrangersGhostExplore.cpp` | `StrangersGhostExplore` |
 | `tests/unit/TestHelpers.h` | `Filters/PoleMixing/PoleMixingExplore.cpp`, `Eigenghost/EigenghostExplore.cpp`, `Wavetables/WavetablesExplore.cpp`, `Chronochroma/ChronochromaExplore.cpp` | `PoleMixingExplore`, `EigenghostExplore`, `WavetablesExplore`, `ChronochromaExplore` |
-| `dsp/Delays/ParticleDelay.h` (with `dsp/Numbers/Interpolation.h`), `dsp/Numbers/Random.h`, `tests/unit/TestHelpers.h` | `Particklelay/ParticklelayExplore.cpp`, `Particklelay/ParticklelayBench.cpp` (cost table only) | `ParticklelayExplore`, `ParticklelayBench` |
+| `dsp/Delays/ParticleDelay.h` (with `dsp/Numbers/Interpolation.h` and `dsp/Numbers/Approximation.h`), `dsp/Numbers/Random.h`, `tests/unit/TestHelpers.h` | `Particklelay/ParticklelayExplore.cpp`, `Particklelay/ParticklelayBench.cpp` (cost table only) | `ParticklelayExplore`, `ParticklelayBench` |
 
 `dsp/Analysis/SignalStats.h` has no chart (its results are exact sums, covered by
 `tests/unit/Analysis/SignalAnalysis_test.cpp`). `dsp/Parameters/ParameterSmoothing.h` has no chart of its own yet; it is exercised through

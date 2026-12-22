@@ -1,6 +1,7 @@
-// Cost of dsp/Delays/ParticleDelay.h per 128 frames for 1 to 64 taps, for documentation/Particklelay (the section
-// "Cost"). Not a chart program: it prints a table. Built by hand for the Mac and cross-built for the Dwarf (the routine
-// "Timing DSP on the device" in docs/working-with-claude-code.md); the numbers in the README are from the Dwarf run.
+// Cost of dsp/Delays/ParticleDelay.h per 128 frames for 32, 50 and 64 taps (the worst cases), for
+// documentation/Particklelay (the section "Cost"). Not a chart program: it prints a table. Built by hand for the Mac
+// and cross-built for the Dwarf (the routine "Timing DSP on the device" in docs/working-with-claude-code.md); the
+// numbers in the README are from the Dwarf run.
 #include <chrono>
 #include <cstdio>
 
@@ -14,6 +15,8 @@ namespace
 {
 constexpr size_t c_line = 768000;
 constexpr size_t c_samples = 48000 * 6;
+/// Input written before the timing so that every read hits written data: the largest distance is 4800 + 150000.
+constexpr size_t c_fill = 160000;
 
 double usPer128(const double seconds, const size_t samples)
 {
@@ -26,7 +29,7 @@ double run(const size_t taps, const int scenario, double& outputSink)
     ParticleDelay sut(c_line);
     jp::Random random(3);
     sut.setTaps(taps);
-    for (size_t n = 0; n < 200000; ++n)
+    for (size_t n = 0; n < c_fill; ++n)
     {
         (void) sut.process(random.uniform() - 0.5f);
     }
@@ -62,7 +65,7 @@ int main()
     std::printf("us per 128 frames (budget at 48 kHz: 2666.7 us), percent of the budget, ns per particle-sample\n");
     for (int scenario = 0; scenario < 3; ++scenario)
     {
-        for (const size_t taps : {size_t{1}, size_t{8}, size_t{16}, size_t{32}, size_t{64}})
+        for (const size_t taps : {size_t{32}, size_t{50}, size_t{64}})
         {
             double best = 1e9;
             for (int repeat = 0; repeat < 3; ++repeat)

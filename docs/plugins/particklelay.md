@@ -122,29 +122,33 @@ lowpass 8 kHz, highpass 100 Hz).
 ## Cost
 
 Measured on the Dwarf for the engine alone (`documentation/Particklelay/ParticklelayBench.cpp`, per block of 128 frames,
-budget 2666.7 us, 2026-12-21; no filters, no scripting, no adapter): 64 playing particles take 1282 us (48.1 %), 32 take
-675 us (25.3 %), 16 take 360 us (13.5 %), 8 take 210 us (7.9 %); the Mac is about 30 times faster. Nothing is optimised
-(performance here is statistics only). The 16 and 32 tap settings are the ones to start from on the device.
+budget 2666.7 us, median of three runs 2026-12-22; no filters, no scripting, no adapter): 64 playing particles take
+945 us (35.4 %), 50 take 735 us (27.5 %) and 32 take 467 us (17.5 %) after step 4 of the optimization plan in
+`docs/roadmap.md` (the baseline was 1318, 1045 and 659 us; step 1, the wrapped line, gave 1192, 954 and 627 us, the pan steps are inside
+its noise, step 3, the fades, and step 4, the loop over the particles, took off the rest); particles of 64 samples (churn) add 35 % at 64
+taps; the Mac is about 30 times faster. The steps and their figures are in `documentation/Particklelay/README.md`
+(performance here is statistics only). The 16 and 32 tap settings are the ones to
+start from on the device.
 
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 14.9 | 14.7 to 15.0 |
-| preset Dense cloud | 25.9 | 25.8 to 26.2 |
-| preset Sparse | 7.9 | 7.8 to 8.1 |
-| defaults, 8 taps | 9.4 | 9.2 to 9.4 |
-| defaults, 64 taps | 47.0 | 46.6 to 47.0 |
-| defaults, 64 taps, filters on | 48.2 | 48.2 to 48.5 |
-| Reverse, 64 taps | 46.2 | 45.8 to 46.5 |
-| Pitch layers, 64 taps | 47.0 | 47.0 to 47.4 |
-| Chaos, 64 taps, X 100, Y 0 (grains of 5 ms) | 37.0 | 36.8 to 37.0 |
-| silent input, defaults | 5.0 | 4.5 to 5.4 |
+| defaults | 9.5 | 9.4 to 9.8 |
+| preset Dense cloud | 17.3 | 17.2 to 17.3 |
+| preset Sparse | 4.6 | 4.5 to 4.9 |
+| defaults, 8 taps | 5.6 | 5.3 to 5.7 |
+| defaults, 64 taps | 32.8 | 32.6 to 32.9 |
+| defaults, 64 taps, filters on | 33.9 | 33.9 to 34.0 |
+| Reverse, 64 taps | 31.7 | 31.6 to 31.8 |
+| Pitch layers, 64 taps | 32.6 | 32.5 to 32.9 |
+| Chaos, 64 taps, X 100, Y 0 (grains of 5 ms) | 27.6 | 27.6 to 27.8 |
+| silent input, defaults | 3.8 | 2.4 to 4.5 |
 
-Memory: the plugin allocates 3114 kB when it is created (at 48 kHz, peak 6122 kB, nothing while it runs; counted by its memory probe on 2026-12-21); the binary is 363 kB. Xruns while processing: 0.
+Memory: the plugin allocates 3116 kB when it is created (at 48 kHz, peak 6126 kB, nothing while it runs; counted by its memory probe on 2026-12-22); the binary is 367 kB. Xruns while processing: 0.
 
-Measured 2026-12-21 with tools/jp.py perf: plugin 0.1.0, commit 0abe681+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-22 with tools/jp.py perf: plugin 0.1.0, commit b75ac44+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

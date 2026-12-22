@@ -1,8 +1,8 @@
 {
   "plugin": "particklelay",
   "version": "0.1.0",
-  "date": "2026-12-21",
-  "commit": "0abe681+changes",
+  "date": "2026-12-22",
+  "commit": "b75ac44+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,70 +13,70 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 14.87,
-      "min": 14.72,
-      "max": 15.03
+      "median": 9.48,
+      "min": 9.37,
+      "max": 9.75
     },
     {
       "settings": "preset Dense cloud",
-      "median": 25.95,
-      "min": 25.77,
-      "max": 26.17
+      "median": 17.27,
+      "min": 17.2,
+      "max": 17.31
     },
     {
       "settings": "preset Sparse",
-      "median": 7.92,
-      "min": 7.8,
-      "max": 8.05
+      "median": 4.6,
+      "min": 4.49,
+      "max": 4.93
     },
     {
       "settings": "defaults, 8 taps",
-      "median": 9.43,
-      "min": 9.22,
-      "max": 9.43
+      "median": 5.63,
+      "min": 5.35,
+      "max": 5.66
     },
     {
       "settings": "defaults, 64 taps",
-      "median": 46.97,
-      "min": 46.62,
-      "max": 47.0
+      "median": 32.76,
+      "min": 32.58,
+      "max": 32.87
     },
     {
       "settings": "defaults, 64 taps, filters on",
-      "median": 48.22,
-      "min": 48.18,
-      "max": 48.52
+      "median": 33.93,
+      "min": 33.88,
+      "max": 34.03
     },
     {
       "settings": "Reverse, 64 taps",
-      "median": 46.25,
-      "min": 45.83,
-      "max": 46.53
+      "median": 31.7,
+      "min": 31.57,
+      "max": 31.75
     },
     {
       "settings": "Pitch layers, 64 taps",
-      "median": 47.03,
-      "min": 47.02,
-      "max": 47.38
+      "median": 32.6,
+      "min": 32.53,
+      "max": 32.9
     },
     {
       "settings": "Chaos, 64 taps, X 100, Y 0 (grains of 5 ms)",
-      "median": 36.97,
-      "min": 36.75,
-      "max": 37.02
+      "median": 27.6,
+      "min": 27.55,
+      "max": 27.77
     },
     {
       "settings": "silent input, defaults",
-      "median": 5.02,
-      "min": 4.48,
-      "max": 5.37
+      "median": 3.75,
+      "min": 2.4,
+      "max": 4.5
     }
   ],
   "memory_kb": {
-    "allocated": 3114.5,
-    "peak": 6122.4,
-    "counted": "2026-12-21",
-    "binary": 363
+    "allocated": 3116.1,
+    "peak": 6125.5,
+    "counted": "2026-12-22",
+    "binary": 367
   },
   "xruns": 0
 }

@@ -19,6 +19,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "dsp/Numbers/Approximation.h"
 #include "lv2/PedalServices.h"
 #include "plugins/particklelay/ParticklelayPedal.h"
 #include "tests/unit/TestHelpers.h"
@@ -33,7 +34,9 @@ namespace
 
 constexpr float c_rate{48000.0f};
 constexpr uint32_t c_block{128};
-const float c_centre = static_cast<float>(std::cos(c_pi / 4.0));
+/// The gains of the engine at the centre by its polynomials (0.70710678 exactly).
+const float c_centre = Approximation::remezCosP4<Approximation::DomainMinusOneToOne>(0.5f);
+const float c_centreRight = Approximation::remezSinP3<Approximation::DomainMinusOneToOne>(0.5f);
 
 struct WorkerStub
 {
@@ -238,7 +241,7 @@ TEST(ParticklelayPedal, AParticleArrivesAtItsDistanceAndIsLouderThanNothing)
     }
     EXPECT_EQ(arrival, 20000u + 4800u);
     EXPECT_NEAR(best, c_centre, 1.0e-4f);
-    EXPECT_NEAR(std::abs(rig.right()[arrival]), c_centre, 1.0e-4f);
+    EXPECT_NEAR(std::abs(rig.right()[arrival]), c_centreRight, 1.0e-4f);
 }
 
 TEST(ParticklelayPedal, DryAndWetAreIndependentLevels)
@@ -351,8 +354,9 @@ TEST(ParticklelayPedal, ANewScriptReplacesTheParticlesThatStillPlayAtOnce)
     {
         EXPECT_NEAR(rig.pedal().engine().distance(tap), 0.2 * static_cast<double>(c_rate), 100.0) << tap;
     }
-    // the second 50 ms hold only the new particles: nothing on the left
-    EXPECT_LT(peak(rig.left(), 2400, rig.left().size()), 1.0e-6f);
+    // the second 50 ms hold only the new particles: nothing on the left but what the cosine polynomial leaves at the
+    // hard right pan (6e-4 of the particle, 3.6e-4 here), where an old particle would give about 0.1
+    EXPECT_LT(peak(rig.left(), 2400, rig.left().size()), 2.0e-3f);
     EXPECT_GT(peak(rig.right(), 2400, rig.right().size()), 0.1f);
 }
 
