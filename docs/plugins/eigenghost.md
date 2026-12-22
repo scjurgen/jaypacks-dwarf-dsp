@@ -168,6 +168,8 @@ Suggestions, not measurements:
 - Pre-delay separates the dry note from the reverb: 20 to 40 ms keeps a voice or a guitar
   clear in a large space; 0 puts the reverb right on the note.
 
+**Ducking:** with Dry -60 dB, send both outputs through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the reverb steps back while you play.
+
 ## Silence gate
 
 Silent input and outputs (at or below -80 dBFS) for the pre-delay plus the six diffuser stages at their longest plus the longest tank line plus 0.1 s stop the processing; the input is passed on to the left output, the right gets 0, and the first louder input sample starts it again at that sample. The decay is not in that time: the reverb keeps the gate open until it is below -80 dBFS. A closed gate also stops the modulation and the pitch shifters, so the next sound meets them at another phase (`documentation/SilenceGate/`). Put abGate first in the chain.

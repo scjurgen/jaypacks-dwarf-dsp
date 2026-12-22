@@ -44,9 +44,9 @@ size_t presetIndex(const char* name)
 }
 }
 
-TEST(PoleMixingFilter, TableHasThirtyFiveUniquelyNamedPresets)
+TEST(PoleMixingFilter, TableHasThirtySixUniquelyNamedPresets)
 {
-    EXPECT_EQ(c_poleMixingPresetCount, 35u);
+    EXPECT_EQ(c_poleMixingPresetCount, 36u);
     std::set<std::string> names;
     for (const auto& preset : c_poleMixingPresets)
     {
@@ -59,8 +59,19 @@ TEST(PoleMixingFilter, FindsPresetsByName)
     EXPECT_EQ(findPoleMixingPreset("6 lp(inv)"), 0u);
     EXPECT_EQ(findPoleMixingPreset("4 pole lp"), 3u);
     EXPECT_EQ(findPoleMixingPreset("Bell"), 34u);
+    EXPECT_EQ(findPoleMixingPreset("* 4 pole notch"), 35u);
     EXPECT_EQ(findPoleMixingPreset("no such preset"), c_poleMixingPresetNotFound);
     static_assert(findPoleMixingPreset("2 pole notch") == 9, "lookup works at compile time");
+}
+
+TEST(PoleMixingFilter, TheFourPoleNotchIsTheTwoPoleNotchTwice)
+{
+    const size_t two = presetIndex("2 pole notch");
+    const size_t four = presetIndex("* 4 pole notch");
+    for (const double frequency : {50.0, 300.0, 700.0, 1500.0, 6000.0})
+    {
+        EXPECT_NEAR(theoryDb(four, frequency), 2.0 * theoryDb(two, frequency), 1e-6) << frequency;
+    }
 }
 
 TEST(PoleMixingFilter, ProcessMatchesTheoryForEveryPreset)
@@ -131,7 +142,8 @@ TEST(PoleMixingFilter, ResponseFamiliesHaveTheirShape)
             }
             EXPECT_LT(minimum, -20.0) << p.name;
             EXPECT_GT(low, -2.0) << p.name;
-            EXPECT_GT(top, -2.0) << p.name;
+            // the digital one pole costs a notch some level at the top, the 4 pole notch twice that of the 2 pole one
+            EXPECT_GT(top, -2.5) << p.name;
         }
     }
 }

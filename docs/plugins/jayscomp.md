@@ -95,6 +95,8 @@ Suggestions, not measurements:
 - Release: 100 to 400 ms for playing; short releases on low strings distort.
 - Blend around 50 % keeps the attack of the dry guitar and lifts the sustain.
 - Ducking: the other source to Side Chain, Detector to Side Chain, Auto Gain off.
+- Ducking a delay or reverb: the Reduction output to [Jays VCA](jaysvca.md), which sits behind the wet signal of the effect.
+- Auto-wah: the Envelope output to the Cutoff CV of [Jays Wah](jayswah.md).
 
 ## Performance on the Dwarf
 

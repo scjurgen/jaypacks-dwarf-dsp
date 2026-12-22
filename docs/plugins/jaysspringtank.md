@@ -87,6 +87,8 @@ Suggestions, not measurements:
 - Directly after the guitar or after another pedal the driver gets less (or more) than in the amp: set Dwell by ear.
   Long Decays and Length +100 % go beyond any real tank: slow, dark, metallic.
 
+**Ducking:** send the `Wet` output through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the reverb steps back while you play.
+
 ## Silence gate
 
 Silent input and outputs (at or below -80 dBFS) for 0.1 s stop the processing; the input is passed on to Out, Wet gets 0, and the first louder input sample starts it again at that sample. The tank's tail keeps the gate open by itself (the outputs are measured too) until it is below -80 dBFS (`documentation/SilenceGate/`). Put abGate first in the chain: a guitar with its volume off is noise at about -80 dBFS, which keeps the gate open.

@@ -1,0 +1,42 @@
+{
+  "name": "jayswah",
+  "displayname": "Jays Wah",
+  "status": "alpha",
+  "plugintype": "FilterPlugin",
+  "color": "Wah",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Resonant four pole filter swept by a control voltage (envelope filter) or by a MIDI controller",
+  "description": [
+    "A resonant four pole filter whose frequency moves from Start to Stop; Stop below Start sweeps downwards. Start and Stop are the frequencies of the resonance peak.",
+    "Control picks what moves it. CV: a voltage of 0 to 10 V, for an auto-wah the Envelope output of Jays Comp. CV at Start and CV at Stop are the voltages at the two ends of the sweep. Sweep: the Sweep control, 0 to 127; assign a MIDI controller to it (MIDI learn), 0 is Start and 127 is Stop.",
+    "Taper bends the way from Start to Stop: in equal Hz (Linear, Square, Square Root) or in equal ratios (the Log tapers). Filter Type: Lowpass, Highpass, Bandpass, Notch or Phaser, all four pole.",
+    "Resonance 100 % is the edge of self oscillation; the control voltage never changes it. The loudness is compensated for the resonance, Level sets the output. There is no envelope follower inside: without a control voltage it is a wah under your controller."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "cv-ports-in": [
+    {"name": "Cutoff CV", "symbol": "cvCutoff", "minimum": 0, "maximum": 10}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Start", "symbol": "start", "default": 300, "minimum": 50, "maximum": 8000, "unit": "hz", "property": "logarithmic"},
+    {"hasUI": 1, "display": "Stop", "symbol": "stop", "default": 2500, "minimum": 50, "maximum": 8000, "unit": "hz", "property": "logarithmic"},
+    {"hasUI": 1, "display": "Resonance", "symbol": "resonance", "default": 70, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Sweep", "symbol": "sweep", "default": 0, "minimum": 0, "maximum": 127},
+    {"hasUI": 1, "display": "Level", "symbol": "level", "default": 0, "minimum": -24, "maximum": 24, "unit": "db"},
+    {"hasUI": 0, "display": "Control", "symbol": "source", "default": 0, "property": "enumeration", "listitems": ["CV", "Sweep"]},
+    {"hasUI": 0, "display": "Taper", "symbol": "taper", "default": 1, "property": "enumeration", "listitems": ["Linear", "Log", "Log Slow Start", "Log Fast Start", "Log S", "Square", "Square Root"]},
+    {"hasUI": 0, "display": "Filter Type", "symbol": "type", "default": 2, "property": "enumeration", "listitems": ["Lowpass", "Highpass", "Bandpass", "Notch", "Phaser"]},
+    {"hasUI": 0, "display": "CV at Start", "symbol": "cvStart", "default": 3, "minimum": 0, "maximum": 10},
+    {"hasUI": 0, "display": "CV at Stop", "symbol": "cvStop", "default": 7, "minimum": 0, "maximum": 10}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysWahPedal",
+    "INCLUDE": "plugins/jayswah/JaysWahPedal.h"
+  }
+}

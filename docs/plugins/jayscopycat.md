@@ -110,6 +110,8 @@ Switches and settings (reachable in mod-ui, assignable to the footswitches and k
 Ports: In (mono), Return (mono), Out L, Out R, Send (mono). Stereo: the wet is decorrelated, and Width scales how far
 left and right differ; at 0 both outputs carry the same wet. No MIDI. No wobble.
 
+**Ducking:** send the wet alone (the `Send` output without the Loop FX, or Mix 100 %) through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the echoes step back while you play.
+
 ## Presets
 
 Made up, for the author to adjust. None of them sets Hold or the tempo; all leave Feed at 0.

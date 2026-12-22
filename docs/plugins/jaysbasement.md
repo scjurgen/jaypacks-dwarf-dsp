@@ -38,6 +38,8 @@ plugin reports no latency port: a host would move the dry signal too.
 Pitch glides (5 ms, so the knob or a pedal assigned to it works as a whammy), the delay glides (100 ms), so changing it bends the pitch while it moves. Switching Economy
 fades the shifted signal out, starts the other vocoder and fades in again.
 
+**Ducking:** send the `Wet` output through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the shifted signal steps back while you play.
+
 ## Presets
 
 | Preset | Pitch | Delay | Dry, Wet |

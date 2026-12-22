@@ -30,6 +30,8 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Copycat | jayscopycat | done | below |
 | Particklelay | particklelay | built and measured on the Dwarf; listening open | below |
 | Jays Comp | jayscomp | done | below |
+| Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
+| Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 
 ## Active plans
 
@@ -392,6 +394,37 @@ Decided from measurements, differing from the plan: the auto gain's reference is
 made a guitar 9 to 11 dB louder), and the default threshold -30 dB, not -24. The detector window stays at 1 ms; 2 ms
 is the alternative should low notes at short releases turn out too rough.
 
+### Jays VCA
+
+A stereo gain steered by a control voltage through a curve of three gains, so that the wet signal of a delay or reverb
+can be ducked by Jays Comp without a CV input in every effect (plan of 2026-12-22; `docs/plugins/jaysvca.md`, charts
+`documentation/JaysVca/`).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | `dsp/Numbers/ThreePointCurve.h` (monotone cubic through three points) and `JaysVcaPedal`, with unit tests | done |
+| 2 | Blueprint and host tests | done |
+| 3 | Explore program and charts | done |
+| 4 | Listening build on the Dwarf, behind a delay: the author's listening | installed; listening open |
+| 5 | Device test (`test_jaysvca.py`) and performance (1.1 points) | done |
+| 6 | Documentation and definition of done | done except the listening |
+
+### Jays Wah
+
+A resonant four pole filter swept between two frequencies by a control voltage (auto-wah with Jays Comp's Envelope) or
+a MIDI controller (plan of 2026-12-22; `docs/plugins/jayswah.md`, charts `documentation/JaysWah/`).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Research: the published sweep of a classic wah; on the Dwarf MIDI learn onto a 0 to 127 control; Jays Comp's envelope voltage for a guitar | done |
+| 2 | `dsp/Numbers/Taper.h` and the "4 pole notch" mix in the pole mixing table, with tests | done |
+| 3 | Explore program and charts; the resonance compensation measured from guitar recordings | done |
+| 4 | `JaysWahPedal` with unit tests | done |
+| 5 | Blueprint and host tests | done |
+| 6 | Listening build on the Dwarf: the author's listening (tone of the five types, default sweep and CV range) | installed; listening open |
+| 7 | Device test (`test_jayswah.py`: CV from Jays Comp, a CC by MIDI learn) and performance (2.1 points) | done |
+| 8 | Documentation and definition of done | done except the listening |
+
 ## Next
 
 - Jays SpringTank: the kick from outside through a CV input port (`cv-ports-in`, `docs/plugin-json.md`; the
@@ -412,7 +445,7 @@ is the alternative should low notes at short releases turn out too rough.
   milestone 8) and the DoD items (references).
 - More plugins; each gets its page with techniques, a performance measurement and, when it
   has a pedal face, a snapshot.
-- Effect coverage (`docs/effects-coverage.md`): the classic effects against the plugins. Uncovered, for the author to pick from: a slicer (asked for by the author, 2026-12-21), a flanger, an envelope filter, drive pedals, a gate and EQ.
+- Effect coverage (`docs/effects-coverage.md`): the classic effects against the plugins. Uncovered, for the author to pick from: a slicer (asked for by the author, 2026-12-21), a flanger, drive pedals, a gate and EQ.
 - Morphexsynth round robin: instead of the same start phase for every note (step 2 above), the start phase of the oscillators
   could be spread in a controlled range, for example +-30 degrees, taking the voices in turn (or the notes of one pitch in
   turn), so that repeated notes of one pitch differ slightly and add up less coherently, the way a sampler's round robin does;

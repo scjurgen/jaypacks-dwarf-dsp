@@ -351,7 +351,8 @@ def cmd_deploy(plugins, unload):
 
 
 # plugins a device test needs beside siggen, meter and the plugin under test
-TEST_HELPERS = {"rotorhorn": ["rotormotor"], "rotordrum": ["rotormotor"]}
+TEST_HELPERS = {"rotorhorn": ["rotormotor"], "rotordrum": ["rotormotor"], "jaysvca": ["jayscomp"],
+                "jayswah": ["jayscomp"]}
 
 
 def cmd_test_device(plugin, build, no_deploy, restore, steps=None, mute=False):

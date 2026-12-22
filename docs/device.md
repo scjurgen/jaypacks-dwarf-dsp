@@ -94,6 +94,11 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   also lists `system:midi_capture_14` and its connections, which made the test sender believe it was already
   connected to the merger (it sent nothing: all 46 checks of the first morphexsynth device run saw silence).
   `modui.jack_connected()` reads the whole listing and counts only the lines below the port.
+- **A controller on a knob of a plugin without MIDI** (measured 2026-12-22 with jayswah's Sweep): mod-ui's MIDI learn
+  (addressing the port with the actuator `/midi-learn`) takes the next control change and maps channel and number onto
+  the port over the given range (`midi_map` on the websocket); 127 arrives as 127. Addressing the port directly with
+  `/midi-custom_Ch.1_CC#11` answers `false`. `modui.midi_send()` is enough to drive it in a test, without a connection
+  in the graph.
 - **A plugin's MIDI input** (an LV2 atom port that supports `midi:MidiEvent`) becomes the JACK
   port `effect_<N>:<symbol>`. mod-ui lists it under `ports.midi.input`. mod-host maps
   `midi:MidiEvent` with the `urid:map` it gives the plugin, so the adapter's id matches the

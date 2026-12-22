@@ -76,6 +76,8 @@ Suggestions, not measurements:
   signal is then on the left output only.
 - With pitch shifters or delays, set their own dry signal to zero: the aux should carry the effect only.
 
+**Ducking:** with Dry -60 dB, send both outputs through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the reverb steps back while you play.
+
 ## Silence gate
 
 As eigenghost: all inputs (the aux too) and both outputs at or below -80 dBFS for the hold time stop the processing,

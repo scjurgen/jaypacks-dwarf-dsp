@@ -47,7 +47,8 @@ struct PoleMixingPreset
 // clang-format off
 /// Mix table. Entries 0..14 are the 15 filter modes of the Oberheim Xpander / Matrix-12 in
 /// manual order, entry 15 repeats entry 11 with different resonance shaping, entries whose
-/// name starts with '*' are additions.
+/// name starts with '*' are additions. "* 4 pole notch", the last one, is the 2 pole notch applied twice,
+/// (1 - 2 L + 2 L^2)^2; new rows go at the end, so that the indices in use keep their meaning.
 /// @see https://electricdruid.net/multimode-filters-part-2-pole-mixing-filters
 inline constexpr PoleMixingPreset c_poleMixingPresets[] = {
     {0,    {-1,   0,    0,    0},    1.0f,   0.5f,  "6 lp(inv)",                     PM_OBERHEIM | PM_LOWPASS},
@@ -85,6 +86,7 @@ inline constexpr PoleMixingPreset c_poleMixingPresets[] = {
     {1,    {4,    12,   16,   8},    1.4f,   0.0f,  "* Double Notch C (Dixon)",      PM_MIXED},
     {0.75f,{3,    10.5f,15,   7.5f}, 1.4f,   0.0f,  "* Double Notch D",              PM_MIXED},
     {1,    {0,    4,    8,    4},    1.0f,   0.0f,  "Bell",                          PM_BANDPASS},
+    {1,    {4,    8,    8,    4},    2.0f,   0.0f,  "* 4 pole notch",                PM_NOTCH},
 };
 // clang-format on
 

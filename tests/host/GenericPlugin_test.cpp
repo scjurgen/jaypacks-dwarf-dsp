@@ -355,6 +355,13 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jayswah's noise on the CV input stays below CV at Start, so the sweep rests at Start: Stop, Taper, Sweep
+        // and the Control switch cannot show (tests/host/JaysWah_test.cpp drives the CV and the switch)
+        if (m_bundle.uri.find("/jayswah") != std::string::npos &&
+            (port.symbol == "stop" || port.symbol == "taper" || port.symbol == "sweep" || port.symbol == "source"))
+        {
+            continue;
+        }
         const bool useMinimum = port.defaultValue - port.minimum > port.maximum - port.defaultValue;
         Instance instance(m_library->descriptor(), m_bundle, 48000.0);
         instance.setControl(port.symbol, useMinimum ? port.minimum : port.maximum);

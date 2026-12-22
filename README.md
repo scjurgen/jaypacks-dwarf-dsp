@@ -218,6 +218,34 @@ Page: `docs/plugins/jayscomp.md`, charts: `documentation/JaysComp/`
 
 <br clear="left">
 
+### Jays VCA
+
+<a href="docs/plugins/jaysvca.md"><img src="docs/plugins/images/jaysvca.png" width="131" alt="jaysvca in mod-ui" align="left" hspace="12"></a>
+
+A stereo gain steered by a control voltage, through a smooth curve of three gains (at the start, middle and end of the
+voltage range), with a Smooth time. Behind the wet signal of a delay or reverb and fed by Jays Comp's Gain Reduction
+output it ducks the effect while you play.
+
+Page: `docs/plugins/jaysvca.md`, charts: `documentation/JaysVca/`
+
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysvca`); listening is open.
+
+<br clear="left">
+
+### Jays Wah
+
+<a href="docs/plugins/jayswah.md"><img src="docs/plugins/images/jayswah.png" width="156" alt="jayswah in mod-ui" align="left" hspace="12"></a>
+
+A resonant four pole filter swept from Start to Stop by a control voltage (an auto-wah with the Envelope output of Jays
+Comp) or by a MIDI controller: Resonance and Level on the face, seven taper curves and five filter types (lowpass,
+highpass, bandpass, notch, phaser) in the settings.
+
+Page: `docs/plugins/jayswah.md`, charts: `documentation/JaysWah/`
+
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayswah`); listening is open.
+
+<br clear="left">
+
 ### Jays Basement
 
 <a href="docs/plugins/jaysbasement.md"><img src="docs/plugins/images/jaysbasement.png" width="131" alt="jaysbasement in mod-ui" align="left" hspace="12"></a>
@@ -416,6 +444,8 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
 | `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
 | `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
+| `jaysvca` | 0.1.0 | 2 % (silent input, defaults) | 0.4 kB | 14 kB |
+| `jayswah` | 0.1.0 | 3 % (silent input, defaults) | 0.6 kB | 22 kB |
 | `jplr4` | 0.1.0 | 2 % (defaults) | 20 kB | 18 kB |
 | `khansvoice` | 0.1.0 | 26 % (preset Detune Echo) | 4774 kB | 98 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
@@ -489,7 +519,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysvca`, `jayswah`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

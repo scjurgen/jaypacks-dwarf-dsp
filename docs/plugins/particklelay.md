@@ -119,6 +119,8 @@ hold 512 and 1024; what the worker and the queues do at that rate is measured in
 Presets: "Dense cloud" (Dense cloud, 32 taps, X 50, Y 50, Wet 60) and "Sparse" (Occasional, 8 taps, X 70, Y 90, Wet 50,
 lowpass 8 kHz, highpass 100 Hz).
 
+**Ducking:** with Dry 0 %, send both outputs through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the particles step back while you play.
+
 ## Cost
 
 Measured on the Dwarf for the engine alone (`documentation/Particklelay/ParticklelayBench.cpp`, per block of 128 frames,

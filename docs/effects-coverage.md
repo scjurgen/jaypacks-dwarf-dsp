@@ -63,8 +63,8 @@ are quoted there with their measurements.
 
 | Effect | Classic | Here | Deviation |
 |---|---|---|---|
-| Wah | Resonant bandpass swept by a foot treadle | Ship Ahoy (`shipahoy`): bandpass 6 and 12 dB in its 15 pole-mixing types, the frequency steered by X from an expression pedal or MIDI with a script that holds the note `GetX()` says ("playing the frequency") | No dedicated treadle script is shipped (the page names it as something a user script does); the filter frequency is set by the peak (self-oscillation tuning), so a lowpass sounds darker than the note |
-| Auto-wah / envelope filter | Filter frequency driven by the input level | Not covered as a level follower. Ship Ahoy "Slow drift" is described as "auto-wah-like" but is a drift, not an envelope follower; Follow and Answer follow pitch | `dsp/Analysis/EnvelopeFollower.h` exists but no plugin sweeps a filter with it |
+| Wah | Resonant bandpass swept by a foot treadle | Jays Wah (`jayswah`) with a MIDI controller on Sweep: four pole resonant filter from Start to Stop, seven tapers, five types. Ship Ahoy (`shipahoy`): bandpass 6 and 12 dB in its 15 pole-mixing types, the frequency steered by X from an expression pedal or MIDI with a script that holds the note `GetX()` says ("playing the frequency") | No treadle of its own and no inductor model: the Dwarf's expression input or a MIDI controller moves it |
+| Auto-wah / envelope filter | Filter frequency driven by the input level | Jays Wah (`jayswah`) with the Envelope output of Jays Comp on its CV input | Two plugins instead of one: the follower is Jays Comp's detector, so attack and release are set there, and Start and Stop may lie either way round |
 | Sample and hold filter | Random voltage sampled by a clock sets a filter | Ship Ahoy Hop script: the classic Ship Ahoy sound of Zappa (random hop on every step of a tempo clock, resonance up) | Pole-mixing filter types (the Oberheim Xpander set with additions); also sequences, trills, answers, echoes |
 | Step filter / sequenced filter | Filter steps through a pattern | Ship Ahoy Sequence, Alternating, Toggle trill scripts | Patterns are scripts |
 | Equalizer | Graphic or parametric bands | Not covered as a plugin. The Biquad, BiquadCascade, Chebyshev, One-pole blocks exist | Tone controls exist only inside amps (Twin, Bman) as the real tone stack with component values |
@@ -80,7 +80,8 @@ are quoted there with their measurements.
 | Noise gate | Mutes below a threshold | Not covered as a plugin. Jays Chorus has an internal silence gate that stops processing after 0.1 s below -80 dBFS (a power saver, not an effect) | |
 | Limiter, expander, sustainer | | Not covered | |
 | Slicer (extreme tremolo, rhythmic gate) | Gain steps through a sequenced on/off or level pattern at note values of the tempo, with attack/release smoothing, often with a pattern editor | Not covered. Nearest: Dissanova Gate script (one pulse per cycle, cycle length from a bar down to a 32nd, duty from half to a twentieth of the cycle, tempo-synced); Chronochroma taps with levels; MIDI Script can sequence notes | The gate has one pulse shape per cycle, not a per-step pattern, no per-step level, no smoothing time, and it is a ring-modulator carrier with the filters around it, so the input is also band-limited. See "Gaps" |
-| Volume pedal / boost | Gain | Level knobs on most plugins | No stand-alone plugin |
+| Volume pedal / boost | Gain | Level knobs on most plugins; Jays VCA (`jaysvca`), a stereo gain steered by a control voltage, for ducking and swells | A CV input, not a treadle |
+| Ducking delay / reverb | The effect steps back while you play and comes up in the pauses | Jays VCA (`jaysvca`) behind the wet signal of a delay or reverb, steered by the Gain Reduction output of Jays Comp (`docs/plugins/jaysvca.md`) | Two extra plugins around the effect instead of a switch in it; any effect with a wet-only output or Dry off |
 
 ## 7. Distortion, amps and cabinets
 
@@ -115,10 +116,9 @@ The table above holds each row's reasoning. Here only the rows that are not cove
    and rate, probably the same plugin as the slicer in a lower setting, with a sync to the board tempo.
 3. **Flanger.** Not covered. Chorus delay without feedback is no flanger; the swept short comb with regeneration is
    missing.
-4. **Envelope filter (auto-wah) with a level follower.** The follower and the filter exist; the join does not.
-5. **Overdrive, distortion, fuzz pedals.** Only inside amp models.
-6. **Stand-alone noise gate, EQ.** The blocks exist (gate, biquads); no plugin of their own.
-7. **Auto-pan, vibrato, frequency shifter, bit crusher, tuner, IR loader.** Not covered.
+4. **Overdrive, distortion, fuzz pedals.** Only inside amp models.
+5. **Stand-alone noise gate, EQ.** The blocks exist (gate, biquads); no plugin of their own.
+6. **Auto-pan, vibrato, frequency shifter, bit crusher, tuner, IR loader.** Not covered.
 
 Rows that are covered but differ from the classic form on purpose (Particklelay as a delay of particles, Ship Ahoy as a phaser with notch mixes, Jays Basement
 as a whammy with one octave, Eigenghost as the shimmer, Dissanova and Ship Ahoy steered by scripts, the modular rotary)

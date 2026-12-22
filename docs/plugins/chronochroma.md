@@ -221,6 +221,8 @@ Suggestions, not measurements:
 - Feedback near 100 % with a short Fb Time builds up quickly and reaches the clamp: hold the
   input back (Input) or keep Feedback below 90 % for long tails.
 
+**Ducking:** with Mix 100 %, send both outputs through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the effect steps back while you play.
+
 ## Silence gate
 
 Silent input and outputs (at or below -80 dBFS) for the longest delay of a tap or of the feedback head at the set tempo plus 0.1 s (8.1 s for four taps of 1/1 at 120 bpm) stop the processing; the input is passed on to the left output, the right gets 0, and the first louder input sample starts it again at that sample. The repeats keep the gate open by themselves while they are audible; at feedback 100 % the line holds its level and the gate stays open (`documentation/SilenceGate/`). MIDI is handled while the gate is closed. Put abGate first in the chain.

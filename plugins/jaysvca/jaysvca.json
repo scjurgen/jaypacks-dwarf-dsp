@@ -1,0 +1,40 @@
+{
+  "name": "jaysvca",
+  "displayname": "Jays VCA",
+  "status": "alpha",
+  "plugintype": "UtilityPlugin",
+  "color": "Mixer",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Stereo gain steered by a control voltage through a curve of three points, for ducking a wet signal",
+  "description": [
+    "A stereo gain that follows a control voltage of 0 to 10 V. Gain at Start, Mid and End are the gains at the start, the middle and the end of the voltage range; a smooth curve goes through the three without leaving them. Three points on a line give a straight line.",
+    "Made to duck the wet signal of a delay or reverb: cable the Gain Reduction output of Jays Comp to CV and put Jays VCA behind the pure wet output of the effect. The defaults (0, -15, -30 dB) lower the wet by as much as Jays Comp compresses. 0, 0, -30 ducks only when you play hard; -60, -15, 0 with the Envelope output of Jays Comp makes a swell.",
+    "Smooth is the time the gain takes to move to a new value, the same downwards and upwards. CV at Start and CV at End pick the part of the voltage range the curve covers; CV at End may lie below CV at Start. At -60 dB the output is silent.",
+    "With nothing at CV the gain is Gain at Start; at 0 dB the signal passes unchanged."
+  ],
+  "audio-ports-in": [
+    {"name": "In L", "symbol": "inL"},
+    {"name": "In R", "symbol": "inR"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out L", "symbol": "outL"},
+    {"name": "Out R", "symbol": "outR"}
+  ],
+  "cv-ports-in": [
+    {"name": "CV", "symbol": "cv", "minimum": 0, "maximum": 10}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Gain at Start", "symbol": "start", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 1, "display": "Gain at Mid", "symbol": "mid", "default": -15, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 1, "display": "Gain at End", "symbol": "end", "default": -30, "minimum": -60, "maximum": 12, "unit": "db"},
+    {"hasUI": 1, "display": "Smooth", "symbol": "smooth", "default": 1, "minimum": 1, "maximum": 2000, "unit": "ms", "property": "logarithmic"},
+    {"hasUI": 0, "display": "CV at Start", "symbol": "cvStart", "default": 0, "minimum": 0, "maximum": 10},
+    {"hasUI": 0, "display": "CV at End", "symbol": "cvEnd", "default": 10, "minimum": 0, "maximum": 10}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysVcaPedal",
+    "INCLUDE": "plugins/jaysvca/JaysVcaPedal.h"
+  }
+}
