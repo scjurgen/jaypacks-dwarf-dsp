@@ -104,6 +104,13 @@ def check_bundle(bundle):
     for relative in sorted(used):
         if not (resources / relative).is_file():
             problems.append(f"stylesheet image {relative} is missing")
+    script = re.search(r"modgui:javascript <([^>]+)>", ttl)
+    if script:
+        named["javascript"] = bundle / script.group(1)
+        if not named["javascript"].is_file():
+            problems.append(f"javascript {named['javascript'].name} is missing")
+        elif not any(f"'{symbol}'" in named["javascript"].read_text(encoding="ascii") for symbol in monitored):
+            problems.append("the script shows no monitored output")
     used |= {path.relative_to(resources).as_posix() for path in named.values()}
     for path in sorted(resources.rglob("*")):
         if path.is_file() and path.relative_to(resources).as_posix() not in used:

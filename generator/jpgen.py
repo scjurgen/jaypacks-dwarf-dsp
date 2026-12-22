@@ -87,6 +87,11 @@ KNOB_ROWS = {1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [3, 2], 6: [3, 3]}
 FOOTSWITCH_SIZE = 64
 TITLE_HEIGHT = 26.0
 BRAND_HEIGHT = 14.0
+METER_HEIGHT = 10.0             # the bar of a meter, between the title and the footswitch
+METER_LEFT = 56                 # its left end: the label stands before it
+METER_RIGHT = 40                # the distance of its right end to the face's right edge
+METER_KEYS = {"symbol", "label"}
+METER_LABEL_MAX = 8
 PORTS_TOP = 50                  # top of the audio jacks (old stylesheet)
 JACK_HEIGHT = 56                # a jack's box and the gap to the next one (mod-ui pedals.css)
 JACK_GAP = 13
@@ -130,17 +135,34 @@ def knob_positions(count, width):
     return knobs
 
 
-def lower_layout():
-    """Lower area, spread evenly from top to bottom: title (centre y), footswitch (top,
-    whole pixels for the stylesheet), brand (centre y)."""
+def lower_layout(meter=False):
+    """Lower area, spread evenly from top to bottom: title (centre y), with `meter` the bar of
+    a meter (top, whole pixels), footswitch (top, whole pixels for the stylesheet), brand
+    (centre y)."""
     top, bottom = LOWER_AREA
-    items = [TITLE_HEIGHT, FOOTSWITCH_SIZE, BRAND_HEIGHT]
+    items = [TITLE_HEIGHT] + ([METER_HEIGHT] if meter else []) + [FOOTSWITCH_SIZE, BRAND_HEIGHT]
     gap = (bottom - top - sum(items)) / (len(items) + 1)
     title = top + gap
-    footswitch = title + TITLE_HEIGHT + gap
+    meter_top = title + TITLE_HEIGHT + gap
+    footswitch = meter_top + (METER_HEIGHT + gap if meter else 0.0)
     brand = footswitch + FOOTSWITCH_SIZE + gap
-    return {"title_y": title + TITLE_HEIGHT / 2, "footswitch_top": round(footswitch),
-            "brand_y": brand + BRAND_HEIGHT / 2, "divider_y": DIVIDER_Y}
+    layout = {"title_y": title + TITLE_HEIGHT / 2, "footswitch_top": round(footswitch),
+              "brand_y": brand + BRAND_HEIGHT / 2, "divider_y": DIVIDER_Y}
+    if meter:
+        layout["meter_top"] = round(meter_top)
+    return layout
+
+
+def meter_box(width):
+    """(left, top, width, height) in face pixels of the meter bar on a face `width` wide."""
+    return METER_LEFT, lower_layout(True)["meter_top"], width - METER_LEFT - METER_RIGHT, int(METER_HEIGHT)
+
+
+def meter_port(desc):
+    """The control output the face meter shows, or None."""
+    if "meter" not in desc:
+        return None
+    return next(port for port in desc["ports-control-out"] if port["symbol"] == desc["meter"]["symbol"])
 
 
 KNOB_CLASSES = ["mod-no-knobs", "mod-one-knob", "mod-two-knobs", "mod-three-knobs", "mod-four-knobs",
@@ -149,9 +171,9 @@ KNOB_CLASSES = ["mod-no-knobs", "mod-one-knob", "mod-two-knobs", "mod-three-knob
 TOP_KEYS = {"name", "displayname", "status", "plugintype", "color", "major", "minor", "micro",
             "shortdescription", "description", "audio-ports-in", "audio-ports-out", "ports-control",
             "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker", "silence-tail", "cv-ports-in",
-            "cv-ports-out"}
+            "cv-ports-out", "meter"}
 TOP_REQUIRED = TOP_KEYS - {"presets", "status", "ports-control-out", "midi-in", "midi-out", "worker",
-                           "silence-tail", "cv-ports-in", "cv-ports-out"}
+                           "silence-tail", "cv-ports-in", "cv-ports-out", "meter"}
 MAX_SILENCE_TAIL = 10.0  # seconds
 # the MIDI input port (an atom sequence that supports midi:MidiEvent) comes after the control outputs, the MIDI
 # output port after it
@@ -417,6 +439,13 @@ def validate(desc):
             check_value(f"{where}.values.{symbol}", by_symbol[symbol], value)
 
     check_keys("CPP", desc["CPP"], CPP_KEYS, CPP_KEYS)
+    if "meter" in desc:
+        check_keys("meter", desc["meter"], METER_KEYS, METER_KEYS)
+        if desc["meter"]["symbol"] not in [port["symbol"] for port in outputs]:
+            raise ValidationError("meter.symbol: the symbol of a control output (ports-control-out)")
+        check_ascii("meter.label", desc["meter"]["label"])
+        if not desc["meter"]["label"] or len(desc["meter"]["label"]) > METER_LABEL_MAX:
+            raise ValidationError(f"meter.label: 1 to {METER_LABEL_MAX} characters")
     if not CLASS_RE.match(desc["CPP"]["CLASS_NAME"]):
         raise ValidationError("CPP.CLASS_NAME: a C++ class name")
     if not INCLUDE_RE.match(desc["CPP"]["INCLUDE"]):
@@ -556,13 +585,27 @@ def modgui_files(desc, json_path):
     if outputs:
         ports += " ;\n        modgui:monitoredOutputs " + ",\n            ".join(
             f'[ lv2:symbol "{port["symbol"]}" ]' for port in outputs)
+    meter = meter_port(desc)
+    script = f"modgui/{BINARY_PREFIX}{name}.js"
+    meter_html = ""
+    meter_rules = ""
+    if meter:
+        title = turtle_string(meter["display"])
+        meter_html = f'\n    <div class="mod-meter" title="{title}"><div class="mod-meter-fill"></div></div>'
+        left, top, meter_width, meter_height = meter_box(width)
+        meter_rules = render("modgui/meter.css", json_path=json_path, left=left, top=top, width=meter_width,
+                             height=meter_height, accent=COLORS.get(desc["color"], desc["color"]))
     files = {
         "bundle/modgui.ttl": render(
             "modgui.ttl", json_path=json_path, uri=uri_of(desc), html=html, css=css, brand=BRAND,
-            label=turtle_string(desc["displayname"]), model=MODEL, panel=f"{count}-knobs", ports=ports),
+            label=turtle_string(desc["displayname"]), model=MODEL, panel=f"{count}-knobs", ports=ports,
+            javascript=f"\n        modgui:javascript <{script}> ;" if meter else ""),
         "bundle/" + html: render("modgui/icon.html", json_path=json_path, knobs_class=KNOB_CLASSES[count],
-                                 model=MODEL),
+                                 model=MODEL, meter=meter_html),
     }
+    if meter:
+        files["bundle/" + script] = render("modgui/meter.js", json_path=json_path, symbol=meter["symbol"],
+                                           minimum=number(meter["minimum"]), maximum=number(meter["maximum"]))
     # absolute positions: one rule per knob (mod-ui renders the knobs as siblings in the
     # control group, in face-control order)
     knob_rules = "".join(
@@ -573,8 +616,9 @@ def modgui_files(desc, json_path):
         for k, (left, top, size) in enumerate(knob_positions(count, width)))
     files["bundle/" + css] = render(
         "modgui/icon.css", json_path=json_path, width=width, height=height, ports_top=PORTS_TOP,
-        footswitch_left=(width - FOOTSWITCH_SIZE) // 2, footswitch_top=lower_layout()["footswitch_top"],
-        knob_rules=knob_rules, cv_jack_rules=cv_jack_rules(desc))
+        footswitch_left=(width - FOOTSWITCH_SIZE) // 2,
+        footswitch_top=lower_layout(meter is not None)["footswitch_top"], knob_rules=knob_rules,
+        cv_jack_rules=cv_jack_rules(desc), meter_rules=meter_rules)
     return files
 
 

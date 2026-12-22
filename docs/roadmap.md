@@ -29,6 +29,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | References | (all) | planned, not started | below |
 | Jays Copycat | jayscopycat | done | below |
 | Particklelay | particklelay | built and measured on the Dwarf; listening open | below |
+| Jays Comp | jayscomp | done | below |
 
 ## Active plans
 
@@ -369,10 +370,32 @@ release and restart; a missing refresh in `assign()`, a wrong end and ended part
 from a sample inside a fade run; releases that do not set the flag, ignore the pan block or lose the elapsed samples of the run
 fail it). The flag of the per-sample release path never cleared is a speed bug that no test sees.
 
+### Jays Comp
+
+A stand-alone guitar compressor (plan of 2026-12-22; `docs/plugins/jayscomp.md`, charts
+`documentation/JaysComp/`): mono in and out, a side chain input with a switch, CV outputs of the detector envelope and
+the gain reduction, Threshold, Ratio, Knee, Attack, Release, Auto Gain, Level, Blend, a detector Low Cut and a gain
+reduction meter on the face (the `meter` key of the blueprint, `docs/plugin-json.md`).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | `dsp/Dynamics/Compressor.h`: settable knee and mean square window (0 = peak), a gain for a key, the envelope readable; Jays Bman bit identical | done |
+| 2 | Explore program and charts: the detector window (1 ms chosen), auto gain reference, knee, low cut | done |
+| 3 | `JaysCompPedal` with unit tests | done |
+| 4 | Blueprint and host tests | done |
+| 5 | Meter on the face: the generator's `meter` key, looked at in the web UI | done |
+| 6 | Listening build installed on the Dwarf; the author's listening (2026-12-22: works fine) | done |
+| 7 | Device test (`test_jayscomp.py`, `test_jaysbman.py` for the shared block) and performance (`jayscomp` 9.9 points at the defaults, 2.7 with silent input; `jaysbman` 3.0) | done |
+| 8 | Documentation and definition of done | done |
+
+Decided from measurements, differing from the plan: the auto gain's reference is -24 dB detector level, not -12 (which
+made a guitar 9 to 11 dB louder), and the default threshold -30 dB, not -24. The detector window stays at 1 ms; 2 ms
+is the alternative should low notes at short releases turn out too rough.
+
 ## Next
 
 - Jays SpringTank: the kick from outside through a CV input port (`cv-ports-in`, `docs/plugin-json.md`; the
-  Dwarf's CV jacks are not used yet) rather than a second audio input (the author, 2026-12-16).
+  Dwarf has no CV jacks, so the CV comes from another plugin) rather than a second audio input (the author, 2026-12-16).
 - `jp.py`: warn when a bundle in `build-dwarf/bundles/` is older than the generator or its
   templates (siggen and meter went to the device with the modgui from before the drag-handle
   fix until Jays Twin step 3).
@@ -389,7 +412,7 @@ fail it). The flag of the per-sample release path never cleared is a speed bug t
   milestone 8) and the DoD items (references).
 - More plugins; each gets its page with techniques, a performance measurement and, when it
   has a pedal face, a snapshot.
-- Effect coverage (`docs/effects-coverage.md`): the classic effects against the plugins. Uncovered, for the author to pick from: a slicer (asked for by the author, 2026-12-21), a flanger, an envelope filter, drive pedals, a stand-alone compressor, gate and EQ.
+- Effect coverage (`docs/effects-coverage.md`): the classic effects against the plugins. Uncovered, for the author to pick from: a slicer (asked for by the author, 2026-12-21), a flanger, an envelope filter, drive pedals, a gate and EQ.
 - Morphexsynth round robin: instead of the same start phase for every note (step 2 above), the start phase of the oscillators
   could be spread in a controlled range, for example +-30 degrees, taking the voices in turn (or the notes of one pitch in
   turn), so that repeated notes of one pitch differ slightly and add up less coherently, the way a sampler's round robin does;

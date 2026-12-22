@@ -2,7 +2,7 @@
 """Render the modgui images of one plugin from its JSON description.
 
 Writes into <bundle-dir>/modgui/:
-  face.png                  milky casing, knob labels, divider, title, brand
+  face.png                  milky casing, knob labels, divider, title, brand, meter slot
   knobs/boxy/white.png      knob filmstrip: 101 square frames of 191 px, minimum to maximum
   pedals/onoff_white.png    footswitch 64 x 128: top frame bypassed, bottom frame active
   screenshot.png            face with jacks, knobs and footswitch (mod-ui plugin lists)
@@ -459,9 +459,25 @@ def draw_labels(draw, desc, spec=None):
         draw.text((x * OS, y * OS), label, font=font(px * OS, spec), fill=text, anchor="ma")
 
 
+def draw_meter(draw, desc, width, spec=None):
+    """The label of the meter and the slot the stylesheet's fill moves in, with a tick at every fifth of it."""
+    left, top, length, height = jpgen.meter_box(width)
+    text = rgb255(rgb01(STYLE["text"]))
+    middle = (top + height / 2) * OS
+    draw.text(((left - 6) * OS, middle), desc["meter"]["label"], font=font(STYLE["brand_px"] * OS, spec),
+              fill=text, anchor="rm")
+    slot = ((left - 2) * OS, (top - 2) * OS, (left + length + 2) * OS, (top + height + 2) * OS)
+    draw.rounded_rectangle(slot, radius=4 * OS, fill=rgb255(rgb01(STYLE["shaded_edge"]) * 0.72),
+                           outline=(255, 255, 255), width=round(1.0 * OS))
+    for k in range(1, 5):
+        x = (left + length * k / 5) * OS
+        draw.line((x, (top + height + 3) * OS, x, (top + height + 6) * OS), fill=text, width=round(1.0 * OS))
+
+
 def draw_lower_area(draw, desc, width, accent, spec=None):
-    """Engraved divider, title, brand in spaced capitals between two short accent lines."""
-    lay = jpgen.lower_layout()
+    """Engraved divider, title, brand in spaced capitals between two short accent lines, and the meter if the
+    description has one."""
+    lay = jpgen.lower_layout("meter" in desc)
     w = width * OS
     text = rgb255(rgb01(STYLE["text"]))
     signal = rgb255(signal_colour(np.array(accent), STYLE["signal_target"], rgb01(STYLE["panel"])))
@@ -477,6 +493,8 @@ def draw_lower_area(draw, desc, width, accent, spec=None):
     for sign in (-1, 1):
         xa = w / 2 + sign * (total / 2 + 8 * OS)
         draw.line((xa, by, xa + sign * 18 * OS, by), fill=signal, width=round(2.0 * OS))
+    if "meter" in desc:
+        draw_meter(draw, desc, width, spec)
 
 
 def render_face(desc, accent=None, spec=None, bevel=None):
@@ -534,7 +552,7 @@ def render_screenshot(desc, face, strip, foot):
             plug = plugs[f"{kind}{side}"]
             image.alpha_composite(plug, (pad - plug.size[0] if direction == "in" else width + pad, top))
     active = foot.crop((0, FOOT, FOOT, 2 * FOOT))
-    image.paste(active, (pad + (width - FOOT) // 2, jpgen.lower_layout()["footswitch_top"]), active)
+    image.paste(active, (pad + (width - FOOT) // 2, jpgen.lower_layout("meter" in desc)["footswitch_top"]), active)
     count = len(jpgen.ui_controls(desc))
     for k, (left, top, size) in enumerate(jpgen.knob_positions(count, width)):
         frame = knob_frame_index(count, k)

@@ -76,7 +76,7 @@ are quoted there with their measurements.
 
 | Effect | Classic | Here | Deviation |
 |---|---|---|---|
-| Compressor | Threshold, ratio, attack, release, makeup | Inside Jays Bman (`jaysbman`): a feed-forward compressor in front of the amp, controls of a bass compressor pedal | RMS detector (20 ms mean square) through a peak follower with a 6 dB soft knee, for bass: no ripple on a 40 Hz note, but attack cannot be faster than the RMS stage (90 % of the gain change after 29 ms at attack 5 ms). Not a stand-alone plugin (`dsp/Dynamics/Compressor.h` is the block) |
+| Compressor | Threshold, ratio, attack, release, makeup | Jays Comp (`jayscomp`) for guitar: feed-forward with knee, auto gain, blend, detector low cut, side chain input, CV outputs of envelope and reduction. Also inside Jays Bman (`jaysbman`), in front of the amp | Jays Comp: 1 ms mean square detector (the pick is shaped by Attack), fixed auto gain. Jays Bman: 20 ms, for bass, so attack cannot be faster than the RMS stage. Both on `dsp/Dynamics/Compressor.h` |
 | Noise gate | Mutes below a threshold | Not covered as a plugin. Jays Chorus has an internal silence gate that stops processing after 0.1 s below -80 dBFS (a power saver, not an effect) | |
 | Limiter, expander, sustainer | | Not covered | |
 | Slicer (extreme tremolo, rhythmic gate) | Gain steps through a sequenced on/off or level pattern at note values of the tempo, with attack/release smoothing, often with a pattern editor | Not covered. Nearest: Dissanova Gate script (one pulse per cycle, cycle length from a bar down to a 32nd, duty from half to a twentieth of the cycle, tempo-synced); Chronochroma taps with levels; MIDI Script can sequence notes | The gate has one pulse shape per cycle, not a per-step pattern, no per-step level, no smoothing time, and it is a ring-modulator carrier with the filters around it, so the input is also band-limited. See "Gaps" |
@@ -117,8 +117,7 @@ The table above holds each row's reasoning. Here only the rows that are not cove
    missing.
 4. **Envelope filter (auto-wah) with a level follower.** The follower and the filter exist; the join does not.
 5. **Overdrive, distortion, fuzz pedals.** Only inside amp models.
-6. **Stand-alone compressor, noise gate, EQ.** The blocks exist (compressor, gate, biquads); only the compressor is
-   used in Jays Bman.
+6. **Stand-alone noise gate, EQ.** The blocks exist (gate, biquads); no plugin of their own.
 7. **Auto-pan, vibrato, frequency shifter, bit crusher, tuner, IR loader.** Not covered.
 
 Rows that are covered but differ from the classic form on purpose (Particklelay as a delay of particles, Ship Ahoy as a phaser with notch mixes, Jays Basement

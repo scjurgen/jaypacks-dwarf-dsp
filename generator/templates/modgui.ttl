@@ -6,7 +6,7 @@
     modgui:gui [
         modgui:resourcesDirectory <modgui> ;
         modgui:iconTemplate <${html}> ;
-        modgui:stylesheet <${css}> ;
+        modgui:stylesheet <${css}> ;${javascript}
         modgui:screenshot <modgui/screenshot.png> ;
         modgui:thumbnail <modgui/thumbnail.png> ;
         modgui:brand "${brand}" ;

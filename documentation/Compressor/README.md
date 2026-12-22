@@ -10,6 +10,9 @@ Regenerate the charts with `dev-scripts/dev-docs-plots.sh Compressor` (program
 `summary.txt`. The curve is also checked against the cases of AbacDsp's test in
 `tests/unit/Dynamics/Compressor_test.cpp`.
 
+The knee and the length of the mean square window are settable; the values here (6 dB, 20 ms) are the defaults and
+what Jays Bman runs. The guitar compressor Jays Comp takes the same block with 1 ms (`documentation/JaysComp/`).
+
 ## Where it comes from
 
 The compressor of AbacDsp's older DSP library (`incoming/DSP/src/DynamicRangeCompression.cpp`,

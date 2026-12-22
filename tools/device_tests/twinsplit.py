@@ -68,6 +68,8 @@ class Bench:
         self.check = devicetest.Check()
         self.graph = None
         self.baseline_cpu = None
+        # xruns that a step saw inside its own jack_capture recordings: the recorder's, not the plugin's
+        self.recording_xruns = 0
 
     # --- helpers
 
@@ -360,9 +362,11 @@ class Bench:
             _, processing_xruns = devicetest.stats_from_log(self.graph.reader.log, since=processing)
             if xruns and processing_xruns:
                 self.check.info(f"xruns over the whole run {xruns[0]} -> {xruns[-1]} (graph changes included)")
-                self.check.record(processing_xruns[-1] == processing_xruns[0],
-                                  f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]} "
-                                  "(graph changes inside steps included; expected unchanged)")
+                recorded = (f", {self.recording_xruns} of them during jack_capture recordings"
+                            if self.recording_xruns else "")
+                self.check.record(processing_xruns[-1] - processing_xruns[0] <= self.recording_xruns,
+                                  f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]}{recorded} "
+                                  "(graph changes inside steps included; expected no other)")
             else:
                 self.check.record(False, "no stats messages: xruns unknown")
             lines = devicetest.journal_lines(cursor)

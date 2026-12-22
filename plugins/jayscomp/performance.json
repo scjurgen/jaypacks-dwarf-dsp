@@ -1,0 +1,34 @@
+{
+  "plugin": "jayscomp",
+  "version": "0.1.0",
+  "date": "2026-12-22",
+  "commit": "e4e646e+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 9.88,
+      "min": 9.41,
+      "max": 9.93
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 2.72,
+      "min": 2.61,
+      "max": 2.9
+    }
+  ],
+  "memory_kb": {
+    "allocated": 0.6,
+    "peak": 0.6,
+    "counted": "2026-12-22",
+    "binary": 18
+  },
+  "xruns": 0
+}

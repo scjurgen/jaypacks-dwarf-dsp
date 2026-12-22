@@ -327,6 +327,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jayscomp's Detector switch changes nothing when both inputs (input and side chain) carry the same signal, as
+        // here: tests/host/JaysComp_test.cpp checks it
+        if (m_bundle.uri.find("/jayscomp") != std::string::npos && port.symbol == "source")
+        {
+            continue;
+        }
         // eigenghost's and strangersghost's input and reverb feed change nothing when both inputs carry the same
         // signal: tests/host/Eigenghost_test.cpp checks them (the code is shared, plugins/ghostparts)
         if ((m_bundle.uri.find("/eigenghost") != std::string::npos ||

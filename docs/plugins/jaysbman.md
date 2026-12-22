@@ -154,16 +154,16 @@ Silent input and output (at or below -80 dBFS) for 0.1 s plus nine release times
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 3.6 | 3.2 to 3.6 |
-| preset Scooped | 3.3 | 3.1 to 3.6 |
-| preset Vintage drive | 3.3 | 3.2 to 3.5 |
-| preset Mid push | 3.5 | 3.4 to 3.8 |
-| preset Reggae | 4.4 | 4.0 to 4.4 |
-| silent input, defaults | 0.8 | 0.8 to 0.9 |
+| defaults | 3.0 | 2.9 to 3.4 |
+| preset Scooped | 3.2 | 2.6 to 3.2 |
+| preset Vintage drive | 3.0 | 3.0 to 3.4 |
+| preset Mid push | 3.0 | 2.9 to 3.3 |
+| preset Reggae | 3.8 | 3.7 to 4.0 |
+| silent input, defaults | 0.9 | 0.5 to 1.4 |
 
-Memory: the plugin allocates 1.1 kB when it is created (at 48 kHz, peak 1.1 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 26 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1.1 kB when it is created (at 48 kHz, peak 1.1 kB, nothing while it runs; counted by its memory probe on 2026-12-22); the binary is 26 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-22 with tools/jp.py perf: plugin 0.1.0, commit e4e646e+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

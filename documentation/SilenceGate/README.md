@@ -35,6 +35,7 @@ the hold tests of the pedals.
 | Eigenghost, Strangers Ghost | pre-delay + six diffuser stages at their longest + the longest tank line (at most 0.5 s) + 0.1 s | the decay is covered by the output meter |
 | Morphexsynth | inside the pedal, on the effects bus: the longest line of the bus (chorus 50 ms, the tank's longest line at the current size, at most 0.5 s) + 0.1 s | the voice sum is the input meter, a sounding voice keeps the gate open |
 | Ship Ahoy, Dissanova | none yet | a script clock runs inside `process()`, see the end |
+| Jays Comp | none | it has CV outputs, which the gate cannot stand in for |
 | Siggen, Midiscript, Meter, Probe | none | sources and plugins without an audio path |
 
 ## Jays Bman: the compressor

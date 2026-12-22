@@ -68,6 +68,16 @@ to the port after every `run()` and after `activate()`.
 Every control output is listed in `modgui:monitoredOutputs`: mod-ui only forwards the values of
 the ports listed there to its websocket clients (`docs/test-plugins.md`).
 
+## Meter on the face
+
+`"meter": {"symbol": "gainReduction", "label": "GR"}` draws a horizontal bar with its label under the footswitch of the
+pedal face. `symbol` names one of the control outputs, whose `minimum` and `maximum` are the empty and the full bar;
+`label` has at most 8 characters. The face gets taller to hold it. The bar is filled by a script
+(`modgui/jaypacks-<name>.js`, `modgui:javascript`, from `generator/templates/modgui/meter.js`) that mod-ui calls with
+the port values at the start and with every new value of a monitored output (measured on the Dwarf 2026-12-22: about
+every 10 ms). A value that should be seen must therefore be held by the pedal for some tens of milliseconds, as
+`plugins/jayscomp/JaysCompPedal.h` does with its falling meter.
+
 ## MIDI input
 
 `"midi-in": true` adds one input port after the control outputs: an LV2 atom sequence port that

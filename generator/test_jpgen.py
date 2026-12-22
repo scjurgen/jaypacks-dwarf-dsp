@@ -604,6 +604,50 @@ def with_cv(desc):
     return desc
 
 
+def with_meter():
+    desc = shipahoy()
+    desc["ports-control-out"] = [{"display": "Reduction", "symbol": "reduction", "minimum": 0, "maximum": 30}]
+    desc["meter"] = {"symbol": "reduction", "label": "GR"}
+    return desc
+
+
+class MeterTest(unittest.TestCase):
+    """meter: a bar on the face that shows a control output."""
+
+    def test_the_bar_the_script_and_the_stylesheet(self):
+        files = jpgen.generate(with_meter(), "x.json", modgui=True)
+        self.assertIn('<div class="mod-meter" title="Reduction">', files["bundle/modgui/jaypacks-shipahoy.html"])
+        self.assertIn("modgui:javascript <modgui/jaypacks-shipahoy.js> ;", files["bundle/modgui.ttl"])
+        script = files["bundle/modgui/jaypacks-shipahoy.js"]
+        self.assertIn("event.symbol === 'reduction'", script)
+        self.assertIn("(30.0)", script)
+        css = files["bundle/modgui/jaypacks-shipahoy.css"]
+        left, top, width, height = jpgen.meter_box(jpgen.face_size(len(jpgen.ui_controls(with_meter())))[0])
+        self.assertIn(f"left:{left}px;", css)
+        self.assertIn(f"top:{top}px;\n    width:{width}px;", css)
+        self.assertIn(f"top:{jpgen.lower_layout(True)['footswitch_top']}px;", css)
+
+    def test_without_a_meter_nothing_changes(self):
+        files = jpgen.generate(shipahoy(), "x.json", modgui=True)
+        self.assertNotIn("bundle/modgui/jaypacks-shipahoy.js", files)
+        self.assertNotIn("meter", files["bundle/modgui/jaypacks-shipahoy.html"])
+        self.assertNotIn("mod-meter", files["bundle/modgui/jaypacks-shipahoy.css"])
+        self.assertNotIn("javascript", files["bundle/modgui.ttl"])
+
+    def test_the_bar_fits_between_the_title_and_the_footswitch(self):
+        layout = jpgen.lower_layout(True)
+        self.assertGreater(layout["meter_top"], layout["title_y"] + jpgen.TITLE_HEIGHT / 2)
+        self.assertLess(layout["meter_top"] + jpgen.METER_HEIGHT, layout["footswitch_top"])
+
+    def test_the_meter_names_a_control_output(self):
+        for broken in ({"symbol": "nothing", "label": "GR"}, {"symbol": "reduction", "label": ""},
+                       {"symbol": "reduction", "label": "much too long"}, {"symbol": "reduction"}):
+            desc = with_meter()
+            desc["meter"] = broken
+            with self.assertRaises(jpgen.ValidationError, msg=str(broken)):
+                jpgen.validate(desc)
+
+
 class CvPortTest(unittest.TestCase):
     """cv-ports-in, cv-ports-out: control voltage ports after the audio ports."""
 

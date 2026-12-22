@@ -1,0 +1,49 @@
+{
+  "name": "jayscomp",
+  "displayname": "Jays Comp",
+  "status": "alpha",
+  "plugintype": "CompressorPlugin",
+  "color": "Compressor",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Guitar compressor with side chain, blend, and envelope and gain reduction CV outputs",
+  "description": [
+    "A mono compressor for guitar, with a second input as a side chain and two control voltage outputs.",
+    "Threshold, Ratio, Attack and Release, and Knee for the width of the bend of the curve. The detector reads the signal over 1 ms, so Attack decides how much of the pick passes. Attack and Release are the times the detector needs to move by 12 dB.",
+    "Blend mixes the dry guitar with the compressed one (parallel compression), Level sets the output. Auto Gain gives back what a signal at -24 dB loses at the current Threshold, Ratio and Knee; it is a fixed amount and does not follow the playing.",
+    "Detector picks what drives the compression: the input, or the Side Chain input (ducking: switch Auto Gain off for it). With nothing connected there, the side chain does not compress. Low Cut keeps low notes (or a kick on the side chain) out of the detector; at 20 Hz it is off.",
+    "Two control voltages of 0 to 10 V follow the signal of the detector: Envelope is its level from -60 to 0 dB, Reduction the gain reduction from 0 to 30 dB. They are cabled in the pedalboard; the Dwarf has no CV jacks."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"},
+    {"name": "Side Chain", "symbol": "key"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "cv-ports-out": [
+    {"name": "Envelope", "symbol": "cvEnv", "minimum": 0, "maximum": 10},
+    {"name": "Reduction", "symbol": "cvGain", "minimum": 0, "maximum": 10}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Threshold", "symbol": "threshold", "default": -30, "minimum": -60, "maximum": 0, "unit": "db"},
+    {"hasUI": 1, "display": "Ratio", "symbol": "ratio", "default": 4, "minimum": 1, "maximum": 20, "property": "logarithmic"},
+    {"hasUI": 1, "display": "Attack", "symbol": "attack", "default": 10, "minimum": 0.5, "maximum": 100, "unit": "ms", "property": "logarithmic"},
+    {"hasUI": 1, "display": "Release", "symbol": "release", "default": 200, "minimum": 20, "maximum": 2000, "unit": "ms", "property": "logarithmic"},
+    {"hasUI": 1, "display": "Blend", "symbol": "blend", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 1, "display": "Level", "symbol": "level", "default": 0, "minimum": -24, "maximum": 24, "unit": "db"},
+    {"hasUI": 0, "display": "Knee", "symbol": "knee", "default": 6, "minimum": 0, "maximum": 18, "unit": "db"},
+    {"hasUI": 0, "display": "Auto Gain", "symbol": "autoGain", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Low Cut", "symbol": "lowCut", "default": 20, "minimum": 20, "maximum": 500, "unit": "hz", "property": "logarithmic"},
+    {"hasUI": 0, "display": "Detector", "symbol": "source", "default": 0, "property": "enumeration", "listitems": ["Input", "Side Chain"]}
+  ],
+  "ports-control-out": [
+    {"display": "Gain Reduction", "symbol": "gainReduction", "minimum": 0, "maximum": 30, "unit": "db"}
+  ],
+  "meter": {"symbol": "gainReduction", "label": "GR"},
+  "CPP": {
+    "CLASS_NAME": "jp::JaysCompPedal",
+    "INCLUDE": "plugins/jayscomp/JaysCompPedal.h"
+  }
+}

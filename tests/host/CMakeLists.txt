@@ -99,6 +99,13 @@ target_include_directories(
     PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
 )
 
+# expected values for the jayscomp device test (tools/device_tests/test_jayscomp.py)
+add_executable(
+    jayscomp_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysCompExpected.cpp
+)
+target_include_directories(jayscomp_expected PRIVATE ${PROJECT_SOURCE_DIR})
+
 # expected values for the device tests of the Jays Twin split (tools/device_tests/test_jaystwinpreamp.py,
 # test_jaysspringtank.py, test_jaystwincab.py); SigGenPedal.h (their signal source) includes the LV2 headers
 add_executable(

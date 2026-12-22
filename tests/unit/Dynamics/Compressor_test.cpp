@@ -256,6 +256,84 @@ TEST(Compressor, SilenceAndResetAreClean)
     EXPECT_EQ(compressor.process(0.0f), 0.0f);
 }
 
+TEST(Compressor, ProcessIsTheGainForTheInputItself)
+{
+    Compressor whole;
+    Compressor split;
+    for (auto* compressor : {&whole, &split})
+    {
+        compressor->setThresholdDb(-30.0f);
+        compressor->setRatio(4.0f);
+    }
+    Random random(7);
+    for (size_t i = 0; i < 48000; ++i)
+    {
+        const float x = random.uniform() * 2.0f - 1.0f;
+        EXPECT_EQ(whole.process(x), x * split.gainFor(x));
+    }
+}
+
+TEST(Compressor, TheGainFollowsTheKeyNotTheSignal)
+{
+    Compressor compressor;
+    compressor.setThresholdDb(-30.0f);
+    compressor.setRatio(4.0f);
+    float gain = 1.0f;
+    for (size_t i = 0; i < 48000; ++i)
+    {
+        gain = compressor.gainFor(0.0f);
+    }
+    EXPECT_EQ(gain, 1.0f);
+    for (size_t i = 0; i < 48000; ++i)
+    {
+        gain = compressor.gainFor(0.5f);
+    }
+    // a constant 0.5 reads -6.02 dB: 23.98 dB above the threshold, three quarters of it reduced
+    EXPECT_NEAR(20.0f * std::log10(gain), -0.75f * (30.0f - 6.0206f), 0.01f);
+}
+
+TEST(Compressor, TheKneeIsSettable)
+{
+    for (const float knee : {0.0f, 6.0f, 18.0f})
+    {
+        Compressor compressor;
+        compressor.setThresholdDb(-20.0f);
+        compressor.setRatio(4.0f);
+        compressor.setKneeDb(knee);
+        for (size_t i = 0; i < 96000; ++i)
+        {
+            static_cast<void>(compressor.gainFor(0.1f)); // -20 dB, at the threshold
+        }
+        // at the threshold the soft knee has reduced s (knee / 2)^2 / (2 knee) = s knee / 8
+        EXPECT_NEAR(compressor.getGainDb(), -0.75f * knee / 8.0f, 0.01f) << knee;
+    }
+}
+
+TEST(Compressor, AWindowOfZeroIsAPeakDetector)
+{
+    Compressor compressor;
+    compressor.setThresholdDb(-30.0f);
+    compressor.setRatio(4.0f);
+    compressor.setRmsMs(0.0f);
+    compressor.setAttackMs(5.0f);
+    compressor.setReleaseMs(1000.0f);
+    const auto result = steadyState(compressor, 997.0, -12.0);
+    // the peak, not the RMS value 3 dB below it (which would give 2.3 dB less reduction); the follower settles
+    // a little under the peak, because it rises only while the wave is above it (0.13 dB of gain here)
+    EXPECT_NEAR(result.gainDb, compressorGainDb(-12.0f, -30.0f, 4.0f, Compressor::c_kneeDb), 0.2);
+}
+
+TEST(Compressor, TheEnvelopeRunsAtRatioOne)
+{
+    Compressor compressor;
+    compressor.setRatio(1.0f);
+    for (size_t i = 0; i < 48000; ++i)
+    {
+        static_cast<void>(compressor.gainFor(0.5f));
+    }
+    EXPECT_NEAR(compressor.getEnvelope(), 0.5f, 1e-3f);
+}
+
 TEST(Compressor, TimesFollowTheSampleRate)
 {
     const auto samplesToGain = [](const float sampleRate)

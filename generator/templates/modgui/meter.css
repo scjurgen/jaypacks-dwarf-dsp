@@ -1,0 +1,17 @@
+
+/* = METER: the fill of the bar that graphics.py engraves into the face; meter.js sets its width
+================================================ */
+.mod-pedal-boxy{{{cns}}} .mod-meter {
+    height:${height}px;
+    left:${left}px;
+    pointer-events:none;
+    position:absolute;
+    top:${top}px;
+    width:${width}px;
+}
+.mod-pedal-boxy{{{cns}}} .mod-meter-fill {
+    background-color:${accent};
+    border-radius:3px;
+    height:${height}px;
+    width:0;
+}

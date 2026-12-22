@@ -142,6 +142,13 @@ carrier of every family, the knobs of the first script, the played-note scripts 
 the CPU is reported and not judged. A carrier that follows a detected pitch is measured with the meter's bands (2.9 Hz wide),
 not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a line a few tenths of a hertz off.
 
+`tools/jp.py test-device jayscomp` runs `tools/device_tests/test_jayscomp.py` (about 7 minutes, on the `twinsplit.py`
+bench with siggen on both inputs): bypass and Blend 0 give the input bit for bit; In, Side Chain, Out and both CV outputs
+are recorded with `jack_capture` and the pedal on the Mac (`jayscomp_expected`) makes the outputs again from the
+recorded inputs; a second siggen on Side Chain ducks the input; the reported gain reduction against the CV; what the CVs
+do in bypass; another siggen's level mapped to the Envelope CV; knob jumps, extremes, addressing. The xruns of its own
+recordings are counted apart, as `jack_capture` causes them with or without the plugin (`docs/device.md`).
+
 `tools/jp.py test-device particklelay` runs `tools/device_tests/test_particklelay.py` (142 checks, about 4 minutes, on the
 `twinsplit.py` bench with Out L and Out R each on a meter): Wet 0 gives the input bit for bit; every factory script plays;
 identical particles of a user script add coherently, so the level follows 10 log10 of the taps (0.01 dB from the
