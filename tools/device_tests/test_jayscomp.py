@@ -43,8 +43,6 @@ RECORD_SECONDS = 3
 # device against Mac, the difference relative to the Mac's output
 RESIDUAL_DB = -80.0
 CV_TOLERANCE_V = 0.01
-# mod-ui sends "stats <cpu> <xruns>" about once a second
-XRUN_WAIT = 1.5
 SIDE = "side"
 TARGET = "target"
 CV_SOURCE = "/cv/graph/jayscomp/cvEnv"
@@ -80,15 +78,6 @@ class CompBench(twinsplit.Bench):
         samples.frombytes(made.read_bytes())
         return samples[0::3], samples[1::3], samples[2::3]
 
-    def xruns(self):
-        """The device's xrun count, from a stats message that arrives now."""
-        start = time.monotonic()
-        self.graph.reader.poll(XRUN_WAIT)
-        _, counts = devicetest.stats_from_log(self.graph.reader.log, since=start)
-        if not counts:
-            raise modui.DeviceError("no stats message: xruns unknown")
-        return counts[-1]
-
     def capture(self):
         """(in, key, out, envelope, reduction) recorded on the device in the same cycles; an unconnected input is
         silence."""
@@ -96,9 +85,9 @@ class CompBench(twinsplit.Bench):
         inputs = [ports[own_port(ports, symbol)] for symbol in ("in", "key")]
         sources = [connected[0] for connected in inputs if connected]
         names = sources + [own_port(ports, symbol) for symbol in ("out", "cvEnv", "cvGain")]
-        before = self.xruns()
+        before = devicetest.last_xruns(self.graph.reader)
         channels = rotor.record(names, RECORD_SECONDS)
-        self.recording_xruns += self.xruns() - before
+        self.recording_xruns += devicetest.next_xruns(self.graph.reader) - before
         silent = array.array("f", bytes(4 * len(channels[0])))
         fed = [channels.pop(0) if connected else silent for connected in inputs]
         return fed[0], fed[1], channels[0], channels[1], channels[2]

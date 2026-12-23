@@ -119,9 +119,11 @@ When the change ships to the device (any C++ in a plugin, the adapter, the
 generator or its templates, modgui):
 - `tools/jp.py build-dwarf <name>` passes (GCC 9.4, export and symbol checks,
   modgui check).
-- Device integration test for the plugin passes (`tools/jp.py test-device`): the full run before a commit,
-  while developing only the steps the change touches (`--steps`, table in `docs/testing.md`, L3); and a change
-  to what the web UI shows is looked at in the web UI.
+- Device tests, three levels (`docs/testing.md`, L3): while developing the smoke test
+  (`tools/jp.py test-device --quick <name>`) or only the steps the change touches (`--steps`); before a commit the
+  changed plugin's test (`tools/jp.py test-device <name>`); all of them now and then, and after a change to `dsp/`,
+  `lv2/` or `generator/` (`tools/jp.py test-device --all`). A change to what the web UI shows is looked at in the
+  web UI.
 
 When the change can affect CPU or memory (DSP, process loop, adapter, scripting):
 - `tools/jp.py perf <name>` rerun, `plugins/<name>/performance.json` and the
@@ -195,6 +197,8 @@ tools/jp.py build-mac [name] [--install]  release LV2 bundles, optionally into ~
 tools/jp.py build-dwarf [name]      cross-build in docker, checks, device bundles in build-dwarf/bundles/
 tools/jp.py deploy [name] [--unload]  install on the Dwarf
 tools/jp.py test-device <name> [--build] [--no-deploy] [--restore] [--steps LIST] [--mute]  device integration test
+tools/jp.py test-device --quick [name...]  smoke test, about 8 s per plugin (no name: every plugin)
+tools/jp.py test-device --all       every device test, one table of results and times
 tools/jp.py perf [name] [--cycles N] [--restore]  CPU/memory on the Dwarf -> plugins/<name>/performance.json, tables
 tools/jp.py snapshot [name]         modgui screenshot -> docs/plugins/images/<name>.png
 tools/performance.py update         rewrite the performance tables from the JSON files

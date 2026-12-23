@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jp  # noqa: E402
@@ -106,6 +107,47 @@ class DeviceTestHelpersTest(unittest.TestCase):
                 self.assertEqual(sorted(named_plugins(script, plugins) - deployed), [])
             checked += 1
         self.assertGreater(checked, 20)
+
+
+class DeviceTestLevelsTest(unittest.TestCase):
+    def test_all_runs_every_device_test_and_the_check_of_the_chain_first(self):
+        names = jp.device_test_names()
+        self.assertEqual(names[0], "plugins_check")
+        self.assertEqual(sorted(names), sorted(p.stem[5:] for p in jp.DEVICE_TESTS.glob("test_*.py")))
+
+    def test_what_a_device_test_needs(self):
+        self.assertEqual(jp.test_needs("jayswah"), ["siggen", "meter", "lab", "jayswah"])
+        self.assertEqual(jp.test_needs("plugins_check"), ["siggen", "meter"])
+
+    def test_mute_goes_only_to_tests_that_know_it(self):
+        self.assertTrue(jp.accepts_mute(jp.DEVICE_TESTS / "test_jayswah.py"))
+        self.assertTrue(jp.accepts_mute(jp.DEVICE_TESTS / "test_morphexsynth.py"))
+        self.assertFalse(jp.accepts_mute(jp.DEVICE_TESTS / "test_plugins_check.py"))
+        self.assertFalse(jp.accepts_mute(jp.DEVICE_TESTS / "test_shipahoy.py"))
+
+    def test_arguments_that_fit_together(self):
+        for arguments in ((["a"], False, False, None), (["a"], False, False, "x"), ([], True, False, None),
+                          (["a", "b"], True, False, None), ([], False, True, None)):
+            self.assertIsNone(jp.test_usage_problem(*arguments), arguments)
+
+    def test_arguments_that_do_not(self):
+        for arguments in (([], False, False, None), (["a", "b"], False, False, None), ([], True, True, None),
+                          (["a"], False, True, None), (["a"], True, False, "x"), ([], False, True, "x")):
+            self.assertIsNotNone(jp.test_usage_problem(*arguments), arguments)
+
+    def test_the_summary_names_what_failed(self):
+        lines = jp.summary_lines([("a", True, 60.0), ("b", False, 120.0)])
+        self.assertIn("FAILED", lines[1])
+        self.assertEqual(lines[-1], "2 device tests in 3 min, FAILED: b")
+        self.assertTrue(jp.summary_lines([("a", True, 60.0)])[-1].endswith("all passed"))
+
+    def test_the_output_of_a_test_is_logged_and_its_exit_code_returned(self):
+        if SCRATCH:
+            Path(SCRATCH).mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp, mock.patch("builtins.print"):
+            log = Path(tmp) / "a.log"
+            self.assertEqual(jp.run_shown([sys.executable, "-c", "print('hello'); raise SystemExit(3)"], log), 3)
+            self.assertEqual(log.read_text(), "hello\n")
 
 
 def named_plugins(script, plugins):

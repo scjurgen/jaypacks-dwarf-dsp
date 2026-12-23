@@ -119,7 +119,8 @@ but each has its own exit check, and a step is not reported done before its chec
 - Measure CPU and memory with `tools/jp.py perf <name>`. Performance is statistics only: report a high or regressed
   number, optimise only when the author says so, and then keep the optimisation bit-identical and prove it by comparing
   a recorded output before and after (Eigenghost step 16, the spring tank speedup).
-- Exit: device test green (the full run before a commit), `performance.json` and tables updated.
+- Exit: device test green (the full run before a commit; while developing `test-device --quick <name>` or single
+  steps), `performance.json` and tables updated.
 
 ### 9. Documentation, snapshot and release
 

@@ -72,8 +72,9 @@ std::unique_ptr<Library> JaysWah::s_library;
 
 TEST_F(JaysWah, ThePortsAreInTheDocumentedOrder)
 {
-    const std::vector<std::string> symbols{"in",    "out",    "cvCutoff", "start", "stop",    "resonance", "sweep",
-                                           "level", "source", "taper",    "type",  "cvStart", "cvStop"};
+    const std::vector<std::string> symbols{"in",        "out",     "cvCutoff", "start",        "stop",
+                                           "resonance", "sweep",   "level",    "source",       "taper",
+                                           "type",      "cvStart", "cvStop",   "sweepPosition"};
     ASSERT_EQ(s_bundle->ports.size(), symbols.size());
     for (size_t i = 0; i < symbols.size(); ++i)
     {
@@ -134,6 +135,18 @@ TEST_F(JaysWah, TheBinaryEqualsThePedal)
     for (size_t channel = 0; channel < 1; ++channel)
     {
         EXPECT_EQ(outputs[channel], expected[channel]) << channel;
+    }
+}
+
+TEST_F(JaysWah, TheSweepPositionIsAControlOutput)
+{
+    const std::vector<float> input(48000, 0.0f);
+    // the default CV ends are 3 and 7 V
+    for (const auto& [volts, percent] : {std::pair{0.0f, 0.0f}, {5.0f, 50.0f}, {10.0f, 100.0f}})
+    {
+        auto plugin = instance({});
+        static_cast<void>(plugin->processAll({input, std::vector<float>(input.size(), volts)}, input.size(), 128));
+        EXPECT_NEAR(plugin->output("sweepPosition"), percent, 0.01f) << volts;
     }
 }
 

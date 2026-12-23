@@ -11,6 +11,10 @@ websocket), never through mod-host's sockets, which would desynchronise the web 
 - ssh as `root` with your ssh key installed on the device (password `mod` as fallback). Scripts use
   `-o BatchMode=yes`. sshd has no SFTP subsystem: use `scp -O` or
   `ssh root@192.168.51.1 'cat file' > file` (verified earlier).
+- The tools share one ssh connection for a minute (`ControlMaster`, socket `~/.ssh/jp-%C`, `tools/modui.py`
+  `SSH_OPTS`): a call takes 0.03 s instead of 0.22 s. A recording is made and fetched in one call (measured
+  2026-12-23).
+- An install through mod-ui's `/sdk/install` takes 0.7 to 1.0 s per plugin (measured 2026-12-23).
 - mod-ui (web UI and HTTP API) on port 80; `tools/modui.py status` prints reachability, the
   loaded pedalboard and the installed jaypacks bundles (read-only).
 - Back up `/data` before system changes (copy it over ssh); keep the backup outside the

@@ -6,6 +6,7 @@ Standard library only.
 """
 
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -121,6 +122,28 @@ def stats_from_log(log, since=None, until=None):
             cpu.append(float(parts[1]))
             xruns.append(int(float(parts[2])))
     return cpu, xruns
+
+
+def last_xruns(reader):
+    """The xrun count of the last stats message received, after reading what is waiting."""
+    reader.poll(0.1)
+    _, counts = stats_from_log(reader.log)
+    if not counts:
+        return next_xruns(reader)
+    return counts[-1]
+
+
+def next_xruns(reader, timeout=3.0):
+    """The xrun count of the next stats message that arrives (mod-ui sends one about once a second). What is waiting
+    on the connection is read first, so that an old message is not taken for a new one."""
+    reader.poll(0.1)
+    since = time.monotonic()
+    while time.monotonic() < since + timeout:
+        reader.poll(0.05)
+        _, counts = stats_from_log(reader.log, since=since)
+        if counts:
+            return counts[0]
+    raise modui.DeviceError("no stats message: xruns unknown")
 
 
 def journal_cursor():

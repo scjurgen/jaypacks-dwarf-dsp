@@ -33,8 +33,19 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
+| Device test levels | (all) | built; failures of the first full run open | below |
 
 ## Active plans
+
+### Device test levels
+
+Three levels of device tests (plan of 2026-12-23; `docs/testing.md`, L3): a smoke test (`test-device --quick`, all 30
+plugins in 254 s), one plugin's test, and every test (`--all`), with faster recordings (`jayswah` 300 s to 168 s).
+The first full run was stopped at test 29 of 29. Open from it, causes not yet examined: `plugins_check` (sine peak
+-20.011 dB, limit 0.01), `jaysbman` (band gain 0.11 dB, limit 0.1; CPU 5.5 points, limit 5), `jaysspringtank` (jump
+step 0.6 dB over, possibly the shorter jump window), `rotordrum` and `rotorhorn` (two JACK ports found for `in`),
+`rotormotor` (one xrun), `shipahoy` (websocket broke, the web page was opened about then), `strangersghost` (not
+finished).
 
 ### Recorder
 
@@ -425,6 +436,7 @@ a MIDI controller (plan of 2026-12-22; `docs/plugins/jayswah.md`, charts `docume
 | 6 | Listening build on the Dwarf: the author's listening (tone of the five types, default sweep and CV range) | installed; listening open |
 | 7 | Device test (`test_jayswah.py`: CV from lab, a CC by MIDI learn) and performance (2.1 points) | done |
 | 8 | Documentation and definition of done | done except the listening |
+| 9 | Sweep meter on the face (control output Sweep Position; plan of 2026-12-23), with unit and host tests | looked at on the Dwarf; its device test step and a new performance run open |
 
 ### Lab
 

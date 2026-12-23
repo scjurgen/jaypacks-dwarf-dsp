@@ -31,6 +31,8 @@ TRANSFER_WINDOW = 4.0
 LEVEL_WINDOW = 2.0
 # largest sample step while a control jumps every 50 ms, against the largest steady one (as test_jaystwin.py)
 ZIPPER_FACTOR = 1.3
+# the meter's window of one reading of a jump check: 20 jumps of 50 ms
+JUMP_WINDOW = 1.0
 CPU_WINDOW = 5.0
 
 
@@ -70,6 +72,10 @@ class Bench:
         self.baseline_cpu = None
         # xruns that a step saw inside its own jack_capture recordings: the recorder's, not the plugin's
         self.recording_xruns = 0
+        # the jump check's window and the wait before each of its readings; a plugin with only 20 ms smoothers lowers
+        # the wait, one whose level varies over more than a second raises the window
+        self.jump_window = JUMP_WINDOW
+        self.jump_settle = SETTLE
 
     # --- helpers
 
@@ -127,12 +133,13 @@ class Bench:
 
     # --- steps
 
-    def check_cpu(self):
-        """Mean CPU before and after the plugin joins the graph (siggen and the meters run in both). Returns the
-        time from which the graph only processes (no more plugins added)."""
+    def check_cpu(self, measured=True):
+        """Adds the plugin to the graph; with measured the mean CPU before and after (siggen and the meters run in
+        both). Returns the time from which the graph only processes (no more plugins added)."""
         self.graph.set("siggen", {"waveform": WHITE_NOISE, "level": -12, "on": 1})
         start = time.monotonic()
-        self.graph.reader.poll(CPU_WINDOW)
+        if measured:
+            self.graph.reader.poll(CPU_WINDOW)
         before, _ = devicetest.stats_from_log(self.graph.reader.log, since=start)
         modui.add_plugin(self.plugin, URI_BASE + self.plugin, x=350, y=200)
         for port in self.inputs:
@@ -143,6 +150,8 @@ class Bench:
         self.set(self.defaults)
         self.graph.reader.poll(1.0)
         start = time.monotonic()
+        if not measured:
+            return start
         self.graph.reader.poll(CPU_WINDOW)
         after, _ = devicetest.stats_from_log(self.graph.reader.log, since=start)
         if not before or not after:
@@ -232,21 +241,21 @@ class Bench:
     def check_jumps(self, controls, factor=ZIPPER_FACTOR):
         """controls: (symbol, low, high); the control jumps between low and high every 50 ms on a 237 Hz sine; the
         largest sample step may be factor times the largest steady one."""
-        window = 2.0
+        window = self.jump_window
         self.graph.set("siggen", {"waveform": SINE, "frequency": 237, "level": -12})
         self.set_window(window)
         for symbol, low, high in controls:
             steady = []
             for value in (low, (low + high) / 2, high):
                 self.set(dict(self.defaults, **{symbol: value}))
-                self.graph.reader.poll(SETTLE)
+                self.graph.reader.poll(self.jump_settle)
                 self.measure(window)
                 steady.append([self.graph.out(meter, "maxStep") for meter in self.meters])
             if any(None in values for values in steady):
                 self.check.record(False, f"{symbol}: no steady step readings")
                 continue
             self.set(dict(self.defaults, **{symbol: low}))
-            self.graph.reader.poll(SETTLE)
+            self.graph.reader.poll(self.jump_settle)
             ids = [self.graph.start_measure(meter) for meter in self.meters]
             high_next = True
             jumps = 0
@@ -318,10 +327,13 @@ class Bench:
         start = time.monotonic()
         self.graph.reader.poll(CPU_WINDOW)
         values, _ = devicetest.stats_from_log(self.graph.reader.log, since=start)
-        if not values or self.baseline_cpu is None:
+        if not values:
             self.check.record(False, f"{what}: no stats messages for the CPU")
             return
         mean = sum(values) / len(values)
+        if self.baseline_cpu is None:
+            self.check.info(f"cpu {what}: {mean:.1f} % (no baseline in a partial run)")
+            return
         self.check.info(f"cpu {what}: {mean:.1f} %, {mean - self.baseline_cpu:.1f} points over siggen and the meters")
 
     # --- the run
@@ -344,8 +356,9 @@ class Bench:
             start = time.monotonic()
             try:
                 self.graph.reader.poll(1.0)
-                print(f"{self.prefix}: cpu ...", flush=True)
-                processing = self.check_cpu()
+                full = len(selected) == len(steps)
+                print(f"{self.prefix}: {'cpu' if full else 'setup'} ...", flush=True)
+                processing = self.check_cpu(measured=full)
                 for name, step in steps:
                     if name not in selected:
                         continue
@@ -377,7 +390,8 @@ class Bench:
                 self.check.info(f"journal: {line}")
         self.check.info(f"raw messages: {log}")
         if len(selected) < len(steps):
-            self.check.info(f"partial run, steps: cpu, {', '.join(selected)} (the full run is without --steps)")
+            self.check.info(f"partial run, steps: {', '.join(selected)}, no CPU comparison (the full run is without "
+                            "--steps)")
         self.check.info("previous pedalboard restored" if restore else left_loaded)
         return self.check.report(self.prefix)
 

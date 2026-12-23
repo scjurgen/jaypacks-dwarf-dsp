@@ -113,6 +113,10 @@ processed signal with the source (`diffPeak`, band gains and coherence).
 
 ## Writing a device test
 
+`tools/device_tests/smoke.py` (`tools/jp.py test-device --quick`) is the smoke test that every plugin gets without
+code of its own, wired from its blueprint (`docs/testing.md`, L3). A plugin that is silent at its defaults with noise
+at its input gets an entry in its `SETTINGS`.
+
 `tools/device_tests/devicetest.py` holds the shared parts (`Check` for pass/fail lines,
 `Graph` with `set`, `bypass` and `measure`, CPU and xruns from the stats messages, the jack2
 journal after a cursor). `tools/device_tests/test_plugins_check.py` is the short example,

@@ -10,7 +10,7 @@
   "shortdescription": "Resonant four pole filter swept by a control voltage (envelope filter) or by a MIDI controller",
   "description": [
     "A resonant four pole filter whose frequency moves from Start to Stop; Stop below Start sweeps downwards. Start and Stop are the frequencies of the resonance peak.",
-    "Control picks what moves it. CV: a voltage of 0 to 10 V, for an auto-wah the Envelope output of Jays Comp. CV at Start and CV at Stop are the voltages at the two ends of the sweep. Sweep: the Sweep control, 0 to 127; assign a MIDI controller to it (MIDI learn), 0 is Start and 127 is Stop.",
+    "Control picks what moves it. CV: a voltage of 0 to 10 V, for an auto-wah the Envelope output of Jays Comp. CV at Start and CV at Stop are the voltages at the two ends of the sweep. Sweep: the Sweep control, 0 to 127; assign a MIDI controller to it (MIDI learn), 0 is Start and 127 is Stop. The Sweep meter shows where the sweep is: empty at Start, full at Stop.",
     "Taper bends the way from Start to Stop: in equal Hz (Linear, Square, Square Root) or in equal ratios (the Log tapers). Filter Type: Lowpass, Highpass, Bandpass, Notch or Phaser, all four pole.",
     "Resonance 100 % is the edge of self oscillation; the control voltage never changes it. The loudness is compensated for the resonance, Level sets the output. There is no envelope follower inside: without a control voltage it is a wah under your controller."
   ],
@@ -35,6 +35,10 @@
     {"hasUI": 0, "display": "CV at Start", "symbol": "cvStart", "default": 3, "minimum": 0, "maximum": 10},
     {"hasUI": 0, "display": "CV at Stop", "symbol": "cvStop", "default": 7, "minimum": 0, "maximum": 10}
   ],
+  "ports-control-out": [
+    {"display": "Sweep Position", "symbol": "sweepPosition", "minimum": 0, "maximum": 100, "unit": "pc"}
+  ],
+  "meter": {"symbol": "sweepPosition", "label": "Sweep"},
   "CPP": {
     "CLASS_NAME": "jp::JaysWahPedal",
     "INCLUDE": "plugins/jayswah/JaysWahPedal.h"

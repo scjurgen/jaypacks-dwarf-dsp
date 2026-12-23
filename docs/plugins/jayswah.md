@@ -34,6 +34,10 @@ flowchart LR
   the CV never changes it.
 - **Compensation.** A fixed gain per type and resonance keeps the loudness about where it is without resonance. It was
   measured on guitar recordings and does not follow the signal.
+- **Meter.** The Sweep bar on the face is the control output Sweep Position, 0 to 100 %: the position from the CV or
+  from Sweep, before the taper, empty at Start and full at Stop (also when Stop is below Start). It rises at once and
+  takes half a second to fall from full to empty, as the reduction meter of Jays Comp does, so a short opening is seen.
+  It stands still while the pedal is bypassed, as mod-host does not run a bypassed plugin.
 - **Latency.** None. No buffers.
 
 The charts are in `documentation/JaysWah/`.
@@ -61,7 +65,8 @@ No presets.
 Comp's Envelope is the level of its detector, 1 V per 6 dB with 10 V at 0 dB: with guitar recordings at -12 dBFS peak
 it moves between 3.0 and 6.7 V while notes sound (median 5.5 V), hence the defaults of 3 and 7 V. A quieter or louder
 guitar wants other values: raise CV at Start if the filter does not close between notes, lower CV at Stop if it never
-opens. Jays Comp's Attack and Release set how the filter opens and closes. The Reduction output works too and is at
+opens. The Sweep meter shows it: the hardest hits should just fill the bar, and it should empty between notes. Jays
+Comp's Attack and Release set how the filter opens and closes. The Reduction output works too and is at
 0 V below the threshold.
 
 **MIDI controller.** Set Control to Sweep and assign the controller to Sweep with mod-ui's MIDI learn: 0 is Start,
@@ -96,10 +101,11 @@ Measured 2026-12-22 with tools/jp.py perf: plugin 0.1.0, commit 614a06d+changes,
 ## Tests
 
 `tests/unit/Plugins/JaysWahPedal_test.cpp` (the sweep by CV and by Sweep, taper, both directions, the bandpass peak,
-the compensation and the level over resonance, no click when type or source switch, block size and reset),
+the compensation and the level over resonance, no click when type or source switch, block size and reset, the meter's
+position and fall),
 `tests/unit/Numbers/Taper_test.cpp`, `tests/unit/Filters/PoleMixingFilter_test.cpp` (the 4 pole notch),
 `tests/host/JaysWah_test.cpp` (through the binary: port order, TTL defaults, the binary equals the pedal, the CV input,
-Sweep and the Control switch) and the generic host tests. On the device `tools/jp.py test-device jayswah`
+Sweep, the Control switch and the Sweep Position output) and the generic host tests. On the device `tools/jp.py test-device jayswah`
 (`jayswah_expected`: bypass exact; input, CV and output recorded and rebuilt on the Mac for every filter type; a CC
 assigned by MIDI learn and played into the Dwarf; knob jumps, extremes, addressing, xruns).
 

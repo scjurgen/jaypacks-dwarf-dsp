@@ -65,16 +65,14 @@ def parse_float_wav(data, channels):
 
 
 def record(names, seconds=RECORD_SECONDS):
-    """Record the JACK ports on the device, one channel each, in the same cycles."""
+    """Record the JACK ports on the device, one channel each, in the same cycles; recorded and fetched in one ssh call."""
     ports = " ".join(f"-p '{name}'" for name in names)
-    modui.ssh(f"jack_capture --format wav -b FLOAT -d {seconds} -c {len(names)} {ports} {REMOTE_WAV} >/dev/null 2>&1",
-              timeout=seconds + 60)
+    data = modui.ssh_bytes(
+        f"jack_capture --format wav -b FLOAT -d {seconds} -c {len(names)} {ports} {REMOTE_WAV} >/dev/null 2>&1 "
+        f"&& cat {REMOTE_WAV}; status=$?; rm -f {REMOTE_WAV}; exit $status", timeout=seconds + 120)
     SCRATCH.mkdir(parents=True, exist_ok=True)
-    local = SCRATCH / "rotor_capture.wav"
-    subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)], check=True,
-                   capture_output=True, timeout=120)
-    modui.ssh(f"rm -f {REMOTE_WAV}")
-    return parse_float_wav(local.read_bytes(), len(names))
+    (SCRATCH / "rotor_capture.wav").write_bytes(data)
+    return parse_float_wav(data, len(names))
 
 
 def rotor_hz(cv):

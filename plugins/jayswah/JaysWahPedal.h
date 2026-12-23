@@ -33,6 +33,11 @@ namespace jp
  * the signal, so it fits guitar-like material: on white noise Highpass and Phaser drop by up to 9 dB at resonance
  * 100 %.
  *
+ * getSweepPosition() is where the sweep is, from the CV or from Sweep, before the taper: 0 % at Start and 100 % at
+ * Stop, whichever is higher in frequency. It is held for the meter as Jays Comp holds its reduction: it follows a rise
+ * at once and falls by c_meterFallPercentPerSecond (the full bar in half a second), so a short opening is still seen by
+ * a host that reads it some tens of times per second.
+ *
  * The position, the frequency and the compensation are worked out every c_designInterval samples, counted per sample,
  * so the output does not depend on how the host splits the audio into blocks; the filter smooths pole and resonance
  * between. Real-time safe after construction; works in place.
@@ -64,6 +69,7 @@ class JaysWahPedal
     static constexpr float c_minFrequency{50.0f};
     static constexpr float c_maxFrequency{8000.0f};
     static constexpr size_t c_designInterval{16};
+    static constexpr float c_meterFallPercentPerSecond{200.0f};
 
     static constexpr float c_defaultStart{300.0f};
     static constexpr float c_defaultStop{2500.0f};
@@ -108,6 +114,7 @@ class JaysWahPedal
         m_filter.setPreset(c_typePresets[m_type]);
         m_old = m_filter;
         m_fadeStep = 1.0f / (c_fadeMs * 0.001f * sampleRate);
+        m_meterFall = c_meterFallPercentPerSecond * static_cast<float>(c_designInterval) / sampleRate;
     }
 
     void setStart(const float hz) noexcept
@@ -160,7 +167,7 @@ class JaysWahPedal
         m_cvStop.setTarget(std::clamp(volts, 0.0f, c_cvMaxVolts));
     }
 
-    /// Snaps the knobs to their targets and clears the filter.
+    /// Snaps the knobs to their targets and clears the filter and the meter.
     void reset() noexcept
     {
         for (auto* smoother : smoothers())
@@ -171,6 +178,7 @@ class JaysWahPedal
         m_filter.setPreset(c_typePresets[m_type]);
         m_fade = 1.0f;
         design(0.0f);
+        m_meter = 0.0f;
         m_compensation.snapTo(m_compensation.getTarget());
         m_filter.reset();
         m_old = m_filter;
@@ -208,6 +216,12 @@ class JaysWahPedal
     [[nodiscard]] float getCutoffHz() const noexcept
     {
         return m_cutoff;
+    }
+
+    /// The held sweep position in percent, for the meter.
+    [[nodiscard]] float getSweepPosition() const noexcept
+    {
+        return m_meter;
     }
 
     /// The compensation of a type at a resonance from 0 to 1, linear in dB between the table's steps.
@@ -267,6 +281,7 @@ class JaysWahPedal
         }
         const float fromCv = std::clamp((volts - low) / span, 0.0f, 1.0f);
         const float position = fromCv + m_useSweep.getCurrent() * (m_sweep.getCurrent() - fromCv);
+        m_meter = std::max(std::clamp(100.0f * position, 0.0f, 100.0f), m_meter - m_meterFall);
         m_cutoff =
             taperedFrequency(m_taper, std::exp(m_logStart.getCurrent()), std::exp(m_logStop.getCurrent()), position);
         const float resonance = m_resonance.getCurrent();
@@ -299,6 +314,8 @@ class JaysWahPedal
     float m_fade{1.0f};
     float m_fadeStep{1.0f};
     float m_cutoff{c_defaultStart};
+    float m_meter{0.0f};
+    float m_meterFall{0.0f};
 };
 
 }

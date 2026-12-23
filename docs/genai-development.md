@@ -68,6 +68,7 @@ Trust comes from gates the agent must pass and report, from fast to slow:
 | Sanitizers | `cmake --preset mac-asan` | memory and undefined behaviour |
 | Warnings | `dev-scripts/dev-warnings.sh` | target 0 in own code |
 | Dwarf build | `tools/jp.py build-dwarf` | GCC 9.4 rejects code Apple clang accepts; symbol and GLIBC versions |
+| Smoke test | `tools/jp.py test-device --quick` | a plugin that is broken on the device: does not load, silent, invalid samples, bypass, xruns |
 | Device test | `tools/jp.py test-device <name>` | the plugin measured in the device's graph: transfer functions, zipper, CPU, xruns |
 | Listening | Reaper on the Mac (`docs/reaper.md`), the Dwarf | what no test captures |
 

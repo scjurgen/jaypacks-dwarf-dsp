@@ -27,6 +27,11 @@ from cvbench import CvBench
 from devicetest import FLOOR_DB, SINE, URI_BASE, WHITE_NOISE, modui
 
 PEAK_LIMIT_DB = 13.0
+# the gain has no memory beyond its smoother: shorter recordings and waits than the bench's
+RECORD_SECONDS = 1.5
+SKIP = 24000
+RECORD_SETTLE = 0.5
+JUMP_SETTLE = 0.5
 # a second siggen, the other input of the render step
 SECOND = "second"
 # the gain has no memory beyond its smoother: device and Mac agree to the rounding
@@ -95,6 +100,8 @@ def check_jumps(bench):
 
 def make(audible):
     bench = CvBench("jaysvca", ["inL", "inR"], ["outL", "outR"], "cv", audible)
+    bench.record_seconds, bench.skip, bench.record_settle = RECORD_SECONDS, SKIP, RECORD_SETTLE
+    bench.jump_settle = JUMP_SETTLE
     added = []
 
     def with_source(step):

@@ -2,6 +2,7 @@
 with python3 -m unittest discover -s tools). No device needed."""
 
 import sys
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -9,6 +10,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "device_tests"))
 import devicetest  # noqa: E402
+import smoke  # noqa: E402
 import test_morphexsynth  # noqa: E402
 
 NAMES = ("cpu", "tones", "zone")
@@ -43,6 +45,70 @@ class OutputsTest(unittest.TestCase):
             targets = [call.args[1] for call in connect.call_args_list]
             self.assertEqual("playback_1" in targets and "playback_2" in targets, audible)
             self.assertIn("meter/signal", targets)
+
+
+class SmokeTest(unittest.TestCase):
+    GOOD = [("outL", 0.0, 0.0, -20.0), ("outR", 0.0, 0.0, -240.0)]
+
+    def failures(self, readings, need_sound=True):
+        check = devicetest.Check()
+        smoke.judge(check, "defaults", readings, need_sound)
+        return check.failed
+
+    def test_one_loud_and_clean_output_passes(self):
+        self.assertEqual(self.failures(self.GOOD), 0)
+
+    def test_faults_fail(self):
+        for readings in ([("out", 1.0, 0.0, -20.0)], [("out", 0.0, 3.0, -20.0)], [("out", None, None, None)],
+                         [("out", 0.0, 0.0, -240.0)]):
+            self.assertGreater(self.failures(readings), 0, readings)
+
+    def test_silence_is_accepted_where_no_sound_is_asked_for(self):
+        self.assertEqual(self.failures([("out", 0.0, 0.0, -240.0)], need_sound=False), 0)
+
+    def test_the_wiring_comes_from_the_blueprint(self):
+        self.assertEqual(smoke.wiring(smoke.blueprint("jayswah")), (["in"], ["out"], False))
+        self.assertEqual(smoke.wiring(smoke.blueprint("morphexsynth")), ([], ["outL", "outR"], True))
+        self.assertEqual(smoke.wiring(smoke.blueprint("rotormotor")), ([], [], False))
+
+    def test_every_plugin_has_a_meter_per_output(self):
+        for path in (smoke.REPO_DIR / "plugins").glob("*/*.json"):
+            if path.stem == path.parent.name:
+                _, outputs, _ = smoke.wiring(smoke.blueprint(path.stem))
+                self.assertLessEqual(len(outputs), len(smoke.METERS), path.stem)
+
+    def test_maxima_leave_out_the_ports_the_host_fills(self):
+        values = smoke.maxima(smoke.blueprint("shipahoy"))
+        self.assertNotIn("hostTempo", values)
+        self.assertNotIn("transport", values)
+        self.assertEqual(smoke.maxima(smoke.blueprint("jayswah"))["type"], 4)
+
+
+class XrunCountTest(unittest.TestCase):
+    class Reader:
+        """Hands out one prepared batch of messages per poll, stamped with the time of the poll."""
+
+        def __init__(self, batches):
+            self.batches = list(batches)
+            self.log = []
+
+        def poll(self, seconds):
+            for message in (self.batches.pop(0) if self.batches else []):
+                self.log.append((time.monotonic(), message))
+            time.sleep(seconds)
+
+    def test_the_last_count_includes_what_was_waiting(self):
+        reader = self.Reader([["stats 10.0 3"], ["stats 10.0 4"]])
+        reader.poll(0.0)
+        self.assertEqual(devicetest.last_xruns(reader), 4)
+
+    def test_the_next_count_is_not_one_that_was_waiting(self):
+        reader = self.Reader([["stats 10.0 3"], ["output_set x"], ["stats 10.0 5"]])
+        self.assertEqual(devicetest.next_xruns(reader), 5)
+
+    def test_no_stats_message_is_an_error(self):
+        with self.assertRaises(devicetest.modui.DeviceError):
+            devicetest.next_xruns(self.Reader([]), timeout=0.2)
 
 
 if __name__ == "__main__":

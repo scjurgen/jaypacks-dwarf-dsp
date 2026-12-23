@@ -28,6 +28,12 @@ Commands:
                                    meter and the plugin (--build cross-builds them first) and
                                    runs tools/device_tests/test_<plugin>.py, which leaves its
                                    board loaded (--restore reloads the previous one)
+  test-device --quick [plugin...]  smoke test (tools/device_tests/smoke.py), about 8 s per
+                                   plugin: loads, is heard, finite samples, clean bypass, no
+                                   xruns; without names every plugin
+  test-device --all                every device test, one build and install, a table of results
+                                   and times; goes on after a failure, logs in
+                                   build-dwarf/scratch/all_<name>.log
   push-script <plugin> <name> <file>
                                    copy a Lua script to the device, into the scripts folder of the
                                    plugin (/data/jaypacks/scripts/<plugin>/<name>.lua); a plugin
@@ -55,6 +61,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -65,6 +72,7 @@ import modui  # noqa: E402
 
 BUILD_MAC = REPO_DIR / "build-mac-release"
 BUILD_DWARF = REPO_DIR / "build-dwarf"
+DEVICE_TESTS = REPO_DIR / "tools" / "device_tests"
 DWARF_BUNDLES = BUILD_DWARF / "bundles"
 SNAPSHOT_DIR = REPO_DIR / "docs" / "plugins" / "images"
 MAC_LV2_DIR = Path.home() / "Library" / "Audio" / "Plug-Ins" / "LV2"
@@ -356,22 +364,103 @@ TEST_HELPERS = {"rotorhorn": ["rotormotor"], "rotordrum": ["rotormotor"], "jaysv
                 "jaystwincab": ["jaystwinpreamp", "jaysspringtank"]}
 
 
+def device_test_names():
+    """Every device test, the check of the measuring chain first: the <name> of tools/device_tests/test_<name>.py."""
+    names = sorted(script.stem[len("test_"):] for script in DEVICE_TESTS.glob("test_*.py"))
+    return sorted(names, key=lambda name: name != "plugins_check")
+
+
+def test_needs(name):
+    """The plugins that the device test `name` needs on the device."""
+    own = [*TEST_HELPERS.get(name, []), name] if name in available_plugins() else []
+    return ["siggen", "meter", *own]
+
+
+def accepts_mute(script):
+    text = script.read_text(encoding="ascii")
+    return '"--mute"' in text or "twinsplit.main(" in text
+
+
+def install(plugins, build, no_deploy):
+    """Cross-build (with build) and install (unless no_deploy) the plugins; True on success."""
+    if build and cmd_build_dwarf(plugins) != 0:
+        return False
+    if no_deploy:
+        return True
+    modui.reset()  # mod-ui refuses to replace plugins that the loaded graph uses
+    return all([deploy(name) for name in plugins])
+
+
 def cmd_test_device(plugin, build, no_deploy, restore, steps=None, mute=False):
-    script = REPO_DIR / "tools" / "device_tests" / f"test_{plugin}.py"
+    script = DEVICE_TESTS / f"test_{plugin}.py"
     if not script.exists():
         print(f"no device test for {plugin}: {script} is missing")
         return 1
-    plugins = ["siggen", "meter", *TEST_HELPERS.get(plugin, []), plugin]
-    if build and cmd_build_dwarf(plugins) != 0:
+    if not install(test_needs(plugin), build, no_deploy):
         return 1
-    if not no_deploy:
-        modui.reset()  # mod-ui refuses to replace plugins that the loaded graph uses
-        if not all([deploy(name) for name in plugins]):
-            return 1
     command = [sys.executable, str(script)] + (["--restore"] if restore else [])
     command += ["--steps", steps] if steps is not None else []
     command += ["--mute"] if mute else []
     return subprocess.run(command).returncode
+
+
+def cmd_test_quick(plugins, build, no_deploy, restore, mute):
+    if not install(sorted({"siggen", "meter", *plugins}), build, no_deploy):
+        return 1
+    command = [sys.executable, str(DEVICE_TESTS / "smoke.py"), *plugins]
+    command += (["--restore"] if restore else []) + (["--mute"] if mute else [])
+    return subprocess.run(command).returncode
+
+
+def run_shown(command, log):
+    """Run a command, its output on the terminal and in the file `log`; returns the exit code."""
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "w") as out, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                                 env=dict(os.environ, PYTHONUNBUFFERED="1")) as process:
+        for line in process.stdout:
+            print(line, end="", flush=True)
+            out.write(line)
+    return process.returncode
+
+
+def summary_lines(results):
+    """results: (test name, passed, seconds) in the order of the run."""
+    lines = [f"{name:18s} {'ok' if passed else 'FAILED':6s} {seconds:6.0f} s" for name, passed, seconds in results]
+    failed = [name for name, passed, _ in results if not passed]
+    total = sum(seconds for _, _, seconds in results)
+    verdict = "FAILED: " + ", ".join(failed) if failed else "all passed"
+    lines.append(f"{len(results)} device tests in {total / 60:.0f} min, {verdict}")
+    return lines
+
+
+def cmd_test_all(build, no_deploy, restore, mute):
+    names = device_test_names()
+    if not install(sorted({plugin for name in names for plugin in test_needs(name)}), build, no_deploy):
+        return 1
+    results = []
+    for number, name in enumerate(names, start=1):
+        script = DEVICE_TESTS / f"test_{name}.py"
+        command = [sys.executable, str(script)] + (["--restore"] if restore else [])
+        command += ["--mute"] if mute and accepts_mute(script) else []
+        print(f"=== {number} of {len(names)}: {name}", flush=True)
+        start = time.monotonic()
+        code = run_shown(command, BUILD_DWARF / "scratch" / f"all_{name}.log")
+        results.append((name, code == 0, time.monotonic() - start))
+    print("\n".join(summary_lines(results)))
+    return 0 if all(passed for _, passed, _ in results) else 1
+
+
+def test_usage_problem(plugins, quick, every, steps):
+    """Why these arguments of test-device do not fit together, None if they do."""
+    if quick and every:
+        return "--quick and --all exclude each other"
+    if (quick or every) and steps is not None:
+        return "--steps belongs to the test of one plugin"
+    if every and plugins:
+        return "--all takes no plugin names"
+    if not quick and not every and len(plugins) != 1:
+        return "name one plugin, or use --quick or --all"
+    return None
 
 
 SCRIPT_ROOT = "/data/jaypacks/scripts"
@@ -436,13 +525,15 @@ def main():
     dep = sub.add_parser("deploy", help=f"install on the device ({modui.HOST})")
     dep.add_argument("plugins", nargs="*")
     dep.add_argument("--unload", action="store_true", help="unload the loaded pedalboard during the install")
-    test = sub.add_parser("test-device", help="device integration test of one plugin")
-    test.add_argument("plugin")
-    test.add_argument("--build", action="store_true", help="cross-build siggen, meter and the plugin first")
+    test = sub.add_parser("test-device", help="device tests: one plugin, --quick smoke test, or --all")
+    test.add_argument("plugin", nargs="*")
+    test.add_argument("--quick", action="store_true", help="smoke test; without names every plugin")
+    test.add_argument("--all", action="store_true", help="every device test")
+    test.add_argument("--build", action="store_true", help="cross-build the plugins of the test first")
     test.add_argument("--no-deploy", action="store_true", help="use what is installed on the device")
     test.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
-    test.add_argument("--steps", help="run only these steps of the test, comma separated (morphexsynth has steps)")
-    test.add_argument("--mute", action="store_true", help="keep the plugin under test off the outputs (morphexsynth)")
+    test.add_argument("--steps", help="run only these steps of the test, comma separated (where the test has steps)")
+    test.add_argument("--mute", action="store_true", help="keep the plugin under test off the outputs")
     perf = sub.add_parser("perf", help="measure CPU and memory on the device")
     perf.add_argument("plugins", nargs="*")
     perf.add_argument("--build", action="store_true", help="cross-build siggen and the plugins first")
@@ -464,8 +555,15 @@ def main():
     if args.command == "perf":
         return cmd_perf(select_plugins(args.plugins), args.build, args.no_deploy, args.cycles, args.restore)
     if args.command == "test-device":
-        return cmd_test_device(select_plugins([args.plugin])[0], args.build, args.no_deploy, args.restore, args.steps,
-                                   args.mute)
+        problem = test_usage_problem(args.plugin, args.quick, args.all, args.steps)
+        if problem:
+            parser.error(problem)
+        if args.all:
+            return cmd_test_all(args.build, args.no_deploy, args.restore, args.mute)
+        if args.quick:
+            return cmd_test_quick(select_plugins(args.plugin), args.build, args.no_deploy, args.restore, args.mute)
+        return cmd_test_device(select_plugins(args.plugin)[0], args.build, args.no_deploy, args.restore, args.steps,
+                               args.mute)
     if args.command == "snapshot":
         existing = sorted(p.stem for p in SNAPSHOT_DIR.glob("*.png"))
         if not args.plugins and not existing:

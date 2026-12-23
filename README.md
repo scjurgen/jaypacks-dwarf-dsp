@@ -238,7 +238,7 @@ Page: `docs/plugins/jaysvca.md`, charts: `documentation/JaysVca/`
 
 A resonant four pole filter swept from Start to Stop by a control voltage (an auto-wah with the Envelope output of Jays
 Comp) or by a MIDI controller: Resonance and Level on the face, seven taper curves and five filter types (lowpass,
-highpass, bandpass, notch, phaser) in the settings.
+highpass, bandpass, notch, phaser) in the settings. A Sweep meter on the face shows where the sweep is.
 
 Page: `docs/plugins/jayswah.md`, charts: `documentation/JaysWah/`
 
@@ -492,6 +492,8 @@ tools/jp.py build-mac --install   # release bundles into ~/Library/Audio/Plug-In
 tools/jp.py build-dwarf           # cross-build in docker (image dwarf-new)
 tools/jp.py deploy shipahoy       # install on the Dwarf (DWARF_HOST, default 192.168.51.1)
 tools/jp.py test-device shipahoy  # device integration test (deploys siggen, meter, shipahoy)
+tools/jp.py test-device --quick   # smoke test of every plugin on the Dwarf (about 4 minutes)
+tools/jp.py test-device --all     # every device test, one after the other
 tools/jp.py perf                  # CPU and memory of every plugin on the Dwarf, updates the tables
 tools/modui.py status             # read-only: device reachable, pedalboard, jaypacks bundles
 dev-scripts/dev-docs-plots.sh     # regenerate the charts in documentation/
@@ -504,6 +506,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
   -> dev-scripts/dev-test.sh        unit + host tests through the built .so (seconds)
   -> tools/jp.py build-mac --install, listen in Reaper (docs/reaper.md)
   -> tools/jp.py build-dwarf <name> GCC 9.4, binary checks
+  -> tools/jp.py test-device --quick <name>  smoke test on the Dwarf (seconds)
   -> tools/jp.py test-device <name> deploy and measure on the Dwarf (minutes)
   -> play it
 ```

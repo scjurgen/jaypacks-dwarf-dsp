@@ -8,7 +8,7 @@ Test layers, as far as they exist here:
 | L1 | `tests/host/*_test.cpp` | The built `.so` through a minimal LV2 host (`Lv2Host.h`): generic tests for every bundle, integration tests per plugin, the test plugins wired together | `dev-scripts/dev-test.sh` |
 | Python | `generator/test_jpgen.py`, `generator/test_graphics.py`, `tools/test_*.py`, `tests/host/modgui_check.py`, `documentation/Recorder/test_*.py` | Generator and face layout; images (sizes, no clipping, fixed lighting, contrast of hand, value arc, rim edge, footswitch symbols and text for every `COLORS` entry); device client parsing; modgui of every bundle; the recorder without hardware | `dev-scripts/dev-test.sh` (ctest `generator.*`, `tools.unittest`, `host.modgui`, `documentation.recorder`) |
 | L2 | (not done) | The L1 harness inside the arm64 container against the Dwarf binary | `docs/plans/bootstrap.md`, optional |
-| L3 | `tools/device_tests/` | On the Dwarf: test plugins measure in the graph, read over the mod-ui websocket | `tools/jp.py test-device <name>` |
+| L3 | `tools/device_tests/` | On the Dwarf: test plugins measure in the graph, read over the mod-ui websocket | `tools/jp.py test-device` (three levels) |
 
 The whole Mac suite: `dev-scripts/dev-test.sh` (191 tests at step 10), the same under
 ASan/UBSan with the `mac-asan` preset, and `dev-scripts/dev-warnings.sh` for 0 warnings. A
@@ -121,8 +121,27 @@ reverb with two meters (left against the input, right against left); its expecte
 levels come from `eigenghost_expected`, which runs the pedal itself. `test_strangersghost.py` checks the aux input of the
 second reverb (never dry, the level at each entry point against `strangersghost_expected`).
 
-**Which part of a device test to run.** The full run belongs before a commit of a change that ships. While developing,
-`test_morphexsynth.py` runs only the steps named with `--steps` (comma separated; `tools/jp.py test-device morphexsynth
+### Three levels
+
+| Level | Command | What it checks | When |
+|---|---|---|---|
+| quick | `tools/jp.py test-device --quick [name...]` | smoke test of the named plugins, or of all | while developing; all of them after a change to shared code |
+| plugin | `tools/jp.py test-device <name>` | the plugin's own test | before a commit of a change to that plugin |
+| full | `tools/jp.py test-device --all` | every device test | now and then: before a release, after a change to `dsp/`, `lv2/` or `generator/`, after a MOD OS update |
+
+`--quick` installs siggen, meter and the plugins and runs `tools/device_tests/smoke.py`, 6 to 10 s per plugin (all 30
+in 254 s on 2026-12-23). Per plugin: it loads; white noise on every audio input (a held note for an instrument) gives
+at least one output that is not silent; no non-finite or denormal samples at the defaults and with every control at its
+maximum; bypassed, the first output is the input bit for bit; no xruns while it processes; no problem lines in the jack2
+journal. A plugin without audio outputs is only loaded and checked for xruns and the journal. It does not say whether a
+plugin sounds right: no comparison with the Mac, no knob jumps, no addressing.
+
+`--all` builds (with `--build`) and installs once, runs every `test_*.py`, `test_plugins_check.py` first, goes on after
+a failure and ends with a table of results and times; each test's output is also in `build-dwarf/scratch/all_<name>.log`.
+
+**Which part of a device test to run.** While developing, a test with steps runs only the named ones:
+the tests on the `twinsplit.py` bench and `test_morphexsynth.py` take `--steps`. A partial run on the bench adds the
+plugin without the CPU comparison. `test_morphexsynth.py` runs only the steps named with `--steps` (comma separated; `tools/jp.py test-device morphexsynth
 --steps zone,envelope`), in the order of the full run. The steps are `cpu`, `silence`, `tones`, `zone`, `envelope`,
 `extremes`, `patches`, `scripts` and `morph`; the xrun and journal checks and the board for playing are always part of
 the run, and a partial run says so at its end. The synth under test also plays on the audio outputs, so that a dropout can
@@ -142,20 +161,20 @@ carrier of every family, the knobs of the first script, the played-note scripts 
 the CPU is reported and not judged. A carrier that follows a detected pitch is measured with the meter's bands (2.9 Hz wide),
 not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a line a few tenths of a hertz off.
 
-`tools/jp.py test-device jayscomp` runs `tools/device_tests/test_jayscomp.py` (about 7 minutes, on the `twinsplit.py`
+`tools/jp.py test-device jayscomp` runs `tools/device_tests/test_jayscomp.py` (about 3.5 minutes, on the `twinsplit.py`
 bench with siggen on both inputs): bypass and Blend 0 give the input bit for bit; In, Side Chain, Out and both CV outputs
 are recorded with `jack_capture` and the pedal on the Mac (`jayscomp_expected`) makes the outputs again from the
 recorded inputs; a second siggen on Side Chain ducks the input; the reported gain reduction against the CV; what the CVs
 do in bypass; another siggen's level mapped to the Envelope CV; knob jumps, extremes, addressing. The xruns of its own
 recordings are counted apart, as `jack_capture` causes them with or without the plugin (`docs/device.md`).
 
-`tools/jp.py test-device jaysvca` and `test-device jayswah` (about 5 minutes each; they also deploy lab) run on
+`tools/jp.py test-device jaysvca` and `test-device jayswah` (about 3 minutes each; they also deploy lab) run on
 the `cvbench.py` bench: a lab with its Voltages script gives the control voltage, steady or as a ramp, `jack_capture`
 records inputs, CV and outputs, and the pedal on the Mac (`jaysvca_expected`, `jayswah_expected`) makes the outputs again. jaysvca: bypass
 and no cable exact, render, -3 dB per volt at the defaults, jumps, extremes, addressing (steps `exact`, `render`,
 `duck`, `jumps`, `extremes`, `addressing`). jayswah: bypass exact, render of every filter type, a controller assigned to
-Sweep by MIDI learn and played with `modui.midi_send`, jumps, extremes, addressing (steps `exact`, `render`, `cc`,
-`jumps`, `extremes`, `addressing`). `tools/jp.py test-device lab` runs `test_lab.py` (about 3 minutes): the thru bit
+Sweep by MIDI learn and played with `modui.midi_send`, jumps, extremes, addressing (steps
+`exact`, `render`, `cc`, `jumps`, `extremes`, `addressing`). `tools/jp.py test-device lab` runs `test_lab.py` (about 3 minutes): the thru bit
 for bit, the CV outputs sample by sample, CV and MIDI from one lab instance to the next, a CV output into an audio input, the tones, a user script
 written over ssh, CPU per script (steps `exact`, `cv`, `cvin`, `midi`, `envelope`, `tones`, `user`, `extremes`, `load`,
 `addressing`). A filter's float smoothers stop just short of their targets from whichever side they

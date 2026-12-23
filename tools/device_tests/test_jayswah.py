@@ -44,6 +44,11 @@ RENDER_CASES = [
 ]
 SWEEP_CASES = [{"source": 1, "sweep": 64}, {"source": 1, "sweep": 127, "taper": 6, "type": 0}]
 CC = 11
+# the wah has no memory beyond its 20 ms smoothers and its filter: shorter recordings and waits than the bench's
+RECORD_SECONDS = 1.5
+SKIP = 24000
+RECORD_SETTLE = 0.5
+JUMP_SETTLE = 0.5
 
 
 def check_render(bench):
@@ -111,6 +116,8 @@ def check_jumps(bench):
 
 def make(audible):
     bench = CvBench("jayswah", ["in"], ["out"], "cvCutoff", audible)
+    bench.record_seconds, bench.skip, bench.record_settle = RECORD_SECONDS, SKIP, RECORD_SETTLE
+    bench.jump_settle = JUMP_SETTLE
     added = []
 
     def with_source(step):

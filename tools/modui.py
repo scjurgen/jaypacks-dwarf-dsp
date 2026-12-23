@@ -30,7 +30,9 @@ import uuid
 
 HOST = os.environ.get("DWARF_HOST", "192.168.51.1")
 BASE = f"http://{HOST}"
-SSH_OPTS = ["-o", "BatchMode=yes", "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=10"]
+# the calls of a minute share one connection (0.03 s instead of 0.2 s per call); its socket lives in ~/.ssh
+SSH_OPTS = ["-o", "BatchMode=yes", "-o", "LogLevel=ERROR", "-o", "ConnectTimeout=10",
+            "-o", "ControlMaster=auto", "-o", "ControlPersist=60", "-o", "ControlPath=~/.ssh/jp-%C"]
 
 
 class DeviceError(Exception):
@@ -60,6 +62,14 @@ def ssh(command, timeout=60):
                             timeout=timeout)
     if result.returncode != 0:
         raise DeviceError(f"ssh failed ({result.returncode}): {command}\n{result.stderr}")
+    return result.stdout
+
+
+def ssh_bytes(command, timeout=60):
+    """As ssh(), with the command's output as bytes (to fetch a recording)."""
+    result = subprocess.run(["ssh", *SSH_OPTS, f"root@{HOST}", command], capture_output=True, timeout=timeout)
+    if result.returncode != 0:
+        raise DeviceError(f"ssh failed ({result.returncode}): {command}\n{result.stderr.decode(errors='replace')}")
     return result.stdout
 
 

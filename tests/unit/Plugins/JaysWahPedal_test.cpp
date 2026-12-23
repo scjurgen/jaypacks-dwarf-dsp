@@ -225,6 +225,48 @@ TEST(JaysWahPedal, SwitchingTypeAndSourceDoesNotClick)
     }
 }
 
+TEST(JaysWahPedal, TheMeterShowsTheSweepPosition)
+{
+    auto pedal = std::make_unique<JaysWahPedal>();
+    pedal->setCvStart(2.0f);
+    pedal->setCvStop(6.0f);
+    pedal->reset();
+    EXPECT_EQ(pedal->getSweepPosition(), 0.0f);
+    for (const auto& [volts, percent] : {std::pair{0.0f, 0.0f}, {3.0f, 25.0f}, {4.0f, 50.0f}, {10.0f, 100.0f}})
+    {
+        static_cast<void>(cutoffAt(*pedal, volts));
+        EXPECT_NEAR(pedal->getSweepPosition(), percent, 0.01f) << volts;
+    }
+    // before the taper, and 0 is Start also where Stop is below Start
+    pedal->setTaper(0.0f);
+    pedal->setStart(3200.0f);
+    pedal->setStop(200.0f);
+    static_cast<void>(cutoffAt(*pedal, 3.0f));
+    EXPECT_NEAR(pedal->getSweepPosition(), 25.0f, 0.01f);
+    pedal->setSource(1.0f);
+    pedal->setSweep(64.0f);
+    static_cast<void>(cutoffAt(*pedal, 10.0f));
+    EXPECT_NEAR(pedal->getSweepPosition(), 50.0f, 0.01f);
+}
+
+TEST(JaysWahPedal, TheMeterRisesAtOnceAndFallsAtAFixedRate)
+{
+    auto pedal = std::make_unique<JaysWahPedal>();
+    pedal->reset();
+    const std::vector<float> silent(JaysWahPedal::c_designInterval, 0.0f);
+    static_cast<void>(run(*pedal, silent, std::vector<float>(silent.size(), 10.0f)));
+    EXPECT_EQ(pedal->getSweepPosition(), 100.0f);
+    const std::vector<float> quarter(c_second / 4, 0.0f);
+    static_cast<void>(run(*pedal, quarter, quarter));
+    EXPECT_NEAR(pedal->getSweepPosition(), 100.0f - 0.25f * JaysWahPedal::c_meterFallPercentPerSecond, 0.5f);
+    static_cast<void>(run(*pedal, quarter, quarter));
+    static_cast<void>(run(*pedal, quarter, quarter));
+    EXPECT_EQ(pedal->getSweepPosition(), 0.0f);
+    static_cast<void>(run(*pedal, silent, std::vector<float>(silent.size(), 10.0f)));
+    pedal->reset();
+    EXPECT_EQ(pedal->getSweepPosition(), 0.0f);
+}
+
 TEST(JaysWahPedal, TheOutputDoesNotDependOnTheBlockSizeAndResetClears)
 {
     const auto input = noise(c_second, 1u);
@@ -237,6 +279,7 @@ TEST(JaysWahPedal, TheOutputDoesNotDependOnTheBlockSizeAndResetClears)
     auto small = std::make_unique<JaysWahPedal>();
     const auto reference = run(*whole, input, cv, c_second);
     EXPECT_EQ(run(*small, input, cv, 7), reference);
+    EXPECT_EQ(small->getSweepPosition(), whole->getSweepPosition());
     small->reset();
     const std::vector<float> silent(4800, 0.0f);
     EXPECT_EQ(run(*small, silent, silent), silent);
