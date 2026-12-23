@@ -248,5 +248,5 @@ table above, and there the pedal's output is within -130 dB of what the referenc
 - After signal, 60 s of silence: every output is below -240 dBFS at the end. On the way down the 32 bit output passes
   through subnormal numbers for a few hundred samples, the reference's too.
 
-`float` is not part of this comparison: it does not exist yet.
+`float` is not part of this comparison: it was timed in a probe and dropped (`docs/roadmap.md`, "Circuit efficiency").
 

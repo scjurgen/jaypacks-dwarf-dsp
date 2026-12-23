@@ -34,7 +34,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
 | Jays Drive | jaysdrive | steps 1 to 4 done (4x oversampling, measured; listening, level and device test open) | below |
-| Circuit efficiency | jaysdrive first | the pedal takes C + E + F, 19 points instead of 29; `float` (step 2) open | below |
+| Circuit efficiency | jaysdrive first | done: the pedal takes C + E + F, 19 points instead of 29; `float` tried and dropped | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -485,16 +485,16 @@ build; with the diode solve of "Circuit efficiency" it takes 19. It follows the 
 
 ### Circuit efficiency
 
-Make the circuit simulation cost less on the Dwarf, tried on Jays Drive first (plan of 2026-12-23,
-`.claude/circuit-float-double.md`): the sample type (`float` or `double` as a template parameter) and other ways to
-solve the diode pair. The author picks from the measured cost and error. Tubes and tone stacks follow in their own plan.
+Make the circuit simulation cost less on the Dwarf, tried on Jays Drive first (plan of 2026-12-23, done,
+`.claude/done/done-circuit-float-double.md`): other ways to solve the diode pair, and `float` instead of `double`. The
+author picked from the measured cost and error. Tubes and tone stacks follow in their own plan (not written yet).
 
 | Step | Content | Status |
 |---|---|---|
 | 1 | Cost per block on the Dwarf and the reference output (`documentation/JaysDrive/`, "Cost per block") | done |
 | 3 | Diode solve variants: a cheaper `exp`, a table, no iteration (Wright omega), fewer steps | done |
-| 2 | `float` or `double` as a template parameter, double unchanged bit for bit (after step 3, the author, 2026-12-23) | open |
-| 4 | Quality of the variants against today's pedal (`float` follows with step 2) | done for the variants |
+| 2 | `float` or `double` as a template parameter | dropped after a timing probe (the author, 2026-12-23) |
+| 4 | Quality of the variants against the pedal with the reference solve | done |
 | 5 | Cost on the Dwarf; the author picks | done: C + E + F (2026-12-23) |
 | 6 | Apply the choice, documents, definition of done | done |
 
@@ -511,6 +511,24 @@ takes 155). The pedal takes the table `exp` with fewer steps and divisions (C + 
 Findings of step 4 ("What the variants do to the sound"): on guitar recordings every variant stays at least 93 dB under
 today's output (closed form, a gain difference of 0.0002 dB) or 128 dB (the others); aliasing and harmonics are today's;
 ten minutes show no drift. The table `exp` is a weak rectifier below 0.1 mV across the diodes (-98 dB at -80 dBFS).
+
+Findings of step 2 (a throwaway probe of the clipper in `float`, not kept in the repository; on the Dwarf, us per 128
+frames, noise with the knobs at mid, median of three runs, 2026-12-23): not worth a template on the sample type.
+
+| Part | `double` | `float` |
+|---|---|---|
+| Diode solve (C + E + F) | 199 | 167 |
+| Matrix arithmetic, the pedal's code | 98 | 117 |
+| Matrix arithmetic, the same states padded to 12 | 97 | 114 |
+| Matrix arithmetic, vectorised by hand | 138 | 90 |
+| Clipper, fastest of each | 315 | 276 |
+
+- The whole pedal would go from 501 to about 460 us, about 1.5 points of DSP load (estimate: the other blocks, about
+  54 us together, were not timed in `float`).
+- `float` clipper against `double`, under the signal: -130 dB (noise, mid), -123 to -125 dB (noise, all at 10), -85 dB
+  (decaying notes). The last is the capacitor states in `float`; the diode solve alone stays at -130 dB or better. One
+  second of each signal; drift and silence were not tried.
+- `float` in the diode solve only would keep most of the gain (33 us, 12 on the notes) without that loss. Not done.
 
 ### Lab
 
