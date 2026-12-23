@@ -138,5 +138,20 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(rotor.port_named(ports, "in"), "effect_3:in")
 
 
+class RotorRecordingTest(unittest.TestCase):
+    def test_an_xrun_during_a_recording_of_a_rotor_test_is_counted(self):
+        bench = rotor.RotorBench("rotorhorn", "horn", audible=False)
+        bench.graph, bench.defaults = mock.Mock(), {}
+        ports = {"effect_1:in": ["effect_0:out"], "effect_1:outL": [], "effect_1:outR": []}
+        sound = [0.5] * (rotor.SKIP + 10)
+        with mock.patch.object(rotor, "jack_ports", return_value=ports), \
+                mock.patch.object(rotor, "record", return_value=[sound] * 3), \
+                mock.patch.object(bench, "mac_render", return_value=(sound, sound)), \
+                mock.patch.object(devicetest, "last_xruns", return_value=73), \
+                mock.patch.object(devicetest, "next_xruns", return_value=74), mock.patch("builtins.print"):
+            bench.compare("defaults", {}, turning=False)
+        self.assertEqual(bench.recording_xruns, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

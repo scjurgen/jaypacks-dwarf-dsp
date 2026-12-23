@@ -122,7 +122,10 @@ class RotorBench(twinsplit.Bench):
         names = [source[0], port_named(ports, "outL"), port_named(ports, "outR")]
         if turning:
             names.append(port_named(ports, "hornPhase" if self.kind == "horn" else "drumPhase"))
+        # a recording can cost an xrun (jack_capture joining the graph), which the run's xrun check allows for
+        before = devicetest.last_xruns(self.graph.reader)
         channels = record(names)
+        self.recording_xruns += devicetest.next_xruns(self.graph.reader) - before
         cv = channels[3] if turning else array.array("f", bytes(4 * len(channels[0])))
         if turning:
             self.check.info(f"{what}: rotor {rotor_hz(cv)[0]:.3f} Hz")
