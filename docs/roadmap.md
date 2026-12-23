@@ -34,6 +34,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
 | Jays Drive | jaysdrive | steps 1 to 4 done (4x oversampling, measured; listening, level and device test open) | below |
+| Circuit efficiency | jaysdrive first | steps 1 and 3 done (cost per block, diode solve variants measured) | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -481,6 +482,30 @@ Findings of step 4: the oversampling is 4x. At full Gain the worst alias of a no
 fundamental (0.2 V) against -46 dB at 2x, and the pedal costs 29 points of DSP load on the Dwarf against 17 as a 2x
 build. It follows the reference within 0.09 dB up to 8 kHz. A 1 V input with full Gain and Treble still aliases at
 -51 dB.
+
+### Circuit efficiency
+
+Make the circuit simulation cost less on the Dwarf, tried on Jays Drive first (plan of 2026-12-23,
+`.claude/circuit-float-double.md`): the sample type (`float` or `double` as a template parameter) and other ways to
+solve the diode pair. The author picks from the measured cost and error. Tubes and tone stacks follow in their own plan.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Cost per block on the Dwarf and the reference output (`documentation/JaysDrive/`, "Cost per block") | done |
+| 3 | Diode solve variants: a cheaper `exp`, a table, no iteration (Wright omega), fewer steps | done |
+| 2 | `float` or `double` as a template parameter, double unchanged bit for bit (after step 3, the author, 2026-12-23) | open |
+| 4 | Quality of `float` and the variants against today's pedal and the circuit's reference | open |
+| 5 | Cost on the Dwarf; the author picks | open |
+| 6 | Apply the choice, documents, definition of done | open |
+
+Findings of step 1: of the pedal's 804 us per 128 frames, the diode solve takes 468, and of those about 247 are
+`std::exp` and 91 `std::log1p`; the matrix arithmetic of all the networks together is about 140. So the math library calls, not
+`double` as such, are the first thing to replace.
+
+Findings of step 3 (`documentation/JaysDrive/`, "Diode solve variants"): the solve alone takes 488 us today, 170
+without iteration (closed form, 3 uV from the root at the clipper's 950 ohm, useless at high resistance), 228 with a
+table `exp`, fewer steps and fewer divisions (any resistance, 0.2 uV; 119 on guitar-like notes, where the closed form
+takes 155). The pedal still uses today's.
 
 ### Lab
 

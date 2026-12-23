@@ -34,4 +34,6 @@ DATA="$HERE/generated"
     --legendpos "lower left"
 "$PYTHON" "$PLOT" -f "$DATA/jd_level.txt" -o "$HERE/jd_level.png" --width 900 --height 340 --cols 2 \
     --legendpos "upper left"
+"$PYTHON" "$PLOT" -f "$DATA/jd_diode_solve.txt" -o "$HERE/jd_diode_solve.png" --width 1000 --height 420 \
+    --cols 2 --legendpos "upper left"
 cat "$DATA/summary.txt" "$DATA/summary_pedal.txt"

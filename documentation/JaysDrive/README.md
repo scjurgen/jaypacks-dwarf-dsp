@@ -7,6 +7,8 @@ its test values are those of `tests/unit/Plugins/JaysDrivePedal_test.cpp`. `Jays
 itself (`plugins/jaysdrive/`) against it. Sources: `docs/references.md`. Numbers below are from the two programs'
 summaries (`generated/summary.txt`, `generated/summary_pedal.txt`); regenerate with
 `dev-scripts/dev-docs-plots.sh JaysDrive`.
+`JaysDriveBench.cpp` times the pedal on the Dwarf, and `fit_approximations.py` reproduces the fitted constants of
+`dsp/Numbers/FastExp.h` and `WrightOmega.h`.
 
 Checks of the solver: the tone stage netlist against its closed form (1e-14 dB), a 10 uV sine stepped in time against
 the frequency domain (0.000 dB at 1 kHz), and the waveform at 768 kHz against twice the rate (difference -94 dB).
@@ -124,3 +126,88 @@ took 17 as a 2x build (`tools/jp.py perf`, 2026-12-23; the current figure is on 
 With the default knobs a full scale sine peaks at -0.1 dBFS at most. Gain 0 with full Treble and Output takes it to
 +14.3 dBFS, all knobs at maximum to +6.6 dBFS. An input of 30 times full scale at all maximum stays at 10.4 V, the
 circuit's supply limit. The small signal gain at 1 kHz is 13.15 to 13.16 dB at 44.1, 48 and 96 kHz.
+
+## Cost per block
+
+`JaysDriveBench.cpp` times the pedal and each block of its path on the Dwarf, in microseconds per 128 frames at 48 kHz
+(a block lasts 2667 us), median of three runs on an empty graph, 2026-12-23. Each block is fed what it sees in the
+pedal; the program checks that its copy of the path gives the pedal's output. Signals: white noise at -12 dBFS (as
+`tools/jp.py perf`) and decaying notes; knobs at mid or at 10.
+
+| Part | Noise, mid | Notes, mid | Noise, all 10 |
+|---|---|---|---|
+| **whole pedal** | **804** | **652** | **852** |
+| clipper | 587 | 447 | 611 |
+| - its diode solve | 468 | 346 | 493 |
+| -- of that `std::exp` | 247 | 174 | 283 |
+| -- of that `std::log1p` | 91 | 102 | 112 |
+| - its matrix arithmetic | 92 | 97 | 97 |
+| half-band filters | 43 | 43 | 45 |
+| input network | 16 | 16 | 17 |
+| gain stage | 18 | 18 | 23 |
+| summing stage | 10 | 10 | 10 |
+| tone stage, output network, input buffer | 10 | 10 | 10 |
+| Newton steps per sample | 3.57 | 2.17 | 3.61 |
+
+The pedal costs 58 % of its time in the diode solve, and most of that in the two calls to the math library: one `exp`
+per Newton step (about 135 ns here) and one `log1p` per sample for the upper bound of the root. The "of that" rows are
+what one more such call costs in its place, so they are rough; replacing `log1p` saves less than its row ("Diode solve
+variants"). While a knob moves the circuit is solved again every 4 samples: 1139 us with Gain moving, 882 us with Output
+moving.
+
+Everything timed is inlined (`__attribute__((flatten))`): without that the compiler left some calls out of line and not
+others as the file grew, and the same "today" solve read anywhere from 468 to 633 us.
+
+The same program writes the pedal's output for noise, notes and a sweep over five knob settings
+(`JaysDriveBench golden DIR`), the yardstick for changes of the arithmetic.
+
+## Diode solve variants
+
+Ways to solve the diode pair that cost less than today's (Newton's method with `std::exp` and `std::log1p`), tried in
+`double`. The pedal still uses today's.
+
+| Name | What it is | Code |
+|---|---|---|
+| today | Newton's method, `std::exp`, the root's bound with `std::log1p` | `jp::DiodePort`, `jp::DiodePair` |
+| cheap bound | only `log1p` replaced by `fastLog()` | `dsp/Numbers/FastExp.h` |
+| B | `exp` from the exponent bits and a degree 5 polynomial | `jp::PolynomialMath` |
+| C | `exp` from a table of 256 entries, interpolated | `jp::TableMath` |
+| D | no iteration: the closed form through the Wright omega function | `dsp/Circuit/DiodeClosedForm.h` |
+| E | fewer steps: start on the line through the last two solutions, stop after a step below 100 uV | `jp::NewtonFewerSteps` |
+| F | fewer divisions: 1 / (n Vt), Is / (n Vt) and 1 / Is worked out once; goes with any Newton variant | `jp::PreparedDiodePair` |
+
+![Distance from the root over the open circuit voltage and over the port resistance](jd_diode_solve.png)
+
+Cost of the solve alone on the Dwarf, us per 128 frames at 48 kHz (`JaysDriveBench.cpp`, the signals of "Cost per
+block", median of three runs, 2026-12-23), and the largest distance from the root (volts, at the clipper's 950 ohm):
+
+| Variant | Noise, mid | Notes, mid | Noise, all 10 | Steps (noise, mid) | Error |
+|---|---|---|---|---|---|
+| today | 488 | 346 | 493 | 3.57 | 1e-11 |
+| cheap bound | 455 | 313 | 460 | 3.57 | 1e-11 |
+| B polynomial `exp` | 341 | 238 | 343 | 3.57 | 4e-9 |
+| C table `exp` | 296 | 209 | 298 | 3.57 | 4e-8 |
+| E wider stop step | 422 | 301 | 434 | 2.91 | 1e-7 |
+| E extrapolated start | 481 | 321 | 479 | 3.47 | 1e-11 |
+| E both | 414 | 229 | 406 | 2.79 | 1e-7 |
+| B + E | 286 | 158 | 282 | 2.79 | 1e-7 |
+| C + E | 251 | 142 | 247 | 2.79 | 2e-7 |
+| F fewer divisions | 466 | 324 | 470 | 3.57 | 1e-11 |
+| B + F | 323 | 219 | 326 | 3.57 | 4e-9 |
+| C + F | 273 | 186 | 274 | 3.57 | 4e-8 |
+| B + E + F | 268 | 137 | 264 | 2.79 | 1e-7 |
+| **C + E + F** | **228** | **119** | **225** | 2.79 | 2e-7 |
+| **D closed form** | **170** | **155** | **195** | none | 3e-6 |
+
+- D is the cheapest where the signal is busy, and its cost hardly depends on the signal or the knobs. Its error is that
+  of leaving the blocking diode approximate: 3 uV at 950 ohm (99 dB under a clipped 0.3 V), but it grows with the port
+  resistance and passes 1 mV near 20 kohm. It fits this clipper, not every diode circuit.
+- C + E + F is the cheapest that works at any resistance, and the cheapest of all on the notes, where the warm start
+  leaves few steps. The table (C) beats the polynomial (B) on this processor.
+- F saves about 20 us whatever it goes with. A cheaper `exp` saves less than its own cost suggested (488 to 296 or
+  341 us): the rest of a Newton step, with its two remaining divisions, is what is left.
+- The errors of F are those of the variant it goes with (the chart does not draw it).
+- The plugin built from these sources measures 28.8 points of DSP load (29.1 before these changes).
+
+How the error and the sound compare over real signals (null test, spectra, aliasing, noise floor) is not measured yet.
+

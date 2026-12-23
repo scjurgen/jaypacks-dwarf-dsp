@@ -1,7 +1,8 @@
 // Charts of the Jays Drive pedal for documentation/JaysDrive (plugins/jaysdrive): its small signal response and its
 // waveforms against reference.py, the harmonics over Gain, the aliasing with no, 2x and the pedal's 4x oversampling,
-// and the level at the extremes. Writes documentation/Plot/PyConPlot.py text files and summary_pedal.txt into the
-// directory given as first argument, where reference.py must have written jd_response.txt and jd_waveforms.txt before.
+// the level at the extremes, and the error of the ways to solve the diode pair. Writes documentation/Plot/PyConPlot.py
+// text files and summary_pedal.txt into the directory given as first argument, where reference.py must have written
+// jd_response.txt and jd_waveforms.txt before.
 
 #include <algorithm>
 #include <array>
@@ -19,6 +20,7 @@
 #include <utility>
 #include <vector>
 
+#include "dsp/Circuit/DiodeClosedForm.h"
 #include "plugins/jaysdrive/JaysDrivePedal.h"
 
 namespace
@@ -665,6 +667,101 @@ void levelChart(const std::string& dir, std::ofstream& summary)
         summary << "level, 1 kHz small signal at " << rate << " Hz: " << db(peakOf(y, y.size() / 2) / 0.001) << " dB\n";
     }
 }
+/// The clipper's port resistance at 192 kHz, as JaysDriveBench prints it.
+constexpr double c_clipperOhm{950.0};
+
+/// The v with v + ohm i(v) = p by bisection with the math library.
+double root(const jp::DiodePair& pair, const double p, const double ohm)
+{
+    double low = std::min(0.0, p);
+    double high = std::max(0.0, p);
+    for (int i = 0; i < 100; ++i)
+    {
+        const double mid = 0.5 * (low + high);
+        double current = 0.0;
+        double conductance = 0.0;
+        pair.evaluate(mid, current, conductance);
+        (mid + ohm * current - p > 0.0 ? high : low) = mid;
+    }
+    return 0.5 * (low + high);
+}
+
+/// The largest distance from the root for open circuit voltages between low and high of both signs, visited as a rising
+/// sweep (an iterative solve starts next to the root, as in audio) and again in jumps (it starts far from it).
+template <typename Port, typename Law>
+double solveError(const Law& law, const double low, const double high, const double ohm, const int points)
+{
+    constexpr int jump{211}; // prime to every number of points used
+    const jp::DiodePair exact = jp::JaysDriveValues{}.diodes;
+    double worst = 1e-17;
+    for (const int stride : {1, jump})
+    {
+        for (const double sign : {1.0, -1.0})
+        {
+            Port port;
+            for (int k = 0; k < points; ++k)
+            {
+                const int n = static_cast<int>(static_cast<long>(k) * stride % points);
+                const double p = sign * low * std::pow(high / low, static_cast<double>(n) / (points - 1));
+                static_cast<void>(port.solve(law, p, ohm));
+                worst = std::max(worst, std::abs(port.volts() - root(exact, p, ohm)));
+            }
+        }
+    }
+    return worst;
+}
+
+struct Solve
+{
+    std::string name;
+    double (*error)(double low, double high, double ohm, int points);
+};
+
+template <typename Port, typename Math>
+double errorOf(const double low, const double high, const double ohm, const int points)
+{
+    const jp::DiodePair today = jp::JaysDriveValues{}.diodes;
+    const jp::BasicDiodePair<Math> pair{today.forward, today.backward};
+    return solveError<Port>(pair, low, high, ohm, points);
+}
+
+void diodeSolveChart(const std::string& dir, std::ofstream& summary)
+{
+    std::ofstream out(dir + "/jd_diode_solve.txt");
+    using Fewer = jp::BasicDiodePort<jp::NewtonFewerSteps>;
+    const std::vector<Solve> solves{{"today", &errorOf<jp::DiodePort, jp::LibmMath>},
+                                    {"B polynomial exp", &errorOf<jp::DiodePort, jp::PolynomialMath>},
+                                    {"C table exp", &errorOf<jp::DiodePort, jp::TableMath>},
+                                    {"D closed form", &errorOf<jp::DiodeClosedForm, jp::LibmMath>},
+                                    {"B + E fewer steps", &errorOf<Fewer, jp::PolynomialMath>},
+                                    {"C + E fewer steps", &errorOf<Fewer, jp::TableMath>}};
+    plot(out, "Diode solve at 950 ohm", "open circuit voltage (V)", "distance from the root (V)",
+         "logx=true logy=true miny=1e-17 maxy=1e-2");
+    constexpr double step{1.2589254117941673}; // ten points a decade
+    for (const Solve& solve : solves)
+    {
+        Curve points;
+        for (double p = 1e-4; p < 10.0; p *= step)
+        {
+            points.emplace_back(p, solve.error(p, p * step, c_clipperOhm, 400));
+        }
+        curve(out, solve.name, points);
+        summary << "diode solve, " << solve.name << ": at 950 ohm at most "
+                << solve.error(1e-6, 10.0, c_clipperOhm, 20000) << " V from the root\n";
+    }
+    plot(out, "Diode solve over the port resistance, 0.1 mV to 10 V", "port resistance (ohm)",
+         "distance from the root (V)", "logx=true logy=true miny=1e-17 maxy=1e3");
+    for (const Solve& solve : solves)
+    {
+        Curve points;
+        for (double ohm = 10.0; ohm < 1.1e6; ohm *= 1.7782794100389228)
+        {
+            points.emplace_back(ohm, solve.error(1e-4, 10.0, ohm, 2000));
+        }
+        curve(out, solve.name, points);
+    }
+    summary << "\n";
+}
 }
 
 int main(int argc, char** argv)
@@ -684,5 +781,6 @@ int main(int argc, char** argv)
     aliasingChart(dir, summary);
     oversamplingCost(dir, responses, summary);
     levelChart(dir, summary);
+    diodeSolveChart(dir, summary);
     return 0;
 }

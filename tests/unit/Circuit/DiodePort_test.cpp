@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 
+#include "dsp/Circuit/DiodeClosedForm.h"
 #include "dsp/Circuit/DiodePort.h"
 #include "dsp/Circuit/LinearNetwork.h"
 #include "dsp/Numbers/Random.h"
@@ -48,6 +49,30 @@ double bisected(const DiodePair& pair, const double p, const double ohm)
         (mid + ohm * currentOf(pair, mid) - p > 0.0 ? high : low) = mid;
     }
     return 0.5 * (low + high);
+}
+
+/// The largest distance from the bisected root, over pairs, resistances and voltages of both signs.
+template <typename Math, typename Port, typename Law = BasicDiodePair<Math>>
+double worstVolts()
+{
+    Random random{9};
+    double worst = 0.0;
+    for (const auto& exact : c_pairs)
+    {
+        const Law pair{BasicDiodePair<Math>{exact.forward, exact.backward}};
+        for (const double ohm : {1.0, 1e3, 47e3, 10e6})
+        {
+            Port sut;
+            for (int n = 0; n < 400; ++n)
+            {
+                const double magnitude = std::pow(10.0, -9.0 + 10.0 * random.uniformDouble());
+                const double p = bipolar(random) < 0.0 ? -magnitude : magnitude;
+                std::ignore = sut.solve(pair, p, ohm);
+                worst = std::max(worst, std::abs(sut.volts() - bisected(exact, p, ohm)));
+            }
+        }
+    }
+    return worst;
 }
 }
 
@@ -187,6 +212,86 @@ TEST(DiodePortTest, ClipperWithACapacitorFollowsItsDifferentialEquation)
     }
     // the clipped voltage is about 0.3 V; the trapezoidal rule at this rate stays within 1 mV of it
     EXPECT_LT(worst, 1e-3);
+}
+
+TEST(DiodePortTest, EveryMathAndPolicyFindsTheSameRoot)
+{
+    // the math library is exact to the stop step; the cheaper exp moves the root by its error times n Vt
+    EXPECT_LT((worstVolts<LibmMath, DiodePort>()), 2e-9);
+    EXPECT_LT((worstVolts<PolynomialMath, DiodePort>()), 2e-8);
+    EXPECT_LT((worstVolts<TableMath, DiodePort>()), 2e-7);
+    EXPECT_LT((worstVolts<PolynomialMath, BasicDiodePort<NewtonFewerSteps>>()), 1e-6);
+}
+
+TEST(DiodePortTest, APreparedPairFindsTheSameRoot)
+{
+    EXPECT_LT((worstVolts<LibmMath, DiodePort, PreparedDiodePair<LibmMath>>()), 2e-9);
+    EXPECT_LT((worstVolts<TableMath, BasicDiodePort<NewtonFewerSteps>, PreparedDiodePair<TableMath>>()), 1e-6);
+}
+
+TEST(DiodePortTest, APreparedPairIsTheSameLaw)
+{
+    for (const auto& pair : c_pairs)
+    {
+        const PreparedDiodePair<LibmMath> sut{pair};
+        for (const double v : {-0.45, -0.02, 0.0, 1e-6, 0.3, 0.5})
+        {
+            double current = 0.0;
+            double conductance = 0.0;
+            double expected = 0.0;
+            double slope = 0.0;
+            sut.evaluate(v, current, conductance);
+            pair.evaluate(v, expected, slope);
+            EXPECT_NEAR(current, expected, 1e-12 * std::abs(expected) + 1e-18) << v;
+            EXPECT_NEAR(conductance, slope, 1e-12 * slope) << v;
+        }
+        for (const double sign : {1.0, -1.0})
+        {
+            EXPECT_NEAR(sut.voltageBound(sign, 0.01), pair.voltageBound(sign, 0.01), 1e-12);
+        }
+    }
+}
+
+TEST(DiodeClosedFormTest, FitsTheRootAtLowResistance)
+{
+    Random random{5};
+    const auto pair = DiodePair::symmetric(c_germanium);
+    DiodeClosedForm sut;
+    for (const double ohm : {1.0, 100.0, 1e3})
+    {
+        for (int n = 0; n < 4000; ++n)
+        {
+            const double p = 10.0 * bipolar(random);
+            const double current = sut.solve(pair, p, ohm);
+            const double root = bisected(pair, p, ohm);
+            ASSERT_NEAR(sut.volts(), root, 1e-7 + 5e-5 * std::abs(root)) << "ohm " << ohm << " p " << p;
+            ASSERT_NEAR(current, (p - sut.volts()) / ohm, 1e-12 / ohm);
+        }
+    }
+    EXPECT_EQ(sut.solve(pair, 0.0, 1e3), 0.0);
+    EXPECT_EQ(sut.volts(), 0.0);
+}
+
+TEST(DiodeClosedFormTest, IsNotForAHighResistance)
+{
+    // the blocking diode is approximated: at 30 kohm the small signal comes out about 10 % off
+    const auto pair = DiodePair::symmetric(c_germanium);
+    DiodeClosedForm sut;
+    std::ignore = sut.solve(pair, 0.01, 30e3);
+    EXPECT_GT(std::abs(sut.volts() / bisected(pair, 0.01, 30e3) - 1.0), 0.05);
+}
+
+TEST(DiodeClosedFormTest, TakesTheConductingDiodeOfAnUnequalPair)
+{
+    const DiodePair pair{c_germanium, c_led};
+    DiodeClosedForm sut;
+    for (const double p : {3.0, -3.0, 0.8, -0.8})
+    {
+        std::ignore = sut.solve(pair, p, 1e3);
+        // the formula takes the blocking diode to be like the conducting one: at most R times the larger Is
+        const double larger = std::max(pair.forward.saturationCurrent, pair.backward.saturationCurrent);
+        EXPECT_NEAR(sut.volts(), bisected(pair, p, 1e3), 1e3 * larger) << p;
+    }
 }
 
 }

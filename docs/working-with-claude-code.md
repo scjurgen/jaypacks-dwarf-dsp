@@ -181,7 +181,10 @@ and against theory computed by the same C++ code:
   benchmark for the cores and the memory bus) and check that the device is idle (about 1 %
   busy over 5 s in `/proc/stat`) before every run; compare two versions in one session on
   the same boot, interleaving their runs. Numbers taken with a graph loaded are not
-  comparable with numbers taken without.
+  comparable with numbers taken without. A benchmark that compares many template variants puts
+  `__attribute__((flatten, noinline))` on the function that runs the timed work: as the file grows
+  GCC inlines less, and one variant pays for calls that the next one does not (seen on Jays Drive:
+  the same code at 468 to 633 us). Check the object file for calls left in (`objdump -dr`).
 - Unexpected device behaviour is isolated with a small experiment script in
   `build-dwarf/scratch/` (e.g. 40 add/remove cycles to see whether xruns come with plugin
   adds) before the test or the code is changed.
