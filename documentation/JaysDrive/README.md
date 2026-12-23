@@ -1,10 +1,11 @@
-# Jays Drive: reference solution of the circuit
+# Jays Drive: the circuit's reference solution and the pedal against it
 
 `reference.py` solves the whole schematic of the Klon Centaur in numpy, independently of any C++ code: the exact
 small signal response in the frequency domain and the nonlinear waveforms by the trapezoidal rule at 768 kHz. It is
 the yardstick for the blocks and the pedal of Jays Drive (`docs/plugins/jaysdrive.md`, plan in `docs/roadmap.md`), and
-its test values are those of `tests/unit/Plugins/JaysDrivePedal_test.cpp`. Sources: `docs/references.md`.
-Numbers below are from the program's summary (`generated/summary.txt`); regenerate with
+its test values are those of `tests/unit/Plugins/JaysDrivePedal_test.cpp`. `JaysDriveExplore.cpp` runs the pedal
+itself (`plugins/jaysdrive/`) against it. Sources: `docs/references.md`. Numbers below are from the two programs'
+summaries (`generated/summary.txt`, `generated/summary_pedal.txt`); regenerate with
 `dev-scripts/dev-docs-plots.sh JaysDrive`.
 
 Checks of the solver: the tone stage netlist against its closed form (1e-14 dB), a 10 uV sine stepped in time against
@@ -66,3 +67,60 @@ With all controls at their maximum and a 1 V sine the output peaks at 4.3 V (anc
 That is not the loudest setting: at Gain 0 with full Treble and Output the clean paths take a 1.5 kHz sine of 1 V to
 10.9 V, the tone stage at its supply limit. The plugin takes 2.1 V as full scale: its default knobs stay within it, settings like this
 one with a hot input go over.
+
+## The pedal against the reference
+
+![Small signal response of the pedal and its difference to the reference](jd_pedal_response.png)
+
+Over Gain and Treble the pedal at 48 kHz is within 0.01 dB of the reference up to 1 kHz, 0.06 dB up to 4 kHz, 0.09 dB up
+to 8 kHz and 0.39 dB up to 16 kHz (there at full Gain). The left panels are the pedal's gain, the circuit's divided by
+2.1.
+
+![Waveforms of the pedal and the reference](jd_pedal_waveforms.png)
+
+A 1 kHz sine, taken after the pedal's latency of 35 samples: the difference to the reference is -53 dB (0.5 V at full
+Gain, the hardest case) to -73 dB.
+
+## Harmonics
+
+![Odd harmonics over Gain at 200 Hz and 1 kHz](jd_harmonics.png)
+
+The diodes are a symmetric pair, so only odd harmonics appear: the second is at least 166 dB under the fundamental. At
+200 Hz the higher ones come in later along the Gain pot than at 1 kHz, the circuit having less gain for the lows.
+
+## Oversampling: aliasing
+
+![Aliasing without, with 2x and with 4x oversampling](jd_aliasing.png)
+
+Everything from 30 Hz to 20 kHz that is not a harmonic of the input sine, against the fundamental. Above 20 kHz lies the
+transition of the half-band filters, which fold around Nyquist by design, so it is not counted. 1x and 2x are the same
+circuit blocks at another rate, assembled by the explore program; its 4x assembly is bit identical to the pedal.
+
+Worst case for fundamentals up to 1319 Hz (the range of a guitar's notes), and up to 10 kHz in brackets:
+
+| Input and knobs | 1x | 2x | 4x (the pedal) |
+|---|---|---|---|
+| 0.2 V, all at mid | -88 dB (-33) | -138 dB (-65) | -137 dB (-108) |
+| 0.2 V, Gain 10 | -37 dB (-4) | -46 dB (-16) | -72 dB (-23) |
+| 0.2 V, Gain and Treble 10 | -35 dB (-9) | -47 dB (-19) | -71 dB (-28) |
+| 1 V, Gain and Treble 10 | -30 dB (-4) | -39 dB (-18) | -51 dB (-21) |
+
+This decided for 4x: at high Gain the guitar range gains 12 to 27 dB over 2x. With the knobs at mid 2x would do.
+
+## Oversampling: response and cost
+
+![Difference to the reference at full Gain for the three rates](jd_oversampling.png)
+
+At full Gain, against the reference: without oversampling 1.6 dB low at 8 kHz and 8.5 dB at 16 kHz, at 2x 0.37 and
+1.6 dB, at 4x 0.09 and 0.39 dB.
+
+In this program 2x costs half as much as 4x and 1x a quarter. On the Dwarf the pedal takes 29 points of DSP load, and
+took 17 as a 2x build (`tools/jp.py perf`, 2026-12-23; the current figure is on the plugin page).
+
+## Level
+
+![Peak output of a full scale sine, and output against input](jd_level.png)
+
+With the default knobs a full scale sine peaks at -0.1 dBFS at most. Gain 0 with full Treble and Output takes it to
++14.3 dBFS, all knobs at maximum to +6.6 dBFS. An input of 30 times full scale at all maximum stays at 10.4 V, the
+circuit's supply limit. The small signal gain at 1 kHz is 13.15 to 13.16 dB at 44.1, 48 and 96 kHz.

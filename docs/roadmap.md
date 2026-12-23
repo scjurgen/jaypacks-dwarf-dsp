@@ -33,7 +33,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
-| Jays Drive | jaysdrive | steps 1 to 3 done (the pedal plays; level and listening open) | below |
+| Jays Drive | jaysdrive | steps 1 to 4 done (4x oversampling, measured; listening, level and device test open) | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -455,7 +455,7 @@ listening, the name is Jays Drive.
 | 1 | Research; `documentation/JaysDrive/reference.py`, the whole schematic in numpy | done |
 | 2 | `dsp/Circuit/`: linear network to state space, the diode port solve, unit tests | done |
 | 3 | Pedal, blueprint, unit and host tests; plugin page and snapshot | done |
-| 4 | Explore program and charts; 2x or 4x oversampling decided by aliasing | open |
+| 4 | Explore program and charts; 4x oversampling, decided by aliasing | done |
 | 5 | Listening on the Dwarf against ChowCentaur and the author's Refractor, output calibration, the stock sound frozen as a test | open |
 | 6 | Dwarf build, device test, performance | open |
 | 7 | Remaining documents, definition of done | open |
@@ -471,11 +471,16 @@ Findings of step 2: a network and the diode port cost a few hundred multiplicati
 sample. The gain stage (an op-amp with feedback and rails) is not a passive network and comes with the pedal in
 step 3.
 
-Findings of step 3: the pedal follows the reference within 0.06 dB up to 3 kHz and 0.4 dB low at 8 kHz. The circuit's
+Findings of step 3: the circuit's
 loudest setting is not full Gain (4.3 V) but Gain 0 with full Treble and Output (10.9 V). The plan's rule, no setting
 passes full scale, left the pedal quiet, and so did 4.5 V: the author found it too quiet even at Output 10
 (2026-12-23). Now 2.1 V is full scale, the lowest at which the default knobs keep a full scale sine within it; turned up
 with a hot input the pedal goes over, at most by 14 dB.
+
+Findings of step 4: the oversampling is 4x. At full Gain the worst alias of a note up to 1.3 kHz is -72 dB under the
+fundamental (0.2 V) against -46 dB at 2x, and the pedal costs 29 points of DSP load on the Dwarf against 17 as a 2x
+build. It follows the reference within 0.09 dB up to 8 kHz. A 1 V input with full Gain and Treble still aliases at
+-51 dB.
 
 ### Lab
 

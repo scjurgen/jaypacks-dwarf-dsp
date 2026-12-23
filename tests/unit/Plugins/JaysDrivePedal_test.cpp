@@ -97,8 +97,9 @@ TEST(JaysDrivePedalTest, SmallSignalsFollowTheReference)
         {{5, 5, 10}, {18.011, 24.491, 26.033, 18.310, 6.620}, 0.0},
     }};
     constexpr std::array<double, 5> hz{100.0, 400.0, 1000.0, 3000.0, 8000.0};
-    // above 3 kHz the trapezoidal rule at 96 kHz reads the circuit's lowpasses at a warped frequency
-    constexpr std::array<double, 5> tolerance{0.02, 0.02, 0.02, 0.1, 0.5};
+    // the trapezoidal rule reads filters at a warped frequency: the tone stage at 48 kHz (+0.05 dB at 3 kHz with
+    // full Treble) and, above that, the lowpasses before it at 192 kHz
+    constexpr std::array<double, 5> tolerance{0.02, 0.02, 0.02, 0.06, 0.12};
     constexpr double amplitude{1e-5};
     for (const auto& e : expected)
     {
@@ -155,6 +156,33 @@ TEST(JaysDrivePedalTest, HarmonicsOfADrivenSineFollowTheReference)
                 << e.hz << " Hz, gain " << e.gain << ", harmonic " << 2 * i + 1;
         }
     }
+}
+
+TEST(JaysDrivePedalTest, AHighNoteAtFullGainAliasesLittle)
+{
+    // 1310 Hz fits 0.1 s a whole number of times and its aliases fall between its harmonics: what is left of the
+    // power without them is aliasing
+    constexpr double hz{1310.0};
+    constexpr size_t length{4800};
+    const auto y = render({10.0f, 5.0f, 5.0f}, sine(hz, 0.2, static_cast<size_t>(1.5f * c_fs)));
+    const std::vector<float> tail(y.end() - static_cast<std::ptrdiff_t>(length), y.end());
+    double mean = 0.0;
+    double power = 0.0;
+    for (const float v : tail)
+    {
+        mean += static_cast<double>(v) / static_cast<double>(length);
+        power += static_cast<double>(v) * static_cast<double>(v) / static_cast<double>(length);
+    }
+    double alias = power - mean * mean;
+    double fundamental = 0.0;
+    for (int harmonic = 1; harmonic * hz < 0.5 * c_fs; ++harmonic)
+    {
+        const double own =
+            std::norm(volts(y, harmonic * hz) / static_cast<double>(JaysDrivePedal::c_outputVolts)) / 2.0;
+        alias -= own;
+        fundamental = harmonic == 1 ? own : fundamental;
+    }
+    EXPECT_LT(10.0 * std::log10(alias / fundamental), -60.0);
 }
 
 TEST(JaysDrivePedalTest, AtTheDefaultKnobsAFullScaleSineStaysWithinFullScale)

@@ -1,0 +1,34 @@
+{
+  "plugin": "jaysdrive",
+  "version": "0.1.0",
+  "date": "2026-12-23",
+  "commit": "4c142f5+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 29.13,
+      "min": 28.82,
+      "max": 29.14
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 0.71,
+      "min": 0.53,
+      "max": 0.98
+    }
+  ],
+  "memory_kb": {
+    "allocated": 5.3,
+    "peak": 5.3,
+    "counted": "2026-12-23",
+    "binary": 42
+  },
+  "xruns": 0
+}

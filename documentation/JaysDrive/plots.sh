@@ -3,11 +3,14 @@
 # build directory and the venv python; run that script instead of this one.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BUILD_DIR="$1"
 PYTHON="$2"
 PLOT="$HERE/../Plot/PyConPlot.py"
 DATA="$HERE/generated"
 
 "$PYTHON" "$HERE/reference.py" "$DATA"
+# the pedal against the reference, and what only the pedal can show
+"$BUILD_DIR/documentation/JaysDriveExplore" "$DATA"
 
 "$PYTHON" "$PLOT" -f "$DATA/jd_diodes.txt" -o "$HERE/jd_diodes.png" --width 700 --height 340 \
     --legendpos "upper left"
@@ -19,4 +22,16 @@ DATA="$HERE/generated"
     --legendpos "lower left"
 "$PYTHON" "$PLOT" -f "$DATA/jd_waveforms.txt" -o "$HERE/jd_waveforms.png" --width 800 --height 320 --cols 2 \
     --legendpos "lower left"
-cat "$DATA/summary.txt"
+"$PYTHON" "$PLOT" -f "$DATA/jd_pedal_response.txt" -o "$HERE/jd_pedal_response.png" --width 800 --height 320 \
+    --cols 2 --legendpos "upper left"
+"$PYTHON" "$PLOT" -f "$DATA/jd_pedal_waveforms.txt" -o "$HERE/jd_pedal_waveforms.png" --width 900 --height 440 \
+    --cols 3 --legendpos "upper right"
+"$PYTHON" "$PLOT" -f "$DATA/jd_harmonics.txt" -o "$HERE/jd_harmonics.png" --width 900 --height 340 --cols 2 \
+    --legendpos "lower right"
+"$PYTHON" "$PLOT" -f "$DATA/jd_aliasing.txt" -o "$HERE/jd_aliasing.png" --width 900 --height 560 --cols 2 \
+    --legendpos "upper left"
+"$PYTHON" "$PLOT" -f "$DATA/jd_oversampling.txt" -o "$HERE/jd_oversampling.png" --width 700 --height 320 \
+    --legendpos "lower left"
+"$PYTHON" "$PLOT" -f "$DATA/jd_level.txt" -o "$HERE/jd_level.png" --width 900 --height 340 --cols 2 \
+    --legendpos "upper left"
+cat "$DATA/summary.txt" "$DATA/summary_pedal.txt"
