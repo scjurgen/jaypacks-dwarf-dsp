@@ -11,7 +11,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 |---|---|---|---|
 | First sixteen steps | shipahoy, eigenghost, probe, siggen, meter | done | `plans/bootstrap.md` |
 | MIDI SysEx | probe, siggen | done except step 6 (the Mac end needs a USB MIDI interface on the Dwarf) | `plans/midi-sysex.md` |
-| Jays Twin (seven sections: drive, spring reverb, cabinets, reverb quality, tank speedup, split) | jaystwin, jaystwinpreamp, jaysspringtank, jaystwincab | done; the author's listening to the split plugins and cabinet step 7 open | `plans/jays-twin.md` |
+| Jays Twin (eight sections: drive, spring reverb, cabinets, reverb quality, tank speedup, split, power stage speedup) | jaystwin, jaystwinpreamp, jaysspringtank, jaystwincab | done; the author's listening to the split plugins, to the faster power stage and cabinet step 7 open | `plans/jays-twin.md` |
 | Jays Bman (with the compressor) | jaysbman | done; listening with a bass open | `plans/jays-bman.md` |
 | Eigenghost (refinements, stereo input, Strangers Ghost) | eigenghost, strangersghost | done; listening open | `plans/eigenghost.md` |
 | Morphexsynth (five sections) | morphexsynth | done; sounds and program change have open items | `plans/morphexsynth.md` |

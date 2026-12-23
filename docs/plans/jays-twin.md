@@ -328,3 +328,35 @@ the Mac on Out and 4.5e-5 dB on Wet; the closest jump margin is Dwell on Wet, 1.
 control at its maximum Wet peaks at +21.2 dBFS (Wet level +24 dB). The stereo graph per side stays within 0.0006 dB of
 the Mac, its CPU 58.2 points at High and 46.7 at Econ. CPU of SpringTank (`tools/jp.py perf`): see its page. Open: the
 author's listening to Wet.
+
+## Jays Twin power stage speedup
+
+Jays TwinCab's CPU (plan of 2026-12-23, `.claude/done/done-twin-power-stage-speedup.md`): the power stage was about 80 %
+of each channel and runs twice. Its loop is solved per sample by Newton's method, which took the slope from a second
+evaluation. The output stays; a part is kept only if the Dwarf shows a gain.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Recorded outputs of the power stage as it was (small sine, loud burst, noise with and without antialiasing, antialiasing switched mid-signal, beyond the tables) | done |
+| 2 | No second evaluation of a converged step, the antiderivative at the previous sample kept, `TabulatedCurve` multiplies by 1 / step | done |
+| 3 | The Newton slope from the table lookups (`TabulatedCurve` hands out derivatives), 2 tests | done, the author listens |
+| 4 | Device: benchmark of the three versions, device tests and `perf` of the four Twin plugins | done |
+
+Steps per sample are unchanged (2.99 on noise at -12 dBFS, 1.63 on decaying notes), evaluations of the loop fell from
+7.98 and 5.28 to 3.99 and 2.63. Against the code before, ahead of the cabinet, the power stage differs by -191 dB.
+
+On the Dwarf, us per 128 frames at 48 kHz (a block lasts 2667 us), noise at -12 dBFS, a throwaway benchmark, median of
+three interleaved runs on an empty graph:
+
+| | before | step 2 | step 3 |
+|---|---|---|---|
+| power stage, one channel | 307 | 235 | 169 |
+| Jays TwinCab `process()` | 691 | 581 | 444 |
+| Jays Twin `process()` | 1053 | 965 | 928 |
+
+`perf`, points at the defaults (before: the figures of 2026-12-17): Jays TwinCab 31.3 -> 19.7, Jays Twin 40.7 -> 35.3 (presets 6.3 to 7.7 lower), Jays
+TwinPreamp 5.0 -> 4.3, Jays SpringTank 20.2 -> 20.2. The stereo graph of the split plugins, device tests of the same
+day: 63.1 -> 47.1 points with both tanks at High, 50.6 -> 34.8 at Econ. No xruns.
+
+The pedals' outputs cannot be compared below the cabinet's own noise: its float biquads differ from the same cascade
+in double by -73 dB on a full-scale square, and one-bit changes of single input samples move the noise by as much.

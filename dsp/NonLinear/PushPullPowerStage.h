@@ -38,9 +38,10 @@ struct PushPullPowerStageCircuit
  * gap, sputter). The pair is separable: each half as if alone on a quarter of the plate-to-plate load (exact
  * wherever one half is cut off; the error in the overlap is measured in the README). The feedback e = in - beta out
  * with beta = tail / (resistor + tail) is solved per sample by safeguarded Newton steps on the monotone curve, ADAA
- * included, because a unit delay in this loop would lift the top octave by several dB. Tables at construction and
- * setSampleRate() (allocates); process() is real-time safe. Values and checks: AbacDsp
- * documentation/NonLinear/TubeStages.
+ * included, because a unit delay in this loop would lift the top octave by several dB. One evaluation of the loop per
+ * step: the slope comes from the same table lookups, the antiderivative at the previous sample is kept, and a
+ * converged step is not evaluated again. Tables at construction and setSampleRate() (allocates); process() is
+ * real-time safe. Values and checks: AbacDsp documentation/NonLinear/TubeStages.
  */
 class PushPullPowerStage
 {
@@ -105,12 +106,14 @@ class PushPullPowerStage
         m_couplingB.reset();
         m_zPreviousA = m_couplingA.z(0.0, threshold());
         m_zPreviousB = m_couplingB.z(0.0, threshold());
+        keepIntegrals();
         m_difference = 0.0;
     }
 
     void setAntialiasing(const bool on) noexcept
     {
         m_antialiasing = on;
+        keepIntegrals();
     }
 
     [[nodiscard]] float process(const float input) noexcept
@@ -122,6 +125,8 @@ class PushPullPowerStage
         m_couplingB.advance(sides.swingB, threshold(), sides.zB);
         m_zPreviousA = sides.zA;
         m_zPreviousB = sides.zB;
+        m_integralA = sides.integralA;
+        m_integralB = sides.integralB;
         return static_cast<float>(sides.out);
     }
 
@@ -144,7 +149,7 @@ class PushPullPowerStage
         }
         else
         {
-            sides.out = output(input, a, b, false, sides);
+            static_cast<void>(output(input, a, b, false, sides));
         }
         return sides.out;
     }
@@ -182,8 +187,18 @@ class PushPullPowerStage
         double swingB{};
         double zA{};
         double zB{};
+        double integralA{}; ///< antiderivative of the half's curve at z, filled when antialiasing
+        double integralB{};
         double out{};
+        double slope{}; ///< d out / d inverter grid difference
     };
+
+    /// The antiderivatives at the previous sample's z, the start of the next sample's mean.
+    void keepIntegrals() noexcept
+    {
+        m_integralA = m_halfA.antiderivative(m_zPreviousA);
+        m_integralB = m_halfB.antiderivative(m_zPreviousB);
+    }
 
     /// Threshold of the power grids: the cathodes lie -bias above the bias point.
     [[nodiscard]] double threshold() const noexcept
@@ -209,33 +224,56 @@ class PushPullPowerStage
     [[nodiscard]] double output(const double difference, const GridCoupling& a, const GridCoupling& b,
                                 const bool antialiasing, Sides& sides) const noexcept
     {
-        sides.swingA = m_swingA.value(difference) - m_restSwingA;
-        sides.swingB = m_swingB.value(difference) - m_restSwingB;
+        double swingSlopeA{};
+        double swingSlopeB{};
+        sides.swingA = m_swingA.value(difference, swingSlopeA) - m_restSwingA;
+        sides.swingB = m_swingB.value(difference, swingSlopeB) - m_restSwingB;
+        // z moves one to one with the swing
         sides.zA = a.z(sides.swingA, threshold());
         sides.zB = b.z(sides.swingB, threshold());
-        const double ia = antialiasing ? m_halfA.average(m_zPreviousA, sides.zA) : m_halfA.value(sides.zA);
-        const double ib = antialiasing ? m_halfB.average(m_zPreviousB, sides.zB) : m_halfB.value(sides.zB);
-        return -m_secondary * (ia - ib - m_restDifference);
+        double ia{};
+        double ib{};
+        double slopeA{};
+        double slopeB{};
+        if (antialiasing)
+        {
+            const TabulatedCurve::Mean meanA = m_halfA.average(m_zPreviousA, m_integralA, sides.zA);
+            const TabulatedCurve::Mean meanB = m_halfB.average(m_zPreviousB, m_integralB, sides.zB);
+            ia = meanA.value;
+            ib = meanB.value;
+            slopeA = meanA.slope;
+            slopeB = meanB.slope;
+            sides.integralA = meanA.integral;
+            sides.integralB = meanB.integral;
+        }
+        else
+        {
+            ia = m_halfA.value(sides.zA, slopeA);
+            ib = m_halfB.value(sides.zB, slopeB);
+        }
+        sides.out = -m_secondary * (ia - ib - m_restDifference);
+        sides.slope = -m_secondary * (slopeA * swingSlopeA - slopeB * swingSlopeB);
+        return sides.out;
     }
 
     /// Inverter grid difference d with d = u - beta out(d); out(d) increases, so the residual does.
     [[nodiscard]] double solve(const double u, const double start, const GridCoupling& a, const GridCoupling& b,
                                const bool antialiasing, Sides& sides) const noexcept
     {
-        const auto residual = [&](const double d) { return d - u + m_beta * output(d, a, b, antialiasing, sides); };
         double lo = u - m_beta * m_outMax - 1e-9;
         double hi = u + m_beta * m_outMax + 1e-9;
         double d = std::clamp(start, lo, hi);
-        constexpr double h{1e-6};
+        bool sidesAreAtD{false}; // the loop converged: sides already hold the evaluation at d
         for (int i = 0; i < 30; ++i)
         {
-            const double r = residual(d);
+            const double r = d - u + m_beta * output(d, a, b, antialiasing, sides);
             if (std::abs(r) < 1e-10)
             {
+                sidesAreAtD = true;
                 break;
             }
             (r < 0.0 ? lo : hi) = d;
-            const double slope = (residual(d + h) - r) / h;
+            const double slope = 1.0 + m_beta * sides.slope;
             double next = slope > 0.0 ? d - r / slope : 0.5 * (lo + hi);
             if (!(next > lo && next < hi))
             {
@@ -243,7 +281,10 @@ class PushPullPowerStage
             }
             d = next;
         }
-        sides.out = output(d, a, b, antialiasing, sides);
+        if (!sidesAreAtD)
+        {
+            static_cast<void>(output(d, a, b, antialiasing, sides));
+        }
         return d;
     }
 
@@ -265,6 +306,8 @@ class PushPullPowerStage
     double m_restSwingB{0.0};     ///< silent input stays exactly silent.
     double m_zPreviousA{0.0};
     double m_zPreviousB{0.0};
+    double m_integralA{0.0};
+    double m_integralB{0.0};
     double m_difference{0.0};
     bool m_antialiasing{true};
 };

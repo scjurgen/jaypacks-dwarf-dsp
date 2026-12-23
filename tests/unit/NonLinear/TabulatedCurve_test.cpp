@@ -54,6 +54,46 @@ TEST(TabulatedCurveTest, EndsAreHeldAndTheIntegralContinuesLinearly)
     EXPECT_NEAR(sut.antiderivative(-1.0), 0.0, 1e-12);
 }
 
+TEST(TabulatedCurveTest, ValueAndAntiderivativeHandOutTheirDerivatives)
+{
+    TabulatedCurve sut;
+    sut.build([](const double x) { return x * x; }, -1.0, 1.0, 21);
+    double slope{};
+    double curve{};
+    // Inside a table step: the derivative of the interpolant, the straight line between 0.3^2 and 0.4^2.
+    EXPECT_NEAR(sut.value(0.33, slope), sut.value(0.33), 1e-15);
+    EXPECT_NEAR(slope, (0.16 - 0.09) / 0.1, 1e-12);
+    EXPECT_NEAR(sut.antiderivative(0.33, curve), sut.antiderivative(0.33), 1e-15);
+    EXPECT_NEAR(curve, sut.value(0.33), 1e-15);
+    // Held ends: no slope, the curve's end value.
+    static_cast<void>(sut.value(1.5, slope));
+    EXPECT_EQ(slope, 0.0);
+    static_cast<void>(sut.value(-1.5, slope));
+    EXPECT_EQ(slope, 0.0);
+    static_cast<void>(sut.antiderivative(1.5, curve));
+    EXPECT_NEAR(curve, 1.0, 1e-12);
+    static_cast<void>(sut.antiderivative(-1.5, curve));
+    EXPECT_NEAR(curve, 1.0, 1e-12);
+}
+
+TEST(TabulatedCurveTest, AverageFromAKeptIntegralMatchesAndItsSlopeIsTheDerivative)
+{
+    TabulatedCurve sut;
+    sut.build([](const double x) { return std::tanh(3.0 * x); }, -1.0, 1.0, 201);
+    constexpr double h{1e-7};
+    // end of the interval: far from the start, below a tenth of a step (midpoint), and beyond the table
+    for (const double x1 : {0.4137, -0.7712, 0.2003, 1.7, -1.3})
+    {
+        constexpr double x0{0.2};
+        const double integral0 = sut.antiderivative(x0);
+        const TabulatedCurve::Mean mean = sut.average(x0, integral0, x1);
+        EXPECT_NEAR(mean.value, sut.average(x0, x1), 1e-12) << x1;
+        EXPECT_NEAR(mean.integral, sut.antiderivative(x1), 1e-15) << x1;
+        const double difference = (sut.average(x0, x1 + h) - sut.average(x0, x1 - h)) / (2.0 * h);
+        EXPECT_NEAR(mean.slope, difference, 1e-5) << x1;
+    }
+}
+
 TEST(TabulatedCurveTest, AKnotBecomesATablePoint)
 {
     // Corner at 0.013, between the points of an unshifted grid on [-1, 1] with step 0.02.

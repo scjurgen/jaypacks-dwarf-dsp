@@ -34,6 +34,7 @@ class TabulatedCurve
     {
         m_points = std::max<size_t>(points, 2);
         m_step = (hi - lo) / static_cast<double>(m_points - 1);
+        m_invStep = 1.0 / m_step;
         m_lo = knot ? *knot - std::ceil((*knot - lo) / m_step) * m_step : lo;
         m_value.resize(m_points);
         m_integral.resize(m_points);
@@ -60,35 +61,56 @@ class TabulatedCurve
 
     [[nodiscard]] double value(const double x) const noexcept
     {
-        const double pos = (x - m_lo) / m_step;
+        double slope{};
+        return value(x, slope);
+    }
+
+    /// The curve at x; slope is the interpolant's derivative there (0 where the curve holds its end values).
+    [[nodiscard]] double value(const double x, double& slope) const noexcept
+    {
+        const double pos = (x - m_lo) * m_invStep;
         if (pos <= 0.0)
         {
+            slope = 0.0;
             return m_value.front();
         }
         if (pos >= static_cast<double>(m_points - 1))
         {
+            slope = 0.0;
             return m_value.back();
         }
         const auto i = static_cast<size_t>(pos);
         const double frac = pos - static_cast<double>(i);
-        return m_value[i] + frac * (m_value[i + 1] - m_value[i]);
+        const double rise = m_value[i + 1] - m_value[i];
+        slope = rise * m_invStep;
+        return m_value[i] + frac * rise;
     }
 
     [[nodiscard]] double antiderivative(const double x) const noexcept
     {
-        const double pos = (x - m_lo) / m_step;
+        double curve{};
+        return antiderivative(x, curve);
+    }
+
+    /// F(x); curve is the interpolant's value at x, the derivative of F.
+    [[nodiscard]] double antiderivative(const double x, double& curve) const noexcept
+    {
+        const double pos = (x - m_lo) * m_invStep;
         if (pos <= 0.0)
         {
+            curve = m_value.front();
             return (x - m_lo) * m_value.front();
         }
         const auto last = static_cast<double>(m_points - 1);
         if (pos >= last)
         {
+            curve = m_value.back();
             return m_integral.back() + (x - hi()) * m_value.back();
         }
         const auto i = static_cast<size_t>(pos);
         const double d = (pos - static_cast<double>(i)) * m_step;
-        const double slope = (m_value[i + 1] - m_value[i]) / m_step;
+        const double slope = (m_value[i + 1] - m_value[i]) * m_invStep;
+        curve = m_value[i] + slope * d;
         return m_integral[i] + d * (m_value[i] + 0.5 * slope * d);
     }
 
@@ -102,9 +124,35 @@ class TabulatedCurve
         return (antiderivative(x1) - antiderivative(x0)) / dx;
     }
 
+    /// What an iterative solve needs of average(x0, x1) as a function of x1.
+    struct Mean
+    {
+        double value;    ///< average(x0, x1)
+        double integral; ///< antiderivative(x1), integral0 of the next step
+        double slope;    ///< d value / d x1
+    };
+
+    /// average(x0, x1) with its derivative, for a caller that keeps integral0 = antiderivative(x0).
+    [[nodiscard]] Mean average(const double x0, const double integral0, const double x1) const noexcept
+    {
+        const double dx = x1 - x0;
+        double atX1{};
+        const double integral1 = antiderivative(x1, atX1);
+        if (std::abs(dx) < 0.1 * m_step)
+        {
+            double slope{};
+            const double mid = value(0.5 * (x0 + x1), slope);
+            return {mid, integral1, 0.5 * slope};
+        }
+        const double inverse = 1.0 / dx;
+        const double mean = (integral1 - integral0) * inverse;
+        return {mean, integral1, (atX1 - mean) * inverse};
+    }
+
   private:
     double m_lo{0.0};
     double m_step{1.0};
+    double m_invStep{1.0}; ///< 1 / m_step: a lookup multiplies instead of dividing.
     size_t m_points{0};
     std::vector<double> m_value;
     std::vector<double> m_integral;

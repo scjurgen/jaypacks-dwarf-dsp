@@ -1,8 +1,8 @@
 {
   "plugin": "jaysspringtank",
   "version": "0.2.0",
-  "date": "2026-12-17",
-  "commit": "0c48994+changes",
+  "date": "2026-12-23",
+  "commit": "3bf9324+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,45 +13,45 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 20.18,
-      "min": 19.97,
-      "max": 20.23
+      "median": 20.22,
+      "min": 20.02,
+      "max": 20.53
     },
     {
       "settings": "defaults, reverb quality econ",
-      "median": 8.93,
-      "min": 8.62,
-      "max": 9.1
+      "median": 8.7,
+      "min": 8.4,
+      "max": 8.78
     },
     {
       "settings": "defaults, reverb quality off",
-      "median": 0.93,
-      "min": 0.91,
-      "max": 1.0
+      "median": 0.78,
+      "min": 0.77,
+      "max": 0.85
     },
     {
       "settings": "defaults, three springs",
-      "median": 27.12,
-      "min": 27.0,
-      "max": 27.15
+      "median": 26.95,
+      "min": 26.83,
+      "max": 27.47
     },
     {
       "settings": "defaults, one spring",
-      "median": 16.6,
-      "min": 16.53,
-      "max": 16.67
+      "median": 16.12,
+      "min": 15.93,
+      "max": 16.17
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.02,
-      "min": 0.98,
-      "max": 1.23
+      "median": 0.62,
+      "min": 0.53,
+      "max": 0.73
     }
   ],
   "memory_kb": {
     "allocated": 625.7,
     "peak": 625.7,
-    "counted": "2026-12-17",
+    "counted": "2026-12-23",
     "binary": 86
   },
   "xruns": 0

@@ -49,7 +49,8 @@ flowchart TD
   point, grid current, its input coupling cap and grid leak, and its cathode bypass cap; the power
   section (`jp::PushPullPowerStage`) is the 12AT7 long-tailed phase inverter, the power grids with
   their 0.1 uF coupling caps, the push-pull 6L6GC pair and the 820 / 47 ohm feedback, solved per
-  sample without a delay in the loop. The caps make the drive depend on what came before: grid
+  sample without a delay in the loop (Newton's method, the slope from the table lookups,
+  `documentation/JaysTwin/README.md`). The caps make the drive depend on what came before: grid
   current on loud peaks charges the power grids' caps, the tubes bias colder, a quiet note right
   after a loud chord comes out 10 to 15 dB quieter and recovers over about 100 ms (22 ms leaks).
   Antialiasing: first-order ADAA (the mean of the curve between two samples), no oversampling.
@@ -117,11 +118,11 @@ flowchart TD
   **High** (default) is the tank as described. **Econ** runs the diffuser, the kick and the tank at
   half the sample rate between a half-band decimator and interpolator (23 taps: flat to 5 kHz, -89 dB
   from 19 kHz; the tank returns nothing above its 4.3 kHz lowpass) with 50 allpass sections per
-  spring instead of 100: on the Dwarf 28.7 points at the defaults instead of 41.8. Its chirps are
+  spring instead of 100: on the Dwarf 23.4 points at the defaults instead of 35.3. Its chirps are
   about half as long, and at half the rate the chirps of all springs peak at 4.0 kHz (at High 4.3,
   4.0 and 4.5 kHz: the spectral delay filter cannot place the peak just below a whole stretch); the
   level, the decay and the diffused onset stay (wet within 0.01 dB of High, trimmed by 0.8 dB).
-  **Off** skips the whole wet path (20.3 points): the output is exactly that of Reverb 0, Reverb
+  **Off** skips the whole wet path (14.5 points): the output is exactly that of Reverb 0, Reverb
   and Kick do nothing. A change stops the tail.
 - **Cabinet.** Two 2x12 open-back cabinets in the setting Cabinet, each eight biquads in the same
   chain (two highpasses, four peaks, two lowpasses; only the values differ), fitted by least
@@ -261,36 +262,36 @@ Silent input and output (at or below -80 dBFS) for 0.1 s stop the processing; th
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 40.7 | 40.4 to 40.8 |
-| preset Bright clean | 47.7 | 47.6 to 47.7 |
-| preset Edge | 47.6 | 47.6 to 47.7 |
-| preset Scooped | 43.0 | 42.5 to 43.4 |
-| defaults, reverb quality econ | 28.5 | 28.3 to 28.6 |
-| defaults, reverb quality off | 19.9 | 19.6 to 19.9 |
-| defaults, three springs | 47.7 | 47.3 to 47.8 |
-| defaults, one spring | 36.0 | 35.7 to 36.0 |
-| silent input, defaults | 0.7 | 0.7 to 0.9 |
+| defaults | 35.3 | 35.3 to 35.6 |
+| preset Bright clean | 40.0 | 40.0 to 40.2 |
+| preset Edge | 40.6 | 40.5 to 40.8 |
+| preset Scooped | 36.7 | 36.6 to 37.2 |
+| defaults, reverb quality econ | 23.4 | 23.1 to 23.7 |
+| defaults, reverb quality off | 14.5 | 14.5 to 14.5 |
+| defaults, three springs | 42.0 | 42.0 to 42.7 |
+| defaults, one spring | 31.6 | 30.8 to 31.8 |
+| silent input, defaults | 0.8 | 0.7 to 0.8 |
 
-Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 110 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 114 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.5.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-23 with tools/jp.py perf: plugin 0.5.0, commit 4a44f72+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
-The spring reverb takes about 21 of these points at High (Reverb quality Off: 20.3 at the
+The spring reverb takes about 21 of these points at High (Reverb quality Off: 14.5 at the
 defaults): two springs of 100 stretched allpass sections each, run all the time, also at
-Reverb 0, so that the tail is there when the knob comes up. Three springs read 48.4 points in
-all, one spring 36.9: from two springs on, the cascades run side by side, one section of all
-springs as one vector. Econ (half the rate, 50 sections) takes about 8 points for the reverb,
-28.7 in all: it saves about 60 % of the reverb's cost, less than the cascade's three quarters,
-as the half-band pair, the recovery tube and the return stay (on the Mac: 211 ns per sample for
-the reverb at High, 88 ns at Econ). Both tanks are made when the plugin is created: 1106 kB in
+Reverb 0, so that the tail is there when the knob comes up. Three springs read 42.0 points in
+all, one spring 31.6: from two springs on, the cascades run side by side, one section of all
+springs as one vector. Econ (half the rate, 50 sections) takes about 9 points for the reverb,
+23.4 in all: it saves about 60 % of the reverb's cost, less than the cascade's three quarters,
+as the half-band pair, the recovery tube and the return stay (on the Mac: 184 ns per sample for
+the reverb at High, 77 ns at Econ). Both tanks are made when the plugin is created: 1106 kB in
 all. With the tank's wide-band
 series as well (200 more sections per spring) the pedal overran the Dwarf (36 to 62 xruns in 6 s),
-so that series is left out (the author, 2026-12-03); chirp straightening stays a later option. The tube stages cost about eight times the
+so that series is left out (the author, 2026-12-03); chirp straightening stays a later option. The tube stages cost about six times the
 previous pedal (0.1.1, atan drive: 2.4 to 2.5 points). The presets with more gain cost more: the
-power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 53 us
-per 128 frames at High, 37 us at Econ and 26 us at Off on an Apple M-series core (0.2.0 took 36 us, 0.1.1
-1.9 us; the explore summary, chord at the defaults).
+power stage's Newton solve takes more steps when the feedback loop is driven. On the Mac: 45 us
+per 128 frames at High, 31 us at Econ and 21 us at Off on an Apple M-series core (0.1.1 took 1.9 us; the explore
+summary, chord at the defaults).
 
 ## Tests
 

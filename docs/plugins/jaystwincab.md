@@ -64,12 +64,12 @@ Silent inputs and outputs (at or below -80 dBFS) for 0.1 s stop the processing; 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 31.3 | 30.8 to 31.5 |
-| silent input, defaults | 0.7 | 0.5 to 0.8 |
+| defaults | 19.7 | 19.6 to 19.9 |
+| silent input, defaults | 0.8 | 0.7 to 1.1 |
 
-Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 50 kB. Xruns while processing: 0.
+Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 58 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit 4a44f72+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 Adding the plugin to a board takes about 340 ms (Jays Twin 460 ms, a small plugin 110 to 160 ms, most of that
@@ -77,10 +77,10 @@ mod-ui's own; median of 8 adds on an empty graph, 2026-12-22). The time goes int
 from the circuit when the plugin is created; the two channels have the same tables, so they are solved once.
 
 The stereo graph of "Using it" (TwinPreamp, two SpringTanks, TwinCab, all at their defaults), measured as a whole in
-the device test on 2026-12-16 and 2026-12-17 (siggen and two meters running beside it, their load subtracted; four
-runs): 57.8 to 58.2 points with both tanks at High, 46.1 to 46.7 with both at Econ. That is less than the sum of the single figures
-above and on the other pages (75.6 at High); the reason is not known. With other plugins on the board, Econ on both
-tanks leaves the most room.
+the device test on 2026-12-23 (siggen and two meters running beside it, their load subtracted; one run): 47.1
+points with both tanks at High, 34.8 with both at Econ. That is less than the sum of the single figures above and on
+the other pages (64.4 at High); the reason is not known. With other plugins on the board, Econ on both tanks leaves
+the most room.
 
 ## Tests
 

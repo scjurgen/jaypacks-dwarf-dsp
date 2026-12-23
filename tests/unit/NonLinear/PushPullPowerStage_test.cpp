@@ -1,10 +1,12 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <vector>
 
 #include "dsp/NonLinear/PushPullPowerStage.h"
+#include "dsp/Numbers/Random.h"
 #include "tests/unit/TestHelpers.h"
 
 namespace jp::test
@@ -61,6 +63,114 @@ double sineGain(PushPullPowerStage& sut, const double f, const double amplitude)
     sut.processBlock(in.data(), out.data(), in.size());
     return amplitudeAt(out, 12000, 12000, f) / amplitude;
 }
+
+// Outputs of the solve as it was first ported (finite-difference slope, two evaluations per step): eight samples,
+// one every eighth of the signal from sample 37, and the sum of the squares of all of them. A change of the
+// arithmetic of the solve must keep them.
+struct Recorded
+{
+    std::array<float, 8> samples;
+    double sumOfSquares;
+};
+
+void expectRecorded(const std::vector<float>& in, const Recorded& expected, const bool antialiasing = true)
+{
+    PushPullPowerStage sut{twin(), c_sampleRate};
+    sut.setAntialiasing(antialiasing);
+    std::vector<float> out(in.size());
+    sut.processBlock(in.data(), out.data(), in.size());
+    for (size_t k = 0; k < expected.samples.size(); ++k)
+    {
+        const size_t n = k * (in.size() / expected.samples.size()) + 37;
+        EXPECT_NEAR(out[n], expected.samples[k], 2e-5f) << "sample " << n;
+    }
+    double sum{0.0};
+    for (const float y : out)
+    {
+        sum += static_cast<double>(y) * static_cast<double>(y);
+    }
+    EXPECT_NEAR(sum, expected.sumOfSquares, 1e-6 * expected.sumOfSquares);
+}
+
+std::vector<float> noise(const size_t length, const float amplitude)
+{
+    Random random{7u};
+    std::vector<float> x(length);
+    for (float& v : x)
+    {
+        v = amplitude * (2.0f * random.uniform() - 1.0f);
+    }
+    return x;
+}
+}
+
+TEST(PushPullPowerStageTest, RecordedOutputOfASmallSine)
+{
+    expectRecorded(sine(2400, 200.0, 0.1), {{0.552588344f, 0.366302818f, -0.575192809f, -0.38598609f, 0.559899747f,
+                                             0.372473419f, -0.570024669f, -0.381599814f},
+                                            555.567075});
+}
+
+TEST(PushPullPowerStageTest, RecordedOutputOfALoudBurstAndTheBiasShiftAfterIt)
+{
+    auto in = sine(2400, 200.0, 8.0);
+    const auto probe = sine(2400, 1000.0, 0.1);
+    in.insert(in.end(), probe.begin(), probe.end());
+    expectRecorded(in, {{36.6185074f, -35.9289055f, 36.0055466f, -35.7310486f, 0.0625392795f, 0.447515994f,
+                         0.140825167f, 0.882145882f},
+                        1863633.73});
+}
+
+TEST(PushPullPowerStageTest, RecordedOutputOfNoise)
+{
+    expectRecorded(noise(4800, 4.0f), {{3.97535729f, -3.64438987f, 15.7795591f, 4.84310007f, -6.68061543f, 8.24607563f,
+                                        17.4422512f, -0.790764689f},
+                                       839781.702});
+}
+
+TEST(PushPullPowerStageTest, RecordedOutputOfNoiseWithoutAntialiasing)
+{
+    expectRecorded(
+        noise(4800, 4.0f),
+        {{11.1880932f, -25.5635185f, 18.8133316f, -8.64660168f, -13.8207121f, -4.59680319f, 15.560874f, -25.5357704f},
+         1576955.17},
+        false);
+}
+
+TEST(PushPullPowerStageTest, RecordedOutputBeyondTheTables)
+{
+    // +-60 V on the inverter grid: past the inverter tables, so the bracket and its bisection are used.
+    std::vector<float> in(2400);
+    for (size_t n = 0; n < in.size(); ++n)
+    {
+        in[n] = (n % 48) < 24 ? 60.f : -60.f;
+    }
+    expectRecorded(in, {{-37.6347466f, 36.1753311f, 35.9698448f, -36.0089607f, -35.9339561f, 36.020771f, 35.9514084f,
+                         -36.0061836f},
+                        2991734.01});
+}
+
+TEST(PushPullPowerStageTest, RecordedOutputWithAntialiasingSwitchedOnMidSignal)
+{
+    const auto in = noise(4800, 4.0f);
+    PushPullPowerStage sut{twin(), c_sampleRate};
+    sut.setAntialiasing(false);
+    std::vector<float> out(in.size());
+    sut.processBlock(in.data(), out.data(), 2400);
+    sut.setAntialiasing(true);
+    sut.processBlock(in.data() + 2400, out.data() + 2400, 2400);
+    const std::array<float, 8> expected{11.1880932f, -25.5635185f, 18.8133316f, -8.64660168f,
+                                        -8.38132f,   8.50523472f,  17.8620968f, -0.790875196f};
+    for (size_t k = 0; k < expected.size(); ++k)
+    {
+        EXPECT_NEAR(out[k * 600 + 37], expected[k], 2e-5f) << "sample " << k * 600 + 37;
+    }
+    double sum{0.0};
+    for (const float y : out)
+    {
+        sum += static_cast<double>(y) * static_cast<double>(y);
+    }
+    EXPECT_NEAR(sum, 1216004.36, 1.3);
 }
 
 TEST(PushPullPowerStageTest, StaticGainsOpenAndClosedLoop)

@@ -468,11 +468,11 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jayscomp` | 0.1.0 | 10 % (defaults) | 0.6 kB | 18 kB |
 | `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
 | `jaysdrive` | 0.1.0 | 19 % (defaults) | 5.4 kB | 42 kB |
-| `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
+| `jaysspringtank` | 0.2.0 | 27 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystetrachoir` | 0.1.0 | 26 % (preset Four Voices) | 4774 kB | 98 kB |
-| `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |
-| `jaystwincab` | 0.1.0 | 32 % (defaults) | 580 kB | 50 kB |
-| `jaystwinpreamp` | 0.1.0 | 6 % (defaults) | 258 kB | 34 kB |
+| `jaystwin` | 0.5.0 | 43 % (defaults, three springs) | 1106 kB | 114 kB |
+| `jaystwincab` | 0.1.0 | 20 % (defaults) | 580 kB | 58 kB |
+| `jaystwinpreamp` | 0.1.0 | 5 % (defaults) | 258 kB | 34 kB |
 | `jaysvca` | 0.1.0 | 2 % (silent input, defaults) | 0.4 kB | 14 kB |
 | `jayswah` | 0.1.0 | 3 % (silent input, defaults) | 0.6 kB | 22 kB |
 | `jplr4` | 0.1.0 | 2 % (defaults) | 20 kB | 18 kB |

@@ -98,16 +98,16 @@ Silent input and outputs (at or below -80 dBFS) for 0.1 s stop the processing; t
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 20.2 | 20.0 to 20.2 |
-| defaults, reverb quality econ | 8.9 | 8.6 to 9.1 |
-| defaults, reverb quality off | 0.9 | 0.9 to 1.0 |
-| defaults, three springs | 27.1 | 27.0 to 27.1 |
-| defaults, one spring | 16.6 | 16.5 to 16.7 |
-| silent input, defaults | 1.0 | 1.0 to 1.2 |
+| defaults | 20.2 | 20.0 to 20.5 |
+| defaults, reverb quality econ | 8.7 | 8.4 to 8.8 |
+| defaults, reverb quality off | 0.8 | 0.8 to 0.8 |
+| defaults, three springs | 26.9 | 26.8 to 27.5 |
+| defaults, one spring | 16.1 | 15.9 to 16.2 |
+| silent input, defaults | 0.6 | 0.5 to 0.7 |
 
-Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 86 kB. Xruns while processing: 0.
+Memory: the plugin allocates 626 kB when it is created (at 48 kHz, peak 626 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 86 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.2.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-23 with tools/jp.py perf: plugin 0.2.0, commit 3bf9324+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
