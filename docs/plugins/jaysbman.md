@@ -13,7 +13,7 @@ compressor pedal. No bright channel, no presence control, no power amp.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in]) --> comp["compressor (RMS detector)"] --> cmakeup["x makeup (knob)"] --> stack["tone stack (5F6-A TMB, 1.3k source, 1M load)"]
     stack --> makeup["x makeup (+5.1 dB)"] --> drive["atan drive (gain knob)"] --> cabinet["cabinet (P10R, open back)"]
     cabinet --> level["level"] --> output([out])

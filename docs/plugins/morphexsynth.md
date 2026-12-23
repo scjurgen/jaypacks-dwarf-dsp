@@ -14,7 +14,7 @@ the file (see "Scripts" below and `docs/scripting.md`).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     midi([MIDI in]) --> zone["MPE zone, sustain pedal, voice pool"]
     zone --> voices["12 voices"]
     voices --> sum["sum, DC blocker (20 Hz)"] --> phaser --> chorus --> reverb --> volume["volume"] --> output([out L, out R])

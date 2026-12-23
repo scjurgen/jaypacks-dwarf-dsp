@@ -9,7 +9,7 @@ the played note in a key and scale. For single notes.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in]) --> analysis["analysis"] --> voice["voice: shift"] --> delay["delay"] --> level["level"] --> pan["pan"] --> mix["sum of 4"] --> output([out L, out R])
     analysis -- "peaks" --> note["note"] --> interval["scale interval"] -- "semitones" --> voice
     input -- "dry, centred" --> mix

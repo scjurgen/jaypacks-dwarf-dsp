@@ -14,7 +14,7 @@ stereo TwinCab they make a stereo amp.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in, 1 V per full scale]) --> v2a["V2A 12AX7"] --> stack["tone stack (AB763 TMB)"]
     stack --> bright["volume + bright (1M pot, 120 pF)"] --> v2b["V2B 12AX7"]
     v2b --> line["/ 16 V per full scale"] --> level["Level"] --> output([out])

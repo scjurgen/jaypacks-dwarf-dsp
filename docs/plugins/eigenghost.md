@@ -13,7 +13,7 @@ strangersghost (`docs/plugins/strangersghost.md`).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in L, in R]) --> feed["reverb feed (mono)"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
     lines --> processing["lines 0-1 lowpass (damping), 2-3 highpass (low cut), 4-5 vibrato (0.5 Hz), 6-7 pitch shifters"]
     processing --> matrix["Hadamard 16 x 16"] --> gain["gain per line"] --> lines

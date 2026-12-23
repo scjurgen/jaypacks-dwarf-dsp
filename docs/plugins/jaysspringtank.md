@@ -16,7 +16,7 @@ signal, for a stereo amp. No kick for now (a CV input for it is planned, `docs/r
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in, line level]) --> volts["x 16 V per full scale"] --> dwell["dwell, 500 pF"]
     dwell --> driver["V3 12AT7 driver, 25k:8 transformer"] --> diffuser["input diffuser"] --> tank["spring tank"]
     tank --> recovery["V4A 12AX7 recovery"] --> ret["3 nF, return highpass"] --> tone["Tone: high or low shelf"]

@@ -11,7 +11,7 @@ shifter, delays or a distorted copy of the signal.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in L, in R]) --> feed["reverb feed (mono)"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
     aux([aux]) --> level["aux level"]
     level -- Pre-delay --> predelay

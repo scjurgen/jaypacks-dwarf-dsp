@@ -12,7 +12,7 @@ measured and listened to on the Dwarf.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in]) --> gain["x gain"] --> makeup["x auto gain"] --> blend["blend with the dry input"] --> level["level"] --> output([out])
     input --> blend
     input --> source{"Detector"}

@@ -32,7 +32,7 @@ here follows that set, with some additions.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in]) --> filter["pole-mixing filter (4 one-pole stages, 5 weights, feedback)"]
     clock["tempo clock: tempo, step, sync"] -- OnStep --> script["Lua script"]
     knobs["X and Y"] -- GetX, GetY, OnControl --> script

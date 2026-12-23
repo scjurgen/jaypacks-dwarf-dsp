@@ -26,7 +26,7 @@ time changes and uses a comb written for it (`TunedComb`, now in AbacDsp).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     in([in]) --> il["Input level"] --> sum((+)) --> clamp["clamp to [-1, 1]"] --> line["delay line"]
     line --> fb["feedback head (Fb Time)"] --> fbl["Feedback"] --> sum
     midi([MIDI in]) -. "notes: pitch, level; CC 16 to 31" .-> tap

@@ -9,7 +9,7 @@ vocoder, after the harmonizer chords of guitarist Steve Khan: the played note on
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     input([in]) --> analysis["analysis"] --> voice["voice: shift"] --> delay["delay"] --> level["level"] --> pan["pan"] --> mix["sum of 4"] --> output([out L, out R])
     input -- "dry, centred" --> mix
 ```

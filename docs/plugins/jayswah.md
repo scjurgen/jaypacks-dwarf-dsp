@@ -13,7 +13,7 @@ on the Dwarf; listening is open.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     cv([Cutoff CV]) --> position{"Control"}
     sweep["Sweep 0 to 127"] --> position
     position --> taper["Taper: Start to Stop"] --> filter["4 pole resonant filter"]

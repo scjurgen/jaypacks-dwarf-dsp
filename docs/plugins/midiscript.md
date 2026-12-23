@@ -11,7 +11,7 @@ changes. It is the second user of the scripting core (`docs/scripting.md`).
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     midi([MIDI in]) --> events["events with their sample"]
     clock["tempo clock, timers"] --> core["core events with their sample"]
     events --> worker["worker thread: Lua hooks"]

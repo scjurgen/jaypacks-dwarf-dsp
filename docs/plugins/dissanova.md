@@ -47,7 +47,7 @@ filter exactly, and both start open.
 ### The carrier
 
 ```mermaid
-flowchart LR
+flowchart TB
     freq["SetFrequency, SetDrift: glide in semitones, drift"] --> fp["1 frequency path"]
     reset["ResetPhase"] --> ph
     fp -- f --> ph["2 phase (double)"]
