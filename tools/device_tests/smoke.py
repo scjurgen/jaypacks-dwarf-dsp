@@ -172,9 +172,11 @@ def run(names, restore, audible):
             smoke = Smoke(graph, audible)
             for name in names:
                 start = time.monotonic()
+                print(f"smoke: {name} ...", flush=True)
                 check = smoke.plugin(name)
-                print(f"smoke: {name:18s} {'FAILED' if check.failed else 'ok'}  {time.monotonic() - start:5.1f} s",
-                      flush=True)
+                ran = sum(1 for line in check.lines if not line.startswith("info "))
+                print(f"smoke: {name:18s} {'FAILED' if check.failed else 'ok'}  {time.monotonic() - start:5.1f} s  "
+                      f"{ran - check.failed} ok, {check.failed} failed", flush=True)
                 for line in check.lines:
                     if check.failed and not line.startswith("ok"):
                         print(f"smoke:   {line}")

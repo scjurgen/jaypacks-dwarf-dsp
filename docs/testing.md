@@ -139,6 +139,20 @@ plugin sounds right: no comparison with the Mac, no knob jumps, no addressing.
 `--all` builds (with `--build`) and installs once, runs every `test_*.py`, `test_plugins_check.py` first, goes on after
 a failure and ends with a table of results and times; each test's output is also in `build-dwarf/scratch/all_<name>.log`.
 
+**The status page.** Every level writes `build-dwarf/scratch/test_status.html` (`tools/test_status.py`;
+`--open` opens it in the default browser). It is a local file that reads its data again every 2 s; Bootstrap comes
+from jsDelivr, so without a network it is unstyled. It shows whether the Dwarf may be touched, the finish time, the
+tests with their steps, checks, failed lines and tracebacks, and the CPU readings. The finish time is worked out again
+at every step: the rest of the running step, the test's remaining steps and the later tests, each with the median of
+its last three measured durations (a test that never ran: the median of the others, marked "guess"). Durations and
+readings are kept in `build-dwarf/scratch/test_history.json`, local to the machine. Ctrl-C or a kill writes STOPPED,
+and so does the page when the run has been silent for 20 s. The scripts print what the page reads: `<prefix>: <step>
+...` when a step starts, every check as it happens, and CPU through `Check.cpu()`.
+
+**CPU readings** never fail a test. The baseline is the median of the last five readings of the same test (measured the
+same way, unlike the figures of `tools/jp.py perf`); a reading more than 30 % and more than 1 point above it is marked
+on the page.
+
 **Which part of a device test to run.** While developing, a test with steps runs only the named ones:
 the tests on the `twinsplit.py` bench and `test_morphexsynth.py` take `--steps`. A partial run on the bench adds the
 plugin without the CPU comparison. `test_morphexsynth.py` runs only the steps named with `--steps` (comma separated; `tools/jp.py test-device morphexsynth
@@ -273,7 +287,7 @@ same rate, so the figure holds for the Dwarf, where it cannot be measured
 | Filter shape, device | 0.3 dB, coherence > 0.98 | measured 0.10 to 0.15 dB with 8 s windows |
 | Zipper (mix jumps) | largest sample step within 1.1 times max(dry, wet) | measured equal to dry |
 | Exact equality (mix -100, bypass) | difference at the -240 dB floor, after 1 s settle | the 20 ms smoothers snap after about 0.34 s |
-| CPU on the device | at most 5 points of mod-ui's CPU figure added | measured 2 to 3 points |
+| CPU on the device | none: reported; marked on the status page above 1.3 times and 1 point over the baseline | the figure moves from day to day (the author's rule: statistics only) |
 | xruns on the device | unchanged while the graph processes | graph changes reported only |
 | CPU on the Mac | below 10 % of real time per plugin | shipahoy 0.1 %, meter 0.17 % |
 

@@ -34,6 +34,9 @@ Commands:
   test-device --all                every device test, one build and install, a table of results
                                    and times; goes on after a failure, logs in
                                    build-dwarf/scratch/all_<name>.log
+                                   All three write build-dwarf/scratch/test_status.html: finish
+                                   time, steps, checks, CPU against its baseline; --open opens
+                                   it in the browser
   push-script <plugin> <name> <file>
                                    copy a Lua script to the device, into the scripts folder of the
                                    plugin (/data/jaypacks/scripts/<plugin>/<name>.lua); a plugin
@@ -55,13 +58,16 @@ Environment: JP_DWARF_IMAGE (docker image, default dwarf-new), DWARF_HOST (devic
 """
 
 import argparse
+import contextlib
 import filecmp
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
+import webbrowser
 from pathlib import Path
 
 REPO_DIR = Path(__file__).resolve().parent.parent
@@ -69,6 +75,7 @@ sys.path.insert(0, str(REPO_DIR / "tools"))
 sys.path.insert(0, str(REPO_DIR / "tests" / "host"))
 import modgui_check  # noqa: E402
 import modui  # noqa: E402
+import test_status  # noqa: E402
 
 BUILD_MAC = REPO_DIR / "build-mac-release"
 BUILD_DWARF = REPO_DIR / "build-dwarf"
@@ -391,35 +398,75 @@ def install(plugins, build, no_deploy):
     return all([deploy(name) for name in plugins])
 
 
-def cmd_test_device(plugin, build, no_deploy, restore, steps=None, mute=False):
+def interrupted(signum, frame):
+    raise KeyboardInterrupt
+
+
+@contextlib.contextmanager
+def status_page(level, title, names, show, only=None):
+    """The status page of a test run (tools/test_status.py); with show it is opened in the browser. A killed run
+    writes STOPPED to it like Ctrl-C does."""
+    previous = signal.signal(signal.SIGTERM, interrupted)
+    try:
+        with test_status.Status(BUILD_DWARF / "scratch", level, title, names, only=only) as status:
+            print(f"status page: {status.page}", flush=True)
+            if show:
+                webbrowser.open(status.page.as_uri())
+            yield status
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+def install_shown(status, plugins, build, no_deploy):
+    status.begin_test("install")
+    installed = install(plugins, build, no_deploy)
+    status.end_test("install", 0 if installed else 1)
+    return installed
+
+
+def run_test(status, name, command, log):
+    """One device test as a process of its own, followed on the status page; returns the exit code."""
+    status.begin_test(name)
+    code = run_shown(command, log, lambda line: status.line(name, line))
+    status.end_test(name, code)
+    return code
+
+
+def cmd_test_device(plugin, build, no_deploy, restore, steps=None, mute=False, show=False):
     script = DEVICE_TESTS / f"test_{plugin}.py"
     if not script.exists():
         print(f"no device test for {plugin}: {script} is missing")
         return 1
-    if not install(test_needs(plugin), build, no_deploy):
-        return 1
     command = [sys.executable, str(script)] + (["--restore"] if restore else [])
     command += ["--steps", steps] if steps is not None else []
     command += ["--mute"] if mute else []
-    return subprocess.run(command).returncode
+    only = None if steps is None else [step.strip() for step in steps.split(",")]
+    with status_page("one plugin", f"One plugin: {plugin}", [plugin], show, only) as status:
+        if not install_shown(status, test_needs(plugin), build, no_deploy):
+            return 1
+        return run_test(status, plugin, command, BUILD_DWARF / "scratch" / f"one_{plugin}.log")
 
 
-def cmd_test_quick(plugins, build, no_deploy, restore, mute):
-    if not install(sorted({"siggen", "meter", *plugins}), build, no_deploy):
-        return 1
+def cmd_test_quick(plugins, build, no_deploy, restore, mute, show=False):
     command = [sys.executable, str(DEVICE_TESTS / "smoke.py"), *plugins]
     command += (["--restore"] if restore else []) + (["--mute"] if mute else [])
-    return subprocess.run(command).returncode
+    with status_page("smoke test", f"Smoke test: {len(plugins)} plugins", plugins, show) as status:
+        if not install_shown(status, sorted({"siggen", "meter", *plugins}), build, no_deploy):
+            return 1
+        return run_shown(command, BUILD_DWARF / "scratch" / "quick.log", status.smoke_line)
 
 
-def run_shown(command, log):
-    """Run a command, its output on the terminal and in the file `log`; returns the exit code."""
+def run_shown(command, log, on_line=None):
+    """Run a command, its output on the terminal, in the file `log` and line by line to on_line; returns the exit
+    code."""
     log.parent.mkdir(parents=True, exist_ok=True)
     with open(log, "w") as out, subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                                                  env=dict(os.environ, PYTHONUNBUFFERED="1")) as process:
         for line in process.stdout:
             print(line, end="", flush=True)
             out.write(line)
+            if on_line:
+                on_line(line)
     return process.returncode
 
 
@@ -433,19 +480,21 @@ def summary_lines(results):
     return lines
 
 
-def cmd_test_all(build, no_deploy, restore, mute):
+def cmd_test_all(build, no_deploy, restore, mute, show=False):
     names = device_test_names()
-    if not install(sorted({plugin for name in names for plugin in test_needs(name)}), build, no_deploy):
-        return 1
     results = []
-    for number, name in enumerate(names, start=1):
-        script = DEVICE_TESTS / f"test_{name}.py"
-        command = [sys.executable, str(script)] + (["--restore"] if restore else [])
-        command += ["--mute"] if mute and accepts_mute(script) else []
-        print(f"=== {number} of {len(names)}: {name}", flush=True)
-        start = time.monotonic()
-        code = run_shown(command, BUILD_DWARF / "scratch" / f"all_{name}.log")
-        results.append((name, code == 0, time.monotonic() - start))
+    with status_page("full run", "Full run: every device test", names, show) as status:
+        if not install_shown(status, sorted({plugin for name in names for plugin in test_needs(name)}), build,
+                             no_deploy):
+            return 1
+        for number, name in enumerate(names, start=1):
+            script = DEVICE_TESTS / f"test_{name}.py"
+            command = [sys.executable, str(script)] + (["--restore"] if restore else [])
+            command += ["--mute"] if mute and accepts_mute(script) else []
+            print(f"=== {number} of {len(names)}: {name}", flush=True)
+            start = time.monotonic()
+            code = run_test(status, name, command, BUILD_DWARF / "scratch" / f"all_{name}.log")
+            results.append((name, code == 0, time.monotonic() - start))
     print("\n".join(summary_lines(results)))
     return 0 if all(passed for _, passed, _ in results) else 1
 
@@ -534,6 +583,7 @@ def main():
     test.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
     test.add_argument("--steps", help="run only these steps of the test, comma separated (where the test has steps)")
     test.add_argument("--mute", action="store_true", help="keep the plugin under test off the outputs")
+    test.add_argument("--open", action="store_true", help="open the status page of the run in the browser")
     perf = sub.add_parser("perf", help="measure CPU and memory on the device")
     perf.add_argument("plugins", nargs="*")
     perf.add_argument("--build", action="store_true", help="cross-build siggen and the plugins first")
@@ -559,11 +609,12 @@ def main():
         if problem:
             parser.error(problem)
         if args.all:
-            return cmd_test_all(args.build, args.no_deploy, args.restore, args.mute)
+            return cmd_test_all(args.build, args.no_deploy, args.restore, args.mute, args.open)
         if args.quick:
-            return cmd_test_quick(select_plugins(args.plugin), args.build, args.no_deploy, args.restore, args.mute)
+            return cmd_test_quick(select_plugins(args.plugin), args.build, args.no_deploy, args.restore, args.mute,
+                                  args.open)
         return cmd_test_device(select_plugins(args.plugin)[0], args.build, args.no_deploy, args.restore, args.steps,
-                               args.mute)
+                               args.mute, args.open)
     if args.command == "snapshot":
         existing = sorted(p.stem for p in SNAPSHOT_DIR.glob("*.png"))
         if not args.plugins and not existing:

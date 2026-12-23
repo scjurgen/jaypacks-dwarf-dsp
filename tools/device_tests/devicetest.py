@@ -37,9 +37,11 @@ def select_steps(wanted, names):
 
 
 class Check:
-    """Collects pass/fail lines and informational lines."""
+    """Collects pass/fail lines and informational lines. With a prefix each is printed as soon as it is recorded
+    (the status page follows the run) and report() prints only the verdict; without one report() prints them all."""
 
-    def __init__(self):
+    def __init__(self, prefix=None):
+        self.prefix = prefix
         self.lines = []
         self.failed = 0
 
@@ -55,13 +57,23 @@ class Check:
 
     def record(self, ok, text):
         self.failed += 0 if ok else 1
-        self.lines.append(("ok   " if ok else "FAIL ") + text)
+        self.add(("ok   " if ok else "FAIL ") + text)
 
     def info(self, text):
-        self.lines.append("info " + text)
+        self.add("info " + text)
+
+    def cpu(self, what, points):
+        """The CPU `what` added, in points of mod-ui's DSP load: reported, never judged."""
+        self.info(f"cpu added by {what}: {points:.1f} percentage points")
+
+    def add(self, line):
+        self.lines.append(line)
+        if self.prefix:
+            print(f"{self.prefix}: {line}", flush=True)
 
     def report(self, prefix):
-        print("\n".join(f"{prefix}: {line}" for line in self.lines))
+        if not self.prefix:
+            print("\n".join(f"{prefix}: {line}" for line in self.lines))
         print(f"{prefix}: {'FAILED, ' + str(self.failed) + ' checks' if self.failed else 'all checks passed'}")
         return 1 if self.failed else 0
 

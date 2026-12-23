@@ -1,0 +1,186 @@
+<!doctype html>
+<!-- The status page of a device test run; tools/test_status.py copies it beside its data file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Device tests</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<style>
+body { font-variant-numeric: tabular-nums; }
+.row-grid { display: grid; grid-template-columns: 1.3rem 2fr 1fr 1fr 1.3fr 1fr 1fr; gap: .5rem; cursor: pointer; }
+.row-grid::before { content: "+"; color: var(--bs-secondary-color); }
+details[open] > .row-grid::before { content: "-"; }
+.row-head { cursor: default; }
+.row-head::before { content: ""; }
+.state { width: 4.8rem; }
+.steps { table-layout: fixed; width: calc(100% - 1.5rem); }
+.trace { white-space: pre-wrap; }
+</style>
+</head>
+<body class="bg-body-tertiary">
+<div class="container py-3" style="max-width: 62rem">
+<div id="banner" class="alert alert-secondary"><strong>waiting for the test run ...</strong></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
+<div><h1 class="h4 mb-1" id="title"></h1><div class="text-secondary" id="subtitle"></div></div>
+<div class="d-flex gap-4 text-end">
+<div><div class="fs-2 fw-semibold lh-1" id="finish">-</div><div class="text-secondary small" id="finish-label">finishes</div></div>
+<div><div class="fs-2 fw-semibold lh-1" id="left">-</div><div class="text-secondary small">left</div></div>
+<div><div class="fs-2 fw-semibold lh-1" id="elapsed">-</div><div class="text-secondary small">elapsed</div></div>
+<div><div class="fs-2 fw-semibold lh-1" id="total">-</div><div class="text-secondary small">in all</div></div>
+</div></div>
+
+<div class="progress-stacked mb-3" style="height: .8rem" id="progress"></div>
+<div class="d-flex flex-wrap gap-2 mb-3" id="cards"></div>
+<div class="card mb-3"><div class="list-group list-group-flush" id="tests"></div></div>
+<div class="card d-none" id="cpu"></div>
+</div>
+<script>
+"use strict";
+const STALE_MS = 20000;
+const COLOURS = {passed: "success", failed: "danger", crashed: "danger", running: "primary", waiting: "secondary",
+                 skipped: "secondary"};
+const chosen = new Map();   // test name -> open or not, once clicked
+let data = null;
+let shown = 0;
+
+const escape = text => String(text).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const element = id => document.getElementById(id);
+const badge = state => `<span class="badge text-bg-${COLOURS[state]} state">${state}</span>`;
+const time = stamp => new Date(stamp).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hour12: false});
+
+function clock(seconds) {
+    if (seconds === null || seconds === undefined) return "";
+    const s = Math.max(0, Math.round(seconds));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+const checks = (ok, fail) => ok + fail ? `${ok} / <span class="${fail ? "text-danger fw-bold" : ""}">${fail}</span>` : "";
+const sum = (list, key) => list.reduce((total, item) => total + item[key], 0);
+
+function card(label, value, colour) {
+    return `<div class="flex-fill"><div class="card h-100 text-center"><div class="card-body py-2">` +
+        `<div class="fs-3 fw-semibold ${colour}">${value}</div><div class="text-secondary small">${label}</div>` +
+        `</div></div></div>`;
+}
+
+function stepRows(test) {
+    return test.steps.map(step => {
+        const errors = step.errors.map(e => `<div class="text-danger font-monospace small">${escape(e)}</div>`).join("");
+        const done = step.state !== "waiting" && step.state !== "skipped";
+        return `<tr><td>${escape(step.name)}${errors}</td><td>${badge(step.state)}</td>` +
+            `<td class="text-end">${checks(step.ok, step.fail)}</td><td class="text-end">${clock(step.estimate)}</td>` +
+            `<td class="text-end">${done ? clock(step.took) : ""}</td></tr>`;
+    }).join("");
+}
+
+function testRow(test) {
+    const attention = ["running", "failed", "crashed"].includes(test.state);
+    const open = chosen.has(test.name) ? chosen.get(test.name) : attention;
+    const ran = test.steps.filter(s => s.state === "passed" || s.state === "failed").length;
+    const guess = test.guess ? ` <span class="text-secondary small">guess</span>` : "";
+    const over = test.over && test.state === "running" ? ` <span class="badge text-bg-warning">over</span>` : "";
+    const trace = test.traceback.length
+        ? `<pre class="trace small text-danger ms-4 mb-1">${escape(test.traceback.join("\n"))}</pre>` : "";
+    const table = test.steps.length ? `<table class="table table-sm mb-1 mt-2 ms-4 steps"><thead>` +
+        `<tr class="text-secondary"><th>step</th><th style="width: 7rem">state</th>` +
+        `<th class="text-end" style="width: 11rem">checks ok / failed</th>` +
+        `<th class="text-end" style="width: 6rem">estimate</th><th class="text-end" style="width: 5rem">took</th></tr>` +
+        `</thead><tbody>${stepRows(test)}</tbody></table>` : "";
+    const done = !["waiting", "skipped"].includes(test.state);
+    // the number of steps is known only from an earlier run, or once this one is over
+    const known = test.planned || (done && test.state !== "running");
+    const steps = test.setup || (!done && !known) ? "" : known ? `${ran}/${test.steps.length}` : `${ran}`;
+    return `<details class="list-group-item" data-name="${escape(test.name)}" ${open ? "open" : ""}>` +
+        `<summary class="row-grid"><span class="fw-semibold">${escape(test.name)}</span><span>${badge(test.state)}${over}` +
+        `</span><span class="text-end">${steps}</span>` +
+        `<span class="text-end">${checks(sum(test.steps, "ok"), sum(test.steps, "fail"))}</span>` +
+        `<span class="text-end">${clock(test.estimate)}${guess}</span>` +
+        `<span class="text-end">${done ? clock(test.took) : ""}</span></summary>${table}${trace}</details>`;
+}
+
+function render() {
+    const tests = data.tests.filter(t => !t.setup);
+    const count = states => tests.filter(t => states.includes(t.state)).length;
+    const passed = count(["passed"]), failed = count(["failed", "crashed"]), running = count(["running"]);
+    const ok = tests.reduce((n, t) => n + sum(t.steps, "ok"), 0);
+    const bad = tests.reduce((n, t) => n + sum(t.steps, "fail"), 0);
+    element("title").textContent = data.title;
+    const now = data.tests.find(t => t.state === "running");
+    element("subtitle").textContent = `${data.level}, started ${time(data.started)}` +
+        (now ? `, running ${now.name}` : "") + (data.partial ? ", selected steps only" : "");
+    element("cards").innerHTML = card("tests", tests.length, "") + card("passed", passed, "text-success") +
+        card("failed", failed, failed ? "text-danger" : "") + card("running", running, "text-primary") +
+        card("waiting", tests.length - passed - failed - running, "") + card("checks ok", ok, "text-success") +
+        card("checks failed", bad, bad ? "text-danger" : "");
+    const part = (number, colour) => `<div class="progress" style="width: ${100 * number / tests.length}%">` +
+        `<div class="progress-bar ${colour}"></div></div>`;
+    element("progress").innerHTML = part(passed, "bg-success") + part(failed, "bg-danger") +
+        part(running, "progress-bar-striped progress-bar-animated");
+    element("tests").innerHTML =
+        `<div class="list-group-item row-grid row-head text-secondary small"><span>test</span><span>state</span>` +
+        `<span class="text-end">steps</span><span class="text-end">checks ok / failed</span>` +
+        `<span class="text-end">estimate</span><span class="text-end">took</span></div>` +
+        data.tests.map(testRow).join("");
+    element("cpu").classList.toggle("d-none", data.cpu.length === 0);
+    element("cpu").innerHTML = `<div class="card-header fw-semibold">CPU added, points (a report, never a failure)</div>` +
+        `<table class="table table-sm mb-0"><thead><tr class="text-secondary"><th>test</th><th>what</th>` +
+        `<th class="text-end">reading</th><th class="text-end">baseline</th><th class="text-end">highest seen</th>` +
+        `<th></th></tr></thead><tbody>` + data.cpu.map(row =>
+            `<tr><td>${escape(row.test)}</td><td>${escape(row.what)}</td><td class="text-end">${row.reading.toFixed(1)}</td>` +
+            `<td class="text-end">${row.baseline === null ? "-" : row.baseline.toFixed(1)}</td>` +
+            `<td class="text-end">${row.highest.toFixed(1)}</td>` +
+            `<td>${row.above ? `<span class="badge text-bg-warning">above</span>` : ""}</td></tr>`).join("") +
+        `</tbody></table>`;
+}
+
+function tick() {
+    if (!data) return;
+    const stale = data.state === "running" && Date.now() - data.updated > STALE_MS;
+    const state = stale ? "stopped" : data.state;
+    const failed = data.tests.filter(t => ["failed", "crashed"].includes(t.state)).length;
+    const [colour, text] = state === "running" ? ["warning", "RUNNING - hands off the Dwarf, keep its web page closed"]
+        : state === "stopped" ? ["danger", "STOPPED - the run ended early, the Dwarf is free"]
+        : failed ? ["danger", `DONE - ${failed} failed, the Dwarf is free`]
+        : ["success", "DONE - all passed, the Dwarf is free"];
+    const banner = element("banner");
+    banner.className = `alert alert-${colour}`;
+    banner.innerHTML = `<strong>${text}</strong>`;
+    const now = state === "running" ? Date.now() : data.updated;
+    const finish = state === "running" ? data.finish : data.updated;
+    element("finish").textContent = time(finish);
+    element("finish-label").textContent = state === "running" ? "finishes" : "ended";
+    element("left").textContent = clock(state === "running" ? (data.finish - Date.now()) / 1000 : 0);
+    element("elapsed").textContent = clock((now - data.started) / 1000);
+    element("total").textContent = clock((Math.max(finish, now) - data.started) / 1000);
+}
+
+window.testStatus = next => {
+    data = next;
+    if (next.updated !== shown) {
+        shown = next.updated;
+        render();
+    }
+    tick();
+};
+
+document.addEventListener("click", event => {
+    const summary = event.target.closest("summary");
+    if (summary) chosen.set(summary.parentElement.dataset.name, !summary.parentElement.open);
+});
+
+function load() {
+    const script = document.createElement("script");
+    script.src = `test_status_data.js?${Date.now()}`;
+    script.onload = script.onerror = () => script.remove();
+    document.head.appendChild(script);
+}
+
+setInterval(load, 2000);
+setInterval(tick, 1000);
+load();
+</script>
+</body>
+</html>

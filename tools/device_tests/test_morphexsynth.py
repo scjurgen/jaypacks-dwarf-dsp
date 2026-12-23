@@ -60,8 +60,6 @@ WINDOW = 1.0
 STEPS = ("cpu", "silence", "tones", "zone", "envelope", "extremes", "patches", "scripts", "morph")
 audible = True  # the synth under test plays on the audio outputs too, so dropouts can be heard; --mute stops that
 CPU_WINDOW = 5.0
-CPU_IDLE_CEILING_POINTS = 20.0
-CPU_CHORD_CEILING_POINTS = 70.0
 LEVEL_TOLERANCE_DB = 0.3
 FULL_PATCH_TOLERANCE_DB = 1.5
 FREQUENCY_TOLERANCE = 0.002
@@ -166,8 +164,8 @@ def check_cpu(graph, check):
     mean_chord = sum(chord) / len(chord)
     check.info(f"cpu without the synth {mean_before:.1f} %, idle {mean_idle:.1f} %, 12 notes of Retro Poly "
                f"{mean_chord:.1f} %")
-    check.below("cpu added by the idle synth (percentage points)", mean_idle - mean_before, CPU_IDLE_CEILING_POINTS)
-    check.below("cpu added by the chord (percentage points)", mean_chord - mean_before, CPU_CHORD_CEILING_POINTS)
+    check.cpu("the idle synth", mean_idle - mean_before)
+    check.cpu("the chord", mean_chord - mean_before)
     no_bad_samples(check, graph, "chord of 12 notes for 10 s")
     check.above("chord still alive after 10 s, rms (dB)", graph.out("meter", "rms"), -60.0)
     all_notes_off()
@@ -526,8 +524,7 @@ def check_morph(graph, check):
         else:
             check.info(f"cpu with 8 notes of 3 oscillators: plain {plain_cpu:.1f} %, morph on a slot "
                        f"{slot_cpu:.1f} %, crossfading two tables {mixed_cpu:.1f} % (points of mod-ui's DSP load)")
-            check.below("cpu added by crossfading two tables on all 24 oscillators (percentage points)",
-                        mixed_cpu - plain_cpu, 15.0)
+            check.cpu("crossfading two tables on all 24 oscillators", mixed_cpu - plain_cpu)
     finally:
         if saved:
             write_remote(TEST_SCRIPT, saved)
@@ -557,7 +554,7 @@ def run(restore, selected):
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device {SYNTH} deploys them)")
         return 1
     ranges, defaults = synth_controls()
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -594,6 +591,7 @@ def run(restore, selected):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

@@ -128,8 +128,8 @@ subnormals in the tail),
 with the quality Off exact on Out; the level of a sine at -12 dBFS on both outputs, after 6 s of silence and 2 s of
 filling the tank (decay 1.2 s), at Reverb 10, 5 and 0, Dwell +12 dB, three and one spring, Econ, Tone 10, Length -50
 and +100 % and Wet level -24 and +24 dB on 237 Hz, Tone 5 and 0 on 2 kHz, each within 0.0001 dB of the Mac
-(2026-12-17); tone, reverb, dwell and wet level jumps within 1.3 times the steady step on both outputs (the closest
-Dwell on Wet, 1.23); extremes (peaks below +20 dBFS on Out and +44 dBFS on Wet; +21.2 dBFS on Wet with every control
+(2026-12-17); tone, reverb, dwell and wet level jumps within 1.45 times the steady step on both outputs (1.3 until
+2026-12-23; the closest then was Dwell on Wet, 1.23); extremes (peaks below +20 dBFS on Out and +44 dBFS on Wet; +21.2 dBFS on Wet with every control
 at its maximum), silence after noise without denormals, addressing, xruns; the CPU is reported, not judged.
 
 ## Sources

@@ -67,7 +67,6 @@ SHIPAHOY_JSON = REPO_DIR / "plugins" / "shipahoy" / "shipahoy.json"
 GAIN_TOLERANCE_DB = 0.3
 MIN_COHERENCE = 0.98
 THEORY_FLOOR_DB = -40.0
-CPU_CEILING_POINTS = 5.0
 # shipahoy's smoothers (20 ms) snap to the target once less than 1e-7 is left (OnePoleSmoother):
 # about 17 time constants, 0.34 s, after a full jump; checks that expect bit-identical output
 # wait longer than that
@@ -426,7 +425,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
     check.info(f"cpu without shipahoy {mean_before:.1f} %, with shipahoy (Ship Ahoy settings) {mean_after:.1f} %")
-    check.below("cpu added by shipahoy (percentage points)", mean_after - mean_before, CPU_CEILING_POINTS)
+    check.cpu("shipahoy", mean_after - mean_before)
     return start
 
 
@@ -449,7 +448,7 @@ def run(restore, window):
         return 1
     expected = expected_gains()
     ranges, defaults = shipahoy_controls()
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -480,6 +479,7 @@ def run(restore, window):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

@@ -67,7 +67,7 @@ class Bench:
         self.audible = audible
         self.expected_tool = REPO_DIR / "build-tests" / "tests" / "host" / f"{plugin}_expected"
         self.ranges, self.defaults = controls(plugin)
-        self.check = devicetest.Check()
+        self.check = devicetest.Check(self.prefix)
         self.graph = None
         self.baseline_cpu = None
         # xruns that a step saw inside its own jack_capture recordings: the recorder's, not the plugin's
@@ -161,7 +161,7 @@ class Bench:
         mean_after = sum(after) / len(after)
         self.check.info(f"cpu without {self.plugin} {self.baseline_cpu:.1f} %, with {self.plugin} (defaults) "
                         f"{mean_after:.1f} %")
-        self.check.info(f"cpu added by {self.plugin}: {mean_after - self.baseline_cpu:.1f} percentage points")
+        self.check.cpu(self.plugin, mean_after - self.baseline_cpu)
         return start
 
     def check_exact(self, cases, outputs=None):
@@ -334,7 +334,8 @@ class Bench:
         if self.baseline_cpu is None:
             self.check.info(f"cpu {what}: {mean:.1f} % (no baseline in a partial run)")
             return
-        self.check.info(f"cpu {what}: {mean:.1f} %, {mean - self.baseline_cpu:.1f} points over siggen and the meters")
+        self.check.info(f"cpu {what}: {mean:.1f} %")
+        self.check.cpu(what, mean - self.baseline_cpu)
 
     # --- the run
 
@@ -367,6 +368,7 @@ class Bench:
                         step()
                     except modui.DeviceError as error:
                         self.check.record(False, f"{name}: {error}")
+                print(f"{self.prefix}: wrap up ...", flush=True)
                 self.graph.reader.poll(1.0)
             finally:
                 log = self.graph.save_log(f"{self.prefix}.log", start)

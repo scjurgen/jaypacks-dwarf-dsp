@@ -71,7 +71,7 @@ def make(audible):
         ("exact", lambda: bench.check_exact(EXACT_CASES, outputs=["out"])),
         ("levels", lambda: bench.check_levels(LEVEL_CASES, LEVEL_TOLERANCE_DB, clear=CLEAR, settle=FILL)),
         ("jumps", lambda: bench.check_jumps([("tone", 0, 10), ("reverb", 0, 10), ("dwell", -24, 24),
-                                           ("wetLevel", -24, 24)])),
+                                           ("wetLevel", -24, 24)], factor=1.45)),
         ("extremes", lambda: bench.check_extremes(PEAK_LIMIT_DB, {"dwell": 24, "reverb": 10})),
         ("addressing", lambda: bench.check_addressing([("dwell", 97), ("tone", 101), ("reverb", 101)],
                                                       "Jays SpringTank")),

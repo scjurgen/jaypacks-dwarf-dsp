@@ -2,6 +2,7 @@
 python3 -m unittest discover -s tools)."""
 
 import ast
+import json
 import os
 import sys
 import tempfile
@@ -11,6 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import jp  # noqa: E402
+import test_status  # noqa: E402
 
 # ctest points this at <build>/scratch; otherwise the system temp directory is used
 SCRATCH = os.environ.get("JP_SCRATCH_DIR")
@@ -148,6 +150,128 @@ class DeviceTestLevelsTest(unittest.TestCase):
             log = Path(tmp) / "a.log"
             self.assertEqual(jp.run_shown([sys.executable, "-c", "print('hello'); raise SystemExit(3)"], log), 3)
             self.assertEqual(log.read_text(), "hello\n")
+
+
+class TestStatusTest(unittest.TestCase):
+    """tools/test_status.py with a clock of its own and nothing written unless a folder is given."""
+
+    def setUp(self):
+        self.now = 1000.0
+
+    def status(self, names, level="full run", directory=None, only=None):
+        return test_status.Status(directory, level, "t", names, only=only, clock=lambda: self.now)
+
+    def run_test(self, status, name, lines, code=0):
+        """lines: (seconds that pass first, output line)."""
+        status.begin_test(name)
+        for seconds, line in lines:
+            self.now += seconds
+            status.line(name, line)
+        status.end_test(name, code)
+
+    RUN = [(2.0, "test_a: cpu ..."), (10.0, "test_a: info cpu added by a: 4.0 percentage points"),
+           (0.0, "test_a: exact ..."), (5.0, "test_a: ok   one"), (15.0, "test_a: FAIL two")]
+
+    def test_steps_checks_and_times_come_from_the_output(self):
+        status = self.status(["a"])
+        self.run_test(status, "a", self.RUN, code=1)
+        test = status.data()["tests"][1]
+        self.assertEqual(test["state"], "failed")
+        self.assertEqual([(s["name"], s["state"], s["took"]) for s in test["steps"]],
+                         [("start", "passed", 2.0), ("cpu", "passed", 10.0), ("exact", "failed", 20.0)])
+        self.assertEqual((test["steps"][2]["ok"], test["steps"][2]["fail"], test["steps"][2]["errors"]),
+                         (1, 1, ["two"]))
+        self.assertEqual(test["took"], 32.0)
+
+    def test_the_finish_time_is_estimated_again_after_every_step(self):
+        status = self.status(["a", "b"])
+        status.begin_test("install")
+        status.end_test("install", 0)
+        for name in ("a", "b"):
+            status.history.add_test(name, 32.0)
+        for step, seconds in (("start", 2.0), ("cpu", 10.0), ("exact", 20.0)):
+            status.history.add_step("a", step, seconds)
+        status.tests[1].steps = [test_status.Step(step) for step in ("start", "cpu", "exact")]
+        status.begin_test("a")
+
+        def left():
+            return status.data()["finish"] / 1000.0 - self.now
+
+        self.assertEqual(left(), 64.0)
+        self.now += 5.0
+        status.line("a", "test_a: cpu ...")  # the first step took 3 s longer
+        self.assertEqual(left(), 62.0)
+        self.now += 4.0
+        status.line("a", "test_a: exact ...")  # cpu was done 6 s early
+        self.assertEqual(left(), 52.0)
+        self.now += 30.0  # over its estimate: nothing left of it, b still to come
+        self.assertEqual(left(), 32.0)
+
+    def test_the_estimate_shown_is_the_one_from_before_the_run(self):
+        status = self.status(["a"])
+        status.history.add_test("a", 50.0)
+        status.history.add_step("a", "exact", 9.0)
+        self.run_test(status, "a", self.RUN)
+        test = status.data()["tests"][1]
+        self.assertEqual((test["estimate"], test["took"]), (50.0, 32.0))
+        self.assertEqual((test["steps"][-1]["estimate"], test["steps"][-1]["took"]), (9.0, 20.0))
+
+    def test_a_crash_keeps_the_traceback_and_records_no_duration(self):
+        status = self.status(["a"])
+        home = str(Path.home())
+        self.run_test(status, "a", [(1.0, "test_a: cpu ..."), (1.0, "test_a: ok   one"),
+                                    (1.0, "Traceback (most recent call last):"),
+                                    (0.0, f'  File "{test_status.REPO_DIR}/tools/x.py", line 1'),
+                                    (0.0, f'  File "{home}/lib/y.py", line 2')], code=1)
+        test = status.data()["tests"][1]
+        self.assertEqual(test["state"], "crashed")
+        self.assertIn('  File "tools/x.py", line 1', test["traceback"])
+        self.assertIn('  File "~/lib/y.py", line 2', test["traceback"])
+        self.assertIsNone(status.history.test_seconds("a"))
+
+    def test_the_cpu_baseline_is_the_median_of_the_readings_before(self):
+        history = test_status.History()
+        self.assertEqual(history.add_cpu("a/a", 2.0), (None, 2.0))
+        for reading in (4.0, 3.0):
+            history.add_cpu("a/a", reading)
+        self.assertEqual(history.add_cpu("a/a", 9.0), (3.0, 9.0))
+        self.assertTrue(test_status.above_baseline(9.0, 3.0))
+        self.assertFalse(test_status.above_baseline(3.8, 3.0))  # less than 30 %
+        self.assertFalse(test_status.above_baseline(1.0, 0.5))  # less than a point
+        self.assertFalse(test_status.above_baseline(9.0, None))
+
+    def test_the_smoke_test_is_one_process_with_a_test_per_plugin(self):
+        status = self.status(["x", "y"], level="smoke test")
+        for line in ("smoke: pedalboard before the test: (none)", "smoke: x ...",
+                     "smoke: x                  ok    5.0 s  7 ok, 0 failed", "smoke: y ...",
+                     "smoke: y                  FAILED    6.1 s  2 ok, 1 failed",
+                     "smoke:   FAIL bypass on: diff peak dB", "smoke: FAILED: y"):
+            self.now += 3.0
+            status.smoke_line(line)
+        x, y = status.data()["tests"][1:]
+        self.assertEqual((x["state"], x["steps"][0]["ok"]), ("passed", 7))
+        self.assertEqual((y["state"], y["steps"][0]["fail"], y["steps"][0]["errors"]),
+                         ("failed", 1, ["bypass on: diff peak dB"]))
+        self.assertIsNotNone(status.history.test_seconds("smoke:x"))
+
+    def test_a_partial_run_estimates_its_steps_and_keeps_no_test_duration(self):
+        status = self.status(["a"], level="one plugin", only=["exact"])
+        self.run_test(status, "a", self.RUN)
+        self.assertIsNone(status.history.test_seconds("a"))
+        self.assertEqual(status.history.step_seconds("a", "exact"), 20.0)
+
+    def test_the_page_and_its_data_are_written_and_a_broken_run_says_stopped(self):
+        if SCRATCH:
+            Path(SCRATCH).mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
+            with self.assertRaises(KeyboardInterrupt):
+                with self.status(["a"], directory=tmp) as status:
+                    status.begin_test("a")
+                    raise KeyboardInterrupt
+            self.assertTrue(status.page.exists())
+            text = (Path(tmp) / test_status.DATA).read_text()
+            data = json.loads(text[text.index("(") + 1:text.rindex(")")])
+            self.assertEqual((data["state"], data["tests"][1]["state"]), ("stopped", "crashed"))
 
 
 def named_plugins(script, plugins):

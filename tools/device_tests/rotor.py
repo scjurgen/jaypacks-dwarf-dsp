@@ -19,6 +19,7 @@ SAMPLE_RATE = 48000.0
 VOLTS_PER_TURN = 10.0
 MOTOR = "motor"
 REMOTE_WAV = "/root/jp_rotor_test.wav"
+SYSTEM_EFFECTS = 9000
 # samples at the start of a recording that are not compared: the Mac pedal starts with an empty delay
 SKIP = 4800
 RECORD_SECONDS = 2
@@ -43,8 +44,10 @@ def jack_ports():
 
 
 def port_named(ports, symbol):
-    """The only plugin port with this symbol."""
-    found = [name for name in ports if name.startswith("effect_") and name.split(":", 1)[1] == symbol]
+    """The only port with this symbol among the plugins of the graph; the system's own effects have numbers from
+    SYSTEM_EFFECTS on (effect_9994 listens to Input 2 and has a port "in" too)."""
+    found = [name for name in ports if name.startswith("effect_") and name.split(":", 1)[1] == symbol
+             and int(name[len("effect_"):].split(":", 1)[0]) < SYSTEM_EFFECTS]
     if len(found) != 1:
         raise modui.DeviceError(f"{len(found)} JACK ports named {symbol}")
     return found[0]

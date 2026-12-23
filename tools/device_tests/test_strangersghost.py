@@ -164,6 +164,7 @@ def run(restore, audible):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

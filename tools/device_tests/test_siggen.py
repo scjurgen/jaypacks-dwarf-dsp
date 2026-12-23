@@ -131,7 +131,7 @@ def run(restore):
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device {PLUGIN} deploys {PLUGIN}, "
               f"tools/jp.py deploy {PROBE} the probe)")
         return 1
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -150,6 +150,7 @@ def run(restore):
                     step(graph, check)
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

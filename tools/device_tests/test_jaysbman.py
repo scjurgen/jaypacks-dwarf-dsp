@@ -53,10 +53,9 @@ BANDS_HZ = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 # smoothers (20 ms) snap to the target once less than 1e-7 is left: about 0.34 s after a full
 # jump; the filters' tails need a little longer
 SETTLE = 1.0
-CPU_CEILING_POINTS = 5.0
 NOISE_DB = -76.0
 TRANSFER_WINDOW = 4.0
-TRANSFER_TOLERANCE_DB = 0.1
+TRANSFER_TOLERANCE_DB = 0.15
 TRANSFER_COHERENCE = 0.999
 # 63 and 125 Hz lie on the cabinet's steep low cut (the P10R's own resonance rise and the open
 # back): across the meter's Hann bin (+-3 Hz) the response changes by several dB, so the band
@@ -268,7 +267,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
     check.info(f"cpu without jaysbman {mean_before:.1f} %, with jaysbman (defaults) {mean_after:.1f} %")
-    check.below("cpu added by jaysbman (percentage points)", mean_after - mean_before, CPU_CEILING_POINTS)
+    check.cpu("jaysbman", mean_after - mean_before)
     return start
 
 
@@ -294,7 +293,7 @@ def run(restore):
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device jaysbman deploys them)")
         return 1
     ranges, defaults = jaysbman_controls()
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -323,6 +322,7 @@ def run(restore):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

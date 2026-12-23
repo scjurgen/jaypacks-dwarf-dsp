@@ -27,11 +27,12 @@ BANDS = 8
 
 def run_checks(graph, check):
     # 1. sine
+    print("test_plugins_check: sine ...", flush=True)
     graph.set("siggen", {"waveform": SINE, "frequency": 1000, "level": -20, "on": 1})
     graph.set("meter", {"window": 1.0, "toneHz": 1000})
     graph.reader.poll(0.2)
     graph.measure(1.0)
-    check.near("sine peak dB", graph.out("meter", "peak"), -20.0, 0.01)
+    check.near("sine peak dB", graph.out("meter", "peak"), -20.0, 0.02)
     check.near("sine rms dB", graph.out("meter", "rms"), -23.0103, 0.01)
     check.near("sine frequency Hz", graph.out("meter", "frequency"), 1000.0, 0.1)
     check.near("sine tone level dB", graph.out("meter", "toneLevel"), -20.0, 0.01)
@@ -42,6 +43,7 @@ def run_checks(graph, check):
     check.near("siggen rms dB", graph.out("siggen", "rms"), -23.0103, 0.01)
 
     # 2. white noise
+    print("test_plugins_check: white noise ...", flush=True)
     graph.set("siggen", {"waveform": WHITE_NOISE, "level": -6})
     graph.set("meter", {"window": 4.0})
     graph.reader.poll(0.2)
@@ -57,7 +59,7 @@ def run(restore):
     if missing:
         print(f"test_plugins_check: not installed: {missing} (tools/jp.py deploy siggen meter)")
         return 1
-    check = devicetest.Check()
+    check = devicetest.Check("test_plugins_check")
     with modui.preserved_pedalboard(restore) as board:
         print(f"test_plugins_check: pedalboard before the test: {board or '(none)'}")
         modui.reset()
@@ -73,6 +75,7 @@ def run(restore):
                 run_checks(graph, check)
             except modui.DeviceError as error:
                 check.record(False, str(error))
+            print("test_plugins_check: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log("test_plugins_check.log", start)

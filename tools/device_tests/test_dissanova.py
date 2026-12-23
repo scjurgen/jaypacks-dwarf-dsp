@@ -364,8 +364,8 @@ def check_cpu(graph, check, baseline_window, defaults):
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
     # statistics only: no ceiling (the figure moves with the device's baseline; tools/jp.py perf measures it properly)
-    check.info(f"cpu without dissanova {mean_before:.1f} %, with dissanova (Classic, defaults) {mean_after:.1f} %, "
-               f"{mean_after - mean_before:.1f} percentage points")
+    check.info(f"cpu without dissanova {mean_before:.1f} %, with dissanova (Classic, defaults) {mean_after:.1f} %")
+    check.cpu("dissanova", mean_after - mean_before)
     return start
 
 
@@ -387,7 +387,7 @@ def run(restore, window):
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device dissanova deploys them)")
         return 1
     ranges, defaults = dissanova_controls()
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -418,6 +418,7 @@ def run(restore, window):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

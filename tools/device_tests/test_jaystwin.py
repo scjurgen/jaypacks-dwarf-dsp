@@ -300,7 +300,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
     check.info(f"cpu without jaystwin {mean_before:.1f} %, with jaystwin (defaults) {mean_after:.1f} %")
-    check.info(f"cpu added by jaystwin: {mean_after - mean_before:.1f} percentage points")
+    check.cpu("jaystwin", mean_after - mean_before)
     return start
 
 
@@ -326,7 +326,7 @@ def run(restore):
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device jaystwin deploys them)")
         return 1
     ranges, defaults = jaystwin_controls()
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -356,6 +356,7 @@ def run(restore):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

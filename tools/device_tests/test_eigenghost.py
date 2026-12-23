@@ -58,7 +58,6 @@ BANDS_HZ = [63, 125, 250, 500, 1000, 2000, 4000, 8000]
 SETTLE_EXACT = 1.0
 # measured 9.8 points with this method on 2026-10-16, 11.0 after the refinements (modulated
 # lines, pre-delay); tools/jp.py perf measures the plugin alone: docs/plugins/eigenghost.md
-CPU_CEILING_POINTS = 14.0
 # the wet level of noise over 6 s scatters by about 0.1 dB between noise sequences
 LEVEL_TOLERANCE_DB = 0.3
 DECAYS = [0.5, 3.0, 10.0]
@@ -329,7 +328,7 @@ def check_cpu(graph, check, baseline_window, defaults):
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
     check.info(f"cpu without eigenghost {mean_before:.1f} %, with eigenghost (defaults) {mean_after:.1f} %")
-    check.below("cpu added by eigenghost (percentage points)", mean_after - mean_before, CPU_CEILING_POINTS)
+    check.cpu("eigenghost", mean_after - mean_before)
     return start
 
 
@@ -354,7 +353,7 @@ def run(restore):
         return 1
     expected = expected_levels()
     ranges, defaults = eigenghost_controls()
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -385,6 +384,7 @@ def run(restore):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)

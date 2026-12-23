@@ -10,7 +10,9 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent / "device_tests"))
 import devicetest  # noqa: E402
+import rotor  # noqa: E402
 import smoke  # noqa: E402
+import test_status  # noqa: E402
 import test_morphexsynth  # noqa: E402
 
 NAMES = ("cpu", "tones", "zone")
@@ -109,6 +111,31 @@ class XrunCountTest(unittest.TestCase):
     def test_no_stats_message_is_an_error(self):
         with self.assertRaises(devicetest.modui.DeviceError):
             devicetest.next_xruns(self.Reader([]), timeout=0.2)
+
+
+class ReportTest(unittest.TestCase):
+    def test_a_check_with_a_prefix_prints_at_once_and_reports_only_the_verdict(self):
+        with mock.patch("builtins.print") as shown:
+            check = devicetest.Check("test_a")
+            check.below("x", 1.0, 2.0)
+            self.assertEqual(shown.call_args.args[0], "test_a: ok   x = 1.0 (expected < 2.0)")
+            self.assertEqual(check.report("test_a"), 0)
+        self.assertEqual(shown.call_count, 2)
+
+    def test_the_status_page_reads_the_lines_of_a_check(self):
+        with mock.patch("builtins.print") as shown:
+            check = devicetest.Check("test_a")
+            check.cpu("the idle synth", 4.14)
+            check.near("y", 1.0, 2.0, 0.1)
+        cpu, failed = (call.args[0] for call in shown.call_args_list)
+        self.assertEqual(test_status.CPU.match(cpu).groups(), ("the idle synth", "4.1"))
+        self.assertEqual(test_status.CHECK.match(failed).group(1), "FAIL")
+        self.assertIsNone(test_status.CHECK.match(cpu))
+        self.assertEqual(check.failed, 1)  # the CPU reading is never a check
+
+    def test_a_port_of_a_system_effect_does_not_count(self):
+        ports = {"effect_3:in": [], "effect_9994:in": [], "system:capture_1": []}
+        self.assertEqual(rotor.port_named(ports, "in"), "effect_3:in")
 
 
 if __name__ == "__main__":

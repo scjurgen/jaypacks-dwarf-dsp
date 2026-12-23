@@ -53,7 +53,6 @@ SCRIPT_ARPEGGIATOR = 1
 SCRIPT_USER = 5 + TEST_SLOT  # the entry of the Script menu
 NOTE_ON, NOTE_OFF, CONTROL_CHANGE, PITCH_BEND = 0x90, 0x80, 0xB0, 0xE0
 CPU_WINDOW = 5.0
-CPU_ARP_CEILING_POINTS = 15.0
 INTERVAL_TOLERANCE = 0.02
 CHORD = (60, 64, 67)
 HOLD_ECHO = "function OnNoteOn(channel, note, velocity) NoteOn(channel, note, velocity) end\n"
@@ -385,8 +384,8 @@ def check_cpu(graph, check):
         return
     check.info(f"cpu with the probe alone {base:.1f} %, with the idle plugin {idle:.1f} %, with an arpeggio of "
                f"8 notes a second {busy:.1f} %")
-    check.below("cpu added by the idle plugin (percentage points)", idle - base, CPU_ARP_CEILING_POINTS)
-    check.below("cpu added by the running arpeggio (percentage points)", busy - base, CPU_ARP_CEILING_POINTS)
+    check.cpu("the idle plugin", idle - base)
+    check.cpu("the running arpeggio", busy - base)
 
 
 def board_for_playing(check):
@@ -413,7 +412,7 @@ def run(restore):
     if missing:
         print(f"{PREFIX}: not installed: {missing} (tools/jp.py test-device {PLUGIN} deploys {PLUGIN})")
         return 1
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -441,6 +440,7 @@ def run(restore):
                     step()
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             try:

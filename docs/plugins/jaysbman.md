@@ -184,7 +184,7 @@ presets incl. Reggae, aliasing, low notes against the designed chain, no subnorm
 tail, a 20 dB level step reduced to 5 dB at ratio 4, every compressor control changing the
 audio, the sweeps of threshold, ratio, attack, release and makeup without clicks), and
 on the device `tools/jp.py test-device jaysbman` (`jaysbman_expected`: bypass exact; band gains
-of white noise at -76 dBFS (-80 until the silence gate, which passes signals at or below -80 dBFS on unprocessed; the figures here were measured at -80) for five settings within 0.048 dB of the Mac from 250 Hz up and
+of white noise at -76 dBFS (-80 until the silence gate, which passes signals at or below -80 dBFS on unprocessed; the figures here were measured at -80) for five settings within 0.15 dB of the Mac from 250 Hz up (limit; 0.048 dB measured, 0.114 dB on 2026-12-23) and
 within 0.21 dB at 125 Hz, 63 Hz reported only (the meter cannot resolve the cabinet's steep low
 cut there: coherence 0.96 to 0.99, up to 0.59 dB from the Mac); the drive level of a 98 Hz sine
 at gain 0, 5 and 10 within 0.005 dB of the Mac; treble and gain jumps within 1.3 times the

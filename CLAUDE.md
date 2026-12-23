@@ -199,6 +199,7 @@ tools/jp.py deploy [name] [--unload]  install on the Dwarf
 tools/jp.py test-device <name> [--build] [--no-deploy] [--restore] [--steps LIST] [--mute]  device integration test
 tools/jp.py test-device --quick [name...]  smoke test, about 8 s per plugin (no name: every plugin)
 tools/jp.py test-device --all       every device test, one table of results and times
+tools/jp.py test-device ... --open  open the run's status page (finish time, steps, results; always pass it)
 tools/jp.py perf [name] [--cycles N] [--restore]  CPU/memory on the Dwarf -> plugins/<name>/performance.json, tables
 tools/jp.py snapshot [name]         modgui screenshot -> docs/plugins/images/<name>.png
 tools/performance.py update         rewrite the performance tables from the JSON files

@@ -172,7 +172,7 @@ in `docs/device.md`; the test plugins and the measurement protocol in
 | `third_party/pffft/` | PFFFT, float transforms, unmodified (BSD-like) |
 | `scripting/` | Scripting core shared by plugins (`docs/scripting.md`) |
 | `tests/unit/`, `tests/host/` | GoogleTest unit tests (folders as in `dsp/`, plus `Plugins/`, `Lv2/` and `Scripting/`); minimal LV2 host, generic and per-plugin host tests, modgui check, `shipahoy_expected` |
-| `tools/` | `jp.py` (generate, build, deploy, test-device), `modui.py` (device client), `device_tests/` |
+| `tools/` | `jp.py` (generate, build, deploy, test-device), `modui.py` (device client), `test_status.py` (status page of a test run), `device_tests/` |
 | `docker/` | Dockerfile of the cross build image |
 | `dev-scripts/` | One-step wrappers for configure, build, test, warnings, explore, venv, charts |
 | `documentation/` | Charts and analysis per algorithm |

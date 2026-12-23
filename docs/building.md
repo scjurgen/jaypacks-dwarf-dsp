@@ -87,6 +87,7 @@ tools/jp.py deploy [name...] [--unload]
 tools/jp.py test-device <name> [--build] [--no-deploy] [--restore]
 tools/jp.py test-device --quick [name...]     smoke test (docs/testing.md, L3)
 tools/jp.py test-device --all                 every device test
+tools/jp.py test-device ... --open            open the status page of the run (docs/testing.md, L3)
 ```
 
 `deploy` installs through mod-ui's `/sdk/install`, checks the result with `lv2info` on the

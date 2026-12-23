@@ -318,8 +318,8 @@ def check_cpu(graph, check, baseline_window, defaults):
         return start
     mean_before = sum(before) / len(before)
     mean_after = sum(after) / len(after)
-    check.info(f"cpu without chronochroma {mean_before:.1f} %, with chronochroma (defaults) {mean_after:.1f} % "
-               f"(+{mean_after - mean_before:.1f} points)")
+    check.info(f"cpu without chronochroma {mean_before:.1f} %, with chronochroma (defaults) {mean_after:.1f} %")
+    check.cpu("chronochroma", mean_after - mean_before)
     return start
 
 
@@ -347,7 +347,7 @@ def run(restore):
     # the board sets the tempo: the port follows the board, not the value sent with the others
     defaults.pop("tempo")
     ranges.pop("tempo")
-    check = devicetest.Check()
+    check = devicetest.Check(PREFIX)
     with modui.preserved_pedalboard(restore) as board:
         print(f"{PREFIX}: pedalboard before the test: {board or '(none)'}")
         cursor = devicetest.journal_cursor()
@@ -378,6 +378,7 @@ def run(restore):
                 except modui.DeviceError as error:
                     check.record(False, f"{name}: {error}")
             board_tempo(graph, 120)
+            print(f"{PREFIX}: wrap up ...", flush=True)
             graph.reader.poll(1.0)
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)
