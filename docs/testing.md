@@ -150,6 +150,11 @@ below). Ctrl-C or a kill writes STOPPED,
 and so does the page when the run has been silent for 20 s. The scripts print what the page reads: `<prefix>: <step>
 ...` when a step starts, every check as it happens, and CPU through `Check.cpu()`.
 
+A performance run (`tools/jp.py perf`, `--open`) writes the same page, one entry per plugin with the steps `start`,
+one per measurement cycle and `wrap up`. It has no checks. `tools/device_tests/perf.py` knows what it will wait for,
+so the finish time is there before anything was measured (marked "guess"); measured durations replace the plan. Its
+output is in `build-dwarf/scratch/perf.log`.
+
 **CPU readings** never fail a test. Their baselines are in `tools/device_tests/cpu_baselines.json`, one figure in
 points per reading, and part of the repository: the Dwarf's hardware does not change. They are measured the same way
 as the readings (unlike the figures of `tools/jp.py perf`). A run never changes one, it only adds the baseline of a

@@ -94,6 +94,7 @@ python3 -m py_compile tools/*.py tools/device_tests/*.py
 tools/jp.py build-dwarf <name>                            GCC 9 and binary checks
 tools/jp.py test-device --quick <name>                    on the Dwarf, seconds (levels: docs/testing.md, L3)
 tools/jp.py test-device ... --open                        a session opens the status page and quotes its finish time
+tools/jp.py perf <name> --open                            the same for a performance run
 ```
 
 The list of changed files comes from `git -C <repo> ls-files --others --modified

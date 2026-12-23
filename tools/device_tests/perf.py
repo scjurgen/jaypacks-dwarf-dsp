@@ -31,6 +31,9 @@ plugin allocates, counted on the Mac by its memory probe (tools/performance.py p
 jackd's growth on the device shows a few kB for every plugin, because its allocator serves
 a new plugin from memory freed earlier in the process (docs/device.md).
 
+The run prints where it is ("<plugin> start", "<plugin> cycle n of m", "<plugin> wrap up") for the status page of
+tools/jp.py perf, which takes the time plan from planned_steps().
+
 Usage:
   perf.py <plugin>... [--cycles N] [--window SECONDS] [--restore]
 """
@@ -55,6 +58,13 @@ SETTLE = 1.5
 # the silent-input window starts this long after the source stops (hold times up to a few seconds, then a tail)
 SILENT_SETTLE = 15.0
 SILENT_LABEL = "silent input, defaults"
+CYCLES = 3
+WINDOW = 6.0
+# seconds of a run beside its waits, for the plan of the status page: the graph before the first cycle; adding,
+# connecting and removing the plugin; the figures read after the last cycle (device and memory probe)
+START_SECONDS = 4.0
+ADD_SECONDS = 1.0
+WRAP_UP_SECONDS = 8.0
 NOTE_ON, CONTROL_CHANGE = 0x90, 0xB0
 # per plugin with a MIDI input: (label, settings, number of notes held); the notes are 36, 40, 44 ...
 # on channel 1. The patches are ones that hold their level (sustain 0.8 or more), so that the load
@@ -165,6 +175,19 @@ def settings_list(name, spec):
     return result
 
 
+def planned_steps(name, cycles=CYCLES, window=WINDOW):
+    """[(step, seconds)] of one plugin's measurement: the waits of measure(), and the constants above."""
+    spec = plugin_spec(name)
+    cycle = window + ADD_SECONDS + SETTLE
+    for _, _, notes in settings_list(name, spec):
+        cycle += SETTLE + window + (2 * SETTLE + 1.5 if notes else 0.0)
+    if name != "siggen" and spec.get("audio-ports-in"):
+        cycle += SILENT_SETTLE + window + SETTLE
+    cycle += SETTLE  # removing the plugin
+    return ([("start", START_SECONDS)] + [(f"cycle {n}", round(cycle, 1)) for n in range(1, cycles + 1)]
+            + [("wrap up", WRAP_UP_SECONDS)])
+
+
 def play_notes(count):
     """Strikes count notes on channel 1 the way a USB controller does."""
     modui.midi_send([(20 + 5 * i, [NOTE_ON, 36 + 4 * i, 100]) for i in range(count)])
@@ -224,6 +247,7 @@ def measure(name, cycles, window, restore):
     has_source = name != "siggen" and bool(spec.get("audio-ports-in"))
     cpu = {label: [] for label, _, _ in settings}
     xruns = 0
+    print(f"{PREFIX}: {name} start", flush=True)
     with modui.preserved_pedalboard(restore):
         modui.reset()
         if has_source:
@@ -267,6 +291,7 @@ def measure(name, cycles, window, restore):
                     graph.reader.poll(SETTLE)
         finally:
             graph.close()
+    print(f"{PREFIX}: {name} wrap up", flush=True)
     return {
         "plugin": name,
         "version": f"{spec['major']}.{spec['minor']}.{spec['micro']}",
@@ -291,8 +316,8 @@ def measure(name, cycles, window, restore):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("plugins", nargs="+")
-    parser.add_argument("--cycles", type=int, default=3)
-    parser.add_argument("--window", type=float, default=6.0, help="seconds per CPU window")
+    parser.add_argument("--cycles", type=int, default=CYCLES)
+    parser.add_argument("--window", type=float, default=WINDOW, help="seconds per CPU window")
     parser.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
     args = parser.parse_args()
     needed = sorted(set(args.plugins) | {"siggen"})

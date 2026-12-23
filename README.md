@@ -510,7 +510,7 @@ tools/jp.py deploy shipahoy       # install on the Dwarf (DWARF_HOST, default 19
 tools/jp.py test-device shipahoy  # device integration test (deploys siggen, meter, shipahoy)
 tools/jp.py test-device --quick   # smoke test of every plugin on the Dwarf (about 4 minutes)
 tools/jp.py test-device --all     # every device test, one after the other (--open: the status page)
-tools/jp.py perf                  # CPU and memory of every plugin on the Dwarf, updates the tables
+tools/jp.py perf                  # CPU and memory of every plugin on the Dwarf, updates the tables (--open)
 tools/modui.py status             # read-only: device reachable, pedalboard, jaypacks bundles
 dev-scripts/dev-docs-plots.sh     # regenerate the charts in documentation/
 ```
@@ -534,6 +534,8 @@ test (`test-device <name>`) and all of them (`test-device --all`, about 1.5 hour
 `build-dwarf/scratch/test_status.html`, and `--open` opens it in the browser: when the run will finish (worked out
 again after every step, from measured times), which tests and steps are done, their checks and what failed, and the
 CPU each plugin added against its baseline. CPU is reported and never fails a test (`docs/testing.md`, L3).
+A performance run (`tools/jp.py perf --open`) shows the same page with its plugins and measurement cycles: the finish
+time is there from the start, planned from the measurement method and then corrected by measured durations.
 
 <img src="docs/images/device-test-status.png" width="700" alt="The device test status page during a run">
 
@@ -571,7 +573,7 @@ CPU each plugin added against its baseline. CPU is reported and never fails a te
 | `third_party/pffft/` | PFFFT, float transforms, unmodified (BSD-like) |
 | `tests/unit/` | GoogleTest unit tests (one `unit_tests` executable), in the folders of `dsp/` plus `Plugins/` (pedals), `Lv2/` and `Scripting/` |
 | `tests/host/` | Minimal LV2 host, generic tests for every built bundle and integration tests per plugin (`host_tests`), modgui check, `shipahoy_expected`, `eigenghost_expected`, `strangersghost_expected` (the integration tests of `dissanova` and the others are in the same folder) |
-| `tools/` | `jp.py`: generate, build on the Mac and the Dwarf, install, deploy, test-device; `modui.py`: device client; `test_status.py` and `.html`: the status page of a test run; `device_tests/`: tests on the Dwarf |
+| `tools/` | `jp.py`: generate, build on the Mac and the Dwarf, install, deploy, test-device; `modui.py`: device client; `test_status.py` and `.html`: the status page of a test or performance run; `device_tests/`: tests on the Dwarf |
 | `docker/` | Dockerfile of the cross build image (moddwarf-new, GCC 9.4) |
 | `dev-scripts/` | One-step wrappers for configure, build, test, warnings, explore, venv, charts |
 | `docs/` | The documentation above |

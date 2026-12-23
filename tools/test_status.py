@@ -1,12 +1,15 @@
-"""The status page of a device test run (tools/jp.py test-device): it reads the tests' output, keeps measured
-durations, compares CPU readings with their baselines, estimates the finish time again at every step and writes the data that
-tools/test_status.html shows (docs/testing.md, "Three levels").
+"""The status page of a long run on the device (tools/jp.py test-device and perf): it reads the run's output, keeps
+measured durations, compares CPU readings with their baselines, estimates the finish time again at every step and writes
+the data that tools/test_status.html shows (docs/testing.md, "Three levels").
 
 The output it reads, `<prefix>` being test_<name>:
   <prefix>: <step> ...                         a step starts
   <prefix>: ok   <text> / <prefix>: FAIL <text>    one check
   <prefix>: info cpu added by <what>: <points> percentage points
-and of smoke.py `smoke: <plugin> ...`, `smoke:   FAIL <text>` and `smoke: <plugin> ok|FAILED ... <n> ok, <m> failed`.
+of smoke.py `smoke: <plugin> ...`, `smoke:   FAIL <text>` and `smoke: <plugin> ok|FAILED ... <n> ok, <m> failed`,
+and of perf.py `perf: <plugin> start`, `perf: <plugin> cycle <n> of <m>`, `perf: <plugin> wrap up` and
+`perf: wrote plugins/<plugin>/performance.json`. A performance run has no checks; its steps and their durations are
+planned by perf.py, so it has a finish time before it was ever measured.
 
 Standard library only.
 """
@@ -46,6 +49,11 @@ CPU = re.compile(r"^test_\w+: info cpu added by (.+): (-?\d+(?:\.\d+)?) percenta
 SMOKE_START = re.compile(r"^smoke: (\w+) \.\.\.$")
 SMOKE_END = re.compile(r"^smoke: (\w+) +(ok|FAILED) +[\d.]+ s +(\d+) ok, (\d+) failed$")
 SMOKE_FAIL = re.compile(r"^smoke:   (?:FAIL )?(.*)$")
+PERF_STEP = re.compile(r"^perf: (\w+) (start|cycle \d+|wrap up)(?: of \d+)?$")
+PERF_END = re.compile(r"^perf: wrote plugins/(\w+)/performance\.json$")
+PERF = "performance run"
+# history keys of the kinds of run that do not measure whole device tests
+PREFIXES = {"smoke test": "smoke:", PERF: "perf:"}
 
 
 def without_home(text):
@@ -117,7 +125,7 @@ class History:
     def typical(self, smoke):
         """The median over all tests of one kind (smoke tests are far shorter), None without one."""
         medians = [statistics.median(kept) for key, kept in self.data["tests"].items()
-                   if kept and key.startswith("smoke:") == smoke and not key.startswith("install")]
+                   if kept and key.startswith("smoke:") == smoke and not key.startswith(("install", "perf:"))]
         return statistics.median(medians) if medians else None
 
     def add_cpu(self, key, reading):
@@ -171,24 +179,27 @@ class Test:
 
 
 class Status:
-    """One run. level: "one plugin", "full run" or "smoke test"; names: its tests in order. With directory None
-    nothing is written (tests). only: the steps asked for of a partial run, which keeps no durations of whole
-    tests."""
+    """One run. level: "one plugin", "full run", "smoke test" or "performance run"; names: its tests in order. With
+    directory None nothing is written (tests). only: the steps asked for of a partial run, which keeps no durations of
+    whole tests. planned: {test name: [(step, seconds)]}, the steps a run knows of in advance, with what each should
+    take until it has been measured."""
 
-    def __init__(self, directory, level, title, names, only=None, clock=time.time, baselines=BASELINES):
+    def __init__(self, directory, level, title, names, only=None, clock=time.time, baselines=BASELINES,
+                 planned=None):
         self.directory = Path(directory) if directory else None
         self.level = level
         self.title = title
         self.partial = only is not None
         self.clock = clock
         self.history = (History(self.directory / HISTORY, baselines) if self.directory else History())
-        prefix = "smoke:" if level == "smoke test" else ""
+        prefix = PREFIXES.get(level, "")
         self.tests = [Test("install", f"install:{level}", setup=True)]
         self.tests += [Test(name, prefix + name) for name in names]
+        self.planned = {prefix + name: dict(steps) for name, steps in (planned or {}).items()}
         for test in self.tests:
             always = (START, "cpu", "setup", "wrap up")
-            test.steps = [Step(name) for name in self.history.order(test.key)
-                          if only is None or name in only or name in always]
+            order = list(self.planned[test.key]) if test.key in self.planned else self.history.order(test.key)
+            test.steps = [Step(name) for name in order if only is None or name in only or name in always]
         self.cpu = []
         self.state = "running"
         self.started = clock()
@@ -255,7 +266,7 @@ class Status:
         if previous:
             self.end_step(test, previous, now)
         step = test.step(name)
-        step.expected = self.history.step_seconds(test.key, name)
+        step.expected = self.step_seconds(test, name)
         step.state, step.began = "running", now
 
     def end_step(self, test, step, now):
@@ -309,7 +320,7 @@ class Status:
             for left in test.steps:
                 if left.state == "waiting":
                     left.state = "skipped"
-            complete = verdict and (test.setup or any(s.ok + s.fail for s in test.steps))
+            complete = verdict and (test.setup or self.level == PERF or any(s.ok + s.fail for s in test.steps))
             if complete and not self.partial and (code == 0 or not test.setup):
                 self.history.add_test(test.key, test.took)
                 if not test.setup:
@@ -345,12 +356,42 @@ class Status:
         else:
             self.write()
 
+    def perf_line(self, text):
+        """One line of perf.py, which measures every plugin in one process."""
+        text = text.rstrip("\n")
+        step, end = PERF_STEP.match(text), PERF_END.match(text)
+        running = next((t for t in self.tests if t.state == "running"), None)
+        if running and (running.traceback or text.startswith("Traceback ")):
+            with self.lock:
+                running.traceback = [*running.traceback, without_home(text)][-ERROR_LINES:]
+            return
+        found = step or end
+        if not found:
+            return
+        test = self.find(found.group(1))
+        if test.state == "waiting":
+            self.begin_test(test.name)
+        if end:
+            self.end_test(test.name, 0)
+        elif step.group(2) != START:
+            with self.lock:
+                self.begin_step(test, step.group(2))
+            self.write()
+
     # --- estimates and data
+
+    def step_seconds(self, test, name):
+        """The measured duration of a step, else the planned one, None without either."""
+        measured = self.history.step_seconds(test.key, name)
+        return measured if measured is not None else self.planned.get(test.key, {}).get(name)
 
     def estimate(self, test):
         """(seconds, guessed) of a test, as estimated when it began."""
         if test.expected:
             return test.expected
+        if test.key in self.planned:
+            guessed = any(self.history.step_seconds(test.key, s.name) is None for s in test.steps)
+            return sum(self.step_seconds(test, s.name) or 0.0 for s in test.steps), guessed
         steps = [self.history.step_seconds(test.key, s.name) for s in test.steps]
         if self.partial and steps and all(s is not None for s in steps):
             return sum(steps), False
@@ -368,7 +409,7 @@ class Status:
         estimate, _ = self.estimate(test)
         if test.state == "waiting":
             return estimate
-        known = {s.name: self.history.step_seconds(test.key, s.name) for s in test.steps}
+        known = {s.name: self.step_seconds(test, s.name) for s in test.steps}
         step = test.current()
         if step and test.steps and all(v is not None for v in known.values()):
             later = sum(known[s.name] for s in test.steps if s.state == "waiting")
@@ -385,12 +426,12 @@ class Status:
                 steps = []
                 for step in test.steps:
                     step_took = step.took if step.took is not None else (now - step.began if step.began else None)
-                    known = step.expected if step.began else self.history.step_seconds(test.key, step.name)
+                    known = step.expected if step.began else self.step_seconds(test, step.name)
                     steps.append({"name": step.name, "state": step.state, "estimate": known, "took": step_took,
                                   "ok": step.ok, "fail": step.fail, "errors": step.errors})
                 tests.append({"name": test.name, "setup": test.setup, "state": test.state, "estimate": estimate,
                               "guess": guessed, "took": took, "over": took is not None and took > estimate,
-                              "planned": bool(self.history.order(test.key)),
+                              "planned": bool(test.key in self.planned or self.history.order(test.key)),
                               "steps": steps, "traceback": test.traceback})
             left = 0.0 if self.state != "running" else sum(self.remaining(t, now) for t in self.tests)
             return {"level": self.level, "title": self.title, "state": self.state, "partial": self.partial,

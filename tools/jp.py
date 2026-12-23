@@ -44,10 +44,12 @@ Commands:
                                    - and _ (for morphexsynth and midiscript user-1 to user-8)
   script-log <plugin> <name>       print <name>.log that the plugin wrote next to the script
                                    (state, error with line, the script's own Log lines)
-  perf [plugin...] [--build] [--no-deploy] [--cycles N] [--restore]
+  perf [plugin...] [--build] [--no-deploy] [--cycles N] [--restore] [--open]
                                    measure CPU and memory on the device (deploys siggen and
                                    the plugins first) and write plugins/<name>/performance.json
-                                   and the tables in README.md and docs/plugins/<name>.md
+                                   and the tables in README.md and docs/plugins/<name>.md;
+                                   writes the status page too (finish time, cycles done),
+                                   --open opens it
 
 Without plugin names every plugin in plugins/ is used. The Mac build creates or updates the
 venv .venv first (dev-scripts/dev-venv.sh), which the modgui images need. Logs go to
@@ -403,12 +405,12 @@ def interrupted(signum, frame):
 
 
 @contextlib.contextmanager
-def status_page(level, title, names, show, only=None):
-    """The status page of a test run (tools/test_status.py); with show it is opened in the browser. A killed run
+def status_page(level, title, names, show, only=None, planned=None):
+    """The status page of a device run (tools/test_status.py); with show it is opened in the browser. A killed run
     writes STOPPED to it like Ctrl-C does."""
     previous = signal.signal(signal.SIGTERM, interrupted)
     try:
-        with test_status.Status(BUILD_DWARF / "scratch", level, title, names, only=only) as status:
+        with test_status.Status(BUILD_DWARF / "scratch", level, title, names, only=only, planned=planned) as status:
             print(f"status page: {status.page}", flush=True)
             if show:
                 webbrowser.open(status.page.as_uri())
@@ -548,17 +550,24 @@ def cmd_script_log(plugin, name):
     return 0
 
 
-def cmd_perf(plugins, build, no_deploy, cycles, restore):
+def perf_plan(plugins, cycles):
+    """{plugin: [(step, seconds)]} of a performance run, from tools/device_tests/perf.py."""
+    sys.path.insert(0, str(DEVICE_TESTS))
+    import perf
+    return {name: perf.planned_steps(name, cycles) for name in plugins}
+
+
+def cmd_perf(plugins, build, no_deploy, cycles, restore, show=False):
     needed = sorted(set(plugins) | {"siggen"})
     if build and cmd_build_dwarf(needed) != 0:
         return 1
-    if not no_deploy:
-        modui.reset()  # mod-ui refuses to replace plugins that the loaded graph uses
-        if not all([deploy(name) for name in needed]):
-            return 1
-    command = [sys.executable, str(REPO_DIR / "tools" / "device_tests" / "perf.py"), *plugins,
+    command = [sys.executable, str(DEVICE_TESTS / "perf.py"), *plugins,
                "--cycles", str(cycles)] + (["--restore"] if restore else [])
-    return subprocess.run(command).returncode
+    title = f"Performance: {', '.join(plugins) if len(plugins) <= 4 else f'{len(plugins)} plugins'}"
+    with status_page("performance run", title, plugins, show, planned=perf_plan(plugins, cycles)) as status:
+        if not install_shown(status, needed, False, no_deploy):
+            return 1
+        return run_shown(command, BUILD_DWARF / "scratch" / "perf.log", status.perf_line)
 
 
 def main():
@@ -590,6 +599,7 @@ def main():
     perf.add_argument("--no-deploy", action="store_true", help="use what is installed on the device")
     perf.add_argument("--cycles", type=int, default=3, help="cycles with and without the plugin")
     perf.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
+    perf.add_argument("--open", action="store_true", help="open the status page of the run in the browser")
     push = sub.add_parser("push-script", help="copy a Lua script to the plugin's scripts folder on the device")
     push.add_argument("plugin")
     push.add_argument("name")
@@ -603,7 +613,8 @@ def main():
     if args.command == "script-log":
         return cmd_script_log(args.plugin, args.name)
     if args.command == "perf":
-        return cmd_perf(select_plugins(args.plugins), args.build, args.no_deploy, args.cycles, args.restore)
+        return cmd_perf(select_plugins(args.plugins), args.build, args.no_deploy, args.cycles, args.restore,
+                        args.open)
     if args.command == "test-device":
         problem = test_usage_problem(args.plugin, args.quick, args.all, args.steps)
         if problem:

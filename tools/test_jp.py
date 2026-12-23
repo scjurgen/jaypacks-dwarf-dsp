@@ -285,6 +285,82 @@ class TestStatusTest(unittest.TestCase):
             self.assertEqual((data["state"], data["tests"][1]["state"]), ("stopped", "crashed"))
 
 
+class PerfStatusTest(unittest.TestCase):
+    """The status page of a performance run: perf.py plans the steps and prints where it is."""
+
+    PLAN = {"a": [("start", 4.0), ("cycle 1", 60.0), ("cycle 2", 60.0), ("wrap up", 8.0)],
+            "b": [("start", 4.0), ("cycle 1", 30.0), ("cycle 2", 30.0), ("wrap up", 8.0)]}
+
+    def setUp(self):
+        self.now = 1000.0
+
+    def status(self):
+        return test_status.Status(None, "performance run", "t", ["a", "b"], clock=lambda: self.now, baselines=None,
+                                  planned=self.PLAN)
+
+    def lines(self, status, lines):
+        """lines: (seconds that pass first, output line)."""
+        for seconds, line in lines:
+            self.now += seconds
+            status.perf_line(line + "\n")
+
+    def left(self, status):
+        return status.data()["finish"] / 1000.0 - self.now
+
+    def test_there_is_a_finish_time_before_anything_was_measured(self):
+        status = self.status()
+        status.begin_test("install")
+        status.end_test("install", 0)
+        self.assertEqual(self.left(status), 132.0 + 72.0)
+        test = status.data()["tests"][1]
+        self.assertEqual((test["estimate"], test["guess"], test["planned"]), (132.0, True, True))
+        self.assertEqual([s["name"] for s in test["steps"]], ["start", "cycle 1", "cycle 2", "wrap up"])
+
+    def test_the_steps_follow_the_output_and_are_measured(self):
+        status = self.status()
+        status.begin_test("install")
+        status.end_test("install", 0)
+        self.lines(status, [(0.0, "perf: a start"), (5.0, "perf: a cycle 1 of 2"), (70.0, "perf: a cycle 2 of 2")])
+        self.assertEqual(self.left(status), 68.0 + 72.0)
+        self.lines(status, [(70.0, "perf: a wrap up"), (9.0, "perf: wrote plugins/a/performance.json"),
+                            (0.0, "| Settings | CPU |")])
+        test = status.data()["tests"][1]
+        self.assertEqual(test["state"], "passed")
+        self.assertEqual([(s["name"], s["state"], s["took"]) for s in test["steps"]],
+                         [("start", "passed", 5.0), ("cycle 1", "passed", 70.0), ("cycle 2", "passed", 70.0),
+                          ("wrap up", "passed", 9.0)])
+        # a run without checks keeps its durations, under its own key
+        self.assertEqual(status.history.test_seconds("perf:a"), 154.0)
+        self.assertEqual(status.history.step_seconds("perf:a", "cycle 1"), 70.0)
+        self.assertIsNone(status.history.typical(False))
+
+    def test_a_plugin_without_a_start_line_is_begun_by_its_first_line(self):
+        status = self.status()
+        self.lines(status, [(0.0, "perf: a cycle 1 of 2"), (60.0, "perf: wrote plugins/a/performance.json"),
+                            (0.0, "perf: wrote plugins/b/performance.json")])
+        self.assertEqual([t["state"] for t in status.data()["tests"][1:]], ["passed", "passed"])
+
+    def test_measured_steps_replace_the_plan(self):
+        status = self.status()
+        status.history.add_step("perf:b", "cycle 1", 40.0)
+        self.assertEqual(status.data()["tests"][2]["estimate"], 4.0 + 40.0 + 30.0 + 8.0)
+
+    def test_a_crash_keeps_the_traceback(self):
+        status = self.status()
+        self.lines(status, [(0.0, "perf: a start"), (1.0, "Traceback (most recent call last):"),
+                            (0.0, "modui.DeviceError: gone")])
+        status.close("done")
+        test = status.data()["tests"][1]
+        self.assertEqual(test["state"], "crashed")
+        self.assertIn("modui.DeviceError: gone", test["traceback"])
+
+    def test_the_plan_comes_from_the_measurement_method(self):
+        plan = jp.perf_plan(["jaystwin", "siggen"], 2)
+        self.assertEqual([name for name, _ in plan["jaystwin"]], ["start", "cycle 1", "cycle 2", "wrap up"])
+        # jaystwin has presets and extra settings and a silent window: far longer per cycle than the source alone
+        self.assertGreater(dict(plan["jaystwin"])["cycle 1"], 3 * dict(plan["siggen"])["cycle 1"])
+
+
 def named_plugins(script, plugins):
     """The plugin names in string literals of a device test and of the definitions it uses from the modules beside
     it (module.name or "from module import name"), followed through those modules."""
