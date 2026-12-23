@@ -1,0 +1,64 @@
+{
+  "plugin": "lab",
+  "version": "0.1.0",
+  "date": "2026-12-23",
+  "commit": "b16eb89+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "siggen white noise at -12 dBFS",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 3.9,
+      "min": 3.87,
+      "max": 4.12
+    },
+    {
+      "settings": "Voltages",
+      "median": 4.98,
+      "min": 4.8,
+      "max": 5.67
+    },
+    {
+      "settings": "Tones",
+      "median": 5.92,
+      "min": 5.67,
+      "max": 6.36
+    },
+    {
+      "settings": "MIDI to CV",
+      "median": 3.09,
+      "min": 2.82,
+      "max": 3.37
+    },
+    {
+      "settings": "CV to MIDI",
+      "median": 2.53,
+      "min": 2.32,
+      "max": 2.82
+    },
+    {
+      "settings": "Envelope",
+      "median": 4.45,
+      "min": 4.35,
+      "max": 4.91
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 3.09,
+      "min": 2.98,
+      "max": 3.2
+    }
+  ],
+  "memory_kb": {
+    "allocated": 63.6,
+    "peak": 64.2,
+    "counted": "2026-12-23",
+    "binary": 527
+  },
+  "xruns": 0
+}

@@ -362,6 +362,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // lab's tempo acts on the clock only, which the default script (Thru) does not use: tests/host/Lab_test.cpp
+        // checks it with a script that does
+        if (m_bundle.uri.find("/lab") != std::string::npos && port.symbol == "tempo")
+        {
+            continue;
+        }
         const bool useMinimum = port.defaultValue - port.minimum > port.maximum - port.defaultValue;
         Instance instance(m_library->descriptor(), m_bundle, 48000.0);
         instance.setControl(port.symbol, useMinimum ? port.minimum : port.maximum);
@@ -448,9 +454,11 @@ TEST_P(GenericPlugin, MidiEventsActAtTheirSampleWhateverTheBlockSize)
     std::vector<float> referenceOutputs;
     std::vector<MidiMessage> referenceMidi;
     bool haveReference = false;
-    // midiscript answers through its worker, which the default latency of 12 ms covers for blocks up to 256 frames
-    // (a longer block makes messages late, as documented; tests/unit/Plugins/MidiScript_test.cpp has the longer ones)
-    const bool scripted = m_bundle.uri.find("/midiscript") != std::string::npos;
+    // midiscript and lab answer through their worker, which the default latency of 12 ms covers for blocks up to 256
+    // frames (a longer block makes messages late, as documented; tests/unit/Plugins/MidiScript_test.cpp has the longer
+    // ones)
+    const bool scripted =
+        m_bundle.uri.find("/midiscript") != std::string::npos || m_bundle.uri.find("/lab") != std::string::npos;
     const std::vector<size_t> blockSizes =
         scripted ? std::vector<size_t>{1u, 7u, 16u, 128u, 256u} : std::vector<size_t>{1u, 7u, 16u, 128u, 4096u};
     for (const size_t blockSize : blockSizes)

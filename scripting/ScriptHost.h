@@ -74,6 +74,27 @@ class ScriptBinder
     /// Turns a checked call into a command. Returns false to reject it; error then gets a short reason.
     virtual bool makeCommand(const CommandCall& call, Command& command, char* error, size_t errorSize) noexcept = 0;
 
+    /// Worker thread, before makeCommand(): true if the binder has taken the call itself, so nothing is queued.
+    /// false with error left empty hands the call to makeCommand(), false with a reason rejects it.
+    virtual bool takeCall(const CommandCall& /*call*/, char* /*error*/, size_t /*errorSize*/) noexcept
+    {
+        return false;
+    }
+
+    /// Worker thread: a script starts to load; the calls up to finishLoad() are its top level and OnStart.
+    virtual void beginLoad() noexcept {}
+
+    /// Worker thread: the top level or OnStart failed after beginLoad(); finishLoad() is not called.
+    virtual void abandonLoad() noexcept {}
+
+    /// Worker thread: the top level and OnStart have run; generation is the one the script gets if it takes over.
+    /// false with a reason makes the load fail, so the previous script stays. For a binder that builds something from
+    /// the calls of a load.
+    virtual bool finishLoad(uint32_t /*generation*/, std::string& /*reason*/)
+    {
+        return true;
+    }
+
     /// Calls the hook that belongs to the event (runtime.call("OnNoteOn", ...)) and returns how it ended.
     virtual Status dispatch(Runtime& runtime, const Event& event) = 0;
 
@@ -541,7 +562,15 @@ class ScriptHost : private CommandSink, private ModuleSource
             return onTimerCommand(call, error, errorSize);
         }
         Command command{};
-        if (!m_binder.makeCommand(call, command, error, errorSize))
+        if (errorSize > 0)
+        {
+            error[0] = '\0';
+        }
+        if (m_binder.takeCall(call, error, errorSize))
+        {
+            return true;
+        }
+        if ((errorSize > 0 && error[0] != '\0') || !m_binder.makeCommand(call, command, error, errorSize))
         {
             return false;
         }
@@ -761,6 +790,7 @@ class ScriptHost : private CommandSink, private ModuleSource
         m_stagedCommands.clear();
         m_stagedTimers.clear();
         m_staging = true;
+        m_binder.beginLoad();
         Status status = fresh->load(m_wantedName.c_str(), text);
         if (status == Status::Ok && fresh->hasFunction("OnStart"))
         {
@@ -769,6 +799,7 @@ class ScriptHost : private CommandSink, private ModuleSource
         m_staging = false;
         if (status != Status::Ok)
         {
+            m_binder.abandonLoad();
             m_state.store(static_cast<uint8_t>(detail::stateOf(status)), std::memory_order_relaxed);
             m_runtimeLogSource = fresh.get();
             writeLog("not loaded, the previous script stays: " + fresh->error());
@@ -776,6 +807,13 @@ class ScriptHost : private CommandSink, private ModuleSource
             return;
         }
         const uint32_t generation = m_generation.load(std::memory_order_relaxed) + 1;
+        std::string reason;
+        if (!m_binder.finishLoad(generation, reason))
+        {
+            m_state.store(static_cast<uint8_t>(ScriptState::CompileError), std::memory_order_relaxed);
+            writeLog("not loaded, the previous script stays: " + reason);
+            return;
+        }
         m_generation.store(generation, std::memory_order_release);
         for (const Command& command : m_stagedCommands)
         {

@@ -6,7 +6,7 @@
 | `building.md` | Prerequisites, the daily loop, Mac bundles, the Dwarf build in docker, deploy |
 | `testing.md` | Test layers L0 to L3, generic host tests, thresholds, adding tests |
 | `device.md` | MOD Dwarf facts, ssh, the mod-ui HTTP API and websocket, logs, pedalboards |
-| `test-plugins.md` | probe, siggen and meter: readback through mod-ui, the measure protocol, writing a device test |
+| `test-plugins.md` | probe, siggen, meter and lab: readback through mod-ui, the measure protocol, writing a device test |
 | `caveats-and-limits.md` | Compiler, floating point, real time, mod-ui and device pitfalls |
 | `plugin-json.md` | Reference of the plugin JSON format, what the generator writes, adding a plugin |
 | `effects-coverage.md` | The classic effect types against the plugins: what covers each, how it deviates from the classic form, what is not covered (slicer, flanger, ...) |
@@ -17,6 +17,7 @@
 | `plugins/jayscopycat.md` | jayscopycat: hold delay for solo playing: how it works, Hold and Feed, Loop FX, controls, presets, limits |
 | `plugins/midiscript.md` | midiscript: a MIDI effect in Lua: how the timing works, controls, the shipped scripts, tests |
 | `plugins/siggen.md`, `plugins/meter.md`, `plugins/probe.md` | The test plugins' ports, behaviour and techniques |
+| `plugins/lab.md` | lab: a test and utility plugin scripted in Lua: audio, CV and MIDI, its scripts and tests |
 | `plugins/jplr4.md` | jplr4: the Linkwitz-Riley band split with low and high outputs, controls, using it around an effect |
 | `plugins/rotormotor.md` | rotormotor: the motor of a rotary speaker as two control voltages, ramp curve, the four plugins together |
 | `plugins/rotorhorn.md` | rotorhorn: the treble horn, Doppler shift, amplitude modulation, angle filter, reflections, controls |

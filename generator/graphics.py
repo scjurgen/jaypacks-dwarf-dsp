@@ -461,7 +461,7 @@ def draw_labels(draw, desc, spec=None):
 
 def draw_meter(draw, desc, width, spec=None):
     """The label of the meter and the slot the stylesheet's fill moves in, with a tick at every fifth of it."""
-    left, top, length, height = jpgen.meter_box(width)
+    left, top, length, height = jpgen.meter_box(width, jpgen.face_height(desc))
     text = rgb255(rgb01(STYLE["text"]))
     middle = (top + height / 2) * OS
     draw.text(((left - 6) * OS, middle), desc["meter"]["label"], font=font(STYLE["brand_px"] * OS, spec),
@@ -477,7 +477,7 @@ def draw_meter(draw, desc, width, spec=None):
 def draw_lower_area(draw, desc, width, accent, spec=None):
     """Engraved divider, title, brand in spaced capitals between two short accent lines, and the meter if the
     description has one."""
-    lay = jpgen.lower_layout("meter" in desc)
+    lay = jpgen.lower_layout("meter" in desc, jpgen.face_height(desc))
     w = width * OS
     text = rgb255(rgb01(STYLE["text"]))
     signal = rgb255(signal_colour(np.array(accent), STYLE["signal_target"], rgb01(STYLE["panel"])))
@@ -499,7 +499,7 @@ def draw_lower_area(draw, desc, width, accent, spec=None):
 
 def render_face(desc, accent=None, spec=None, bevel=None):
     """The pedal face: casing, knob labels and the lower area."""
-    width, height = jpgen.face_size(len(jpgen.ui_controls(desc)))
+    width, height = jpgen.face_size(len(jpgen.ui_controls(desc)), jpgen.face_height(desc))
     accent = accent_of(desc) if accent is None else accent
     image = casing(width, height, bevel).image()
     draw = ImageDraw.Draw(image)
@@ -552,7 +552,7 @@ def render_screenshot(desc, face, strip, foot):
             plug = plugs[f"{kind}{side}"]
             image.alpha_composite(plug, (pad - plug.size[0] if direction == "in" else width + pad, top))
     active = foot.crop((0, FOOT, FOOT, 2 * FOOT))
-    image.paste(active, (pad + (width - FOOT) // 2, jpgen.lower_layout("meter" in desc)["footswitch_top"]), active)
+    image.paste(active, (pad + (width - FOOT) // 2, jpgen.lower_layout("meter" in desc, height)["footswitch_top"]), active)
     count = len(jpgen.ui_controls(desc))
     for k, (left, top, size) in enumerate(jpgen.knob_positions(count, width)):
         frame = knob_frame_index(count, k)

@@ -71,7 +71,8 @@ COLORS = {
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
 # controls on the pedal face: room for six; CSS class per count as mod-ui names them
 MAX_UI_CONTROLS = 6
-# modgui face in pixels: fixed height, the width grows with the number of face controls.
+# modgui face in pixels: the width grows with the number of face controls, the height only when the jacks of one side
+# do not fit (face_height()).
 # modgui:model stays "boxy", the model name of the old stylesheet
 MODEL = "boxy"
 FACE_HEIGHT = 431
@@ -95,11 +96,19 @@ METER_LABEL_MAX = 8
 PORTS_TOP = 50                  # top of the audio jacks (old stylesheet)
 JACK_HEIGHT = 56                # a jack's box and the gap to the next one (mod-ui pedals.css)
 JACK_GAP = 13
+JACK_BOTTOM = 36                # room under the lowest jack of a face that grows for its jacks
 
 
-def face_size(count):
+def face_height(desc):
+    """Height of the face: FACE_HEIGHT, or more when the jacks of one side reach further down."""
+    rows = max(jacks_before_cv(desc, direction) + len(desc.get(f"cv-ports-{direction}", []))
+               for direction in ("in", "out"))
+    return max(FACE_HEIGHT, PORTS_TOP + rows * (JACK_HEIGHT + JACK_GAP) - JACK_GAP + JACK_BOTTOM)
+
+
+def face_size(count, height=FACE_HEIGHT):
     """(width, height) of the face for `count` face controls."""
-    return FACE_WIDTHS[count], FACE_HEIGHT
+    return FACE_WIDTHS[count], height
 
 
 def knob_positions(count, width):
@@ -135,11 +144,12 @@ def knob_positions(count, width):
     return knobs
 
 
-def lower_layout(meter=False):
+def lower_layout(meter=False, height=FACE_HEIGHT):
     """Lower area, spread evenly from top to bottom: title (centre y), with `meter` the bar of
     a meter (top, whole pixels), footswitch (top, whole pixels for the stylesheet), brand
-    (centre y)."""
+    (centre y). On a face higher than FACE_HEIGHT the area reaches that much further down."""
     top, bottom = LOWER_AREA
+    bottom += height - FACE_HEIGHT
     items = [TITLE_HEIGHT] + ([METER_HEIGHT] if meter else []) + [FOOTSWITCH_SIZE, BRAND_HEIGHT]
     gap = (bottom - top - sum(items)) / (len(items) + 1)
     title = top + gap
@@ -153,9 +163,9 @@ def lower_layout(meter=False):
     return layout
 
 
-def meter_box(width):
-    """(left, top, width, height) in face pixels of the meter bar on a face `width` wide."""
-    return METER_LEFT, lower_layout(True)["meter_top"], width - METER_LEFT - METER_RIGHT, int(METER_HEIGHT)
+def meter_box(width, face=FACE_HEIGHT):
+    """(left, top, width, height) in face pixels of the meter bar on a face `width` wide and `face` high."""
+    return METER_LEFT, lower_layout(True, face)["meter_top"], width - METER_LEFT - METER_RIGHT, int(METER_HEIGHT)
 
 
 def meter_port(desc):
@@ -238,7 +248,7 @@ def cv_jacks_top(desc, direction):
     """Top of the first CV jack's box on one side: the CV jacks are centred on the face, unless the audio and MIDI
     jacks above reach that far."""
     count = len(desc.get(f"cv-ports-{direction}", []))
-    centred = (FACE_HEIGHT - (count * JACK_HEIGHT + (count - 1) * JACK_GAP)) // 2
+    centred = (face_height(desc) - (count * JACK_HEIGHT + (count - 1) * JACK_GAP)) // 2
     return max(PORTS_TOP + jacks_before_cv(desc, direction) * (JACK_HEIGHT + JACK_GAP), centred)
 
 
@@ -572,7 +582,7 @@ def modgui_files(desc, json_path):
     name = desc["name"]
     ui = ui_controls(desc)
     count = len(ui)
-    width, height = face_size(count)
+    width, height = face_size(count, face_height(desc))
     html = f"modgui/{BINARY_PREFIX}{name}.html"
     css = f"modgui/{BINARY_PREFIX}{name}.css"
     ports = ""
@@ -592,7 +602,7 @@ def modgui_files(desc, json_path):
     if meter:
         title = turtle_string(meter["display"])
         meter_html = f'\n    <div class="mod-meter" title="{title}"><div class="mod-meter-fill"></div></div>'
-        left, top, meter_width, meter_height = meter_box(width)
+        left, top, meter_width, meter_height = meter_box(width, height)
         meter_rules = render("modgui/meter.css", json_path=json_path, left=left, top=top, width=meter_width,
                              height=meter_height, accent=COLORS.get(desc["color"], desc["color"]))
     files = {
@@ -617,7 +627,7 @@ def modgui_files(desc, json_path):
     files["bundle/" + css] = render(
         "modgui/icon.css", json_path=json_path, width=width, height=height, ports_top=PORTS_TOP,
         footswitch_left=(width - FOOTSWITCH_SIZE) // 2,
-        footswitch_top=lower_layout(meter is not None)["footswitch_top"], knob_rules=knob_rules,
+        footswitch_top=lower_layout(meter is not None, height)["footswitch_top"], knob_rules=knob_rules,
         cv_jack_rules=cv_jack_rules(desc), meter_rules=meter_rules)
     return files
 

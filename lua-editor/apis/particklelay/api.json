@@ -300,8 +300,8 @@
       ]
     },
     {
-      "id": "pingpong-grid",
-      "file": "pingpong-grid.lua",
+      "id": "ping-pong-grid",
+      "file": "ping-pong-grid.lua",
       "title": "Ping-pong grid: the taps sit on multiples of one base time (a delay with up to eight steps), odd steps left, even",
       "summary": "steps right, each step a little softer. Particles live long, so the grid holds still. X: the base time, 0 to 100 (0 = 0.06 s, 100 = 0.48 s, logarithmic) Y: swing, 0 to 100 (0 = even steps, 100 = every even step half a base time late)",
       "code": "-- Ping-pong grid: the taps sit on multiples of one base time (a delay with up to eight steps), odd steps left, even\n-- steps right, each step a little softer. Particles live long, so the grid holds still.\n-- X: the base time, 0 to 100 (0 = 0.06 s, 100 = 0.48 s, logarithmic)\n-- Y: swing, 0 to 100 (0 = even steps, 100 = every even step half a base time late)\nfunction assignNextTap(tap, cycle, time, distance, rate, pan, x, y)\n    local base = 0.06 * 8 ^ (x / 100)\n    local step = tap % 8 + 1\n    local late = step % 2 == 0 and y / 100 * 0.5 or 0\n    SetTap(tap, {\n        distance = base * (step + late),\n        life = 6,\n        fadeIn = 0.03,\n        fadeOut = 0.03,\n        pan = step % 2 == 1 and -0.8 or 0.8,\n        level = 1 - 0.07 * (step - 1),\n    })\nend\n",
@@ -400,7 +400,7 @@
       "sha256": "db9fd27f666d37dd011ae293bd3f604e105118cfa85e21c3e504beba374f52ff"
     },
     {
-      "path": "plugins/particklelay/scripts/pingpong-grid.lua",
+      "path": "plugins/particklelay/scripts/ping-pong-grid.lua",
       "sha256": "4a380193bce225a67f616a31581a4feee1b5d086fa566f61ee8a7b865f9077e3"
     },
     {
@@ -433,7 +433,7 @@
     },
     {
       "path": "scripting/ScriptHost.h",
-      "sha256": "16dd3333179e88f637bb26a28e9e3f08262985253c23859c2dbf33bc8f1f5f86"
+      "sha256": "03df29531c89c69971ce5b66f4c4699a713ba80b0f35be83c5ec26df2b6a8ebe"
     },
     {
       "path": "scripting/Timers.h",

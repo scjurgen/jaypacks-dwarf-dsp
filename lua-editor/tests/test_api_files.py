@@ -37,6 +37,7 @@ COUNTS = {
     "midiscript": {"commands": 10, "fields": 19, "hooks": 11, "enums": 1, "members": 8, "libraries": 3},
     "shipahoy": {"commands": 9, "fields": 11, "hooks": 9, "enums": 2, "members": 24, "libraries": 1},
     "particklelay": {"commands": 4, "fields": 9, "hooks": 2, "enums": 0, "members": 0, "libraries": 0},
+    "lab": {"commands": 36, "fields": 64, "hooks": 9, "enums": 3, "members": 20, "libraries": 0},
 }
 
 
@@ -78,7 +79,7 @@ def test_morphexsynth_enum_numbers_and_filter_names() -> None:
     assert set(enums) == {"CtrlSource", "CtrlCurve", "CtrlTarget", "CtrlValueType", "OscWaveform", "LfoWaveform"}
     filter_type = next(f for c in api["commands"] if c["name"] == "SetFilter" for f in c["fields"] if f["name"] == "type")
     names = [v["name"] for v in filter_type["values"]]
-    assert len(names) == 15 + 35
+    assert len(names) == 15 + 36
     assert "LP4" in names and "4 pole lp" in names and "Bell" in names
     assert max(map(len, names)) <= api["limits"]["textMaxLength"]
 

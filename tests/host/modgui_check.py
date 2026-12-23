@@ -5,7 +5,7 @@ For each jaypacks-*.lv2 with a modgui.ttl: every file modgui.ttl names exists; t
 controls are control inputs of the plugin, indexed 0..n-1, and panel and icon template agree
 on their number; the monitored outputs are exactly the control outputs of the plugin; every /resources/ image of the stylesheet exists in the resources
 directory and no file there is unused; the images have the expected sizes (face as
-jpgen.face_size() gives for the number of face controls, screenshot as high as the face and
+jpgen.face_size() gives for the number of face controls and jpgen.face_height() for the jacks, screenshot as high as the face and
 wider by the jacks, thumbnail 64 px high, knob filmstrip of square frames, footswitch
 64 x 128). With --require, a bundle without modgui is
 an error too.
@@ -51,6 +51,19 @@ def control_inputs(plugin_ttl):
 def control_outputs(plugin_ttl):
     pattern = r'a lv2:ControlPort, lv2:OutputPort ;\s*lv2:index \d+ ;\s*lv2:symbol "([^"]+)"'
     return set(re.findall(pattern, plugin_ttl))
+
+
+def jacks_of(plugin_ttl):
+    """The plugin's jacks in the form of a blueprint, as far as jpgen.face_height() reads it."""
+    def count(kind, direction):
+        types = [match.split(", ") for match in re.findall(r"\ba ([^;\[\]]*Port) ;", plugin_ttl)]
+        return sum(1 for found in types if kind in found and f"lv2:{direction}Port" in found)
+    desc = {}
+    for direction, port in (("in", "Input"), ("out", "Output")):
+        desc[f"audio-ports-{direction}"] = [None] * count("lv2:AudioPort", port)
+        desc[f"cv-ports-{direction}"] = [None] * count("lv2:CVPort", port)
+        desc[f"midi-{direction}"] = count("atom:AtomPort", port) > 0
+    return desc
 
 
 def check_bundle(bundle):
@@ -120,7 +133,7 @@ def check_bundle(bundle):
         if model != jpgen.MODEL:
             problems.append(f"model '{model}', expected '{jpgen.MODEL}'")
         if len(ports) <= jpgen.MAX_UI_CONTROLS:
-            expected = jpgen.face_size(len(ports))
+            expected = jpgen.face_size(len(ports), jpgen.face_height(jacks_of(plugin_ttl)))
             if png_size(resources / "face.png") != expected:
                 problems.append(f"face.png is {png_size(resources / 'face.png')}, "
                                 f"{len(ports)} face controls need {expected}")

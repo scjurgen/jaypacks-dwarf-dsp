@@ -414,10 +414,23 @@ Page: `docs/plugins/particklelay.md`, scripting: `docs/scripting.md`
 
 <br clear="left">
 
+### Lab
+
+<a href="docs/plugins/lab.md"><img src="docs/plugins/images/lab.png" width="131" alt="lab in mod-ui" align="left" hspace="12"></a>
+
+A test and utility plugin whose signal path is a Lua script: it makes, changes and measures audio, control voltages
+and MIDI. A voltage source, MIDI to CV and CV to MIDI, an envelope to CV, test tones, or your own wiring.
+
+Page: `docs/plugins/lab.md`, scripting: `docs/scripting.md`
+
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device lab`).
+
+<br clear="left">
+
 ### Test plugins
 
 `probe`, `siggen` and `meter` measure inside the device's graph and report through
-mod-ui (`docs/test-plugins.md`).
+mod-ui; `lab` gives them control voltages and MIDI (`docs/test-plugins.md`).
 
 ## Performance on the Dwarf
 
@@ -448,6 +461,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jayswah` | 0.1.0 | 3 % (silent input, defaults) | 0.6 kB | 22 kB |
 | `jplr4` | 0.1.0 | 2 % (defaults) | 20 kB | 18 kB |
 | `khansvoice` | 0.1.0 | 26 % (preset Detune Echo) | 4774 kB | 98 kB |
+| `lab` | 0.1.0 | 6 % (Tones) | 64 kB | 527 kB |
 | `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
 | `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
 | `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
@@ -502,7 +516,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | `docs/building.md` | Prerequisites, Mac and Dwarf builds, deploy |
 | `docs/testing.md` | Test layers, generic host tests, thresholds, adding tests |
 | `docs/device.md` | The MOD Dwarf: access, mod-ui API and websocket, logs, pedalboards |
-| `docs/test-plugins.md` | Measuring on the device: probe, siggen, meter and the measure protocol |
+| `docs/test-plugins.md` | Measuring on the device: probe, siggen, meter, lab and the measure protocol |
 | `docs/caveats-and-limits.md` | Pitfalls: compiler, floating point, real time, mod-ui |
 | `docs/plugin-json.md` | The plugin description format and how to add a plugin |
 | `docs/plugins/` | One page per plugin: how it works, techniques, performance on the Dwarf |
@@ -519,7 +533,7 @@ edit dsp/ or plugins/<name>/        unit tests next to the change (tests/unit/)
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysvca`, `jayswah`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysvca`, `jayswah`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

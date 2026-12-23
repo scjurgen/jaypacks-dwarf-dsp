@@ -239,6 +239,20 @@ class GenerationTest(unittest.TestCase):
         self.assertIn("pointer-events:none;", group)
         self.assertIn("pointer-events:auto;", knob)
 
+    def test_face_grows_only_when_the_jacks_of_a_side_do_not_fit(self):
+        def jacks(audio, midi, cv):
+            ports = [{"name": f"P{i}", "symbol": f"p{i}"} for i in range(8)]
+            return {"audio-ports-in": ports[:1], "audio-ports-out": ports[:audio], "midi-out": midi,
+                    "cv-ports-out": ports[:cv]}
+        self.assertEqual(jpgen.face_height(jacks(1, False, 2)), jpgen.FACE_HEIGHT)
+        self.assertEqual(jpgen.face_height(jacks(2, True, 2)), jpgen.FACE_HEIGHT, "five jacks fit")
+        high = jpgen.face_height(jacks(2, True, 4))
+        self.assertEqual(high, jpgen.PORTS_TOP + 7 * jpgen.JACK_HEIGHT + 6 * jpgen.JACK_GAP + jpgen.JACK_BOTTOM)
+        more = high - jpgen.FACE_HEIGHT
+        self.assertGreater(jpgen.lower_layout(False, high)["footswitch_top"],
+                           jpgen.lower_layout()["footswitch_top"])
+        self.assertLessEqual(jpgen.lower_layout(False, high)["brand_y"], jpgen.lower_layout()["brand_y"] + more)
+
     def test_face_width_follows_the_control_count(self):
         desc = shipahoy()
         for k, port in enumerate(desc["ports-control"]):

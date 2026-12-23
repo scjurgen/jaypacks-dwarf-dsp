@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DSP = Path(os.environ.get("LEDIT_DSP_REPO", ROOT.parent))
 APIS = ApiRegistry.from_folder(ROOT / "apis")
 # the plugins with examples and a guide: all three scripted ones
-PLUGINS = ["shipahoy", "midiscript", "morphexsynth", "particklelay"]
+PLUGINS = ["shipahoy", "midiscript", "morphexsynth", "particklelay", "lab"]
 # misspelt on purpose, in the table of mistakes of the guides
 MISSPELT = {"SetCutof", "SetTapp"}
 

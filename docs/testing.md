@@ -149,13 +149,16 @@ recorded inputs; a second siggen on Side Chain ducks the input; the reported gai
 do in bypass; another siggen's level mapped to the Envelope CV; knob jumps, extremes, addressing. The xruns of its own
 recordings are counted apart, as `jack_capture` causes them with or without the plugin (`docs/device.md`).
 
-`tools/jp.py test-device jaysvca` and `test-device jayswah` (about 5 minutes each; they also deploy Jays Comp) run on
-the `cvbench.py` bench: a second siggen into a Jays Comp gives the control voltage, `jack_capture` records inputs, CV
-and outputs, and the pedal on the Mac (`jaysvca_expected`, `jayswah_expected`) makes the outputs again. jaysvca: bypass
+`tools/jp.py test-device jaysvca` and `test-device jayswah` (about 5 minutes each; they also deploy lab) run on
+the `cvbench.py` bench: a lab with its Voltages script gives the control voltage, steady or as a ramp, `jack_capture`
+records inputs, CV and outputs, and the pedal on the Mac (`jaysvca_expected`, `jayswah_expected`) makes the outputs again. jaysvca: bypass
 and no cable exact, render, -3 dB per volt at the defaults, jumps, extremes, addressing (steps `exact`, `render`,
 `duck`, `jumps`, `extremes`, `addressing`). jayswah: bypass exact, render of every filter type, a controller assigned to
 Sweep by MIDI learn and played with `modui.midi_send`, jumps, extremes, addressing (steps `exact`, `render`, `cc`,
-`jumps`, `extremes`, `addressing`). A filter's float smoothers stop just short of their targets from whichever side they
+`jumps`, `extremes`, `addressing`). `tools/jp.py test-device lab` runs `test_lab.py` (about 3 minutes): the thru bit
+for bit, the CV outputs sample by sample, CV and MIDI from one lab instance to the next, a CV output into an audio input, the tones, a user script
+written over ssh, CPU per script (steps `exact`, `cv`, `cvin`, `midi`, `envelope`, `tones`, `user`, `extremes`, `load`,
+`addressing`). A filter's float smoothers stop just short of their targets from whichever side they
 came, so device and Mac agree only to about -65 dB at low cutoffs: the wah's limit is -55 dB. A frequency knob that
 jumps across the test tone makes the output louder than at any steady setting: jump ranges stay to one side of it.
 

@@ -1,0 +1,1593 @@
+{
+  "schema": 1,
+  "plugin": "lab",
+  "title": "Lab",
+  "lua": "5.4.8",
+  "limits": {
+    "textMaxLength": 31,
+    "scriptMaxBytes": 262144,
+    "memoryBytes": 1048576,
+    "handlerInstructions": 100000,
+    "loadInstructions": 2000000,
+    "handlerMillis": 20,
+    "loadMillis": 250
+  },
+  "sandbox": {
+    "libraries": [
+      "base",
+      "math",
+      "table",
+      "string"
+    ],
+    "removedGlobals": [
+      "dofile",
+      "loadfile",
+      "load",
+      "collectgarbage",
+      "warn",
+      "print"
+    ],
+    "removedFields": {
+      "string": [
+        "dump"
+      ]
+    },
+    "runtimeGlobals": [
+      "Log",
+      "print",
+      "clamp",
+      "lerp",
+      "import"
+    ]
+  },
+  "noopImports": [
+    "constants"
+  ],
+  "commands": [
+    {
+      "name": "Constant",
+      "doc": "Node: a fixed number. Output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "value",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "the number on the output"
+        }
+      ]
+    },
+    {
+      "name": "Add",
+      "doc": "Node: a + b. Inputs a, b; output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "Multiply",
+      "doc": "Node: a * b. Inputs a, b; output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "ScaleOffset",
+      "doc": "Node: in * scale + offset.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "scale",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "factor"
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "added after the factor"
+        }
+      ]
+    },
+    {
+      "name": "Clamp",
+      "doc": "Node: in kept between min and max.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "min",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "lower end"
+        },
+        {
+          "name": "max",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "upper end"
+        }
+      ]
+    },
+    {
+      "name": "Map",
+      "doc": "Node: linear map of inMin..inMax onto outMin..outMax, not clamped.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "inMin",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "input that gives outMin"
+        },
+        {
+          "name": "inMax",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "input that gives outMax"
+        },
+        {
+          "name": "outMin",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "output at inMin"
+        },
+        {
+          "name": "outMax",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "output at inMax"
+        }
+      ]
+    },
+    {
+      "name": "ExpMap",
+      "doc": "Node: as Map, in equal ratios from outMin to outMax.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "inMin",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "input that gives outMin"
+        },
+        {
+          "name": "inMax",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "input that gives outMax"
+        },
+        {
+          "name": "outMin",
+          "kind": "number",
+          "min": 1e-06,
+          "max": 100000,
+          "default": 1,
+          "doc": "output at inMin, above 0"
+        },
+        {
+          "name": "outMax",
+          "kind": "number",
+          "min": 1e-06,
+          "max": 100000,
+          "default": 2,
+          "doc": "output at inMax, above 0"
+        }
+      ]
+    },
+    {
+      "name": "Curve",
+      "doc": "Node: in (0 to 1) to the power of exponent.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "exponent",
+          "kind": "number",
+          "min": 0.01,
+          "max": 100,
+          "default": 1,
+          "doc": "power of the input, which is clamped to 0 to 1"
+        }
+      ]
+    },
+    {
+      "name": "SampleHold",
+      "doc": "Node: holds in at each rise of trigger through 0.5. Inputs in, trigger.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "Slew",
+      "doc": "Node: lag on in.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "ms",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 20,
+          "doc": "time to cover 90 % of a step"
+        }
+      ]
+    },
+    {
+      "name": "Lfo",
+      "doc": "Node: low frequency oscillator. Output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "rate",
+          "kind": "number",
+          "min": 0,
+          "max": 20000,
+          "default": 1,
+          "doc": "cycles per second; 0 stops it"
+        },
+        {
+          "name": "wave",
+          "kind": "integer",
+          "min": 0,
+          "max": 7,
+          "default": 0,
+          "doc": "waveform",
+          "enum": "Wave"
+        },
+        {
+          "name": "amplitude",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "peak around the offset"
+        },
+        {
+          "name": "offset",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "middle of the swing"
+        }
+      ]
+    },
+    {
+      "name": "Envelope",
+      "doc": "Node: peak envelope of in, linear.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "attack",
+          "kind": "number",
+          "min": 0,
+          "max": 10000,
+          "default": 5,
+          "doc": "rise time in ms (60 dB)"
+        },
+        {
+          "name": "release",
+          "kind": "number",
+          "min": 0,
+          "max": 10000,
+          "default": 50,
+          "doc": "fall time in ms (60 dB)"
+        }
+      ]
+    },
+    {
+      "name": "Threshold",
+      "doc": "Node: gate with hysteresis on in.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "on",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 1,
+          "doc": "the gate opens at this input"
+        },
+        {
+          "name": "off",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0.5,
+          "doc": "and closes below this one"
+        },
+        {
+          "name": "high",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 10,
+          "doc": "output of the open gate"
+        }
+      ]
+    },
+    {
+      "name": "Timeline",
+      "doc": "Node: straight lines between the points given with Point(). Output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "loop",
+          "kind": "flag",
+          "default": false,
+          "doc": "start again at the time of the last point"
+        }
+      ]
+    },
+    {
+      "name": "Sine",
+      "doc": "Node: audio sine. Output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "freq",
+          "kind": "number",
+          "min": 0,
+          "max": 24000,
+          "default": 440,
+          "doc": "frequency in Hz"
+        },
+        {
+          "name": "level",
+          "kind": "number",
+          "min": -120,
+          "max": 24,
+          "default": -20,
+          "doc": "peak level in dB (0 dB: 1.0)"
+        }
+      ]
+    },
+    {
+      "name": "Noise",
+      "doc": "Node: white noise, the same on every machine. Output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "level",
+          "kind": "number",
+          "min": -120,
+          "max": 24,
+          "default": -20,
+          "doc": "peak level in dB (0 dB: 1.0)"
+        }
+      ]
+    },
+    {
+      "name": "NoteCv",
+      "doc": "Node: notes of the MIDI input as voltages. Outputs pitch (1 V per octave), gate, velocity.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 0,
+          "max": 16,
+          "default": 0,
+          "doc": "MIDI channel, 0 for every channel"
+        },
+        {
+          "name": "zeroNote",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 60,
+          "doc": "the note that gives 0 V"
+        },
+        {
+          "name": "gateVolts",
+          "kind": "number",
+          "min": -100,
+          "max": 100,
+          "default": 10,
+          "doc": "gate output while a note is held"
+        }
+      ]
+    },
+    {
+      "name": "CcCv",
+      "doc": "Node: a controller of the MIDI input as a voltage. Output out.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 0,
+          "max": 16,
+          "default": 0,
+          "doc": "MIDI channel, 0 for every channel"
+        },
+        {
+          "name": "controller",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 1,
+          "doc": "controller number"
+        },
+        {
+          "name": "min",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "output at value 0"
+        },
+        {
+          "name": "max",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 10,
+          "doc": "output at value 127"
+        }
+      ]
+    },
+    {
+      "name": "CvCc",
+      "doc": "Node: in as a controller on the MIDI output.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "controller",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 1,
+          "doc": "controller number"
+        },
+        {
+          "name": "min",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "input that gives value 0"
+        },
+        {
+          "name": "max",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 10,
+          "doc": "input that gives value 127"
+        }
+      ]
+    },
+    {
+      "name": "CvNote",
+      "doc": "Node: inputs pitch and gate as notes on the MIDI output.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        }
+      ],
+      "fields": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "zeroNote",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 60,
+          "doc": "the note of 0 V"
+        },
+        {
+          "name": "velocity",
+          "kind": "integer",
+          "min": 1,
+          "max": 127,
+          "default": 100,
+          "doc": "velocity of the note on"
+        },
+        {
+          "name": "threshold",
+          "kind": "number",
+          "min": 0.001,
+          "max": 100,
+          "default": 1,
+          "doc": "gate voltage that starts a note; half of it ends it"
+        }
+      ]
+    },
+    {
+      "name": "Point",
+      "doc": "Adds a point to a Timeline.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        },
+        {
+          "name": "ms",
+          "kind": "number",
+          "min": 0,
+          "max": 3600000,
+          "default": 0,
+          "doc": "time from the start in ms"
+        },
+        {
+          "name": "value",
+          "kind": "number",
+          "min": -100000,
+          "max": 100000,
+          "default": 0,
+          "doc": "value at that time"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "Connect",
+      "doc": "Wires from into to. A node name alone means its first output (from) or first input (to); name.port names one, name.parameter drives a parameter every 32 samples.",
+      "args": [
+        {
+          "name": "from",
+          "kind": "text",
+          "doc": "graph input or node output"
+        },
+        {
+          "name": "to",
+          "kind": "text",
+          "doc": "graph output, node input or node parameter"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "Set",
+      "doc": "Sets a parameter of a node; also from a hook.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "text",
+          "doc": "name of the node, without a dot"
+        },
+        {
+          "name": "parameter",
+          "kind": "text",
+          "doc": "name of a field of the node's command"
+        },
+        {
+          "name": "value",
+          "kind": "number",
+          "min": -1000000,
+          "max": 1000000,
+          "default": 0,
+          "doc": "new value"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "Read",
+      "doc": "Measures a signal for one of the outputs Read 1 to Read 8.",
+      "args": [
+        {
+          "name": "slot",
+          "kind": "integer",
+          "min": 1,
+          "max": 8,
+          "default": 1,
+          "doc": "which of the outputs Read 1 to Read 8"
+        },
+        {
+          "name": "source",
+          "kind": "text",
+          "doc": "graph input or node output to measure"
+        }
+      ],
+      "fields": [
+        {
+          "name": "what",
+          "kind": "integer",
+          "min": 0,
+          "max": 3,
+          "default": 0,
+          "doc": "what to report of each window",
+          "enum": "Reading"
+        },
+        {
+          "name": "window",
+          "kind": "number",
+          "min": 0.001,
+          "max": 10,
+          "default": 0.1,
+          "doc": "length of a window in seconds"
+        }
+      ]
+    },
+    {
+      "name": "Note",
+      "doc": "Sends a note on and, one length later, its note off.",
+      "args": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "note",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 60,
+          "doc": "MIDI note number (60 = middle C)"
+        },
+        {
+          "name": "velocity",
+          "kind": "integer",
+          "min": 1,
+          "max": 127,
+          "default": 100,
+          "doc": "velocity 1 to 127"
+        }
+      ],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        },
+        {
+          "name": "lengthMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "how long the note sounds, in milliseconds"
+        },
+        {
+          "name": "lengthTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "how long the note sounds, in ticks (added to lengthMs); with both 0 the note sounds for one tick"
+        }
+      ]
+    },
+    {
+      "name": "NoteOn",
+      "doc": "Sends a note on.",
+      "args": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "note",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 60,
+          "doc": "MIDI note number (60 = middle C)"
+        },
+        {
+          "name": "velocity",
+          "kind": "integer",
+          "min": 1,
+          "max": 127,
+          "default": 100,
+          "doc": "velocity 1 to 127"
+        }
+      ],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        }
+      ]
+    },
+    {
+      "name": "NoteOff",
+      "doc": "Sends a note off.",
+      "args": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "note",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 60,
+          "doc": "MIDI note number"
+        }
+      ],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        }
+      ]
+    },
+    {
+      "name": "CC",
+      "doc": "Sends a control change.",
+      "args": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "controller",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 0,
+          "doc": "controller number"
+        },
+        {
+          "name": "value",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 0,
+          "doc": "controller value"
+        }
+      ],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        }
+      ]
+    },
+    {
+      "name": "PitchBend",
+      "doc": "Sends a pitch bend.",
+      "args": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "value",
+          "kind": "integer",
+          "min": -8192,
+          "max": 8191,
+          "default": 0,
+          "doc": "pitch bend, 0 is the centre"
+        }
+      ],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        }
+      ]
+    },
+    {
+      "name": "ProgramChange",
+      "doc": "Sends a program change.",
+      "args": [
+        {
+          "name": "channel",
+          "kind": "integer",
+          "min": 1,
+          "max": 16,
+          "default": 1,
+          "doc": "MIDI channel 1 to 16"
+        },
+        {
+          "name": "program",
+          "kind": "integer",
+          "min": 0,
+          "max": 127,
+          "default": 0,
+          "doc": "program number 0 to 127"
+        }
+      ],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        }
+      ]
+    },
+    {
+      "name": "Pass",
+      "doc": "Sends the message of the MIDI event being handled on, unchanged.",
+      "args": [],
+      "fields": [
+        {
+          "name": "delayMs",
+          "kind": "number",
+          "min": 0,
+          "max": 60000,
+          "default": 0,
+          "doc": "send this many milliseconds after the event whose hook calls it"
+        },
+        {
+          "name": "delayTicks",
+          "kind": "number",
+          "min": 0,
+          "max": 96000,
+          "default": 0,
+          "doc": "send this many clock ticks after the event (added to delayMs)"
+        }
+      ]
+    },
+    {
+      "name": "Panic",
+      "doc": "Ends every sounding note now and sends All Notes Off on all channels.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "SetTimer",
+      "doc": "Starts (or restarts) a timer; its hook OnTimer(id) is called when it is due. The delay is the length of ms and ticks together and is fixed when the timer is set. It counts from the event whose hook sets it.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "integer",
+          "min": 0,
+          "max": 7,
+          "default": 0,
+          "doc": "which timer, 0 to 7"
+        }
+      ],
+      "fields": [
+        {
+          "name": "ms",
+          "kind": "number",
+          "min": 0,
+          "max": 600000,
+          "default": 0,
+          "doc": "delay in milliseconds"
+        },
+        {
+          "name": "ticks",
+          "kind": "number",
+          "min": 0,
+          "max": 100000,
+          "default": 0,
+          "doc": "delay in clock ticks, added to ms (the length of a tick at the present tempo)"
+        },
+        {
+          "name": "repeating",
+          "kind": "flag",
+          "default": false,
+          "doc": "fire again and again after the same delay"
+        }
+      ]
+    },
+    {
+      "name": "StopTimer",
+      "doc": "Stops a timer.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "integer",
+          "min": 0,
+          "max": 7,
+          "default": 0,
+          "doc": "which timer, 0 to 7"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "GetX",
+      "doc": "The X knob of the plugin, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetY",
+      "doc": "The Y knob of the plugin, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    }
+  ],
+  "hooks": [
+    {
+      "name": "OnStart",
+      "doc": "Runs once after the script is loaded.",
+      "args": []
+    },
+    {
+      "name": "OnNoteOn",
+      "doc": "A note on arrived. Channels count from 1.",
+      "args": [
+        "channel",
+        "note",
+        "velocity"
+      ]
+    },
+    {
+      "name": "OnNoteOff",
+      "doc": "A note off arrived.",
+      "args": [
+        "channel",
+        "note",
+        "velocity"
+      ]
+    },
+    {
+      "name": "OnCC",
+      "doc": "A control change arrived.",
+      "args": [
+        "channel",
+        "controller",
+        "value"
+      ]
+    },
+    {
+      "name": "OnPitchBend",
+      "doc": "A pitch bend arrived; value is -8192 to 8191.",
+      "args": [
+        "channel",
+        "value"
+      ]
+    },
+    {
+      "name": "OnProgramChange",
+      "doc": "A program change arrived.",
+      "args": [
+        "channel",
+        "program"
+      ]
+    },
+    {
+      "name": "OnOther",
+      "doc": "Any other message of 1 to 3 bytes except the real-time messages.",
+      "args": [
+        "status",
+        "data1",
+        "data2"
+      ]
+    },
+    {
+      "name": "OnTick",
+      "doc": "A tick of the tempo clock (while the transport runs); tick counts from 0 at the start.",
+      "args": [
+        "tick"
+      ]
+    },
+    {
+      "name": "OnTimer",
+      "doc": "A timer set with SetTimer is due.",
+      "args": [
+        "id"
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Wave",
+      "doc": "Waveforms of Lfo.",
+      "entries": [
+        {
+          "name": "Sine",
+          "value": 0
+        },
+        {
+          "name": "Triangle",
+          "value": 1
+        },
+        {
+          "name": "Saw",
+          "value": 2
+        },
+        {
+          "name": "Square",
+          "value": 3
+        },
+        {
+          "name": "Noise",
+          "value": 4
+        },
+        {
+          "name": "SampleHold",
+          "value": 5
+        },
+        {
+          "name": "SampleHoldFlipFlop",
+          "value": 6
+        },
+        {
+          "name": "Brown",
+          "value": 7
+        }
+      ]
+    },
+    {
+      "name": "Reading",
+      "doc": "What Read reports of a window.",
+      "entries": [
+        {
+          "name": "Last",
+          "value": 0
+        },
+        {
+          "name": "Smallest",
+          "value": 1
+        },
+        {
+          "name": "Largest",
+          "value": 2
+        },
+        {
+          "name": "Rms",
+          "value": 3
+        }
+      ]
+    },
+    {
+      "name": "Ticks",
+      "doc": "Lengths in ticks of the clock (24 per quarter note).",
+      "entries": [
+        {
+          "name": "Whole",
+          "value": 96
+        },
+        {
+          "name": "Half",
+          "value": 48
+        },
+        {
+          "name": "Quarter",
+          "value": 24
+        },
+        {
+          "name": "Eighth",
+          "value": 12
+        },
+        {
+          "name": "EighthTriplet",
+          "value": 8
+        },
+        {
+          "name": "Sixteenth",
+          "value": 6
+        },
+        {
+          "name": "SixteenthTriplet",
+          "value": 4
+        },
+        {
+          "name": "ThirtySecond",
+          "value": 3
+        }
+      ]
+    }
+  ],
+  "libraries": [],
+  "examples": [
+    {
+      "id": "01-knob-to-voltage",
+      "file": "examples/01-knob-to-voltage.lua",
+      "title": "A knob as a control voltage",
+      "summary": "X (0 to 100) becomes 0 to 5 V on CV 1, smoothed so that turning the knob does not step. Change the range in Map or the time of the Slew; Read 1 shows the voltage.",
+      "code": "-- A knob as a control voltage\n-- X (0 to 100) becomes 0 to 5 V on CV 1, smoothed so that turning the knob does not step. Change the range in Map\n-- or the time of the Slew; Read 1 shows the voltage.\nMap(\"volts\", { inMin = 0, inMax = 100, outMin = 0, outMax = 5 })\nSlew(\"smooth\", { ms = 50 })\nConnect(\"x\", \"volts\")\nConnect(\"volts\", \"smooth\")\nConnect(\"smooth\", \"cv1\")\nRead(1, \"smooth\")\n",
+      "uses": [
+        "Map",
+        "Slew",
+        "Connect",
+        "Read"
+      ]
+    },
+    {
+      "id": "02-ramp-and-hold",
+      "file": "examples/02-ramp-and-hold.lua",
+      "title": "A test sweep that runs once",
+      "summary": "CV 1 waits one second at 0 V, rises to 10 V in two seconds and stays there. A new value of Restart runs it again. Change the points to draw any other shape; loop = true repeats it.",
+      "code": "-- A test sweep that runs once\n-- CV 1 waits one second at 0 V, rises to 10 V in two seconds and stays there. A new value of Restart runs it again.\n-- Change the points to draw any other shape; loop = true repeats it.\nTimeline(\"sweep\")\nPoint(\"sweep\", 1000, 0)\nPoint(\"sweep\", 3000, 10)\nConnect(\"sweep\", \"cv1\")\nRead(1, \"sweep\")\n",
+      "uses": [
+        "Timeline",
+        "Point",
+        "Connect",
+        "Read"
+      ]
+    },
+    {
+      "id": "03-tremolo",
+      "file": "examples/03-tremolo.lua",
+      "title": "Tremolo from an oscillator",
+      "summary": "In 1 is multiplied by an Lfo that swings between 0 and 1. X sets the rate from 0 to 10 Hz. Try wave = Wave.Square for a chopper.",
+      "code": "-- Tremolo from an oscillator\n-- In 1 is multiplied by an Lfo that swings between 0 and 1. X sets the rate from 0 to 10 Hz. Try wave = Wave.Square\n-- for a chopper.\nLfo(\"swing\", { amplitude = 0.5, offset = 0.5, wave = Wave.Triangle })\nScaleOffset(\"hz\", { scale = 0.1 })\nMultiply(\"tremolo\")\nConnect(\"x\", \"hz\")\nConnect(\"hz\", \"swing.rate\")\nConnect(\"in1\", \"tremolo.a\")\nConnect(\"swing\", \"tremolo.b\")\nConnect(\"tremolo\", \"out1\")\n",
+      "uses": [
+        "Lfo",
+        "Wave",
+        "ScaleOffset",
+        "Multiply",
+        "Connect"
+      ]
+    },
+    {
+      "id": "04-duck-voltage",
+      "file": "examples/04-duck-voltage.lua",
+      "title": "A ducking voltage from the input level",
+      "summary": "The louder In 1 is, the higher CV 1 (0 to 10 V): patch it into a plugin with a CV input to duck or to sweep it. Change attack and release for how fast it follows, and the factor for how much.",
+      "code": "-- A ducking voltage from the input level\n-- The louder In 1 is, the higher CV 1 (0 to 10 V): patch it into a plugin with a CV input to duck or to sweep it.\n-- Change attack and release for how fast it follows, and the factor for how much.\nEnvelope(\"level\", { attack = 5, release = 200 })\nScaleOffset(\"volts\", { scale = 20 })\nClamp(\"limit\", { min = 0, max = 10 })\nConnect(\"in1\", \"level\")\nConnect(\"level\", \"volts\")\nConnect(\"volts\", \"limit\")\nConnect(\"limit\", \"cv1\")\nConnect(\"in1\", \"out1\")\n",
+      "uses": [
+        "Envelope",
+        "ScaleOffset",
+        "Clamp",
+        "Connect"
+      ]
+    },
+    {
+      "id": "05-controller-to-voltage",
+      "file": "examples/05-controller-to-voltage.lua",
+      "title": "A MIDI controller as a voltage",
+      "summary": "Controller 11 (expression) on any channel gives 0 to 10 V on CV 1; 0, 64 and 127 give 0, 5 and 10 V exactly. Change the controller number, or min and max for another range.",
+      "code": "-- A MIDI controller as a voltage\n-- Controller 11 (expression) on any channel gives 0 to 10 V on CV 1; 0, 64 and 127 give 0, 5 and 10 V exactly.\n-- Change the controller number, or min and max for another range.\nCcCv(\"pedal\", { controller = 11 })\nConnect(\"pedal\", \"cv1\")\nRead(1, \"pedal\")\nfunction OnCC(channel, controller, value)\n    Pass()\nend\n",
+      "uses": [
+        "CcCv",
+        "Connect",
+        "Read",
+        "OnCC",
+        "Pass"
+      ]
+    },
+    {
+      "id": "06-gate-to-notes",
+      "file": "examples/06-gate-to-notes.lua",
+      "title": "Play a note with a voltage",
+      "summary": "A square oscillator is the gate, a slow ramp the pitch: one note per second, climbing. The notes leave on MIDI out. Change rate for the speed and the points for the melody.",
+      "code": "-- Play a note with a voltage\n-- A square oscillator is the gate, a slow ramp the pitch: one note per second, climbing. The notes leave on MIDI\n-- out. Change rate for the speed and the points for the melody.\nLfo(\"clock\", { rate = 1, wave = Wave.Square, amplitude = 5, offset = 5 })\nTimeline(\"melody\", { loop = true })\nPoint(\"melody\", 0, 0)\nPoint(\"melody\", 8000, 2)\nCvNote(\"player\", { channel = 1, velocity = 90 })\nConnect(\"melody\", \"player.pitch\")\nConnect(\"clock\", \"player.gate\")\n",
+      "uses": [
+        "Lfo",
+        "Wave",
+        "Timeline",
+        "Point",
+        "CvNote",
+        "Connect"
+      ]
+    },
+    {
+      "id": "07-steps-from-the-clock",
+      "file": "examples/07-steps-from-the-clock.lua",
+      "title": "A step sequence on the clock",
+      "summary": "Every quarter note OnTick sets the next voltage on CV 1 from the table. Change the steps, or Ticks.Quarter for another length; Tempo is the board's tempo.",
+      "code": "-- A step sequence on the clock\n-- Every quarter note OnTick sets the next voltage on CV 1 from the table. Change the steps, or Ticks.Quarter for\n-- another length; Tempo is the board's tempo.\nlocal steps = { 0, 3, 7, 10 }\nConstant(\"step\")\nConnect(\"step\", \"cv1\")\nfunction OnTick(tick)\n    if tick % Ticks.Quarter == 0 then\n        local index = tick // Ticks.Quarter % #steps + 1\n        Set(\"step\", \"value\", steps[index])\n    end\nend\n",
+      "uses": [
+        "Constant",
+        "Connect",
+        "OnTick",
+        "Ticks",
+        "Set"
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "cv-to-midi",
+      "file": "cv-to-midi.lua",
+      "title": "CV to MIDI: CV In 1 (0 to 10 V) is sent as controller 1; CV In 1 as pitch (1 V per octave, 0 V = middle C) and",
+      "summary": "CV In 2 as gate play notes on channel 2. The audio and both voltages go through.",
+      "code": "-- CV to MIDI: CV In 1 (0 to 10 V) is sent as controller 1; CV In 1 as pitch (1 V per octave, 0 V = middle C) and\n-- CV In 2 as gate play notes on channel 2. The audio and both voltages go through.\nConnect(\"in1\", \"out1\")\nConnect(\"in2\", \"out2\")\nConnect(\"cvin1\", \"cv1\")\nConnect(\"cvin2\", \"cv2\")\n\nCvCc(\"wheel\", { controller = 1 })\nCvNote(\"keys\", { channel = 2 })\n\nConnect(\"cvin1\", \"wheel\")\nConnect(\"cvin1\", \"keys.pitch\")\nConnect(\"cvin2\", \"keys.gate\")\n",
+      "uses": [
+        "Connect",
+        "CvCc",
+        "CvNote"
+      ]
+    },
+    {
+      "id": "envelope",
+      "file": "envelope.lua",
+      "title": "Envelope: the level of In 1 as a voltage on CV 1 and a gate on CV 2. X sets how long the release is (10 ms to",
+      "summary": "2 s), Y the voltage a full scale input gives (up to 20 V). The audio goes through.",
+      "code": "-- Envelope: the level of In 1 as a voltage on CV 1 and a gate on CV 2. X sets how long the release is (10 ms to\n-- 2 s), Y the voltage a full scale input gives (up to 20 V). The audio goes through.\nConnect(\"in1\", \"out1\")\nConnect(\"in2\", \"out2\")\n\nEnvelope(\"level\", { attack = 2 })\nExpMap(\"releaseMs\", { inMin = 0, inMax = 100, outMin = 10, outMax = 2000 })\nScaleOffset(\"range\", { scale = 0.2 })\nMultiply(\"volts\")\nThreshold(\"gate\", { on = 1, off = 0.5 })\n\nConnect(\"x\", \"releaseMs\")\nConnect(\"releaseMs\", \"level.release\")\nConnect(\"y\", \"range\")\nConnect(\"in1\", \"level\")\nConnect(\"level\", \"volts.a\")\nConnect(\"range\", \"volts.b\")\nConnect(\"volts\", \"cv1\")\nConnect(\"volts\", \"gate\")\nConnect(\"gate\", \"cv2\")\n\nRead(1, \"volts\", { what = Reading.Largest })\nRead(2, \"gate\", { what = Reading.Largest })\n",
+      "uses": [
+        "Connect",
+        "Envelope",
+        "ExpMap",
+        "ScaleOffset",
+        "Multiply",
+        "Threshold",
+        "Read",
+        "Reading"
+      ]
+    },
+    {
+      "id": "midi-to-cv",
+      "file": "midi-to-cv.lua",
+      "title": "MIDI to CV: the newest held note gives pitch on CV 1 (1 V per octave, 0 V at middle C), gate on CV 2 (10 V) and",
+      "summary": "velocity on CV 3 (0 to 10 V); the mod wheel (controller 1) gives 0 to 10 V on CV 4. The audio goes through.",
+      "code": "-- MIDI to CV: the newest held note gives pitch on CV 1 (1 V per octave, 0 V at middle C), gate on CV 2 (10 V) and\n-- velocity on CV 3 (0 to 10 V); the mod wheel (controller 1) gives 0 to 10 V on CV 4. The audio goes through.\nConnect(\"in1\", \"out1\")\nConnect(\"in2\", \"out2\")\n\nNoteCv(\"keys\")\nCcCv(\"wheel\", { controller = 1 })\n\nConnect(\"keys.pitch\", \"cv1\")\nConnect(\"keys.gate\", \"cv2\")\nConnect(\"keys.velocity\", \"cv3\")\nConnect(\"wheel\", \"cv4\")\n\nRead(1, \"keys.pitch\")\nRead(2, \"keys.gate\")\nRead(3, \"keys.velocity\")\nRead(4, \"wheel\")\n",
+      "uses": [
+        "Connect",
+        "NoteCv",
+        "CcCv",
+        "Read"
+      ]
+    },
+    {
+      "id": "thru",
+      "file": "thru.lua",
+      "title": "Thru: every input on its output, the X and Y knobs as 0 to 10 V on CV 3 and CV 4, and the MIDI input passed on",
+      "summary": "Read 1 to Read 4 report the level of both audio inputs and the voltage of both CV inputs.",
+      "code": "-- Thru: every input on its output, the X and Y knobs as 0 to 10 V on CV 3 and CV 4, and the MIDI input passed on.\n-- Read 1 to Read 4 report the level of both audio inputs and the voltage of both CV inputs.\nConnect(\"in1\", \"out1\")\nConnect(\"in2\", \"out2\")\nConnect(\"cvin1\", \"cv1\")\nConnect(\"cvin2\", \"cv2\")\n\nScaleOffset(\"xVolts\", { scale = 0.1 })\nScaleOffset(\"yVolts\", { scale = 0.1 })\nConnect(\"x\", \"xVolts\")\nConnect(\"y\", \"yVolts\")\nConnect(\"xVolts\", \"cv3\")\nConnect(\"yVolts\", \"cv4\")\n\nRead(1, \"in1\", { what = Reading.Rms })\nRead(2, \"in2\", { what = Reading.Rms })\nRead(3, \"cvin1\")\nRead(4, \"cvin2\")\n\nfunction OnNoteOn(channel, note, velocity) Pass() end\nfunction OnNoteOff(channel, note, velocity) Pass() end\nfunction OnCC(channel, controller, value) Pass() end\nfunction OnPitchBend(channel, value) Pass() end\nfunction OnProgramChange(channel, program) Pass() end\nfunction OnOther(status, data1, data2) Pass() end\n",
+      "uses": [
+        "Connect",
+        "ScaleOffset",
+        "Read",
+        "Reading",
+        "OnNoteOn",
+        "Pass",
+        "OnNoteOff",
+        "OnCC",
+        "OnPitchBend",
+        "OnProgramChange",
+        "OnOther"
+      ]
+    },
+    {
+      "id": "tones",
+      "file": "tones.lua",
+      "title": "Tones: a sine on Out 1 and white noise on Out 2. X sets the frequency of the sine (50 Hz to 5 kHz, in equal",
+      "summary": "ratios), Y the level of both (-60 to 0 dB). CV 1 is the frequency as 0 to 10 V.",
+      "code": "-- Tones: a sine on Out 1 and white noise on Out 2. X sets the frequency of the sine (50 Hz to 5 kHz, in equal\n-- ratios), Y the level of both (-60 to 0 dB). CV 1 is the frequency as 0 to 10 V.\nSine(\"tone\")\nNoise(\"hiss\")\n\nExpMap(\"pitch\", { inMin = 0, inMax = 100, outMin = 50, outMax = 5000 })\nMap(\"loudness\", { inMin = 0, inMax = 100, outMin = -60, outMax = 0 })\nScaleOffset(\"xVolts\", { scale = 0.1 })\nConnect(\"x\", \"pitch\")\nConnect(\"y\", \"loudness\")\nConnect(\"x\", \"xVolts\")\n\nConnect(\"pitch\", \"tone.freq\")\nConnect(\"loudness\", \"tone.level\")\nConnect(\"loudness\", \"hiss.level\")\nConnect(\"tone\", \"out1\")\nConnect(\"hiss\", \"out2\")\nConnect(\"xVolts\", \"cv1\")\n\nRead(1, \"tone\", { what = Reading.Rms })\nRead(2, \"hiss\", { what = Reading.Rms })\n",
+      "uses": [
+        "Sine",
+        "Noise",
+        "ExpMap",
+        "Map",
+        "ScaleOffset",
+        "Connect",
+        "Read",
+        "Reading"
+      ]
+    },
+    {
+      "id": "voltages",
+      "file": "voltages.lua",
+      "title": "Voltages: a control voltage source. CV 1 and CV 2 are the X and Y knobs (0 to 10 V), CV 3 a ramp from 0 to 10 V",
+      "summary": "in 4 s that starts again (from the start after a Restart), CV 4 a sine of 0.5 Hz between 0 and 10 V. Read 1 to Read 4 report the four outputs; the audio goes through.",
+      "code": "-- Voltages: a control voltage source. CV 1 and CV 2 are the X and Y knobs (0 to 10 V), CV 3 a ramp from 0 to 10 V\n-- in 4 s that starts again (from the start after a Restart), CV 4 a sine of 0.5 Hz between 0 and 10 V.\n-- Read 1 to Read 4 report the four outputs; the audio goes through.\nConnect(\"in1\", \"out1\")\nConnect(\"in2\", \"out2\")\n\nScaleOffset(\"xVolts\", { scale = 0.1 })\nScaleOffset(\"yVolts\", { scale = 0.1 })\nConnect(\"x\", \"xVolts\")\nConnect(\"y\", \"yVolts\")\n\nTimeline(\"ramp\", { loop = true })\nPoint(\"ramp\", 0, 0)\nPoint(\"ramp\", 4000, 10)\n\nLfo(\"swing\", { rate = 0.5, amplitude = 5, offset = 5 })\n\nlocal outputs = { \"xVolts\", \"yVolts\", \"ramp\", \"swing\" }\nfor i, name in ipairs(outputs) do\n    Connect(name, \"cv\" .. i)\n    Read(i, name)\nend\n",
+      "uses": [
+        "Connect",
+        "ScaleOffset",
+        "Timeline",
+        "Point",
+        "Lfo",
+        "Read"
+      ]
+    }
+  ],
+  "guide": "# Writing a Lab script (guide for an AI assistant)\n\nLab is a test and utility plugin: two audio inputs and outputs, two CV inputs, four CV outputs, MIDI in and out. A Lua\nscript says how they are connected. This file tells you how to work here. It holds no names, ranges or limits of the\nAPI: those are in `API.md` and `constants.lua` next to it, generated from the plugin, and always right. Read them first.\n\n## 1. What a script is, and what is in this folder\n\n- A script is one Lua 5.4 text file. Its top-level code runs once when it is loaded and **builds a graph**: each node\n  command makes a node with a name, `Connect` wires them. The graph then runs on every sample. Lua itself never computes\n  samples, so there is no per-sample hook.\n- After loading, the plugin calls the hooks the script defines (MIDI, `OnTick`, `OnTimer`). From a hook a script sends\n  MIDI and changes node parameters with `Set`. It cannot add nodes or wires.\n- Graph inputs: `in1`, `in2` (audio), `cvin1`, `cvin2` (volts), `x`, `y` (the knobs, 0 to 100). Graph outputs: `out1`,\n  `out2`, `cv1` to `cv4`. Audio is full scale +-1, a CV is in volts.\n- Files here: `API.md`, `constants.lua`, `examples/` (small scripts that run as they are) and the factory scripts\n  (`thru.lua`, `voltages.lua`, `tones.lua`, `midi-to-cv.lua`, `cv-to-midi.lua`, `envelope.lua`), which are read only.\n\n## 2. Where a script goes\n\n- On the Dwarf a script is a file `/data/jaypacks/scripts/lab/user-1.lua` up to `user-8.lua`. Reach it with\n  `ssh root@192.168.51.1` and `scp -O`; the data partition survives a plugin update.\n- Select it with the plugin's Script setting (User 1 to User 8). To change a factory script or an example, copy it to a\n  user slot.\n\n## 3. The loop to follow\n\n1. Write the script to a user slot.\n2. The plugin checks the file twice a second and reloads it after a save.\n3. Read `/data/jaypacks/scripts/lab/user-1.log`: it says whether the load worked, the message of an error (also of the\n   graph: an unknown name, two wires into one input, a cycle), the calls that were ignored and what the script wrote with\n   `Log(...)`. The output Script status shows the same as a number (1 ok, 3 compile or graph error, 4 runtime error,\n   5 over the budget, 6 out of memory).\n4. Fix what the log says and save again.\n\nA script that fails to load leaves the previous one running, so always read the log after a save.\n\n## 4. Rules in short\n\n- A node has a name without a dot; a wire goes from a graph input or a node output to a graph output, a node input or a\n  node parameter: `Connect(\"in1\", \"level\")`, `Connect(\"keys.gate\", \"cv2\")`, `Connect(\"rate\", \"osc.freq\")`.\n- A name alone means the first output (as a source) or the first input (as a destination).\n- One wire into each input, output and parameter: to add two signals use `Add`, to scale one `ScaleOffset` or `Map`.\n- An input without a wire is silent. A cycle of wires is an error.\n- A wire into a parameter acts every 32 samples; `Set` from a hook acts at the next audio block.\n- `Point` belongs to a `Timeline` that was made before it, and only at load.\n- `Read(slot, source, ...)` puts a measurement on one of the eight outputs Read 1 to Read 8, which a test reads over the\n  web interface; each slot once.\n- MIDI that comes in goes out only if a hook sends it (`Pass()`). The nodes `NoteCv` and `CcCv` see every message,\n  whatever the hooks do.\n- Randomness is `math.random`; it gives the same numbers on every run.\n\n## 5. Mistakes seen most\n\n| Log says | Cause and fix |\n| --- | --- |\n| nothing called 'a' can be a source | A wire from a node that was not made, or a misspelt name. |\n| two wires into cv1 | Use `Add` (or another node) to combine signals first. |\n| the wires make a cycle through | A node feeds itself through other nodes: break the loop. |\n| no node named a yet | `Point` or `Set` before the node command. |\n| builds the graph: only while the script loads | A node command or `Connect` inside a hook. |\n| attempt to call a nil value (global 'sine') | A misspelt command or hook name. Names are case sensitive. |\n| the script sounds like the previous one | It was rejected at load; the log has the reason. |\n\n## 6. The examples\n\n| File | Shows | Uses |\n| --- | --- | --- |\n| `examples/01-knob-to-voltage.lua` | a knob as a smoothed voltage | Map, Slew, Connect, Read |\n| `examples/02-ramp-and-hold.lua` | a sweep that runs once after a restart | Timeline, Point, Connect, Read |\n| `examples/03-tremolo.lua` | an oscillator changing the level of the audio | Lfo, ScaleOffset, Multiply, Connect |\n| `examples/04-duck-voltage.lua` | the input level as a control voltage | Envelope, ScaleOffset, Clamp, Connect |\n| `examples/05-controller-to-voltage.lua` | a MIDI controller on a CV output | CcCv, Connect, Read, OnCC, Pass |\n| `examples/06-gate-to-notes.lua` | notes played by voltages | Lfo, Timeline, Point, CvNote, Connect |\n| `examples/07-steps-from-the-clock.lua` | a step sequence set from the clock | Constant, Connect, OnTick, Set |\n\n## 7. A prompt to start an assistant\n\nPaste this into an assistant started in this folder (or give it the files):\n\n> Read `AGENTS.md`, `API.md`, `constants.lua` and the files in `examples/`. Write a Lab script for: (describe the\n> signals to make, change or measure). Use only commands, hooks and constants that exist in `API.md`. Save it as\n> `user-1.lua`, copy it to `/data/jaypacks/scripts/lab/` on the Dwarf, wait two seconds, read `user-1.log` and fix\n> every problem it names. Say which outputs carry what.\n",
+  "sources": [
+    {
+      "path": "plugins/lab/LabScript.h",
+      "sha256": "85506382f22a1e7a865bdd1569d0e02a47c4aa8378cd8f655ee6a61117aa5580"
+    },
+    {
+      "path": "plugins/lab/scripts/AGENTS.md",
+      "sha256": "a69286ee78e1c7f4f7b6c6cecdda3b715d0f1878319c71cd706993e61195247e"
+    },
+    {
+      "path": "plugins/lab/scripts/cv-to-midi.lua",
+      "sha256": "697b7852c2a1aaa06244a9547c4bc6be1b48b0c620a54c387a75c6c590081691"
+    },
+    {
+      "path": "plugins/lab/scripts/envelope.lua",
+      "sha256": "fd799780d76a0c5a0dad4a878314ab07d10d4641abde83cbe0a349a083f59fe8"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/01-knob-to-voltage.lua",
+      "sha256": "119756ef0dfbb4ad99ef888c2e1746a018ea8835f7441cd37655e09c8d769603"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/02-ramp-and-hold.lua",
+      "sha256": "ae3cf7aa139d16076b36e658e4fa5eef063875b732954be0453c91f4ecbae258"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/03-tremolo.lua",
+      "sha256": "b6a8511573748d210d54e76f2b3d94941981847e64b4cc9a920dd1a11d458668"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/04-duck-voltage.lua",
+      "sha256": "dae4e38cec26e7d44ebf077a2c4bc6ba9869c99b6700d85c285eadba33c5824a"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/05-controller-to-voltage.lua",
+      "sha256": "deed8ec94f707de73c578484670a593a6fd03bc28115a3d1ee563c7eaec2efa0"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/06-gate-to-notes.lua",
+      "sha256": "d4a307b004369ad58c44300578ef4aa8fc10f92e7ffe8b67bc1d27fd0e582333"
+    },
+    {
+      "path": "plugins/lab/scripts/examples/07-steps-from-the-clock.lua",
+      "sha256": "20ebf2c8fbe5c3d609bf6183cea49a8f3b94db23bceee7e601decf788be4a389"
+    },
+    {
+      "path": "plugins/lab/scripts/midi-to-cv.lua",
+      "sha256": "1cd69c913cae5dc5aa571858ad1572d253f66c8569119946aed546be732e42d2"
+    },
+    {
+      "path": "plugins/lab/scripts/thru.lua",
+      "sha256": "05f0ea64f6185890bd47a09cb7a63cf68d380a1a89dc66b34fba83bc48fd0d97"
+    },
+    {
+      "path": "plugins/lab/scripts/tones.lua",
+      "sha256": "4b50fadfbe16ca949621f71d1e0d069ddec44c8231197e3d4c2461311e4844bc"
+    },
+    {
+      "path": "plugins/lab/scripts/voltages.lua",
+      "sha256": "0cf1dc6789f750c43fc44ab5abb4e1a8ec8fe7d051ea6a3f5b1f024017985a7f"
+    },
+    {
+      "path": "plugins/midiscript/MidiScript.h",
+      "sha256": "cf0c202cd49844105a6f6c9b3a9a81b93647e2fdff5813ca8cda582f5ebb6a89"
+    },
+    {
+      "path": "scripting/ApiDescription.cpp",
+      "sha256": "dbe66a8db60401ea5b8978640315e3ab7ba35caea79f926977bc6c39fb7982eb"
+    },
+    {
+      "path": "scripting/Binding.h",
+      "sha256": "03126c68990d4d54262c514fc619b0bee566b56f6768a8f6778f1ae4952b927e"
+    },
+    {
+      "path": "scripting/LuaRuntime.cpp",
+      "sha256": "7389c139f541b57969c671b6c1f39952734bb59b70909f96bf88e329079d681d"
+    },
+    {
+      "path": "scripting/LuaRuntime.h",
+      "sha256": "596b0a665922d9b1a13ad62baee1779bf4bbefe806f93aac0e5312271bd5a1a8"
+    },
+    {
+      "path": "scripting/ScriptHost.h",
+      "sha256": "03df29531c89c69971ce5b66f4c4699a713ba80b0f35be83c5ec26df2b6a8ebe"
+    },
+    {
+      "path": "scripting/Timers.h",
+      "sha256": "f0762a73f40b0a39580f7656700ee4547c772eb072a3a840284694b32f537d7b"
+    },
+    {
+      "path": "third_party/lua/lua.h",
+      "sha256": "3b77329f9deed929a5cbe7a7d5fc81ebbb63fd869a49e0a9302fe9240caf1930"
+    }
+  ]
+}

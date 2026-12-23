@@ -24,6 +24,11 @@ the script's calls become (`MorphCommand`: the part and its new values). A `scri
 `bindings()`, `makeCommand()` (a checked `CommandCall` into the command; return false and a reason to reject it),
 `dispatch()` (call the hook for an event: `runtime.call("OnNoteOn", args, n)`), optionally `embeddedModule()`.
 
+A binder that builds something from the calls of a load (lab: a signal graph) overrides `beginLoad()`, `takeCall()` (a
+call that is not queued as a command), `finishLoad()` (build it in the worker; false with a reason rejects the script,
+so the previous one stays) and `abandonLoad()` (the script failed before the end). `plugins/lab/LabScript.h` hands the
+result to the audio thread through its own queue and takes the old one back.
+
 ## 3. The pedal
 
 - JSON: `"worker": true`; if a user can select a script, a control for the slot and a control output for the state

@@ -32,6 +32,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Comp | jayscomp | done | below |
 | Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
+| Lab | lab | done | below |
 
 ## Active plans
 
@@ -422,8 +423,26 @@ a MIDI controller (plan of 2026-12-22; `docs/plugins/jayswah.md`, charts `docume
 | 4 | `JaysWahPedal` with unit tests | done |
 | 5 | Blueprint and host tests | done |
 | 6 | Listening build on the Dwarf: the author's listening (tone of the five types, default sweep and CV range) | installed; listening open |
-| 7 | Device test (`test_jayswah.py`: CV from Jays Comp, a CC by MIDI learn) and performance (2.1 points) | done |
+| 7 | Device test (`test_jayswah.py`: CV from lab, a CC by MIDI learn) and performance (2.1 points) | done |
 | 8 | Documentation and definition of done | done except the listening |
+
+### Lab
+
+A test and utility plugin that generates, transforms and measures audio, CV and MIDI, set up by a Lua script
+(plan of 2026-12-22). The script describes a graph when it loads and C++ runs it on every sample; the graph core is
+taken over from AbacDsp.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Device tests: `TEST_HELPERS` names every plugin a test loads (midiscript, siggen, jaystwincab), checked by `tools/test_jp.py` | done |
+| 2 | The graph core in `dsp/Graph/`, after AbacDsp's but without feedback cycles, edge gains and macros, with tests | done |
+| 3 | Nodes, ported and new; explore program and charts in `documentation/Lab/` | done |
+| 4 | Script bindings (`LabScript.h`), a load-finished hook in `scripting/ScriptHost.h` | done |
+| 5 | `LabPedal`, blueprint, a face that grows with its jacks, host tests | done |
+| 6 | MIDI hooks and commands as in MIDI Script | done |
+| 7 | Factory scripts, examples, `AGENTS.md`, lua-editor | done |
+| 8 | Device test (`test_lab.py`) and performance (3.9 points with Thru, 5.9 with Tones); `cvbench.py` takes lab as the CV source | done |
+| 9 | Documentation and definition of done | done |
 
 ## Next
 

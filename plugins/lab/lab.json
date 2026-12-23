@@ -1,0 +1,64 @@
+{
+  "name": "lab",
+  "displayname": "JP Lab",
+  "plugintype": "UtilityPlugin",
+  "color": "Synth",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Test and utility plugin: audio, CV and MIDI generated, changed and measured by a Lua script",
+  "description": [
+    "Test plugin of jaypacks-dwarf-dsp: two audio inputs and outputs, two CV inputs, four CV outputs, MIDI in and out, set up by a Lua script (docs/plugins/lab.md).",
+    "A script wires nodes into a graph when it loads: sources (constants, timelines, oscillators, noise, notes and controllers of the MIDI input), changes (maths, maps, slew, envelope, gate) and outputs (audio, CV, MIDI, readings). The graph then runs on every sample; hooks can react to MIDI and to the clock.",
+    "The Script menu selects one of the plugin's scripts (Thru, Voltages, Tones, MIDI to CV, CV to MIDI, Envelope) or one of your own, user-1.lua to user-8.lua in the scripts folder of the device (/data/jaypacks/scripts/lab/), which the plugin reloads when the file changes. API.md in the bundle's scripts folder describes everything a script can do.",
+    "X and Y are two knobs whose meaning the script decides. A new value of Restart starts timelines, oscillators, noise and readings again. Latency is the time a hook gets before what it sends leaves. Script status shows how it went (1 ok); the file <name>.log in the scripts folder says why a script was rejected."
+  ],
+  "midi-in": true,
+  "midi-out": true,
+  "worker": true,
+  "audio-ports-in": [
+    {"name": "In 1", "symbol": "in1"},
+    {"name": "In 2", "symbol": "in2"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out 1", "symbol": "out1"},
+    {"name": "Out 2", "symbol": "out2"}
+  ],
+  "cv-ports-in": [
+    {"name": "CV In 1", "symbol": "cvin1", "minimum": -10, "maximum": 10},
+    {"name": "CV In 2", "symbol": "cvin2", "minimum": -10, "maximum": 10}
+  ],
+  "cv-ports-out": [
+    {"name": "CV 1", "symbol": "cv1", "minimum": -10, "maximum": 10},
+    {"name": "CV 2", "symbol": "cv2", "minimum": -10, "maximum": 10},
+    {"name": "CV 3", "symbol": "cv3", "minimum": -10, "maximum": 10},
+    {"name": "CV 4", "symbol": "cv4", "minimum": -10, "maximum": 10}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Script", "symbol": "script", "default": 0, "property": "enumeration",
+     "listitems": ["Thru", "Voltages", "Tones", "MIDI to CV", "CV to MIDI", "Envelope",
+                   "User 1", "User 2", "User 3", "User 4", "User 5", "User 6", "User 7", "User 8"]},
+    {"hasUI": 1, "display": "X", "symbol": "x", "default": 50, "minimum": 0, "maximum": 100},
+    {"hasUI": 1, "display": "Y", "symbol": "y", "default": 50, "minimum": 0, "maximum": 100},
+    {"hasUI": 0, "display": "Restart", "symbol": "restart", "default": 0, "minimum": 0, "maximum": 16777215, "property": "integer"},
+    {"hasUI": 0, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 20, "maximum": 300,
+     "unit": "bpm", "designation": "beatsPerMinute"},
+    {"hasUI": 0, "display": "Latency", "symbol": "latency", "default": 12, "minimum": 0, "maximum": 50, "unit": "ms"}
+  ],
+  "ports-control-out": [
+    {"display": "Script status", "symbol": "scriptStatus", "minimum": 0, "maximum": 6, "property": "integer"},
+    {"display": "Restart id", "symbol": "restartId", "minimum": 0, "maximum": 16777215, "property": "integer"},
+    {"display": "Read 1", "symbol": "read1", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 2", "symbol": "read2", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 3", "symbol": "read3", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 4", "symbol": "read4", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 5", "symbol": "read5", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 6", "symbol": "read6", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 7", "symbol": "read7", "minimum": -100000, "maximum": 100000},
+    {"display": "Read 8", "symbol": "read8", "minimum": -100000, "maximum": 100000}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::LabPedal",
+    "INCLUDE": "plugins/lab/LabPedal.h"
+  }
+}

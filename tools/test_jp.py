@@ -1,6 +1,7 @@
 """Unit tests for the checks of jp.py (run by ctest as tools.unittest, or with
 python3 -m unittest discover -s tools)."""
 
+import ast
 import os
 import sys
 import tempfile
@@ -86,6 +87,72 @@ class ScriptPathTest(unittest.TestCase):
             bad = Path(tmp) / "bad.lua"
             bad.write_bytes("x = 1 -- caf\u00e9\n".encode("utf-8"))
             self.assertEqual(jp.cmd_push_script("morphexsynth", "user-1", str(bad)), 1)
+
+
+class DeviceTestHelpersTest(unittest.TestCase):
+    """test-device deploys siggen, meter, TEST_HELPERS and the plugin: a test loading another one fails on a Dwarf
+    that does not have it yet."""
+
+    def test_every_plugin_a_device_test_names_is_deployed_for_it(self):
+        plugins = {path.name for path in (jp.REPO_DIR / "plugins").iterdir() if path.is_dir()}
+        folder = jp.REPO_DIR / "tools" / "device_tests"
+        checked = 0
+        for script in sorted(folder.glob("test_*.py")):
+            name = script.stem[len("test_"):]
+            if name not in plugins:
+                continue
+            deployed = {"siggen", "meter", name, *jp.TEST_HELPERS.get(name, [])}
+            with self.subTest(script=script.name):
+                self.assertEqual(sorted(named_plugins(script, plugins) - deployed), [])
+            checked += 1
+        self.assertGreater(checked, 20)
+
+
+def named_plugins(script, plugins):
+    """The plugin names in string literals of a device test and of the definitions it uses from the modules beside
+    it (module.name or "from module import name"), followed through those modules."""
+
+    def tree(source):
+        return ast.parse(source.read_text(encoding="utf-8"))
+
+    def siblings(module_tree):
+        imported = [alias.name for node in module_tree.body if isinstance(node, ast.Import) for alias in node.names]
+        return {name for name in imported if (script.parent / f"{name}.py").exists()}
+
+    def definitions(module_tree):
+        found = {}
+        for node in module_tree.body:
+            if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+                found[node.name] = node
+            elif isinstance(node, ast.Assign):
+                found.update({t.id: node for t in node.targets if isinstance(t, ast.Name)})
+        return found
+
+    names, seen = set(), set()
+    waiting = [(script, tree(script))]
+    while waiting:
+        source, node = waiting.pop()
+        module_tree = tree(source)
+        modules, local = siblings(module_tree), definitions(module_tree)
+        borrowed = {alias.asname or alias.name: (script.parent / f"{n.module}.py", alias.name)
+                    for n in module_tree.body if isinstance(n, ast.ImportFrom) and n.module
+                    and (script.parent / f"{n.module}.py").exists() for alias in n.names}
+        for child in ast.walk(node):
+            wanted = None
+            if isinstance(child, ast.Constant) and child.value in plugins:
+                names.add(child.value)
+            elif isinstance(child, ast.Attribute) and isinstance(child.value, ast.Name) and child.value.id in modules:
+                wanted = (script.parent / f"{child.value.id}.py", child.attr)
+            elif isinstance(child, ast.Name) and child.id in local:
+                wanted = (source, child.id)
+            elif isinstance(child, ast.Name) and child.id in borrowed:
+                wanted = borrowed[child.id]
+            if wanted and wanted not in seen:
+                seen.add(wanted)
+                found = definitions(tree(wanted[0])).get(wanted[1])
+                if found is not None:
+                    waiting.append((wanted[0], found))
+    return names
 
 
 if __name__ == "__main__":

@@ -1,5 +1,5 @@
 """Shared bench of the device tests of the plugins with a CV input (test_jaysvca.py, test_jayswah.py): the twin split
-bench with a CV source (a second siggen "driver" into Jays Comp "comp", whose CV output feeds the plugin), recordings
+bench with a CV source (a lab "source" with its Voltages script, whose CV outputs feed the plugin), recordings
 of the plugin's inputs, CV and outputs on the device, and the same made from the recorded inputs by the pedal on the
 Mac (<plugin>_expected). Standard library only.
 """
@@ -12,45 +12,53 @@ import time
 import devicetest
 import rotor
 import twinsplit
-from devicetest import REPO_DIR, SCRATCH, SINE, URI_BASE, modui
+from devicetest import REPO_DIR, SCRATCH, URI_BASE, modui
 
 # the recording starts in the middle of the signal, the pedal on the Mac at rest: after this time they agree
 SKIP = 72000
 RECORD_SECONDS = 3
 # mod-ui sends "stats <cpu> <xruns>" about once a second
 XRUN_WAIT = 1.5
-DRIVER = "driver"
-COMP = "comp"
+SOURCE = "source"
+# the source's outputs: a constant voltage (its X knob) and a ramp from 0 to 10 V that starts again every 4 s
+STEADY = "cv1"
+MOVING = "cv3"
+VOLTAGES_SCRIPT = 1
 
 
 class CvBench(twinsplit.Bench):
-    """cv_port: the plugin's CV input symbol; cv_output: the Jays Comp output that drives it."""
+    """cv_port: the plugin's CV input symbol."""
 
-    def __init__(self, plugin, inputs, outputs, cv_port, cv_output, audible):
+    def __init__(self, plugin, inputs, outputs, cv_port, audible):
         super().__init__(plugin, inputs, outputs, audible)
         self.cv_port = cv_port
-        self.cv_output = cv_output
+        self.cv_output = STEADY
 
-    def add_driver(self):
-        """The CV source: driver -> comp -> the plugin's CV input. Call once, after the cpu step."""
-        missing = devicetest.missing_plugins(["jayscomp"])
+    def add_source(self):
+        """The CV source: source -> the plugin's CV input. Call once, after the cpu step."""
+        missing = devicetest.missing_plugins(["lab"])
         if missing:
-            raise modui.DeviceError("jayscomp is not installed (tools/jp.py deploy jayscomp)")
-        modui.add_plugin(DRIVER, URI_BASE + "siggen", x=50, y=700)
-        modui.add_plugin(COMP, URI_BASE + "jayscomp", x=200, y=500)
-        modui.connect(f"{DRIVER}/out", f"{COMP}/in")
+            raise modui.DeviceError("lab is not installed (tools/jp.py deploy lab)")
+        modui.add_plugin(SOURCE, URI_BASE + "lab", x=200, y=500)
+        self.graph.set(SOURCE, {"script": VOLTAGES_SCRIPT})
         self.connect_cv()
-        self.graph.reader.poll(1.0)
+        self.graph.reader.poll(2.0)
 
     def connect_cv(self):
-        modui.connect(f"{COMP}/{self.cv_output}", f"{self.plugin}/{self.cv_port}")
+        modui.connect(f"{SOURCE}/{self.cv_output}", f"{self.plugin}/{self.cv_port}")
 
     def disconnect_cv(self):
-        modui.disconnect(f"{COMP}/{self.cv_output}", f"{self.plugin}/{self.cv_port}")
+        modui.disconnect(f"{SOURCE}/{self.cv_output}", f"{self.plugin}/{self.cv_port}")
 
-    def drive(self, level_db, waveform=SINE, frequency=200):
-        """What the CV source hears: its level sets the voltage."""
-        self.graph.set(DRIVER, {"waveform": waveform, "frequency": frequency, "level": level_db, "on": 1})
+    def move_cv(self, moving):
+        """The CV from the ramp (True) or from the steady voltage."""
+        self.disconnect_cv()
+        self.cv_output = MOVING if moving else STEADY
+        self.connect_cv()
+
+    def drive(self, volts):
+        """The steady voltage."""
+        self.graph.set(SOURCE, {"x": 10.0 * volts})
 
     def xruns(self):
         """The device's xrun count, from a stats message that arrives now."""

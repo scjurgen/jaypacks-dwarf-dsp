@@ -28,6 +28,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Dynamics/Compressor.h`, `plugins/jayscomp/JaysCompPedal.h` (with `dsp/Filters/Biquad.h`, `dsp/Parameters/ParameterSmoothing.h`) | `JaysComp/JaysCompExplore.cpp` | `JaysCompExplore` |
 | `dsp/Numbers/ThreePointCurve.h`, `plugins/jaysvca/JaysVcaPedal.h`, `plugins/jayscomp/JaysCompPedal.h` | `JaysVca/JaysVcaExplore.cpp` | `JaysVcaExplore` |
 | `dsp/Numbers/Taper.h`, `dsp/Filters/PoleMixingBandpassFilter.h` (with `PoleMixingFilter.h`, `PoleMixingCorrections.h`), `dsp/Numbers/Random.h`, `plugins/jayswah/JaysWahPedal.h`, `plugins/jayscomp/JaysCompPedal.h` | `JaysWah/JaysWahExplore.cpp` | `JaysWahExplore` |
+| `dsp/Graph/` (`GraphCompiler.h`, `Nodes/StandardNodes.h`, with `dsp/Generators/SynthLfo.h`, `dsp/Analysis/EnvelopeFollower.h`, `dsp/Numbers/Random.h`) | `Lab/LabExplore.cpp` | `LabExplore` |
 | `dsp/Analysis/SilenceGate.h`, `plugins/jaysbman/JaysBmanPedal.h`, `plugins/eigenghost/EigenghostPedal.h` (on `plugins/ghostparts/GhostReverb.h`), `dsp/Numbers/Random.h` | `SilenceGate/SilenceGateExplore.cpp` | `SilenceGateExplore` |
 | `dsp/Wavetables/WaveTableBank.h`, `WaveTableOscillator.h` | `Wavetables/WavetablesExplore.cpp` | `WavetablesExplore` |
 | `dsp/Delays/MultiTapDelay.h` (also `clear()`), `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, `dsp/Wavetables/BankCarrierSource.h` and `WaveTableBank.h` (also in the Dissanova and Wavetables rows), `plugins/chronochroma/ChronochromaPedal.h` (also `midi()`) | `Chronochroma/ChronochromaExplore.cpp` | `ChronochromaExplore` |

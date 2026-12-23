@@ -108,7 +108,7 @@ the CV ends, bad CV values, silence at -60 dB, Smooth, no step when knobs jump, 
 `tests/unit/Numbers/ThreePointCurve_test.cpp`, `tests/host/JaysVca_test.cpp` (through the binary: port order, TTL
 defaults, the binary equals the pedal, the CV input) and the generic host tests. On the device
 `tools/jp.py test-device jaysvca` (`jaysvca_expected`: bypass and no cable exact; inputs, CV and outputs recorded and
-rebuilt on the Mac within -124 dB; -3 dB per volt at the defaults; knob jumps, extremes, addressing, xruns).
+rebuilt on the Mac within -140 dB; -3 dB per volt at the defaults; knob jumps, extremes, addressing, xruns).
 
 ## Sources
 

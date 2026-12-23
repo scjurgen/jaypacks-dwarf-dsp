@@ -1,6 +1,6 @@
 # Test plugins and device measurements
 
-Three plugins let a script on the Mac test a plugin on the Dwarf without recording audio:
+Three measuring plugins let a script on the Mac test a plugin on the Dwarf without recording audio:
 the script sets ports through the mod-ui websocket and reads results from control output
 ports. The plugins measure in place on the device with the same
 analysis code the Mac tests use (`dsp/Analysis/`).
@@ -10,6 +10,10 @@ analysis code the Mac tests use (`dsp/Analysis/`).
 | probe | `jaypacks-probe.lv2` | Smallest plugin with control outputs: echo of an input, audio time, and counters of the MIDI messages it receives, passes them on to its MIDI output and sends every note on through the host's worker thread and back; checks SysEx against a test format, passes it on and sends bursts of test messages. Checks the readback path, the MIDI path, SysEx and the worker | `docs/plugins/probe.md` |
 | siggen | `jaypacks-siggen.lv2` | Deterministic test signals; reports its start, progress, sweep end and off by SysEx and takes a restart command | `docs/plugins/siggen.md` |
 | meter | `jaypacks-meter.lv2` | Measures a signal against a reference in windows | `docs/plugins/meter.md` |
+
+A fourth one, lab (`jaypacks-lab.lv2`, `docs/plugins/lab.md`), is scripted: it is the source of control voltages and of
+MIDI made from them, and reads both back on its Read outputs. The tests of the plugins with a CV input use it
+(`cvbench.py`), and `test_lab.py` chains several instances.
 
 ## The readback path (measured on the device, 2026-10-15)
 

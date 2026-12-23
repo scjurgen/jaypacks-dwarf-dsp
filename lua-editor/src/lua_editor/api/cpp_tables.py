@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-NAMESPACE = re.compile(r"\b(?:script|jp)::")
+NAMESPACE = re.compile(r"\b(?:script|midi_script|jp)::")
 # inline constexpr std::array<Type, N> name{ ...  |  inline constexpr Type name{ ...
 DECLARATION = re.compile(r"inline constexpr\s+(?:std::array<\s*([\w:\s*]+?)\s*,\s*([^>]+)>|([\w:]+))\s+(\w+)\s*\{")
 KINDS = {"Number": "number", "Integer": "integer", "Flag": "flag", "Text": "text"}

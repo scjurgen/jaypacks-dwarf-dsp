@@ -34,10 +34,11 @@ set(JP_PLUGINS
     jayscomp
     jaysvca
     jayswah
+    lab
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
-set(JP_SCRIPTED_PLUGINS morphexsynth midiscript shipahoy dissanova particklelay)
+set(JP_SCRIPTED_PLUGINS morphexsynth midiscript shipahoy dissanova particklelay lab)
 
 find_package(Python3 3.6 REQUIRED COMPONENTS Interpreter)
 

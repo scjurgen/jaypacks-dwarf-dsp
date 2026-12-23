@@ -49,6 +49,8 @@ PLUGINS: dict[str, Plugin] = {
     "midiscript": Plugin("plugins/midiscript/MidiScript.h"),
     "shipahoy": Plugin("plugins/shipahoy/ShipAhoyScript.h"),
     "particklelay": Plugin("plugins/particklelay/ParticklelayScript.h"),
+    # its MIDI commands take the argument tables of MIDI Script
+    "lab": Plugin("plugins/lab/LabScript.h", ("plugins/midiscript/MidiScript.h",)),
 }
 
 

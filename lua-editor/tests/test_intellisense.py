@@ -188,7 +188,7 @@ def test_description_of_an_argument_and_of_a_library_member(morph: Intellisense,
 def test_description_of_a_text_field_mentions_the_names(morph: Intellisense) -> None:
     text = 'SetFilter({ type = "LP4" })'
     shown = morph.describe(text, text.index("type") + 1)
-    assert shown.startswith("SetFilter.type: string. filter type, default LP4") and "50 names" in shown
+    assert shown.startswith("SetFilter.type: string. filter type, default LP4") and "51 names" in shown
 
 
 def test_without_an_api_there_is_nothing_to_complete_but_lua() -> None:

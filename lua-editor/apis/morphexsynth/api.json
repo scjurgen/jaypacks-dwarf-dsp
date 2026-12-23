@@ -479,6 +479,9 @@
             },
             {
               "name": "Bell"
+            },
+            {
+              "name": "* 4 pole notch"
             }
           ]
         }
@@ -1412,7 +1415,7 @@
   "sources": [
     {
       "path": "dsp/Filters/PoleMixingFilter.h",
-      "sha256": "7354bcec76c1dd3673225b72c034d590e37750a0b8815dc712f3e5945a3ed709"
+      "sha256": "dbf5daef3056991168f35bba830f9e96408fd125c5191dc8e10d1c528ec8503d"
     },
     {
       "path": "dsp/Generators/SynthLfo.h",
@@ -1524,7 +1527,7 @@
     },
     {
       "path": "scripting/ScriptHost.h",
-      "sha256": "16dd3333179e88f637bb26a28e9e3f08262985253c23859c2dbf33bc8f1f5f86"
+      "sha256": "03df29531c89c69971ce5b66f4c4699a713ba80b0f35be83c5ec26df2b6a8ebe"
     },
     {
       "path": "scripting/Timers.h",
