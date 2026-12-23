@@ -145,13 +145,17 @@ from jsDelivr, so without a network it is unstyled. It shows whether the Dwarf m
 tests with their steps, checks, failed lines and tracebacks, and the CPU readings. The finish time is worked out again
 at every step: the rest of the running step, the test's remaining steps and the later tests, each with the median of
 its last three measured durations (a test that never ran: the median of the others, marked "guess"). Durations and
-readings are kept in `build-dwarf/scratch/test_history.json`, local to the machine. Ctrl-C or a kill writes STOPPED,
+readings are kept in `build-dwarf/scratch/test_history.json`, local to the machine (the CPU baselines are not, see
+below). Ctrl-C or a kill writes STOPPED,
 and so does the page when the run has been silent for 20 s. The scripts print what the page reads: `<prefix>: <step>
 ...` when a step starts, every check as it happens, and CPU through `Check.cpu()`.
 
-**CPU readings** never fail a test. The baseline is the median of the last five readings of the same test (measured the
-same way, unlike the figures of `tools/jp.py perf`); a reading more than 30 % and more than 1 point above it is marked
-on the page.
+**CPU readings** never fail a test. Their baselines are in `tools/device_tests/cpu_baselines.json`, one figure in
+points per reading, and part of the repository: the Dwarf's hardware does not change. They are measured the same way
+as the readings (unlike the figures of `tools/jp.py perf`). A run never changes one, it only adds the baseline of a
+reading that has none (seen in `git diff`); after a MOD OS update or a change to a plugin that moves its figure, edit
+the number. A reading more than 30 % and more than 1 point above its baseline is marked on the page; "highest seen"
+is over the readings kept on this machine.
 
 **Which part of a device test to run.** While developing, a test with steps runs only the named ones:
 the tests on the `twinsplit.py` bench and `test_morphexsynth.py` take `--steps`. A partial run on the bench adds the

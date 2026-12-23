@@ -48,7 +48,7 @@ loosened and the port lookup of the rotor tests fixed. Seven tests run again on 
 and the two others on a second run. `rotorhorn` had one xrun twice, probably from a recording: the rotor tests now
 allow for those, as the other recording tests do. `shipahoy` passed, but its check "X and Y reach the first script" is
 marginal: the level at X 5 and X 100 differed by 0.003 dB in one run (failed) and 0.2 dB in the next. Open: that check,
-and one full run with the status page.
+and one full run with the status page. CPU baselines are committed (`tools/device_tests/cpu_baselines.json`).
 
 ### Recorder
 

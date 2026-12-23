@@ -1,5 +1,5 @@
 """The status page of a device test run (tools/jp.py test-device): it reads the tests' output, keeps measured
-durations and CPU readings, estimates the finish time again at every step and writes the data that
+durations, compares CPU readings with their baselines, estimates the finish time again at every step and writes the data that
 tools/test_status.html shows (docs/testing.md, "Three levels").
 
 The output it reads, `<prefix>` being test_<name>:
@@ -25,10 +25,11 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 PAGE = "test_status.html"
 DATA = "test_status_data.js"
 HISTORY = "test_history.json"
-# estimates use the last measured durations, the CPU baseline the last readings before this one
+# committed: the Dwarf's hardware does not change, so the CPU baselines belong to the project
+BASELINES = Path(__file__).resolve().parent / "device_tests" / "cpu_baselines.json"
+# estimates use the last measured durations; the readings kept show the highest seen
 DURATIONS_KEPT = 3
 CPU_KEPT = 20
-CPU_BASELINE = 5
 # a reading is marked when it is above the baseline by both
 CPU_ABOVE_FACTOR = 1.3
 CPU_ABOVE_POINTS = 1.0
@@ -52,25 +53,43 @@ def without_home(text):
     return text.replace(f"{REPO_DIR}{os.sep}", "").replace(str(Path.home()), "~")
 
 
-class History:
-    """Measured durations (tests and their steps) and CPU readings, kept in one JSON file."""
+def read_json(path, empty):
+    """The object in the file `path`; `empty` without a path or a file, or (with a message) if it is not readable."""
+    if path and path.exists():
+        try:
+            return json.loads(path.read_text())
+        except (OSError, ValueError):
+            print(f"{path}: not readable")
+    return empty
 
-    def __init__(self, path=None):
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, indent=1, sort_keys=True) + "\n")
+    os.replace(temporary, path)
+
+
+class History:
+    """Measured durations (tests and their steps) and CPU readings, in a JSON file of this machine; the CPU
+    baselines in a second one, which belongs to the project. A baseline is never changed here, only added where a
+    reading has none."""
+
+    def __init__(self, path=None, baselines=None):
         self.path = Path(path) if path else None
         self.data = {"tests": {}, "steps": {}, "order": {}, "cpu": {}}
-        if self.path and self.path.exists():
-            try:
-                self.data.update(json.loads(self.path.read_text()))
-            except (OSError, ValueError):
-                print(f"{self.path}: not readable, starting a new history")
+        self.data.update(read_json(self.path, {}))
+        self.baselines_path = Path(baselines) if baselines else None
+        self.baselines = read_json(self.baselines_path, {})
+        self.added = {}
 
     def save(self):
-        if not self.path:
-            return
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.path.with_suffix(".tmp")
-        temporary.write_text(json.dumps(self.data, indent=1, sort_keys=True))
-        os.replace(temporary, self.path)
+        if self.path:
+            write_json(self.path, self.data)
+        if self.baselines_path and self.added:
+            # read again: a figure edited while the test ran stays
+            write_json(self.baselines_path, {**self.added, **read_json(self.baselines_path, {})})
+            self.added = {}
 
     def add_test(self, key, seconds):
         kept = self.data["tests"].setdefault(key, [])
@@ -102,12 +121,13 @@ class History:
         return statistics.median(medians) if medians else None
 
     def add_cpu(self, key, reading):
-        """Records a reading and returns (baseline, highest): the median of the readings before it and the highest
-        of all, baseline None for the first one."""
+        """Records a reading and returns (baseline, highest of this machine's readings). Without a baseline the
+        reading becomes it and None is returned: there was nothing to compare with."""
         kept = self.data["cpu"].setdefault(key, [])
-        before = kept[-CPU_BASELINE:]
-        baseline = statistics.median(before) if before else None
         kept[:] = [*kept, round(reading, 2)][-CPU_KEPT:]
+        baseline = self.baselines.get(key)
+        if baseline is None:
+            self.baselines[key] = self.added[key] = round(reading, 1)
         return baseline, max(kept)
 
 
@@ -155,13 +175,13 @@ class Status:
     nothing is written (tests). only: the steps asked for of a partial run, which keeps no durations of whole
     tests."""
 
-    def __init__(self, directory, level, title, names, only=None, clock=time.time):
+    def __init__(self, directory, level, title, names, only=None, clock=time.time, baselines=BASELINES):
         self.directory = Path(directory) if directory else None
         self.level = level
         self.title = title
         self.partial = only is not None
         self.clock = clock
-        self.history = History(self.directory / HISTORY if self.directory else None)
+        self.history = (History(self.directory / HISTORY, baselines) if self.directory else History())
         prefix = "smoke:" if level == "smoke test" else ""
         self.tests = [Test("install", f"install:{level}", setup=True)]
         self.tests += [Test(name, prefix + name) for name in names]

@@ -159,7 +159,7 @@ class TestStatusTest(unittest.TestCase):
         self.now = 1000.0
 
     def status(self, names, level="full run", directory=None, only=None):
-        return test_status.Status(directory, level, "t", names, only=only, clock=lambda: self.now)
+        return test_status.Status(directory, level, "t", names, only=only, clock=lambda: self.now, baselines=None)
 
     def run_test(self, status, name, lines, code=0):
         """lines: (seconds that pass first, output line)."""
@@ -229,12 +229,23 @@ class TestStatusTest(unittest.TestCase):
         self.assertIn('  File "~/lib/y.py", line 2', test["traceback"])
         self.assertIsNone(status.history.test_seconds("a"))
 
-    def test_the_cpu_baseline_is_the_median_of_the_readings_before(self):
-        history = test_status.History()
-        self.assertEqual(history.add_cpu("a/a", 2.0), (None, 2.0))
-        for reading in (4.0, 3.0):
-            history.add_cpu("a/a", reading)
-        self.assertEqual(history.add_cpu("a/a", 9.0), (3.0, 9.0))
+    def test_a_cpu_baseline_is_kept_and_a_missing_one_added(self):
+        if SCRATCH:
+            Path(SCRATCH).mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=SCRATCH) as tmp:
+            baselines = Path(tmp) / "baselines.json"
+            baselines.write_text('{"a/a": 3.0}')
+            history = test_status.History(None, baselines)
+            self.assertEqual(history.add_cpu("a/a", 9.0), (3.0, 9.0))
+            self.assertEqual(history.add_cpu("a/a", 2.0), (3.0, 9.0))
+            history.save()
+            self.assertEqual(baselines.read_text(), '{"a/a": 3.0}')  # nothing added: not rewritten
+            self.assertEqual(history.add_cpu("b/b", 4.26), (None, 4.26))
+            self.assertEqual(history.add_cpu("b/b", 5.0), (4.3, 5.0))
+            history.save()
+            self.assertEqual(json.loads(baselines.read_text()), {"a/a": 3.0, "b/b": 4.3})
+
+    def test_a_reading_well_above_its_baseline_is_marked(self):
         self.assertTrue(test_status.above_baseline(9.0, 3.0))
         self.assertFalse(test_status.above_baseline(3.8, 3.0))  # less than 30 %
         self.assertFalse(test_status.above_baseline(1.0, 0.5))  # less than a point
