@@ -23,7 +23,10 @@ flowchart TB
 
 - **One circuit, not filters around a shaper.** The networks of resistors and capacitors are solved by nodal analysis
   with the trapezoidal rule (`dsp/Circuit/`), the pair of germanium diodes inside their network at every sample, the
-  three op-amps as ideal ones that stop at their supply limits (`JaysDriveCircuit.h`).
+  three op-amps as ideal ones that stop at their supply limits (`JaysDriveCircuit.h`). The diodes are solved by
+  Newton's method with a table for `exp` and fewer steps. That costs less than half of solving them with the math
+  library's `exp` to the last digit, and on guitar the two outputs differ by 128 dB less than the signal
+  (`documentation/JaysDrive/`, "Diode solve variants").
 - **Gain** is a double pot. One half raises the gain of the stage in front of the diodes, the other takes the clean
   signal of the second path out of the sum. At Gain 0 the pedal is nearly flat and clean, at Gain 10 the diodes do the
   work. A part of the guitar always passes clean.
@@ -33,8 +36,8 @@ flowchart TB
   stage reaches that limit with a hot signal at low Gain and much Treble.
 - **Oversampling.** The part between the buffer and the summing amplifier runs at four times the host's rate, between
   two half-band interpolators and two decimators. At twice the rate the worst alias of a note up to 1.3 kHz at full
-  Gain would be -46 dB under the fundamental instead of -72 dB (0.2 V), for 17 points of DSP load on the Dwarf instead
-  of 29. **Latency** is 35 samples (0.73 ms at 48 kHz), not reported to the host.
+  Gain would be -46 dB under the fundamental instead of -72 dB (0.2 V). The price is that
+  this part runs twice as often. **Latency** is 35 samples (0.73 ms at 48 kHz), not reported to the host.
 - **Smoothing.** The pot positions follow over 20 ms; the circuit is solved again every 4 samples while one moves.
 
 ## Controls
@@ -74,12 +77,12 @@ circuit. Charts: `documentation/JaysDrive/`.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 28.8 | 28.5 to 28.9 |
-| silent input, defaults | 0.7 | 0.3 to 0.8 |
+| defaults | 18.9 | 18.7 to 19.2 |
+| silent input, defaults | 0.7 | 0.5 to 0.9 |
 
-Memory: the plugin allocates 5.3 kB when it is created (at 48 kHz, peak 5.3 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 42 kB. Xruns while processing: 0.
+Memory: the plugin allocates 5.4 kB when it is created (at 48 kHz, peak 5.4 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 42 kB. Xruns while processing: 0.
 
-Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit 42f8704+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit 6d02ce9+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Limits

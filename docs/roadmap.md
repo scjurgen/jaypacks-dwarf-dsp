@@ -34,7 +34,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
 | Jays Drive | jaysdrive | steps 1 to 4 done (4x oversampling, measured; listening, level and device test open) | below |
-| Circuit efficiency | jaysdrive first | steps 1, 3 and 4 done (cost, diode solve variants, their effect on the sound) | below |
+| Circuit efficiency | jaysdrive first | the pedal takes C + E + F, 19 points instead of 29; `float` (step 2) open | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -479,8 +479,8 @@ passes full scale, left the pedal quiet, and so did 4.5 V: the author found it t
 with a hot input the pedal goes over, at most by 14 dB.
 
 Findings of step 4: the oversampling is 4x. At full Gain the worst alias of a note up to 1.3 kHz is -72 dB under the
-fundamental (0.2 V) against -46 dB at 2x, and the pedal costs 29 points of DSP load on the Dwarf against 17 as a 2x
-build. It follows the reference within 0.09 dB up to 8 kHz. A 1 V input with full Gain and Treble still aliases at
+fundamental (0.2 V) against -46 dB at 2x, and the pedal cost 29 points of DSP load on the Dwarf against 17 as a 2x
+build; with the diode solve of "Circuit efficiency" it takes 19. It follows the reference within 0.09 dB up to 8 kHz. A 1 V input with full Gain and Treble still aliases at
 -51 dB.
 
 ### Circuit efficiency
@@ -495,8 +495,8 @@ solve the diode pair. The author picks from the measured cost and error. Tubes a
 | 3 | Diode solve variants: a cheaper `exp`, a table, no iteration (Wright omega), fewer steps | done |
 | 2 | `float` or `double` as a template parameter, double unchanged bit for bit (after step 3, the author, 2026-12-23) | open |
 | 4 | Quality of the variants against today's pedal (`float` follows with step 2) | done for the variants |
-| 5 | Cost on the Dwarf; the author picks | open |
-| 6 | Apply the choice, documents, definition of done | open |
+| 5 | Cost on the Dwarf; the author picks | done: C + E + F (2026-12-23) |
+| 6 | Apply the choice, documents, definition of done | done |
 
 Findings of step 1: of the pedal's 804 us per 128 frames, the diode solve takes 468, and of those about 247 are
 `std::exp` and 91 `std::log1p`; the matrix arithmetic of all the networks together is about 140. So the math library calls, not
@@ -505,7 +505,8 @@ Findings of step 1: of the pedal's 804 us per 128 frames, the diode solve takes 
 Findings of step 3 (`documentation/JaysDrive/`, "Diode solve variants"): the solve alone takes 488 us today, 170
 without iteration (closed form, 3 uV from the root at the clipper's 950 ohm, useless at high resistance), 228 with a
 table `exp`, fewer steps and fewer divisions (any resistance, 0.2 uV; 119 on guitar-like notes, where the closed form
-takes 155). The pedal still uses today's.
+takes 155). The pedal takes the table `exp` with fewer steps and divisions (C + E + F, the author's choice): 500 us per
+128 frames instead of 804, 18.9 points of DSP load instead of 28.8, its output within -130 dB of the reference solve's.
 
 Findings of step 4 ("What the variants do to the sound"): on guitar recordings every variant stays at least 93 dB under
 today's output (closed form, a gain difference of 0.0002 dB) or 128 dB (the others); aliasing and harmonics are today's;

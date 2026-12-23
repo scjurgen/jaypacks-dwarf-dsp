@@ -74,7 +74,8 @@ one with a hot input go over.
 
 ![Small signal response of the pedal and its difference to the reference](jd_pedal_response.png)
 
-Over Gain and Treble the pedal at 48 kHz is within 0.01 dB of the reference up to 1 kHz, 0.06 dB up to 4 kHz, 0.09 dB up
+The gain is measured with an impulse and with its negative, half the difference, so that even distortion does not count
+as gain. Over Gain and Treble the pedal at 48 kHz is within 0.01 dB of the reference up to 1 kHz, 0.06 dB up to 4 kHz, 0.09 dB up
 to 8 kHz and 0.39 dB up to 16 kHz (there at full Gain). The left panels are the pedal's gain, the circuit's divided by
 2.1.
 
@@ -87,7 +88,8 @@ Gain, the hardest case) to -73 dB.
 
 ![Odd harmonics over Gain at 200 Hz and 1 kHz](jd_harmonics.png)
 
-The diodes are a symmetric pair, so only odd harmonics appear: the second is at least 166 dB under the fundamental. At
+The diodes are a symmetric pair, so only odd harmonics appear: the second is at least 155 dB under the fundamental (what
+is left of it comes from the table `exp`, "Diode solve variants"). At
 200 Hz the higher ones come in later along the Gain pot than at 1 kHz, the circuit having less gain for the lows.
 
 ## Oversampling: aliasing
@@ -116,8 +118,9 @@ This decided for 4x: at high Gain the guitar range gains 12 to 27 dB over 2x. Wi
 At full Gain, against the reference: without oversampling 1.6 dB low at 8 kHz and 8.5 dB at 16 kHz, at 2x 0.37 and
 1.6 dB, at 4x 0.09 and 0.39 dB.
 
-In this program 2x costs half as much as 4x and 1x a quarter. On the Dwarf the pedal takes 29 points of DSP load, and
-took 17 as a 2x build (`tools/jp.py perf`, 2026-12-23; the current figure is on the plugin page).
+In this program 2x costs half as much as 4x and 1x a quarter. On the Dwarf the pedal takes 19 points of DSP load
+(`tools/jp.py perf`, 2026-12-23; the current figure is on the plugin page); with the reference solve it took 29, and a
+2x build 17.
 
 ## Level
 
@@ -136,39 +139,36 @@ pedal; the program checks that its copy of the path gives the pedal's output. Si
 
 | Part | Noise, mid | Notes, mid | Noise, all 10 |
 |---|---|---|---|
-| **whole pedal** | **804** | **652** | **852** |
-| clipper | 587 | 447 | 611 |
-| - its diode solve | 468 | 346 | 493 |
-| -- of that `std::exp` | 247 | 174 | 283 |
-| -- of that `std::log1p` | 91 | 102 | 112 |
-| - its matrix arithmetic | 92 | 97 | 97 |
-| half-band filters | 43 | 43 | 45 |
-| input network | 16 | 16 | 17 |
-| gain stage | 18 | 18 | 23 |
+| **whole pedal** | **501** | **390** | **505** |
+| clipper | 324 | 217 | 321 |
+| - its diode solve | 217 | 112 | 213 |
+| - its matrix arithmetic | 92 | 93 | 93 |
+| half-band filters | 43 | 43 | 43 |
+| input network | 16 | 16 | 16 |
+| gain stage | 18 | 18 | 22 |
 | summing stage | 10 | 10 | 10 |
 | tone stage, output network, input buffer | 10 | 10 | 10 |
-| Newton steps per sample | 3.57 | 2.17 | 3.61 |
+| Newton steps per sample | 2.79 | 1.01 | 2.73 |
 
-The pedal costs 58 % of its time in the diode solve, and most of that in the two calls to the math library: one `exp`
-per Newton step (about 135 ns here) and one `log1p` per sample for the upper bound of the root. The "of that" rows are
-what one more such call costs in its place, so they are rough; replacing `log1p` saves less than its row ("Diode solve
-variants"). While a knob moves the circuit is solved again every 4 samples: 1139 us with Gain moving, 882 us with Output
-moving.
+The diode solve is 43 % of the pedal on a busy signal; with the reference solve the pedal took 804 us and the solve 468
+of them, mostly in `std::exp` and `std::log1p`. While a knob moves the circuit is solved again every 4 samples: 805 us
+with Gain moving, 571 us with Output moving.
 
 Everything timed is inlined (`__attribute__((flatten))`): without that the compiler left some calls out of line and not
-others as the file grew, and the same "today" solve read anywhere from 468 to 633 us.
+others as the file grew, and the same solve (the reference) read anywhere from 468 to 633 us.
 
 The same program writes the pedal's output for noise, notes and a sweep over five knob settings
 (`JaysDriveBench golden DIR`), the yardstick for changes of the arithmetic.
 
 ## Diode solve variants
 
-Ways to solve the diode pair that cost less than today's (Newton's method with `std::exp` and `std::log1p`), tried in
-`double`. The pedal still uses today's.
+The pedal solves its diodes with **C + E + F** (`jp::DriveDiodeSolve`): Newton's method with `exp` from a table, fewer
+steps and the pair's quotients worked out once. The reference it was measured against is Newton's method with `std::exp`
+and `std::log1p` until a step below 1 uV (`jp::DriveReferenceSolve`). All in `double`.
 
 | Name | What it is | Code |
 |---|---|---|
-| today | Newton's method, `std::exp`, the root's bound with `std::log1p` | `jp::DiodePort`, `jp::DiodePair` |
+| reference | Newton's method, `std::exp`, the root's bound with `std::log1p` | `jp::DiodePort`, `jp::DiodePair` |
 | cheap bound | only `log1p` replaced by `fastLog()` | `dsp/Numbers/FastExp.h` |
 | B | `exp` from the exponent bits and a degree 5 polynomial | `jp::PolynomialMath` |
 | C | `exp` from a table of 256 entries, interpolated | `jp::TableMath` |
@@ -183,47 +183,48 @@ block", median of three runs, 2026-12-23), and the largest distance from the roo
 
 | Variant | Noise, mid | Notes, mid | Noise, all 10 | Steps (noise, mid) | Error |
 |---|---|---|---|---|---|
-| today | 488 | 346 | 493 | 3.57 | 1e-11 |
-| cheap bound | 455 | 313 | 460 | 3.57 | 1e-11 |
-| B polynomial `exp` | 341 | 238 | 343 | 3.57 | 4e-9 |
-| C table `exp` | 296 | 209 | 298 | 3.57 | 4e-8 |
-| E wider stop step | 422 | 301 | 434 | 2.91 | 1e-7 |
-| E extrapolated start | 481 | 321 | 479 | 3.47 | 1e-11 |
-| E both | 414 | 229 | 406 | 2.79 | 1e-7 |
-| B + E | 286 | 158 | 282 | 2.79 | 1e-7 |
-| C + E | 251 | 142 | 247 | 2.79 | 2e-7 |
-| F fewer divisions | 466 | 324 | 470 | 3.57 | 1e-11 |
-| B + F | 323 | 219 | 326 | 3.57 | 4e-9 |
-| C + F | 273 | 186 | 274 | 3.57 | 4e-8 |
-| B + E + F | 268 | 137 | 264 | 2.79 | 1e-7 |
-| **C + E + F** | **228** | **119** | **225** | 2.79 | 2e-7 |
-| **D closed form** | **170** | **155** | **195** | none | 3e-6 |
+| reference | 469 | 332 | 471 | 3.57 | 1e-11 |
+| cheap bound | 439 | 303 | 441 | 3.57 | 1e-11 |
+| B polynomial `exp` | 329 | 229 | 330 | 3.57 | 4e-9 |
+| C table `exp` | 285 | 202 | 286 | 3.57 | 4e-8 |
+| E wider stop step | 406 | 289 | 412 | 2.91 | 1e-7 |
+| E extrapolated start | 464 | 308 | 459 | 3.47 | 1e-11 |
+| E both | 398 | 220 | 389 | 2.79 | 1e-7 |
+| B + E | 275 | 151 | 270 | 2.79 | 1e-7 |
+| C + E | 242 | 136 | 237 | 2.79 | 2e-7 |
+| F fewer divisions | 448 | 310 | 450 | 3.57 | 1e-11 |
+| B + F | 310 | 210 | 313 | 3.57 | 4e-9 |
+| C + F | 261 | 178 | 263 | 3.57 | 4e-8 |
+| B + E + F | 258 | 131 | 253 | 2.79 | 1e-7 |
+| **C + E + F, the pedal** | **219** | **115** | **216** | 2.79 | 2e-7 |
+| **D closed form** | **164** | **149** | **187** | none | 3e-6 |
 
 - D is the cheapest where the signal is busy, and its cost hardly depends on the signal or the knobs. Its error is that
   of leaving the blocking diode approximate: 3 uV at 950 ohm (99 dB under a clipped 0.3 V), but it grows with the port
   resistance and passes 1 mV near 20 kohm. It fits this clipper, not every diode circuit.
 - C + E + F is the cheapest that works at any resistance, and the cheapest of all on the notes, where the warm start
   leaves few steps. The table (C) beats the polynomial (B) on this processor.
-- F saves about 20 us whatever it goes with. A cheaper `exp` saves less than its own cost suggested (488 to 296 or
-  341 us): the rest of a Newton step, with its two remaining divisions, is what is left.
+- F saves about 20 us whatever it goes with. A cheaper `exp` saves less than its own cost suggested (469 to 285 or
+  329 us): the rest of a Newton step, with its two remaining divisions, is what is left.
 - The errors of F are those of the variant it goes with (the chart does not draw it).
-- The plugin built from these sources measures 28.8 points of DSP load (29.1 before these changes).
+- The pedal takes 18.9 points of DSP load on the Dwarf with C + E + F, and took 28.8 with the reference solve.
 
 ## What the variants do to the sound
 
 `JaysDriveQuality.cpp` runs the whole pedal with each variant in the clipper (`jp::BasicDriveClipper`) and subtracts
-today's output: guitar recordings (79 s, `documentation/Chronochroma/samples/`, `documentation/PeakPitch/samples/`),
-sines at three levels and a sweep, at four knob settings. With today's solve the program's chain is the pedal bit for
-bit. All in `double`, on the Mac; the errors on the Dwarf's build are those of the table above.
+the output of the reference solve: guitar recordings (79 s, `documentation/Chronochroma/samples/`,
+`documentation/PeakPitch/samples/`), sines at three levels and a sweep, at four knob settings. With the pedal's solve the
+program's chain is the pedal bit for bit. All in `double`, on the Mac; the errors on the Dwarf's build are those of the
+table above, and there the pedal's output is within -130 dB of what the reference solve gave.
 
-| Variant | Residual, guitar (dB under the output) | Peak residual (dBFS) | Response, 20 Hz to 20 kHz (dB) | Aliasing above today's (dB) |
+| Variant | Residual, guitar (dB under the output) | Peak residual (dBFS) | Response, 20 Hz to 20 kHz (dB) | Aliasing above the reference's (dB) |
 |---|---|---|---|---|
 | B polynomial `exp` | -140 | -112 | 0.00002 | 0.01 |
 | C table `exp` | -128 | -110 | 0.08 (see below) | 0.12 |
 | D closed form | -93 | -92 | 0.0005 | 0.06 |
 | E fewer steps | -128 | -110 | 0.000004 | 0.08 |
 | B + E + F | -128 | -110 | 0.00002 | 0.08 |
-| C + E + F | -128 | -110 | 0.08 (see below) | 0.18 |
+| C + E + F, the pedal | -128 | -110 | 0.08 (see below) | 0.18 |
 
 ![Residual over Gain on guitar recordings and over the input level](jd_quality_residual.png)
 
@@ -238,14 +239,14 @@ bit. All in `double`, on the Mac; the errors on the Dwarf's build are those of t
   is already 32 dB down, in an impulse of 1e-5; on a 1 kHz sine the residual rises from -135 dB at -40 dBFS to -98 dB at
   -80 dBFS. A table read with |x| and mirrored would not have it (not built).
 - Harmonics of 200 Hz and 1 kHz within 90 dB of the fundamental differ by at most 0.0007 dB (D), the others by less than
-  0.00001 dB. So the distance to the circuit's reference ("Waveforms", "The pedal against the reference") is today's for
-  every variant.
-- Aliasing and noise between the harmonics peak at -21 dB for today and every variant (1 V into Gain and Treble 10, a
-  10 kHz sine); point by point they are at most 0.18 dB above today's.
+  0.00001 dB. So the distance to the circuit's solution ("Waveforms", "The pedal against the reference") is the reference
+  solve's for every variant.
+- Aliasing and noise between the harmonics peak at -21 dB for the reference and every variant (1 V into Gain and Treble 10, a
+  10 kHz sine); point by point they are at most 0.18 dB above the reference's.
 - Ten minutes of guitar (a 10 s loop): the residual is the same at the end as at the start, and every variant's own
   output repeats exactly, so nothing drifts.
 - After signal, 60 s of silence: every output is below -240 dBFS at the end. On the way down the 32 bit output passes
-  through subnormal numbers for a few hundred samples, today's too.
+  through subnormal numbers for a few hundred samples, the reference's too.
 
 `float` is not part of this comparison: it does not exist yet.
 

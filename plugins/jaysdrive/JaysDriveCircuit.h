@@ -234,8 +234,9 @@ class DriveGainStage
     double m_h8{0.0};
 };
 
-/// How the clipper solves its diodes: the port, and the law made from the pair of JaysDriveValues.
-struct DriveDiodeSolve
+/// The math library's exp in Newton's method until a step below 1 uV: what the pedal's solve is measured against
+/// (tests and documentation/JaysDrive). A solve names the port, and the law made from the pair of JaysDriveValues.
+struct DriveReferenceSolve
 {
     using Port = DiodePort;
     using Law = DiodePair;
@@ -247,11 +248,30 @@ struct DriveDiodeSolve
 };
 
 /**
+ * @brief How the pedal solves its clipping diodes: Newton's method with exp from a table, fewer steps and the pair's
+ * quotients worked out once.
+ *
+ * On the Dwarf it costs less than half of DriveReferenceSolve. On guitar recordings the pedal's output stays 128 dB
+ * under the signal from the reference's; the table makes the pair a weak rectifier below 0.1 mV (98 dB under a signal
+ * at -80 dBFS). Numbers and the other ways tried: documentation/JaysDrive.
+ */
+struct DriveDiodeSolve
+{
+    using Port = BasicDiodePort<NewtonFewerSteps>;
+    using Law = PreparedDiodePair<TableMath>;
+
+    [[nodiscard]] static Law law(const DiodePair& pair) noexcept
+    {
+        return Law{BasicDiodePair<TableMath>{pair.forward, pair.backward}};
+    }
+};
+
+/**
  * @brief The second feed forward path and the clipper as one network, with the diode pair at its port: C11 and R15
  * tie the two together. Gives the currents through R17, R18 and R16 into the summing node.
  *
- * Solve names how the diodes are solved (DriveDiodeSolve); the measurements in documentation/JaysDrive put
- * others in its place.
+ * Solve names how the diodes are solved: DriveDiodeSolve in the pedal; tests and documentation/JaysDrive put others
+ * in its place.
  */
 template <typename Solve>
 class BasicDriveClipper
@@ -333,7 +353,7 @@ class BasicDriveClipper
 
     LinearNetwork<8, 10, 6, 2, 3> m_network;
     typename Solve::Port m_port;
-    typename Solve::Law m_law{Solve::law(DiodePair{})};
+    typename Solve::Law m_law{Solve::law(JaysDriveValues{}.diodes)};
     double m_pot{100e3};
 };
 

@@ -1,8 +1,8 @@
 // What the cheaper ways to solve the diode pair (documentation/JaysDrive, "Diode solve variants") do to the sound of
-// the whole pedal, against today's solve: null test on guitar recordings, sines and a sweep, over Gain and input
-// level, spectra, small signal response, harmonics, aliasing, ten minutes of signal and a long silence after it.
-// Writes documentation/Plot/PyConPlot.py text files and summary_quality.txt into the directory given as first
-// argument; the further arguments are WAV files of guitar (mono, 16 bit, 48 kHz).
+// the whole pedal, against the reference solve (jp::DriveReferenceSolve): null test on guitar recordings, sines and a
+// sweep, over Gain and input level, spectra, small signal response, harmonics, aliasing, ten minutes of signal and a
+// long silence after it. Writes documentation/Plot/PyConPlot.py text files and summary_quality.txt into the directory
+// given as first argument; the further arguments are WAV files of guitar (mono, 16 bit, 48 kHz).
 
 #include <algorithm>
 #include <array>
@@ -80,7 +80,7 @@ struct Variant
 
 struct LongRun
 {
-    double firstDb{0.0}; ///< residual in the second pass of the loop, against today's output
+    double firstDb{0.0}; ///< residual in the second pass of the loop, against the reference's output
     double lastDb{0.0};  ///< and in the last
     double drift{0.0};   ///< largest difference between the variant's second and last pass
 };
@@ -106,7 +106,7 @@ template <typename Solve>
 void longRun(const Signal& loop, const size_t loops, LongRun& result)
 {
     jpdocs::BasicChain<Solve> chain{4, {}};
-    jpdocs::BasicChain<jp::DriveDiodeSolve> today{4, {}};
+    jpdocs::BasicChain<jp::DriveReferenceSolve> exact{4, {}};
     Signal second(loop.size());
     for (size_t pass = 0; pass < loops; ++pass)
     {
@@ -115,7 +115,7 @@ void longRun(const Signal& loop, const size_t loops, LongRun& result)
         for (size_t n = 0; n < loop.size(); ++n)
         {
             const float y = chain.process(loop[n]);
-            const float a = today.process(loop[n]);
+            const float a = exact.process(loop[n]);
             residual += static_cast<double>(y - a) * (y - a);
             reference += static_cast<double>(a) * a;
             if (pass == 1)
@@ -149,7 +149,7 @@ const std::vector<Variant>& variants()
         variantOf<ClosedSolve>("D closed form"),
         variantOf<PairSolve<Fewer, jp::LibmMath>>("E fewer steps"),
         variantOf<PreparedSolve<Fewer, jp::PolynomialMath>>("B + E + F"),
-        variantOf<PreparedSolve<Fewer, jp::TableMath>>("C + E + F")};
+        variantOf<jp::DriveDiodeSolve>("C + E + F, the pedal")};
     return result;
 }
 
@@ -222,16 +222,16 @@ struct Residual
     double worstRmsDb{-300.0};
     double peakDb{-300.0};
 
-    void add(const Signal& y, const Signal& today)
+    void add(const Signal& y, const Signal& exact)
     {
         double residual = 0.0;
         double reference = 0.0;
         double peak = 0.0;
         for (size_t n = 0; n < y.size(); ++n)
         {
-            const double d = static_cast<double>(y[n]) - today[n];
+            const double d = static_cast<double>(y[n]) - exact[n];
             residual += d * d;
-            reference += static_cast<double>(today[n]) * today[n];
+            reference += static_cast<double>(exact[n]) * exact[n];
             peak = std::max(peak, std::abs(d));
         }
         worstRmsDb = std::max(worstRmsDb, relativeDb(residual, reference));
@@ -263,17 +263,17 @@ void nullTest(const std::vector<Signal>& recordings, std::ofstream& summary)
         for (const auto& [name, pots] : c_settings)
         {
             const std::vector<Signal>& inputs = *signals;
-            std::vector<Signal> today;
+            std::vector<Signal> exact;
             for (const Signal& x : inputs)
             {
-                today.push_back(render<jp::DriveDiodeSolve>(pots, x));
+                exact.push_back(render<jp::DriveReferenceSolve>(pots, x));
             }
             forEachVariant(
                 [&, &knobs = pots](const size_t v)
                 {
                     for (size_t i = 0; i < inputs.size(); ++i)
                     {
-                        results[v].add(variants()[v].render(knobs, inputs[i]), today[i]);
+                        results[v].add(variants()[v].render(knobs, inputs[i]), exact[i]);
                     }
                 });
         }
@@ -299,24 +299,24 @@ void gainAndLevelChart(const std::string& dir, const std::vector<Signal>& record
     for (int gain = 0; gain <= 10; ++gain)
     {
         const Pots pots{static_cast<float>(gain), 5, 5};
-        const Signal today = render<jp::DriveDiodeSolve>(pots, guitar);
+        const Signal exact = render<jp::DriveReferenceSolve>(pots, guitar);
         forEachVariant(
             [&](const size_t v)
             {
                 Residual r;
-                r.add(variants()[v].render(pots, guitar), today);
+                r.add(variants()[v].render(pots, guitar), exact);
                 overGain[v].emplace_back(gain, r.worstRmsDb);
             });
     }
     for (int level = -80; level <= 0; level += 4)
     {
         const Signal x = sine(1000.0, std::pow(10.0, level / 20.0), 24000);
-        const Signal today = render<jp::DriveDiodeSolve>({}, x);
+        const Signal exact = render<jp::DriveReferenceSolve>({}, x);
         forEachVariant(
             [&](const size_t v)
             {
                 Residual r;
-                r.add(variants()[v].render({}, x), today);
+                r.add(variants()[v].render({}, x), exact);
                 overLevel[v].emplace_back(level, r.worstRmsDb);
             });
     }
@@ -389,7 +389,7 @@ void spectrumChart(const std::string& dir)
                           Case{"200 Hz at 0.2 V, default knobs", 200.0, {5, 5, 5}}})
     {
         const Signal x = sine(binHz(c.hz), 0.2, 3 * c_fftSize);
-        const Signal today = render<jp::DriveDiodeSolve>(c.pots, x);
+        const Signal exact = render<jp::DriveReferenceSolve>(c.pots, x);
         std::vector<Curve> residuals(variants().size());
         forEachVariant(
             [&](const size_t v)
@@ -397,13 +397,13 @@ void spectrumChart(const std::string& dir)
                 Signal y = variants()[v].render(c.pots, x);
                 for (size_t n = 0; n < y.size(); ++n)
                 {
-                    y[n] -= today[n];
+                    y[n] -= exact[n];
                 }
                 residuals[v] = bands(spectrum(y));
             });
         plot(out, "Output and residual spectra, " + c.title, "frequency (Hz)", "dBFS",
              "logx=true hzticks=true miny=-240 maxy=40");
-        curve(out, "output, today", bands(spectrum(today)));
+        curve(out, "output, reference", bands(spectrum(exact)));
         for (size_t v = 0; v < variants().size(); ++v)
         {
             curve(out, variants()[v].name, residuals[v]);
@@ -418,7 +418,7 @@ std::vector<double> response(const Variant* variant, const Pots& pots)
     constexpr size_t size{131072};
     Signal x(size, 0.0f);
     x[0] = impulse;
-    const Signal y = variant != nullptr ? variant->render(pots, x) : render<jp::DriveDiodeSolve>(pots, x);
+    const Signal y = variant != nullptr ? variant->render(pots, x) : render<jp::DriveReferenceSolve>(pots, x);
     std::vector<Complex> a(y.begin(), y.end());
     fft(a);
     std::vector<double> result;
@@ -437,19 +437,19 @@ void responseAndHarmonics(std::ofstream& summary)
     std::vector<double> harmonicsOff(variants().size(), 0.0);
     for (const Pots& pots : {Pots{5, 5, 5}, Pots{10, 10, 10}})
     {
-        const auto today = response(nullptr, pots);
+        const auto exact = response(nullptr, pots);
         forEachVariant(
             [&](const size_t v)
             {
                 const auto y = response(&variants()[v], pots);
-                const double peak = *std::max_element(today.begin(), today.end());
+                const double peak = *std::max_element(exact.begin(), exact.end());
                 for (size_t i = 0; i < y.size(); ++i)
                 {
-                    if (std::abs(y[i] - today[i]) > off[v])
+                    if (std::abs(y[i] - exact[i]) > off[v])
                     {
-                        off[v] = std::abs(y[i] - today[i]);
+                        off[v] = std::abs(y[i] - exact[i]);
                         offHz[v] = 20.0 + static_cast<double>(i) * c_fs / 131072.0;
-                        offBelow[v] = peak - today[i];
+                        offBelow[v] = peak - exact[i];
                     }
                 }
             });
@@ -459,23 +459,23 @@ void responseAndHarmonics(std::ofstream& summary)
         const Pots pots{10, 5, 5};
         const size_t k = static_cast<size_t>(hz * c_fftSize / c_fs) | 1u;
         const Signal x = sine(binHz(hz), 0.2, 3 * c_fftSize);
-        const auto today = spectrum(render<jp::DriveDiodeSolve>(pots, x));
+        const auto exact = spectrum(render<jp::DriveReferenceSolve>(pots, x));
         forEachVariant(
             [&](const size_t v)
             {
                 const auto y = spectrum(variants()[v].render(pots, x));
                 for (size_t bin = k; bin < 15 * k && bin < y.size(); bin += k)
                 {
-                    if (today[bin] > today[k] - 90.0)
+                    if (exact[bin] > exact[k] - 90.0)
                     {
-                        harmonicsOff[v] = std::max(harmonicsOff[v], std::abs(y[bin] - today[bin]));
+                        harmonicsOff[v] = std::max(harmonicsOff[v], std::abs(y[bin] - exact[bin]));
                     }
                 }
             });
     }
     for (size_t v = 0; v < variants().size(); ++v)
     {
-        summary << "small signal response 20 Hz to 20 kHz, " << variants()[v].name << ": off today by at most "
+        summary << "small signal response 20 Hz to 20 kHz, " << variants()[v].name << ": off the reference by at most "
                 << off[v] << " dB (at " << offHz[v] << " Hz, where the response is " << offBelow[v]
                 << " dB under its peak); harmonics of 200 Hz and 1 kHz within 90 dB of the fundamental by at most "
                 << harmonicsOff[v] << " dB\n";
@@ -507,29 +507,29 @@ void aliasing(std::ofstream& summary)
     const std::vector<double> frequencies{110, 330, 880, 1319, 2500, 5000, 8000, 10000};
     std::vector<double> worst(variants().size(), -300.0);
     std::vector<double> more(variants().size(), -300.0);
-    double worstToday = -300.0;
+    double worstReference = -300.0;
     for (const auto& [pots, volts] : cases)
     {
         for (const double wanted : frequencies)
         {
             const size_t k = static_cast<size_t>(wanted * c_fftSize / c_fs) | 1u;
             const Signal x = sine(binHz(wanted), volts, 3 * c_fftSize);
-            const double today = aliasDb(render<jp::DriveDiodeSolve>(pots, x), k);
-            worstToday = std::max(worstToday, today);
+            const double exact = aliasDb(render<jp::DriveReferenceSolve>(pots, x), k);
+            worstReference = std::max(worstReference, exact);
             forEachVariant(
                 [&, &knobs = pots](const size_t v)
                 {
                     const double level = aliasDb(variants()[v].render(knobs, x), k);
                     worst[v] = std::max(worst[v], level);
-                    more[v] = std::max(more[v], level - today);
+                    more[v] = std::max(more[v], level - exact);
                 });
         }
     }
-    summary << "aliasing and noise between the harmonics, today: at most " << worstToday << " dB\n";
+    summary << "aliasing and noise between the harmonics, reference: at most " << worstReference << " dB\n";
     for (size_t v = 0; v < variants().size(); ++v)
     {
         summary << "aliasing and noise between the harmonics, " << variants()[v].name << ": at most " << worst[v]
-                << " dB, above today's at the same signal by at most " << more[v] << " dB\n";
+                << " dB, above the reference's at the same signal by at most " << more[v] << " dB\n";
     }
     summary << "\n";
 }
@@ -572,14 +572,14 @@ void silence(const std::vector<Signal>& recordings, std::ofstream& summary)
         summary << "silence after signal at all 10, " << name << ": the last of 60 s peaks at " << db(peak) << " dBFS, "
                 << subnormal << " subnormal samples\n";
     };
-    report("today", render<jp::DriveDiodeSolve>(pots, x));
+    report("reference", render<jp::DriveReferenceSolve>(pots, x));
     for (const Variant& variant : variants())
     {
         report(variant.name, variant.render(pots, x));
     }
 }
 
-/// The chain with today's solve must be the pedal.
+/// The chain with the pedal's solve must be the pedal.
 void check(const std::vector<Signal>& recordings, std::ofstream& summary)
 {
     const Signal& x = recordings.front();
@@ -594,7 +594,7 @@ void check(const std::vector<Signal>& recordings, std::ofstream& summary)
     {
         largest = std::max(largest, std::abs(chain[n] - y[n]));
     }
-    summary << "chain with today's solve against the pedal: largest difference " << largest << "\n\n";
+    summary << "chain with the pedal's solve against the pedal: largest difference " << largest << "\n\n";
 }
 }
 

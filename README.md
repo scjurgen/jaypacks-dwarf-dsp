@@ -467,7 +467,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jayschorus` | 0.1.0 | 2 % (defaults) | 16 kB | 14 kB |
 | `jayscomp` | 0.1.0 | 10 % (defaults) | 0.6 kB | 18 kB |
 | `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
-| `jaysdrive` | 0.1.0 | 29 % (defaults) | 5.3 kB | 42 kB |
+| `jaysdrive` | 0.1.0 | 19 % (defaults) | 5.4 kB | 42 kB |
 | `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystetrachoir` | 0.1.0 | 26 % (preset Four Voices) | 4774 kB | 98 kB |
 | `jaystwin` | 0.5.0 | 48 % (preset Bright clean) | 1106 kB | 110 kB |

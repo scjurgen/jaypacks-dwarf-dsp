@@ -158,29 +158,6 @@ struct ClipperParts
     }
 };
 
-/// A diode pair that computes one more exp, or one more log1p, each depending on the first: the difference in the
-/// solve's time is what one of them costs where it is.
-struct Twice
-{
-    jp::DiodePair pair;
-    bool logarithm{false};
-
-    void evaluate(const double v, double& current, double& conductance) const noexcept
-    {
-        pair.evaluate(v, current, conductance);
-        if (!logarithm)
-        {
-            current += 1e-30 * std::exp(v / pair.forward.emissionVolts + 1e-30 * current);
-        }
-    }
-
-    [[nodiscard]] double voltageBound(const double sign, const double amps) const noexcept
-    {
-        const double bound = pair.voltageBound(sign, amps);
-        return logarithm ? bound + 1e-30 * pair.voltageBound(sign, amps + 1e-30 * bound) : bound;
-    }
-};
-
 /// The blocks of the pedal at fixed knobs, and what each of them sees in one second of a signal.
 struct Recorded
 {
@@ -289,7 +266,8 @@ Recorded record(const Pots& pots, const std::vector<float>& x)
     Resampling resampling;
     const jp::JaysDriveValues values;
     ClipperParts parts{values, pots.gain / 10.0f};
-    jp::DiodePort port;
+    jp::DriveDiodeSolve::Port port;
+    const auto law = jp::DriveDiodeSolve::law(values.diodes);
     r.ohm = parts.network.portResistance();
     double largest = 0.0;
     std::array<double, Pedal::c_latencySamples> dry{};
@@ -311,7 +289,7 @@ Recorded record(const Pots& pots, const std::vector<float>& x)
                                    r.amplified.push_back(amplified);
                                    const std::array<double, 2> both{u, amplified};
                                    const double open = parts.network.openCircuitVolts(both);
-                                   const double diode = port.solve(values.diodes, open, r.ohm);
+                                   const double diode = port.solve(law, open, r.ohm);
                                    steps += port.iterations();
                                    std::array<double, 3> currents{};
                                    parts.network.process(both, diode, currents);
@@ -440,25 +418,18 @@ std::vector<Row> measure(const Recorded& r)
                                                        }
                                                        return sum;
                                                    })});
-    const auto solve = [&](const auto& law)
-    {
-        return time(
-            [&]
-            {
-                jp::DiodePort port;
-                double sum = 0.0;
-                for (const double open : r.openVolts)
-                {
-                    sum += port.solve(law, open, r.ohm);
-                }
-                return sum;
-            });
-    };
-    const double once = solve(values.diodes);
-    rows.push_back({"  its diode solve", once});
-    // one more call per Newton step, and one more per sample
-    rows.push_back({"    of it exp", (solve(Twice{values.diodes, false}) - once)});
-    rows.push_back({"    of it log1p", (solve(Twice{values.diodes, true}) - once)});
+    rows.push_back({"  its diode solve", time(
+                                             [&]
+                                             {
+                                                 jp::DriveDiodeSolve::Port port;
+                                                 const auto law = jp::DriveDiodeSolve::law(values.diodes);
+                                                 double sum = 0.0;
+                                                 for (const double open : r.openVolts)
+                                                 {
+                                                     sum += port.solve(law, open, r.ohm);
+                                                 }
+                                                 return sum;
+                                             })});
     rows.push_back({"summing stage", time(
                                          [&]
                                          {
@@ -583,29 +554,29 @@ Variant variant(const char* name, const Law& law, const Recorded& r, const std::
 
 std::vector<Variant> variants(const Recorded& r)
 {
-    const jp::DiodePair today = jp::JaysDriveValues{}.diodes;
-    const jp::BasicDiodePair<LibmCheapBound> cheapBound{today.forward, today.backward};
-    const jp::BasicDiodePair<jp::PolynomialMath> polynomial{today.forward, today.backward};
-    const jp::BasicDiodePair<jp::TableMath> table{today.forward, today.backward};
+    const jp::DiodePair reference = jp::JaysDriveValues{}.diodes;
+    const jp::BasicDiodePair<LibmCheapBound> cheapBound{reference.forward, reference.backward};
+    const jp::BasicDiodePair<jp::PolynomialMath> polynomial{reference.forward, reference.backward};
+    const jp::BasicDiodePair<jp::TableMath> table{reference.forward, reference.backward};
     const auto exact = roots(r);
-    const jp::PreparedDiodePair<jp::LibmMath> todayPrepared{today};
+    const jp::PreparedDiodePair<jp::LibmMath> referencePrepared{reference};
     const jp::PreparedDiodePair<jp::PolynomialMath> polynomialPrepared{polynomial};
     const jp::PreparedDiodePair<jp::TableMath> tablePrepared{table};
-    return {variant<jp::DiodePort>("today", today, r, exact),
+    return {variant<jp::DiodePort>("reference", reference, r, exact),
             variant<jp::DiodePort>("cheap bound only", cheapBound, r, exact),
             variant<jp::DiodePort>("B polynomial exp", polynomial, r, exact),
             variant<jp::DiodePort>("C table exp", table, r, exact),
-            variant<jp::DiodeClosedForm>("D closed form", today, r, exact),
-            variant<jp::BasicDiodePort<WideStop>>("E wider stop step", today, r, exact),
-            variant<jp::BasicDiodePort<Extrapolate>>("E extrapolated start", today, r, exact),
-            variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("E both", today, r, exact),
+            variant<jp::DiodeClosedForm>("D closed form", reference, r, exact),
+            variant<jp::BasicDiodePort<WideStop>>("E wider stop step", reference, r, exact),
+            variant<jp::BasicDiodePort<Extrapolate>>("E extrapolated start", reference, r, exact),
+            variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("E both", reference, r, exact),
             variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("B + E", polynomial, r, exact),
             variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("C + E", table, r, exact),
-            variant<jp::DiodePort>("F fewer divisions", todayPrepared, r, exact),
+            variant<jp::DiodePort>("F fewer divisions", referencePrepared, r, exact),
             variant<jp::DiodePort>("B + F", polynomialPrepared, r, exact),
             variant<jp::DiodePort>("C + F", tablePrepared, r, exact),
             variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("B + E + F", polynomialPrepared, r, exact),
-            variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("C + E + F", tablePrepared, r, exact)};
+            variant<jp::BasicDiodePort<jp::NewtonFewerSteps>>("C + E + F, the pedal", tablePrepared, r, exact)};
 }
 
 /// The pedal while one knob never settles: the circuit is solved again every Pedal::c_controlSamples samples.

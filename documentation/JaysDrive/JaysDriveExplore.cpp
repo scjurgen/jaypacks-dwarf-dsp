@@ -148,10 +148,21 @@ const Curve& curveOf(const Panels& panels, const std::string& panel, const std::
 /// response to a small impulse.
 Curve response(const size_t factor, const Pots& pots, const Curve& frequencies)
 {
+    // half the difference of the answers to an impulse and to its negative: the even distortion cancels (the pedal's
+    // table exp rectifies under 0.1 mV, which would otherwise read as 0.07 dB at 20 Hz)
     constexpr float impulse{1e-5f};
-    std::vector<float> x(static_cast<size_t>(3.0 * c_fs), 0.0f);
-    x[0] = impulse;
-    x = factor == 4 ? render(pots, x) : renderChain(factor, pots, x);
+    const auto answer = [&](const float height)
+    {
+        std::vector<float> x(static_cast<size_t>(3.0 * c_fs), 0.0f);
+        x[0] = height;
+        return factor == 4 ? render(pots, x) : renderChain(factor, pots, x);
+    };
+    std::vector<float> x = answer(impulse);
+    const std::vector<float> negative = answer(-impulse);
+    for (size_t n = 0; n < x.size(); ++n)
+    {
+        x[n] = 0.5f * (x[n] - negative[n]);
+    }
     Curve result;
     for (const auto& point : frequencies)
     {
@@ -546,11 +557,11 @@ struct Solve
     double (*error)(double low, double high, double ohm, int points);
 };
 
-template <typename Port, typename Math>
+template <typename Port, typename Math, typename Law = jp::BasicDiodePair<Math>>
 double errorOf(const double low, const double high, const double ohm, const int points)
 {
-    const jp::DiodePair today = jp::JaysDriveValues{}.diodes;
-    const jp::BasicDiodePair<Math> pair{today.forward, today.backward};
+    const jp::DiodePair diodes = jp::JaysDriveValues{}.diodes;
+    const Law pair{jp::BasicDiodePair<Math>{diodes.forward, diodes.backward}};
     return solveError<Port>(pair, low, high, ohm, points);
 }
 
@@ -558,12 +569,13 @@ void diodeSolveChart(const std::string& dir, std::ofstream& summary)
 {
     std::ofstream out(dir + "/jd_diode_solve.txt");
     using Fewer = jp::BasicDiodePort<jp::NewtonFewerSteps>;
-    const std::vector<Solve> solves{{"today", &errorOf<jp::DiodePort, jp::LibmMath>},
-                                    {"B polynomial exp", &errorOf<jp::DiodePort, jp::PolynomialMath>},
-                                    {"C table exp", &errorOf<jp::DiodePort, jp::TableMath>},
-                                    {"D closed form", &errorOf<jp::DiodeClosedForm, jp::LibmMath>},
-                                    {"B + E fewer steps", &errorOf<Fewer, jp::PolynomialMath>},
-                                    {"C + E fewer steps", &errorOf<Fewer, jp::TableMath>}};
+    const std::vector<Solve> solves{
+        {"reference", &errorOf<jp::DiodePort, jp::LibmMath>},
+        {"B polynomial exp", &errorOf<jp::DiodePort, jp::PolynomialMath>},
+        {"C table exp", &errorOf<jp::DiodePort, jp::TableMath>},
+        {"D closed form", &errorOf<jp::DiodeClosedForm, jp::LibmMath>},
+        {"B + E fewer steps", &errorOf<Fewer, jp::PolynomialMath>},
+        {"C + E + F, the pedal", &errorOf<Fewer, jp::TableMath, jp::PreparedDiodePair<jp::TableMath>>}};
     plot(out, "Diode solve at 950 ohm", "open circuit voltage (V)", "distance from the root (V)",
          "logx=true logy=true miny=1e-17 maxy=1e-2");
     constexpr double step{1.2589254117941673}; // ten points a decade

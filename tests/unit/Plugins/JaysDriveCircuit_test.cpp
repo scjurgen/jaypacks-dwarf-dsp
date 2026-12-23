@@ -169,4 +169,42 @@ TEST(JaysDriveCircuitTest, SummingAndToneStayWithinTheSupply)
     }
 }
 
+TEST(JaysDriveCircuitTest, ClipperKeepsToTheReferenceSolve)
+{
+    // notes and jumps, quiet to far into the diodes, over the Gain pot
+    const JaysDriveValues v;
+    for (const double position : {0.0, 0.5, 1.0})
+    {
+        DriveClipper sut;
+        BasicDriveClipper<DriveReferenceSolve> reference;
+        const auto prepare = [&](auto& clipper)
+        {
+            clipper.setValues(v);
+            clipper.setSampleRate(4.0 * 48000.0);
+            clipper.setGain(position);
+            clipper.update();
+        };
+        prepare(sut);
+        prepare(reference);
+        for (const double volts : {1e-4, 0.05, 1.0, 4.0})
+        {
+            double worst = 0.0;
+            double largest = 0.0;
+            for (int n = 0; n < 4000; ++n)
+            {
+                const double sine = volts * std::sin(2.0 * c_pi * 440.0 * n / c_rate);
+                const double jump = (n / 97) % 2 == 0 ? volts : -volts;
+                const double in = n < 3000 ? sine : jump;
+                const double expected = reference.process(in, 3.0 * in);
+                worst = std::max(worst, std::abs(sut.process(in, 3.0 * in) - expected));
+                largest = std::max(largest, std::abs(expected));
+            }
+            // below 0.1 mV the table's chords make the pair a weak rectifier: measured 1e-5 of the clipper's current,
+            // and 5e-5 at full Gain, where that current is smallest
+            const double allowed = volts < 1e-3 ? 1e-4 : 2e-6;
+            EXPECT_LT(worst, allowed * largest) << "position " << position << " volts " << volts;
+        }
+    }
+}
+
 }
