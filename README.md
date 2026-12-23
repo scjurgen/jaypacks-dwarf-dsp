@@ -204,6 +204,19 @@ Page: `docs/plugins/jaysbman.md`, charts: `documentation/JaysBman/`
 
 <br clear="left">
 
+### Jays Gate
+
+<a href="docs/plugins/jaysgate.md"><img src="docs/plugins/images/jaysgate.png" width="131" alt="jaysgate in mod-ui" align="left" hspace="12"></a>
+
+A mono noise gate with Threshold and Release, to go first behind the input. It opens in 1 ms, closes 6 dB below the
+threshold after at least 100 ms, gives digital silence when closed and adds no latency.
+
+Page: `docs/plugins/jaysgate.md`, charts: `documentation/JaysGate/`
+
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysgate`); listening is open.
+
+<br clear="left">
+
 ### Jays Comp
 
 <a href="docs/plugins/jayscomp.md"><img src="docs/plugins/images/jayscomp.png" width="156" alt="jayscomp in mod-ui" align="left" hspace="12"></a>
@@ -468,6 +481,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jayscomp` | 0.1.0 | 10 % (defaults) | 0.6 kB | 18 kB |
 | `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
 | `jaysdrive` | 0.1.0 | 19 % (defaults) | 5.4 kB | 42 kB |
+| `jaysgate` | 0.1.0 | 1 % (defaults) | 0.2 kB | 10 kB |
 | `jaysspringtank` | 0.2.0 | 27 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystetrachoir` | 0.1.0 | 26 % (preset Four Voices) | 4774 kB | 98 kB |
 | `jaystwin` | 0.5.0 | 43 % (defaults, three springs) | 1106 kB | 114 kB |
@@ -564,7 +578,7 @@ time is there from the start, planned from the measurement method and then corre
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysgate`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

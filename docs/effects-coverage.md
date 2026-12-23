@@ -77,7 +77,7 @@ are quoted there with their measurements.
 | Effect | Classic | Here | Deviation |
 |---|---|---|---|
 | Compressor | Threshold, ratio, attack, release, makeup | Jays Comp (`jayscomp`) for guitar: feed-forward with knee, auto gain, blend, detector low cut, side chain input, CV outputs of envelope and reduction. Also inside Jays Bman (`jaysbman`), in front of the amp | Jays Comp: 1 ms mean square detector (the pick is shaped by Attack), fixed auto gain. Jays Bman: 20 ms, for bass, so attack cannot be faster than the RMS stage. Both on `dsp/Dynamics/Compressor.h` |
-| Noise gate | Mutes below a threshold | Not covered as a plugin. Jays Chorus has an internal silence gate that stops processing after 0.1 s below -80 dBFS (a power saver, not an effect) | |
+| Noise gate | Mutes below a threshold, with attack, hold, release and often a range and a side chain | Jays Gate (`jaysgate`), mono: Threshold and Release; 1 ms attack, 100 ms hold, 6 dB hysteresis and full mute are fixed | No attack, hold or range knob, no side chain or key input |
 | Limiter, expander, sustainer | | Not covered | |
 | Slicer (extreme tremolo, rhythmic gate) | Gain steps through a sequenced on/off or level pattern at note values of the tempo, with attack/release smoothing, often with a pattern editor | Not covered. Nearest: Dissanova Gate script (one pulse per cycle, cycle length from a bar down to a 32nd, duty from half to a twentieth of the cycle, tempo-synced); Chronochroma taps with levels; MIDI Script can sequence notes | The gate has one pulse shape per cycle, not a per-step pattern, no per-step level, no smoothing time, and it is a ring-modulator carrier with the filters around it, so the input is also band-limited. See "Gaps" |
 | Volume pedal / boost | Gain | Level knobs on most plugins; Jays VCA (`jaysvca`), a stereo gain steered by a control voltage, for ducking and swells | A CV input, not a treadle |
@@ -117,7 +117,7 @@ The table above holds each row's reasoning. Here only the rows that are not cove
 3. **Flanger.** Not covered. Chorus delay without feedback is no flanger; the swept short comb with regeneration is
    missing.
 4. **Distortion and fuzz pedals.** One overdrive (Jays Drive); else only inside amp models.
-5. **Stand-alone noise gate, EQ.** The blocks exist (gate, biquads); no plugin of their own.
+5. **Stand-alone EQ.** The blocks exist (biquads); no plugin of its own.
 6. **Auto-pan, vibrato, frequency shifter, bit crusher, tuner, IR loader.** Not covered.
 
 Rows that are covered but differ from the classic form on purpose (Particklelay as a delay of particles, Ship Ahoy as a phaser with notch mixes, Jays Basement

@@ -36,6 +36,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Drive | jaysdrive | steps 1 to 4 done (4x oversampling, measured; listening, level and device test open) | below |
 | Circuit efficiency | jaysdrive first | done: the pedal takes C + E + F, 19 points instead of 29; `float` tried and dropped | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
+| Jays Gate | jaysgate | done; listening open | `plans/jays-gate.md` |
 
 ## Active plans
 
@@ -569,7 +570,7 @@ taken over from AbacDsp.
   milestone 8) and the DoD items (references).
 - More plugins; each gets its page with techniques, a performance measurement and, when it
   has a pedal face, a snapshot.
-- Effect coverage (`docs/effects-coverage.md`): the classic effects against the plugins. Uncovered, for the author to pick from: a slicer (asked for by the author, 2026-12-21), a flanger, drive pedals, a gate and EQ.
+- Effect coverage (`docs/effects-coverage.md`): the classic effects against the plugins. Uncovered, for the author to pick from: a slicer (asked for by the author, 2026-12-21), a flanger, drive pedals and EQ.
 - Morphexsynth round robin: instead of the same start phase for every note (step 2 above), the start phase of the oscillators
   could be spread in a controlled range, for example +-30 degrees, taking the voices in turn (or the notes of one pitch in
   turn), so that repeated notes of one pitch differ slightly and add up less coherently, the way a sampler's round robin does;

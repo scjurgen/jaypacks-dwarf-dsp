@@ -26,6 +26,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Filters/FenderToneStack.h` (with `RampedBiquad.h`, `Biquad.h`, `BilinearTransform.h`), `BassmanCabinet.h`, `BiquadCascade.h`, `dsp/NonLinear/AtanDrive.h` | `JaysBman/JaysBmanExplore.cpp` | `JaysBmanExplore` |
 | `dsp/Dynamics/Compressor.h`, `dsp/Analysis/EnvelopeFollower.h` (with `dsp/Filters/Biquad.h`) | `Compressor/CompressorExplore.cpp` | `CompressorExplore` |
 | `dsp/Dynamics/Compressor.h`, `plugins/jayscomp/JaysCompPedal.h` (with `dsp/Filters/Biquad.h`, `dsp/Parameters/ParameterSmoothing.h`) | `JaysComp/JaysCompExplore.cpp` | `JaysCompExplore` |
+| `dsp/Dynamics/NoiseGate.h`, `plugins/jaysgate/JaysGatePedal.h`, `dsp/Numbers/Random.h` | `JaysGate/JaysGateExplore.cpp` | `JaysGateExplore` |
 | `dsp/Numbers/ThreePointCurve.h`, `plugins/jaysvca/JaysVcaPedal.h`, `plugins/jayscomp/JaysCompPedal.h` | `JaysVca/JaysVcaExplore.cpp` | `JaysVcaExplore` |
 | `dsp/Numbers/Taper.h`, `dsp/Filters/PoleMixingBandpassFilter.h` (with `PoleMixingFilter.h`, `PoleMixingCorrections.h`), `dsp/Numbers/Random.h`, `plugins/jayswah/JaysWahPedal.h`, `plugins/jayscomp/JaysCompPedal.h` | `JaysWah/JaysWahExplore.cpp` | `JaysWahExplore` |
 | `dsp/Graph/` (`GraphCompiler.h`, `Nodes/StandardNodes.h`, with `dsp/Generators/SynthLfo.h`, `dsp/Analysis/EnvelopeFollower.h`, `dsp/Numbers/Random.h`) | `Lab/LabExplore.cpp` | `LabExplore` |

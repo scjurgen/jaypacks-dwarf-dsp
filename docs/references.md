@@ -92,6 +92,8 @@ All links answered HTTP 200 on 2026-10-14 (the step 14 and Jays Twin additions o
 | Pole-mixing filters (also the method behind the "* 4 pole notch" row of `dsp/Filters/PoleMixingFilter.h`, derived here: the 2 pole notch twice, (1 - 2 L + 2 L^2)^2 = 1 - 4 L + 8 L^2 - 8 L^3 + 4 L^4) | https://electricdruid.net/multimode-filters-part-2-pole-mixing-filters |
 | One-pole filter theory (J. O. Smith) | https://ccrma.stanford.edu/~jos/filters/One_Pole.html |
 | xoshiro256** and splitmix64 (Blackman, Vigna) | https://prng.di.unimi.it/ |
+| Noise gate (threshold, attack, hold, release, range, hysteresis: the terms behind `dsp/Dynamics/NoiseGate.h`; its times and the 6 dB of hysteresis are listening choices). HTTP 200 on 2026-12-23 | https://en.wikipedia.org/wiki/Noise_gate |
+| A. Bruzas, abGate (LV2 noise gate, `gate.cpp`: one threshold on the sample peak, linear attack and decay, hold reloaded by every sample above it): the gate Jays Gate is compared with; nothing ported. HTTP 200 on 2026-12-23. The source page had no archive snapshot; the archived project page is the second pair | https://github.com/antanasbruzas/abGate, https://abgate.sourceforge.io/, http://web.archive.org/web/20261011083542/https://abgate.sourceforge.io/ |
 | Pole-mixing (DIY) | https://expeditionelectronics.com/Diy/Polemixing |
 | Ornstein-Uhlenbeck process | https://en.wikipedia.org/wiki/Ornstein%E2%80%93Uhlenbeck_process |
 | FDN reverberation (J. O. Smith) | https://ccrma.stanford.edu/~jos/pasp/FDN_Reverberation.html |

@@ -1,0 +1,28 @@
+{
+  "name": "jaysgate",
+  "displayname": "Jays Gate",
+  "status": "alpha",
+  "plugintype": "GatePlugin",
+  "color": "Gate",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Mono noise gate with Threshold and Release",
+  "description": [
+    "Mutes the signal while it stays below Threshold. Put it first, behind the input, to silence hum and hiss between notes.",
+    "Threshold is the level a peak must exceed to open the gate. It closes 6 dB lower, so a note that fades does not stutter.",
+    "Release is the time the gain takes to fall by 60 dB after the gate has closed: long lets notes ring out, short cuts them off.",
+    "The gate opens in 1 ms, stays open for at least 100 ms, and gives digital silence when it is closed. It adds no latency."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Threshold", "symbol": "threshold", "default": -70, "minimum": -90, "maximum": -20, "unit": "db"},
+    {"hasUI": 1, "display": "Release", "symbol": "release", "default": 500, "minimum": 20, "maximum": 4000, "unit": "ms", "property": "logarithmic"}
+  ],
+  "CPP": {"CLASS_NAME": "jp::JaysGatePedal", "INCLUDE": "plugins/jaysgate/JaysGatePedal.h"}
+}

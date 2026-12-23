@@ -368,6 +368,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jaysgate's noise is far above every threshold, so the gate never closes and neither control can show
+        // (tests/host/JaysGate_test.cpp drives both)
+        if (m_bundle.uri.find("/jaysgate") != std::string::npos)
+        {
+            continue;
+        }
         const bool useMinimum = port.defaultValue - port.minimum > port.maximum - port.defaultValue;
         Instance instance(m_library->descriptor(), m_bundle, 48000.0);
         instance.setControl(port.symbol, useMinimum ? port.minimum : port.maximum);
