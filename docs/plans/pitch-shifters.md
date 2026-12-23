@@ -5,7 +5,7 @@ A finished plan moved out of `docs/roadmap.md`. Its sections keep their names; t
 ## Jays Basement
 
 A pitch shifter (-12 to +12 semitones, fractional), mainly an octaver, on a phase vocoder ported from
-AbacDsp (plan of 2026-12-18, `.claude/twovoices-pitch-shifter.md`). Khans Voice
+AbacDsp (plan of 2026-12-18, `.claude/done/done-twovoices-pitch-shifter.md`). Khans Voice
 (4 voices, MIDI intervals) follows; Twin Voice (2 voices) is deferred (`.claude/voice-pitch-plugins.md`).
 
 | Step | Content | Status |
@@ -48,7 +48,7 @@ Times of 40 to 149 % measured earlier were from a build without optimisation and
 
 A four voice harmonizer for single notes: each voice is a scale interval in a chosen key, the played note read from the
 spectral peaks of the phase vocoder; optional just intonation. A new plugin on `VoiceShifterPedal`, beside Khans
-Voice (plan of 2026-12-18, `.claude/scale-harmonizer.md`): Jays Tetrachoir (`jaystetrachoir`). Chord mode comes later.
+Voice (plan of 2026-12-18, `.claude/done/done-scale-harmonizer.md`): Jays Tetrachoir (`jaystetrachoir`). Chord mode comes later.
 
 | Step | Content | Status |
 |---|---|---|

@@ -53,7 +53,7 @@ and one full run with the status page. CPU baselines are committed (`tools/devic
 
 ### Recorder
 
-A measurement program in `documentation/Recorder/` (plan of 2026-12-04, `.claude/recorder.md`): siggen on the Dwarf
+A measurement program in `documentation/Recorder/` (plan of 2026-12-04, `.claude/done/done-recorder.md`): siggen on the Dwarf
 plays a log sweep, the Mac records the Dwarf's outputs through a Behringer UMC202HD and turns the recording into a
 frequency response (sweep mode) or an impulse response (IR mode) by Farina's deconvolution, as csv or PNG in
 `generated/`, optionally with one column per harmonic or the SNR. The device is controlled through mod-ui's websocket
@@ -67,7 +67,7 @@ over the USB network, as in the device tests. First use: how flat the chain sigg
 | 3 | Sweep analysis (`sweep_analysis.py`, Farina 2000): deconvolution with band edges as a raised cosine over an octave (a hard edge cost 1.1 dB at 2 fmin), windows per IR, level per frequency; `--format` csv, level, spectrogram into `generated/<date-time>`; `--distortionmode` SNR or harmonics-N; 13 tests on synthetic recordings (flat within 0.01 dB from 1.5 fmin, filters 0.02 dB, harmonics 0.05 dB); first charts on the hardware | done |
 | 4 | IR mode (`--mode ir`): the linear IR from up to 100 ms before the peak to the last valid lag (about 1.47 s after it), both channels on one time reference; csv (`time_s`, `amplitude`), chart (around the peak and in dB), `--outfile` adds `FILE-ir.wav`; 6 new tests (a FIR chain's IR within 0.02 dB, stereo delay kept); first IR on the hardware | done |
 | 5 | Chain check (Dwarf output 1 through an FM3 with a neutral patch and a mixer into the UMC202HD, 48 and 96 kHz, two runs): level within -0.53 to 0 dB (input 1) and -0.28 to +0.01 dB (input 2) from 30 Hz to 12 kHz, H2 -45.1 and -48.1 dB flat over frequency, H3 to H5 -78 to -87 dB, SNR 84 dB (hum at 50 Hz, tones at 10 to 12.4 kHz), runs within 0.011 dB, 96 kHz within 0.04 dB; four charts checked in; the spectrogram's hop 2048 (512 made 549 kB PNGs) | done |
-| 6 | `--name` (plan of 2026-12-04, `.claude/recorder-name-option.md`): output named after the recording in `generated/<slug>/` instead of the timestamp, a document `<slug>.md` with one section per output file (settings, levels, gain or IR peak, chart or csv link, WAV files; a rerun replaces its section); 3 new tests; charts 1200 px wide per panel (were 900); first use: an FM3 cabinet in the chain, frequency response and IR (results not committed) | in progress |
+| 6 | `--name` (plan of 2026-12-04): output named after the recording in `generated/<slug>/` instead of the timestamp, a document `<slug>.md` with one section per output file (settings, levels, gain or IR peak, chart or csv link, WAV files; a rerun replaces its section); 3 new tests; charts 1200 px wide per panel (were 900); first use: an FM3 cabinet in the chain, frequency response and IR (results not committed) | in progress |
 
 ### References
 
@@ -85,7 +85,7 @@ retrofits the existing rows.
 
 ### Jays Copycat
 
-A delay for solo performance that can hold material (plan of 2026-12-21, `.claude/jays-copycat.md`): one delay line in a
+A delay for solo performance that can hold material (plan of 2026-12-21, `.claude/done/done-jays-copycat.md`): one delay line in a
 feedback loop with Hold, a Feed amount for the live input while held, an input diffuser, Repeats 1:1 (digital: a held
 loop repeats bit for bit) or Analog (per pass a highpass, a lowpass and a soft saturation by an Age knob), and an
 send and return (Loop FX: None, Serial, Parallel) for any external effect, such as the octave down of Jays Basement.
@@ -182,7 +182,7 @@ silent input; 1568 kB allocated, 42 kB binary, no xruns. The sanitizer build (`m
 
 ### Particklelay
 
-An experimental particle delay (plan of 2026-12-21, `.claude/particklelay-plugin.md`): mono in, stereo out, one write-only
+An experimental particle delay (plan of 2026-12-21, `.claude/done/done-particklelay-plugin.md`): mono in, stereo out, one write-only
 delay line of 16 s (no feedback) read by 1 to 64 particles. Each particle has a distance, a signed read rate (fractional,
 reverse), a life with raised-cosine fades, a level and a pan that moves over its life; when it has finished, a Lua script is
 asked for the next one (`assignNextTap`, answered by a `SetTap{...}` command). Dry and Wet knobs, a lowpass and a highpass on the
@@ -281,7 +281,7 @@ Open: listening to the scripts on the Dwarf, the decision on the Taps maximum (6
 
 ### Particklelay optimization
 
-Plan of 2026-12-22 (`.claude/done-particklelay-optimization.md`): lower the cost of the engine's per-sample loop, one
+Plan of 2026-12-22 (`.claude/done/done-particklelay-optimization.md`): lower the cost of the engine's per-sample loop, one
 optimization per step, each measured on the Dwarf before and after (`documentation/Particklelay/ParticklelayBench.cpp`,
 32, 50 and 64 taps, three runs, the median and the range; a gain inside the range is "not measurable"). Only `fastSinCos`
 of `dsp/Numbers/FastTrig.h` is used for sine and cosine. Steps are numbered from 1.

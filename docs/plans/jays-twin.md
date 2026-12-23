@@ -43,7 +43,7 @@ measurements of the author's FM3 (section "Jays Twin cabinets").
 ## Jays Twin overdrive
 
 The drive of Jays Twin becomes the stages that distort on a turned-up AB763 Twin Reverb, with their dynamics,
-instead of one memoryless atan (plan of 2026-12-03, `.claude/jaystwin-overdrive.md`). Decided by the author: the
+instead of one memoryless atan (plan of 2026-12-03, `.claude/done/done-jaystwin-overdrive.md`). Decided by the author: the
 current drive is too simple and not dynamic; the stage blocks are implemented and documented in AbacDsp
 (`src/includes/NonLinear/`) and ported back; sag and bias-shift amounts fixed from the circuit, no new controls;
 this plan before the spring reverb (section "Jays Twin spring reverb" below). Face unchanged.
@@ -95,7 +95,7 @@ gain (3.1 kHz): no oversampling needed for now.
 
 ## Jays Twin spring reverb
 
-Jays Twin gets the spring reverb of the AB763 (plan of 2026-12-03, `.claude/jaystwin-spring-reverb.md`), implemented
+Jays Twin gets the spring reverb of the AB763 (plan of 2026-12-03, `.claude/done/done-jaystwin-spring-reverb.md`), implemented
 and documented in AbacDsp, then ported. Decided by the author (2026-12-03): one loop per spring with a stretched
 allpass cascade (spectral delay filter), 2 to 4 springs on a near-identity matrix, no modulation at the start, the
 weak wide-band chirp series optional; the amplitude dependence from the 12AT7 driver as a tube stage and from the
@@ -164,7 +164,7 @@ sound alike. Before the adapter change 2 of 3 presses were lost on the Dwarf, af
 
 Jays Twin's cabinet (the Jensen C12K datasheet fit with an assumed 80 Hz open back) becomes two cabinets
 fitted to measurements of FM3 cab IRs, selectable in the settings (plan of 2026-12-04,
-`.claude/jaystwin-two-cabinets.md`). Decided by the author (2026-12-04): per cabinet the power average of four
+`.claude/done/done-jaystwin-two-cabinets.md`). Decided by the author (2026-12-04): per cabinet the power average of four
 mic positions, smoothed to 1/6 octave; only the smoothed targets, the scripts and the biquad tables are committed,
 never the IRs or the recordings; one chain of 8 biquads for both (only the values differ), fitted down to 35 Hz;
 the setting Cabinet (settings only, default Jensen); a click when switching is accepted (nobody switches within a
@@ -193,7 +193,7 @@ peak at -12 to -20 dBFS (was -11 to -24), aliases at 3.1 kHz -46 dB at gain 7 (w
 ## Jays Twin reverb quality
 
 A setting to save CPU on the Dwarf, where the tank was about 28 of 48 points (plan of 2026-12-05,
-`.claude/jaystwin-reverb-quality.md`). Decided by the author (2026-12-05): Reverb quality Off | Econ | High in the
+`.claude/done/done-jaystwin-reverb-quality.md`). Decided by the author (2026-12-05): Reverb quality Off | Econ | High in the
 settings, default High, the presets do not set it; Econ runs the tank at half the rate with fewer sections (both);
 the tool `perf` measures settings beyond the presets.
 
@@ -215,7 +215,7 @@ springs of Econ peak at 4.0 kHz; High has the same on its second spring (4085 Hz
 
 ## Jays Twin spring tank speedup
 
-The tank's cost on the Dwarf, ported from AbacDsp (plan of 2026-12-16, `.claude/spectral-delay-shorter-chain.md`).
+The tank's cost on the Dwarf, ported from AbacDsp (plan of 2026-12-16, `.claude/done/done-spectral-delay-shorter-chain.md`).
 The transfer functions stay; a part is kept only if `perf` shows a gain on the device.
 
 | Step | Content | Status |
@@ -245,7 +245,7 @@ for three springs) gained nothing with three springs and was not kept. On the Ma
 ## Jays Twin split
 
 The three sections of Jays Twin as three plugins of their own, to be combined in the Dwarf's graph, for example as a
-stereo amp (plan of 2026-12-16, `.claude/jaystwin-split-three-plugins.md`): Jays TwinPreamp (mono; V2A, tone stack,
+stereo amp (plan of 2026-12-16, `.claude/done/done-jaystwin-split-three-plugins.md`): Jays TwinPreamp (mono; V2A, tone stack,
 volume and bright, V2B), Jays SpringTank (mono in; dwell, driver, diffuser, tank, recovery, a new Tone, Reverb, the
 sum with the dry signal; since step 6 a second output with the wet alone), Jays TwinCab (stereo; per side V4B, power section, cabinet, level). The cut and the stereo
 voicing follow AbacDsp's stereo Twin (`examples/jaystwin`, `2068d96`): two SpringTank instances with their springs'
@@ -263,7 +263,7 @@ centre; TwinPreamp gets a Level knob; Length and Spread continuous settings; no 
 | 3 | The three plugins (0.1.0, alpha; `plugins/jaystwinpreamp/`, `plugins/jaysspringtank/`, `plugins/jaystwincab/`) with unit tests (the chain against Jays Twin, Tone, Length, Decay, Dwell, Spread, stereo), host tests (the chain of the three binaries against Jays Twin's, sweeps, stereo channels; `Lv2Host.h` `processAll()` returns every output), `build-dwarf` of each | done |
 | 4 | Documentation: `documentation/JaysTwin/` section "The split" (`TwinSplitExplore.cpp`, `split_tanks.py` after AbacDsp `be7c353`: TwinPreamp's level, Tone, the wet per Tone, the stereo tanks, Length, the speakers per Spread), plugin pages, README, references, snapshots, the see-also line in `docs/plugins/jaystwin.md` | done |
 | 5 | Device: `*Expected.cpp` (`tests/host/TwinSplitExpected.h` shared, the stereo graph as `jaystwincab_expected --chain`) and device tests of the three (`tools/device_tests/twinsplit.py` shared; TwinCab's step `stereo` builds the stereo graph and leaves it loaded for playing), `perf` of each and of the stereo graph; the author listens | device tests and perf done; listening open |
-| 6 | SpringTank wet output (0.2.0; plan `.claude/jaysspringtank-wet-output.md`): a second output Wet, the reverb after Tone and before the Reverb knob (at Wet level 0 dB what Reverb 10 adds to Out), and the setting Wet level (-24 to +24 dB, not on the face); Out unchanged, the chain still Jays Twin. Decided by the author (2026-12-17): Wet independent of Reverb; bypass a don't-care on Wet; the device test plays Out left and Wet right. Unit, host and device tests (`twinsplit.py` benches with any number of inputs and outputs; the generic host test `EveryControlReachesThePlugin` compares every audio output) | done; the author's listening to Wet open |
+| 6 | SpringTank wet output (0.2.0; plan `.claude/done/done-jaysspringtank-wet-output.md`): a second output Wet, the reverb after Tone and before the Reverb knob (at Wet level 0 dB what Reverb 10 adds to Out), and the setting Wet level (-24 to +24 dB, not on the face); Out unchanged, the chain still Jays Twin. Decided by the author (2026-12-17): Wet independent of Reverb; bypass a don't-care on Wet; the device test plays Out left and Wet right. Unit, host and device tests (`twinsplit.py` benches with any number of inputs and outputs; the generic host test `EveryControlReachesThePlugin` compares every audio output) | done; the author's listening to Wet open |
 
 Found in step 1: the 6G15's return (Fender schematic, H-FA) is the 7025's plate on 100k, .1 uF into the Tone pot, 50k
 linear, whose far end goes through .01 uF to ground; the wiper goes through 250 pF into the 250k Mixer (StewMac's

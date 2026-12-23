@@ -34,7 +34,7 @@ Three plugins fed by JP LR4, the rotor angles sent as control voltages, the firs
 ### Rotary speaker, part 2
 
 Settings added to the three plugins, all off by default (the author, 2026-12-20); plan
-`.claude/done-rotary-reflections-doppler-curve.md`.
+`.claude/done/done-rotary-reflections-doppler-curve.md`.
 
 | Step | What | Status |
 |---|---|---|
@@ -48,7 +48,7 @@ Settings added to the three plugins, all off by default (the author, 2026-12-20)
 
 ### Rotary speaker, combined
 
-JP Rotary: the four plugins in one, no CV (the author, 2026-12-20); plan `.claude/rotary-combined-plugin.md`. The
+JP Rotary: the four plugins in one, no CV (the author, 2026-12-20); plan `.claude/done/done-rotary-combined-plugin.md`. The
 three modular plugins and JP LR4 stay.
 
 | Step | What | Status |

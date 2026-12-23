@@ -5,7 +5,7 @@ A finished plan moved out of `docs/roadmap.md`. Its sections keep their names; t
 ## Morphexsynth
 
 An MPE subtractive synth after AbacDsp's `examples/morphexsynth` (plan of 2026-10-16,
-`.claude/morphexsynth-port.md`): three wavetable oscillators through the existing pole-mixing
+`.claude/done/done-morphexsynth-port.md`): three wavetable oscillators through the existing pole-mixing
 filter, three envelopes, an LFO, distortion, a 10-slot MPE routing matrix and a phaser, chorus and
 reverb bus (the reverb on `jp::FdnTank`), 12 voices, no audio input. Until Lua exists the sounds
 are the ten factory patches compiled in as C++ settings (a Patch menu); the Lua part is last, as
@@ -181,7 +181,7 @@ Deviations and findings for later steps:
 ## Morphexsynth attack and release
 
 Two controls on the pedal face that offset the amplitude envelope of the loaded patch or script (plan of 2026-10-18,
-`.claude/done-morphexsynth-attack-release.md`). Decisions of the author: milliseconds as offsets (a 0 ms attack can be
+`.claude/done/done-morphexsynth-attack-release.md`). Decisions of the author: milliseconds as offsets (a 0 ms attack can be
 lengthened), amplitude envelope only, Chorus and Phaser leave the face (still settings) because the face holds at most
 six knobs.
 
@@ -202,7 +202,7 @@ morph' (the known sporadic xruns of the Dwarf; the two other runs had none while
 ## Morphexsynth expressive patches
 
 Every factory patch answers pitch bend, pressure and velocity (plan of 2026-10-18,
-`.claude/done-morphexsynth-patch-expressiveness.md`; the author's observation was that pressure was weak, not all patches
+`.claude/done/done-morphexsynth-patch-expressiveness.md`; the author's observation was that pressure was weak, not all patches
 bent and the velocity did nothing audible).
 
 | Step | Content | Status |
@@ -245,7 +245,7 @@ Open: the routing target `LfoLevel` does nothing.
 
 ## Morphexsynth program change
 
-Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/morphexsynth-program-change.md`).
+Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/done/done-morphexsynth-program-change.md`).
 
 | Step | Content | Status |
 |---|---|---|

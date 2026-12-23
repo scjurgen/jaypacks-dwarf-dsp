@@ -6,7 +6,7 @@ A finished plan moved out of `docs/roadmap.md`. Its sections keep their names; t
 
 A scripting core shared by plugins, Lua 5.4 scripts as files on the device that users and LLM sessions write and
 hot-reload without recompiling, Morphexsynth as the first user and a MIDI effect written in Lua as the second (plan of
-2026-10-17, `.claude/done-morphexsynth-lua.md`; facts in `docs/outlook-lua.md` and `docs/device.md`). Decisions: scripts are
+2026-10-17, `.claude/done/done-morphexsynth-lua.md`; facts in `docs/outlook-lua.md` and `docs/device.md`). Decisions: scripts are
 files (ssh, `scp -O`), the plain Lua C API (no sol2), handlers run in the worker thread, the factory patches become
 scripts (the compiled tables stay as test oracle), only Morphexsynth specifics stay in the plugin, the core is in
 `scripting/`, the wavetable morph comes last.

@@ -5,7 +5,7 @@ A finished plan moved out of `docs/roadmap.md`. Its sections keep their names; t
 ## Silence gate
 
 Plugins stop processing while nothing audible goes in or comes out, and pass the input on (plan of 2026-12-17,
-`.claude/silence-bypass.md`). One gate in `lv2/Lv2Adapter.h` for every plugin with an audio input and output, a hold
+`.claude/done/done-silence-bypass.md`). One gate in `lv2/Lv2Adapter.h` for every plugin with an audio input and output, a hold
 time per plugin, and a second use inside Morphexsynth's effects bus. Facts and numbers: `documentation/SilenceGate/`,
 mechanism: `docs/architecture.md`, blueprint key `silence-tail`: `docs/plugin-json.md`.
 Decided by the author (2026-12-17): the output is measured on its own (any output above the threshold restarts the

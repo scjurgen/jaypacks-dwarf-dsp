@@ -5,7 +5,7 @@ A finished plan moved out of `docs/roadmap.md`. Its sections keep their names; t
 ## Jays Bman
 
 A simple Fender Bassman 5F6-A (tweed, 4x10) from biquads, built from the blocks of Jays Twin (plan of 2026-12-02,
-`.claude/jays-bman-plugin.md`): the 5F6-A tone stack (the Yeh closed form with the Bassman values: bass pot 1M, mid 25k,
+`.claude/done/done-jays-bman-plugin.md`): the 5F6-A tone stack (the Yeh closed form with the Bassman values: bass pot 1M, mid 25k,
 treble 250k, slope 56k, 250 pF and two 0.02 uF, with the amp's source 1.3k and load 1M), the atan drive, a 4x10 open-back
 cabinet fitted to the Jensen P10R curve, level. No bright cap; face as Jays Twin: bass, mid, treble over gain, level. The author chose the amp
 among the Bassman, an Ampeg SVT and a Baxandall head; the stack values come from the Bassman schematic, with the
@@ -49,7 +49,7 @@ break up. Not in the plan.
 ## Jays Bman compressor
 
 A compressor as the first stage of Jays Bman and a Reggae preset (plan of 2026-12-02,
-`.claude/jays-bman-compressor-reggae.md`). Decided by the author: before the amp; all controls (Threshold, Ratio, Attack,
+`.claude/done/done-jays-bman-compressor-reggae.md`). Decided by the author: before the amp; all controls (Threshold, Ratio, Attack,
 Release, Makeup); off by default; no knob on the pedal face (it has room for six, the five compressor controls are in the
 settings); the compressor of AbacDsp's `incoming/DSP/DynamicRangeCompression.cpp` rewritten as needed, not every option kept.
 Chain: in -> compressor -> makeup -> tone stack -> drive -> cabinet -> level -> out.
