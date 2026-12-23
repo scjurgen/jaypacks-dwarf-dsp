@@ -246,6 +246,21 @@ Page: `docs/plugins/jayswah.md`, charts: `documentation/JaysWah/`
 
 <br clear="left">
 
+### Jays Drive
+
+<a href="docs/plugins/jaysdrive.md"><img src="docs/plugins/images/jaysdrive.png" width="131" alt="jaysdrive in mod-ui" align="left" hspace="12"></a>
+
+A germanium overdrive with Gain, Treble and Output, computed part by part from the schematic of the Klon Centaur:
+clean paths around the clipping, a double pot for Gain, the diodes solved inside their network at twice the sample
+rate.
+
+Page: `docs/plugins/jaysdrive.md`, charts: `documentation/JaysDrive/`
+
+**Status:** alpha. Mac tests pass, the smoke test on the Dwarf passes; listening, the output level and the device test
+are open.
+
+<br clear="left">
+
 ### Jays Basement
 
 <a href="docs/plugins/jaysbasement.md"><img src="docs/plugins/images/jaysbasement.png" width="131" alt="jaysbasement in mod-ui" align="left" hspace="12"></a>
@@ -546,7 +561,7 @@ CPU each plugin added against its baseline. CPU is reported and never fails a te
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysvca`, `jayswah`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

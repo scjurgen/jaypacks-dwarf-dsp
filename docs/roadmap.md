@@ -33,7 +33,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
-| Jays Drive | jaysdrive | steps 1 and 2 done (research, circuit blocks) | below |
+| Jays Drive | jaysdrive | steps 1 to 3 done (the pedal plays; level and listening open) | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -454,11 +454,11 @@ listening, the name is Jays Drive.
 |---|---|---|
 | 1 | Research; `documentation/JaysDrive/reference.py`, the whole schematic in numpy | done |
 | 2 | `dsp/Circuit/`: linear network to state space, the diode port solve, unit tests | done |
-| 3 | Pedal, blueprint, unit and host tests | open |
+| 3 | Pedal, blueprint, unit and host tests; plugin page and snapshot | done |
 | 4 | Explore program and charts; 2x or 4x oversampling decided by aliasing | open |
 | 5 | Listening on the Dwarf against ChowCentaur and the author's Refractor, output calibration, the stock sound frozen as a test | open |
 | 6 | Dwarf build, device test, performance | open |
-| 7 | Documents, snapshot, definition of done | open |
+| 7 | Remaining documents, definition of done | open |
 
 Findings of step 1: in the schematic C11 and R15 load the clipper node; modelled apart (as KlonCentaur does), the
 treble is up to 6 dB lower at middle Gain. Open: the stock diodes (0.35 V at 5 mA as measured on the original, or
@@ -470,6 +470,12 @@ listen to when it is at hand. Nothing is measured on it.
 Findings of step 2: a network and the diode port cost a few hundred multiplications and 3 to 4 Newton steps per
 sample. The gain stage (an op-amp with feedback and rails) is not a passive network and comes with the pedal in
 step 3.
+
+Findings of step 3: the pedal follows the reference within 0.06 dB up to 3 kHz and 0.4 dB low at 8 kHz. The circuit's
+loudest setting is not full Gain (4.3 V) but Gain 0 with full Treble and Output (10.9 V). The plan's rule, no setting
+passes full scale, left the pedal quiet, and so did 4.5 V: the author found it too quiet even at Output 10
+(2026-12-23). Now 2.1 V is full scale, the lowest at which the default knobs keep a full scale sine within it; turned up
+with a hot input the pedal goes over, at most by 14 dB.
 
 ### Lab
 

@@ -87,7 +87,7 @@ are quoted there with their measurements.
 
 | Effect | Classic | Here | Deviation |
 |---|---|---|---|
-| Overdrive / distortion / fuzz pedal | A clipping stage in the feedback or shunt of an op-amp or a transistor, tone control, level | Not covered as a pedal. The drive exists only inside amp models: Jays Twin and Jays TwinPreamp (tube stages), Jays Bman (soft atan drive) | No pedal circuit models (diode clipping, op-amp feedback, fuzz transistor pair). `dsp/NonLinear/` holds an atan drive and tabulated shapers (31 shaper curves in Morphexsynth) |
+| Overdrive / distortion / fuzz pedal | A clipping stage in the feedback or shunt of an op-amp or a transistor, tone control, level | Jays Drive (`jaysdrive`): germanium overdrive computed from the Klon Centaur's circuit. Else the drive exists only inside amp models: Jays Twin and Jays TwinPreamp (tube stages), Jays Bman (soft atan drive) | No distortion and no fuzz pedal (op-amp clipping in the feedback, fuzz transistor pair). `dsp/NonLinear/` holds an atan drive and tabulated shapers (31 shaper curves in Morphexsynth), `dsp/Circuit/` a solver for diodes in a network |
 | Tube amp (Fender Twin Reverb) | Three preamp triodes, tone stack, phase inverter, four 6L6GC with feedback, spring reverb | Jays Twin (`jaystwin`), or the same in three plugins: Jays TwinPreamp, Jays SpringTank, Jays TwinCab (chained at neutral settings they give Jays Twin sample for sample) | Real component values and Koren tube models; the tubes react to the playing (states, crossover gap, recovery). The gain goes to 11 (volume pot 1.5 to 10, 11 = x1.5). No tremolo. Fixed order of stages |
 | Bass amp (Fender Bassman) | Tone stack, preamp, power, 4x10 | Jays Bman (`jaysbman`): TMB stack with real values and the load of the amp, soft atan drive, 4x10 cabinet | "Simple model": no bright channel, no presence control, no power amp, an atan drive instead of tubes |
 | Cabinet simulation | Impulse response convolution | Two cabinets fitted to FM3 measurements as a few biquads inside Twin and TwinCab; the P10R fit in Bman | Biquad fits (0.68 dB rms from 30 Hz to 8 kHz for the C12K fit), not IRs; no IR loader. By decision no IRs or recordings of other devices are in the repository |
@@ -116,7 +116,7 @@ The table above holds each row's reasoning. Here only the rows that are not cove
    and rate, probably the same plugin as the slicer in a lower setting, with a sync to the board tempo.
 3. **Flanger.** Not covered. Chorus delay without feedback is no flanger; the swept short comb with regeneration is
    missing.
-4. **Overdrive, distortion, fuzz pedals.** Only inside amp models.
+4. **Distortion and fuzz pedals.** One overdrive (Jays Drive); else only inside amp models.
 5. **Stand-alone noise gate, EQ.** The blocks exist (gate, biquads); no plugin of their own.
 6. **Auto-pan, vibrato, frequency shifter, bit crusher, tuner, IR loader.** Not covered.
 

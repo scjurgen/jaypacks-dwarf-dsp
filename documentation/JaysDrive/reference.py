@@ -401,6 +401,8 @@ def waveformChart(data, summary):
             wave = transient(circuit(1.0, 1.0, 1.0), sine(f, 1.0, seconds, c_rate), c_rate, diode)
             peaks.append(np.max(np.abs(wave)))
         summary.append(f"  {diode}: {peaks[0]:.2f} V at 100 Hz, {peaks[1]:.2f} V at 1 kHz, {peaks[2]:.2f} V at 5 kHz")
+    loud = transient(circuit(0.0, 1.0, 1.0), sine(1500.0, 1.0, seconds, c_rate), c_rate, "anchored")
+    summary.append(f"The loudest setting, Gain 0, Treble and Output 1, 1.5 kHz 1 V, anchored: {np.max(np.abs(loud)):.2f} V")
 
 
 def toneChart(data, summary):
@@ -448,6 +450,25 @@ def selfChecks(summary):
     summary.append(f"Check, waveform at {c_rate / 1e3:g} kHz against twice the rate: difference {change:.1f} dB")
 
 
+def testValues(summary):
+    """What tests/unit/Plugins/JaysDrivePedal_test.cpp compares the pedal with (anchored diodes; volts out for
+    volts in, pot positions 0 to 1)."""
+    summary.append("Test values, small signal gain in dB at 100 / 400 / 1000 / 3000 / 8000 Hz (gain, treble, level):")
+    freqs = [100.0, 400.0, 1000.0, 3000.0, 8000.0]
+    for pots in ((0.0, 0.5, 0.5), (0.5, 0.5, 0.5), (1.0, 0.5, 0.5), (0.5, 0.0, 0.5), (0.5, 1.0, 0.5),
+                 (0.5, 0.5, 1.0)):
+        net = circuit(*pots)
+        values = db(smallSignal(net, freqs, "anchored")[:, net.node("out")])
+        phase = np.degrees(np.angle(smallSignal(net, [1000.0], "anchored")[0, net.node("out")]))
+        summary.append(f"  {pots}: " + " / ".join(f"{v:.3f}" for v in values) + f"; phase at 1 kHz {phase:.3f} degrees")
+    summary.append("Test values, harmonics 1 / 3 / 5 / 7 in dBV of a 0.2 V sine, Treble and Output mid (Hz, gain):")
+    for hz, cycles in ((200.0, 20), (1000.0, 40)):
+        for gain in (0.25, 0.75, 1.0):
+            wave = transient(circuit(gain, 0.5, 0.5), sine(hz, 0.2, 0.3, c_rate), c_rate, "anchored")
+            h = harmonics(steady(wave, hz, c_rate, cycles), cycles, 7)
+            summary.append(f"  {hz:g} Hz, gain {gain:g}: " + " / ".join(f"{v:.2f}" for v in db(h[0::2])))
+
+
 def main():
     data = Path(sys.argv[1])
     data.mkdir(parents=True, exist_ok=True)
@@ -458,6 +479,7 @@ def main():
     toneChart(data, summary)
     splitChart(data, summary)
     waveformChart(data, summary)
+    testValues(summary)
     (data / "summary.txt").write_text("\n".join(summary) + "\n")
 
 

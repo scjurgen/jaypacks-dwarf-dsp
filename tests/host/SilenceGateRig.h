@@ -38,6 +38,9 @@
 #define PluginPorts SilenceRigJaystwinpreampPorts
 #include "gen/jaystwinpreamp/ports.h"
 #undef PluginPorts
+#define PluginPorts SilenceRigJaysdrivePorts
+#include "gen/jaysdrive/ports.h"
+#undef PluginPorts
 #define PluginPorts SilenceRigStrangersghostPorts
 #include "gen/strangersghost/ports.h"
 #undef PluginPorts
@@ -142,6 +145,7 @@ inline std::vector<GateSubject> gateSubjects()
             "jaysbman", 16.0f, {},
             {{"threshold", -60.0f}, {"ratio", 20.0f}, {"attack", 5.0f}, {"release", 1000.0f}, {"gain", 10.0f}}),
         makeGateSubject<SilenceRigJaystwinpreampPorts>("jaystwinpreamp", 3.0f),
+        makeGateSubject<SilenceRigJaysdrivePorts>("jaysdrive", 3.0f, {}, {{"gain", 10.0f}, {"output", 10.0f}}),
         makeGateSubject<SilenceRigJaystwincabPorts>("jaystwincab", 3.0f),
         makeGateSubject<SilenceRigJaystwinPorts>("jaystwin", 8.0f),
         makeGateSubject<SilenceRigJaysspringtankPorts>("jaysspringtank", 8.0f),

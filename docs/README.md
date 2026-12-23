@@ -32,6 +32,7 @@
 | `plugins/jaysbman.md` | jaysbman: Fender Bassman amp and cabinet for bass: how it works, techniques, controls, aliasing |
 | `plugins/jayscomp.md` | jayscomp: guitar compressor with side chain, blend and CV outputs: how it works, controls, using it |
 | `plugins/jaysvca.md` | jaysvca: stereo gain steered by a control voltage, for ducking a wet signal: how to patch it, the three gains |
+| `plugins/jaysdrive.md` | jaysdrive: germanium overdrive computed from its circuit: how it works, controls, levels, limits |
 | `plugins/jayswah.md` | jayswah: resonant four pole filter swept by a control voltage or a MIDI controller: auto-wah, tapers, filter types |
 | `plugins/jaystwin.md` | jaystwin: Fender Twin Reverb amp and cabinet: how it works, techniques, controls, aliasing |
 | `plugins/jaystwinpreamp.md` | jaystwinpreamp: the preamp of jaystwin as a plugin of its own: controls, using it |

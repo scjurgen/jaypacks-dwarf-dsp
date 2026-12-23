@@ -1,0 +1,32 @@
+{
+  "name": "jaysdrive",
+  "displayname": "Jays Drive",
+  "status": "alpha",
+  "plugintype": "DistortionPlugin",
+  "color": "Driver",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "silence-tail": 0.1,
+  "shortdescription": "Germanium overdrive computed from its circuit, with clean paths around the clipping",
+  "description": [
+    "A mono overdrive for guitar, computed part by part from the schematic of a well known boutique pedal of the 1990s: no captured profile and no neural net.",
+    "Gain is a double pot. At low settings much of the guitar passes clean around the clipping stage and the pedal is mostly a boost; turned up, the germanium diodes take over and the clean share shrinks.",
+    "Treble is a shelf after the clipping, Output sets the level."
+  ],
+  "audio-ports-in": [
+    {"name": "In", "symbol": "in"}
+  ],
+  "audio-ports-out": [
+    {"name": "Out", "symbol": "out"}
+  ],
+  "ports-control": [
+    {"hasUI": 1, "display": "Gain", "symbol": "gain", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Treble", "symbol": "treble", "default": 5, "minimum": 0, "maximum": 10},
+    {"hasUI": 1, "display": "Output", "symbol": "output", "default": 5, "minimum": 0, "maximum": 10}
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysDrivePedal",
+    "INCLUDE": "plugins/jaysdrive/JaysDrivePedal.h"
+  }
+}

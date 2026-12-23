@@ -2,7 +2,8 @@
 
 `reference.py` solves the whole schematic of the Klon Centaur in numpy, independently of any C++ code: the exact
 small signal response in the frequency domain and the nonlinear waveforms by the trapezoidal rule at 768 kHz. It is
-the yardstick for the blocks and the pedal of Jays Drive (plan in `docs/roadmap.md`). Sources: `docs/references.md`.
+the yardstick for the blocks and the pedal of Jays Drive (`docs/plugins/jaysdrive.md`, plan in `docs/roadmap.md`), and
+its test values are those of `tests/unit/Plugins/JaysDrivePedal_test.cpp`. Sources: `docs/references.md`.
 Numbers below are from the program's summary (`generated/summary.txt`); regenerate with
 `dev-scripts/dev-docs-plots.sh JaysDrive`.
 
@@ -26,7 +27,7 @@ the frequency domain (0.000 dB at 1 kHz), and the waveform at 768 kHz against tw
 
 The two models differ by about 0.2 V: at 5 mA 0.350 V against 0.150 V, and at 0 V 19.6 kohm against 862 ohm. The second
 loads the clipper node even for tiny signals, so the pedal with it is about 6 dB quieter from Gain 0.25 to 1 (at 1 kHz,
-Gain 0.5: 19.6 dB against 13.9 dB). Which one is the stock sound is open, to be judged by ear.
+Gain 0.5: 19.6 dB against 13.9 dB). The pedal uses "anchored"; the choice is to be confirmed by ear.
 
 ## Small signal response
 
@@ -61,5 +62,7 @@ amplifier. The difference is not small:
 
 ![Waveforms at 1 kHz](jd_waveforms.png)
 
-With all controls at their maximum and a 1 V sine the output peaks at 4.3 V (anchored diodes) and 2.8 V (KlonCentaur's);
-this is what the output calibration of the plugin has to fit into full scale.
+With all controls at their maximum and a 1 V sine the output peaks at 4.3 V (anchored diodes) and 2.8 V (KlonCentaur's).
+That is not the loudest setting: at Gain 0 with full Treble and Output the clean paths take a 1.5 kHz sine of 1 V to
+10.9 V, the tone stage at its supply limit. The plugin takes 2.1 V as full scale: its default knobs stay within it, settings like this
+one with a hot input go over.

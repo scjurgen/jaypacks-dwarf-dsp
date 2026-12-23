@@ -35,6 +35,7 @@ set(JP_PLUGINS
     jaysvca
     jayswah
     lab
+    jaysdrive
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
