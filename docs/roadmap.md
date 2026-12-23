@@ -33,6 +33,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
+| Jays Drive | jaysdrive | step 1 done (research, reference solution) | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -440,6 +441,28 @@ a MIDI controller (plan of 2026-12-22; `docs/plugins/jayswah.md`, charts `docume
 | 7 | Device test (`test_jayswah.py`: CV from lab, a CC by MIDI learn) and performance (2.1 points) | done |
 | 8 | Documentation and definition of done | done except the listening |
 | 9 | Sweep meter on the face (control output Sweep Position; plan of 2026-12-23), with unit and host tests | looked at on the Dwarf; its device test step and a new performance run open |
+
+### Jays Drive
+
+A Klon-type overdrive computed from the schematic, mono, with Gain, Treble and Output, built so that later
+distortion ideas change the description of the circuit and not the solver (plan of 2026-12-23,
+`.claude/jays-drive-plugin.md`; charts `documentation/JaysDrive/`). Decided on 2026-12-23: the schematic is solved as
+drawn (nodal analysis, one nonlinear port), the two general blocks live in `dsp/Circuit/` and move to AbacDsp after
+listening, the name is Jays Drive.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Research; `documentation/JaysDrive/reference.py`, the whole schematic in numpy | done |
+| 2 | `dsp/Circuit/`: linear network to state space, the diode port solve, unit tests | open |
+| 3 | Pedal, blueprint, unit and host tests | open |
+| 4 | Explore program and charts; 2x or 4x oversampling decided by aliasing | open |
+| 5 | Listening on the Dwarf against ChowCentaur, output calibration, the stock sound frozen as a test | open |
+| 6 | Dwarf build, device test, performance | open |
+| 7 | Documents, snapshot, definition of done | open |
+
+Findings of step 1: in the schematic C11 and R15 load the clipper node; modelled apart (as KlonCentaur does), the
+treble is up to 6 dB lower at middle Gain. Open: the stock diodes (0.35 V at 5 mA as measured on the original, or
+KlonCentaur's 0.15 V, which makes the pedal about 6 dB quieter).
 
 ### Lab
 
