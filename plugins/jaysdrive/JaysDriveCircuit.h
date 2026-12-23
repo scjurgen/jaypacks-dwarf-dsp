@@ -234,17 +234,33 @@ class DriveGainStage
     double m_h8{0.0};
 };
 
+/// How the clipper solves its diodes: the port, and the law made from the pair of JaysDriveValues.
+struct DriveDiodeSolve
+{
+    using Port = DiodePort;
+    using Law = DiodePair;
+
+    [[nodiscard]] static Law law(const DiodePair& pair) noexcept
+    {
+        return pair;
+    }
+};
+
 /**
  * @brief The second feed forward path and the clipper as one network, with the diode pair at its port: C11 and R15
  * tie the two together. Gives the currents through R17, R18 and R16 into the summing node.
+ *
+ * Solve names how the diodes are solved (DriveDiodeSolve); the measurements in documentation/JaysDrive put
+ * others in its place.
  */
-class DriveClipper
+template <typename Solve>
+class BasicDriveClipper
 {
   public:
     void setValues(const JaysDriveValues& v) noexcept
     {
         m_pot = v.gainPot;
-        m_diodes = v.diodes;
+        m_law = Solve::law(v.diodes);
         const int buffer = m_network.inputNode(0);
         const int gainStage = m_network.inputNode(1);
         const int ground = m_network.c_ground;
@@ -297,7 +313,7 @@ class DriveClipper
     [[nodiscard]] double process(const double bufferVolts, const double gainStageVolts) noexcept
     {
         const std::array<double, 2> in{bufferVolts, gainStageVolts};
-        const double diodeAmps = m_port.solve(m_diodes, m_network.openCircuitVolts(in), m_network.portResistance());
+        const double diodeAmps = m_port.solve(m_law, m_network.openCircuitVolts(in), m_network.portResistance());
         std::array<double, 3> out{};
         m_network.process(in, diodeAmps, out);
         return out[0] + out[1] + out[2];
@@ -316,10 +332,12 @@ class DriveClipper
         c_r16{8}, c_r15{9};
 
     LinearNetwork<8, 10, 6, 2, 3> m_network;
-    DiodePort m_port;
-    DiodePair m_diodes{};
+    typename Solve::Port m_port;
+    typename Solve::Law m_law{Solve::law(DiodePair{})};
     double m_pot{100e3};
 };
+
+using DriveClipper = BasicDriveClipper<DriveDiodeSolve>;
 
 /**
  * @brief The inverting summing amplifier: R20 || C13 around an ideal op-amp within its output limits.

@@ -47,4 +47,4 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 `ShipAhoyEngine.h` (smoothed controls) and its unit tests. `dsp/Generators/CutoffTrajectory.h` (the glide) is included by
 `ShipAhoyEngine.h`, so the `ShipAhoy/` glide chart (`sa_glide.png`) covers it; its exact endpoints are in
 `tests/unit/Generators/CutoffTrajectory_test.cpp`.
-| `plugins/jaysdrive/JaysDrivePedal.h` (with `JaysDriveCircuit.h`, `dsp/Circuit/LinearNetwork.h`, `DiodePort.h`, `DiodeClosedForm.h`, `dsp/Numbers/FastExp.h`, `WrightOmega.h`, `dsp/Filters/HalfbandFir.h`, `dsp/Parameters/ParameterSmoothing.h`) | `JaysDrive/JaysDriveExplore.cpp`, `JaysDrive/JaysDriveBench.cpp` (also `dsp/Numbers/Random.h`) | `JaysDriveExplore`, `JaysDriveBench` |
+| `plugins/jaysdrive/JaysDrivePedal.h` (with `JaysDriveCircuit.h`, `dsp/Circuit/LinearNetwork.h`, `DiodePort.h`, `DiodeClosedForm.h`, `dsp/Numbers/FastExp.h`, `WrightOmega.h`, `dsp/Filters/HalfbandFir.h`, `dsp/Parameters/ParameterSmoothing.h`) | `JaysDrive/JaysDriveExplore.cpp`, `JaysDrive/JaysDriveBench.cpp` (also `dsp/Numbers/Random.h`), `JaysDrive/JaysDriveQuality.cpp` | `JaysDriveExplore`, `JaysDriveBench`, `JaysDriveQuality` |

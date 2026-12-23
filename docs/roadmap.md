@@ -34,7 +34,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
 | Jays Drive | jaysdrive | steps 1 to 4 done (4x oversampling, measured; listening, level and device test open) | below |
-| Circuit efficiency | jaysdrive first | steps 1 and 3 done (cost per block, diode solve variants measured) | below |
+| Circuit efficiency | jaysdrive first | steps 1, 3 and 4 done (cost, diode solve variants, their effect on the sound) | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -494,7 +494,7 @@ solve the diode pair. The author picks from the measured cost and error. Tubes a
 | 1 | Cost per block on the Dwarf and the reference output (`documentation/JaysDrive/`, "Cost per block") | done |
 | 3 | Diode solve variants: a cheaper `exp`, a table, no iteration (Wright omega), fewer steps | done |
 | 2 | `float` or `double` as a template parameter, double unchanged bit for bit (after step 3, the author, 2026-12-23) | open |
-| 4 | Quality of `float` and the variants against today's pedal and the circuit's reference | open |
+| 4 | Quality of the variants against today's pedal (`float` follows with step 2) | done for the variants |
 | 5 | Cost on the Dwarf; the author picks | open |
 | 6 | Apply the choice, documents, definition of done | open |
 
@@ -506,6 +506,10 @@ Findings of step 3 (`documentation/JaysDrive/`, "Diode solve variants"): the sol
 without iteration (closed form, 3 uV from the root at the clipper's 950 ohm, useless at high resistance), 228 with a
 table `exp`, fewer steps and fewer divisions (any resistance, 0.2 uV; 119 on guitar-like notes, where the closed form
 takes 155). The pedal still uses today's.
+
+Findings of step 4 ("What the variants do to the sound"): on guitar recordings every variant stays at least 93 dB under
+today's output (closed form, a gain difference of 0.0002 dB) or 128 dB (the others); aliasing and harmonics are today's;
+ten minutes show no drift. The table `exp` is a weak rectifier below 0.1 mV across the diodes (-98 dB at -80 dBFS).
 
 ### Lab
 

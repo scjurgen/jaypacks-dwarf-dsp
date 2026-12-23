@@ -7,7 +7,7 @@ its test values are those of `tests/unit/Plugins/JaysDrivePedal_test.cpp`. `Jays
 itself (`plugins/jaysdrive/`) against it. Sources: `docs/references.md`. Numbers below are from the two programs'
 summaries (`generated/summary.txt`, `generated/summary_pedal.txt`); regenerate with
 `dev-scripts/dev-docs-plots.sh JaysDrive`.
-`JaysDriveBench.cpp` times the pedal on the Dwarf, and `fit_approximations.py` reproduces the fitted constants of
+`JaysDriveBench.cpp` times the pedal on the Dwarf, `JaysDriveQuality.cpp` compares the diode solve variants, and `fit_approximations.py` reproduces the fitted constants of
 `dsp/Numbers/FastExp.h` and `WrightOmega.h`.
 
 Checks of the solver: the tone stage netlist against its closed form (1e-14 dB), a 10 uV sine stepped in time against
@@ -209,5 +209,43 @@ block", median of three runs, 2026-12-23), and the largest distance from the roo
 - The errors of F are those of the variant it goes with (the chart does not draw it).
 - The plugin built from these sources measures 28.8 points of DSP load (29.1 before these changes).
 
-How the error and the sound compare over real signals (null test, spectra, aliasing, noise floor) is not measured yet.
+## What the variants do to the sound
+
+`JaysDriveQuality.cpp` runs the whole pedal with each variant in the clipper (`jp::BasicDriveClipper`) and subtracts
+today's output: guitar recordings (79 s, `documentation/Chronochroma/samples/`, `documentation/PeakPitch/samples/`),
+sines at three levels and a sweep, at four knob settings. With today's solve the program's chain is the pedal bit for
+bit. All in `double`, on the Mac; the errors on the Dwarf's build are those of the table above.
+
+| Variant | Residual, guitar (dB under the output) | Peak residual (dBFS) | Response, 20 Hz to 20 kHz (dB) | Aliasing above today's (dB) |
+|---|---|---|---|---|
+| B polynomial `exp` | -140 | -112 | 0.00002 | 0.01 |
+| C table `exp` | -128 | -110 | 0.08 (see below) | 0.12 |
+| D closed form | -93 | -92 | 0.0005 | 0.06 |
+| E fewer steps | -128 | -110 | 0.000004 | 0.08 |
+| B + E + F | -128 | -110 | 0.00002 | 0.08 |
+| C + E + F | -128 | -110 | 0.08 (see below) | 0.18 |
+
+![Residual over Gain on guitar recordings and over the input level](jd_quality_residual.png)
+
+![Output and residual spectra](jd_quality_spectrum.png)
+
+- Every residual is far below anything audible: the largest, D's, is 93 dB under the signal. The floor of the others is
+  the rounding of the 32 bit output (about -190 dBFS per bin in the spectra).
+- D's residual is a gain difference of about 0.0002 dB (the blocking diode left approximate): it sits at the harmonics of
+  the signal, not between them, and is the same share of the output at every small level.
+- The table is not symmetric around zero: its chords lie above `exp`, so below about 0.1 mV across the diodes the pair
+  conducts 0.13 % differently in the two directions, a weak rectifier. That is the 0.08 dB, at 20 Hz where the response
+  is already 32 dB down, in an impulse of 1e-5; on a 1 kHz sine the residual rises from -135 dB at -40 dBFS to -98 dB at
+  -80 dBFS. A table read with |x| and mirrored would not have it (not built).
+- Harmonics of 200 Hz and 1 kHz within 90 dB of the fundamental differ by at most 0.0007 dB (D), the others by less than
+  0.00001 dB. So the distance to the circuit's reference ("Waveforms", "The pedal against the reference") is today's for
+  every variant.
+- Aliasing and noise between the harmonics peak at -21 dB for today and every variant (1 V into Gain and Treble 10, a
+  10 kHz sine); point by point they are at most 0.18 dB above today's.
+- Ten minutes of guitar (a 10 s loop): the residual is the same at the end as at the start, and every variant's own
+  output repeats exactly, so nothing drifts.
+- After signal, 60 s of silence: every output is below -240 dBFS at the end. On the way down the 32 bit output passes
+  through subnormal numbers for a few hundred samples, today's too.
+
+`float` is not part of this comparison: it does not exist yet.
 

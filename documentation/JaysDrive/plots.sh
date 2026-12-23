@@ -11,6 +11,8 @@ DATA="$HERE/generated"
 "$PYTHON" "$HERE/reference.py" "$DATA"
 # the pedal against the reference, and what only the pedal can show
 "$BUILD_DIR/documentation/JaysDriveExplore" "$DATA"
+# the cheaper diode solves against today's, on guitar recordings and test signals (a few minutes)
+"$BUILD_DIR/documentation/JaysDriveQuality" "$DATA" "$HERE"/../Chronochroma/samples/*.wav "$HERE"/../PeakPitch/samples/*.wav
 
 "$PYTHON" "$PLOT" -f "$DATA/jd_diodes.txt" -o "$HERE/jd_diodes.png" --width 700 --height 340 \
     --legendpos "upper left"
@@ -36,4 +38,8 @@ DATA="$HERE/generated"
     --legendpos "upper left"
 "$PYTHON" "$PLOT" -f "$DATA/jd_diode_solve.txt" -o "$HERE/jd_diode_solve.png" --width 1000 --height 420 \
     --cols 2 --legendpos "upper left"
-cat "$DATA/summary.txt" "$DATA/summary_pedal.txt"
+"$PYTHON" "$PLOT" -f "$DATA/jd_quality_residual.txt" -o "$HERE/jd_quality_residual.png" --width 1000 --height 400 \
+    --cols 2 --legendpos "upper left"
+"$PYTHON" "$PLOT" -f "$DATA/jd_quality_spectrum.txt" -o "$HERE/jd_quality_spectrum.png" --width 1000 --height 420 \
+    --cols 2 --legendpos "upper right"
+cat "$DATA/summary.txt" "$DATA/summary_pedal.txt" "$DATA/summary_quality.txt"
