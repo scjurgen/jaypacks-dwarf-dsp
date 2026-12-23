@@ -33,7 +33,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays VCA | jaysvca | built and measured on the Dwarf; listening open | below |
 | Jays Wah | jayswah | built and measured on the Dwarf; listening open | below |
 | Lab | lab | done | below |
-| Jays Drive | jaysdrive | step 1 done (research, reference solution) | below |
+| Jays Drive | jaysdrive | steps 1 and 2 done (research, circuit blocks) | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 
 ## Active plans
@@ -453,16 +453,23 @@ listening, the name is Jays Drive.
 | Step | Content | Status |
 |---|---|---|
 | 1 | Research; `documentation/JaysDrive/reference.py`, the whole schematic in numpy | done |
-| 2 | `dsp/Circuit/`: linear network to state space, the diode port solve, unit tests | open |
+| 2 | `dsp/Circuit/`: linear network to state space, the diode port solve, unit tests | done |
 | 3 | Pedal, blueprint, unit and host tests | open |
 | 4 | Explore program and charts; 2x or 4x oversampling decided by aliasing | open |
-| 5 | Listening on the Dwarf against ChowCentaur, output calibration, the stock sound frozen as a test | open |
+| 5 | Listening on the Dwarf against ChowCentaur and the author's Refractor, output calibration, the stock sound frozen as a test | open |
 | 6 | Dwarf build, device test, performance | open |
 | 7 | Documents, snapshot, definition of done | open |
 
 Findings of step 1: in the schematic C11 and R15 load the clipper node; modelled apart (as KlonCentaur does), the
 treble is up to 6 dB lower at middle Gain. Open: the stock diodes (0.35 V at 5 mA as measured on the original, or
 KlonCentaur's 0.15 V, which makes the pedal about 6 dB quieter).
+
+The author has a Refractor (Aion FX), an analog clone of this schematic, with D9E germanium diodes: a reference to
+listen to when it is at hand. Nothing is measured on it.
+
+Findings of step 2: a network and the diode port cost a few hundred multiplications and 3 to 4 Newton steps per
+sample. The gain stage (an op-amp with feedback and rails) is not a passive network and comes with the pedal in
+step 3.
 
 ### Lab
 
