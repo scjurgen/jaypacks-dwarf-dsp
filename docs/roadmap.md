@@ -37,6 +37,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Circuit efficiency | jaysdrive first | done: the pedal takes C + E + F, 19 points instead of 29; `float` tried and dropped | below |
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 | Jays Gate | jaysgate | done; listening open | `plans/jays-gate.md` |
+| Jays Horsekick | jayshorsekick | in progress | below |
 
 ## Active plans
 
@@ -549,6 +550,30 @@ taken over from AbacDsp.
 | 7 | Factory scripts, examples, `AGENTS.md`, lua-editor | done |
 | 8 | Device test (`test_lab.py`) and performance (3.9 points with Thru, 5.9 with Tones); `cvbench.py` takes lab as the CV source | done |
 | 9 | Documentation and definition of done | done |
+
+### Jays Horsekick
+
+A metronome that plays round robin takes (bass drum, snare, hi-hat, wood) with three accent levels, meters including
+composed and eighth note ones, a Start/Stop button on a green face and the tempo from the board's transport or its own
+knob (plan of 2026-12-24, `.claude/jays-horsekick.md`). Decided by the author (2026-12-24): silent while the transport
+is stopped; in every x/8 meter the BPM is the dotted quarter.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Probe what mod-host sends on a `time:Position` input | open (needs the Dwarf) |
+| 2 | Transport position in the generator and the adapter | open |
+| 3 | Labelled Start/Stop button on the face | open |
+| 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
+| 5 | DSP: bar clock, WAV reader, round robin voices | open |
+| 6 | Pedal, blueprint, host tests | open |
+| 7 | `documentation/JaysHorsekick/` | open |
+| 8 | Face, snapshot, docs | open |
+| 9 | Dwarf: build, device test, performance | open |
+| 10 | Listening | open |
+
+Measured in step 4: the 16 takes go from 2.40 to 0.81 MB (16 bit stereo, tails cut below -50 dB of the peak with a
+30 ms fade, 128 to 381 ms long); all are at -20.4 LKFS (BS.1770, loudest 400 ms), the level the wood takes allow at a
+peak of -1 dBFS (gains: bd -0.4, hh +13, sd -5.5, wood +7.7 dB).
 
 ## Next
 
