@@ -93,6 +93,11 @@ MIDI_SCENARIOS = {
 # per effect: (label, settings over the defaults) measured after the presets, for settings that change the cost but no
 # preset uses
 EXTRA_SETTINGS = {
+    "jayshorsekick": [  # stopped by default; source 1 is its own tempo, rhythm 17 is 12/8
+        ("running, 4/4 at 120 bpm", {"run": 1, "source": 1}),
+        # the most takes ringing at once: the fastest clicks with the longest takes (instrument 0, BD)
+        ("running, BD, 12/8 at 300 bpm", {"run": 1, "source": 1, "rhythm": 17, "tempo": 300, "instrument": 0}),
+    ],
     "jaystetrachoir": [
         ("defaults, Economy", {"economy": 1}),
         ("defaults, one voice", {"on2": 0, "on3": 0}),

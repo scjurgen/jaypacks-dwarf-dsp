@@ -586,7 +586,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 6 | Pedal, blueprint, host tests | done |
 | 7 | `documentation/JaysHorsekick/` | done |
 | 8 | Face, snapshot, docs | done |
-| 9 | Dwarf: build, device test, performance | device test done; performance and `test-device --all` open |
+| 9 | Dwarf: build, device test, performance | device test and performance done; `test-device --all` open |
 | 10 | Listening | first round 2026-12-24: works fine; BD+HH added after it |
 
 Added after the first listening (the author, 2026-12-24): the Instrument choice BD+HH (bass drum on every group start,

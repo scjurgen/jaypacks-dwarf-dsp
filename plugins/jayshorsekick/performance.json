@@ -1,0 +1,40 @@
+{
+  "plugin": "jayshorsekick",
+  "version": "0.1.0",
+  "date": "2026-12-24",
+  "commit": "becbc0b+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "none (no audio input)",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "defaults",
+      "median": 1.23,
+      "min": 1.17,
+      "max": 1.27
+    },
+    {
+      "settings": "running, 4/4 at 120 bpm",
+      "median": 1.5,
+      "min": 1.32,
+      "max": 1.52
+    },
+    {
+      "settings": "running, BD, 12/8 at 300 bpm",
+      "median": 5.08,
+      "min": 4.85,
+      "max": 5.1
+    }
+  ],
+  "memory_kb": {
+    "allocated": 1592.3,
+    "peak": 1628.6,
+    "counted": "2026-12-24",
+    "binary": 30
+  },
+  "xruns": 0
+}

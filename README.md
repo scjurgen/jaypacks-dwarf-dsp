@@ -427,7 +427,7 @@ transport or runs at its own tempo, with a Start/Stop button on the face.
 
 Page: `docs/plugins/jayshorsekick.md`, charts: `documentation/JaysHorsekick/`
 
-**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`); performance and listening are open.
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`), performance measured; listening is open.
 
 <br clear="left">
 
@@ -501,6 +501,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
 | `jaysdrive` | 0.1.0 | 19 % (defaults) | 5.4 kB | 42 kB |
 | `jaysgate` | 0.1.0 | 1 % (defaults) | 0.2 kB | 10 kB |
+| `jayshorsekick` | 0.1.0 | 6 % (running, BD, 12/8 at 300 bpm) | 1592 kB | 30 kB |
 | `jaysspringtank` | 0.2.0 | 27 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystetrachoir` | 0.1.0 | 26 % (preset Four Voices) | 4774 kB | 98 kB |
 | `jaystwin` | 0.5.0 | 43 % (defaults, three springs) | 1106 kB | 114 kB |

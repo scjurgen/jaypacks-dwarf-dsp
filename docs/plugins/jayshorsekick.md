@@ -6,8 +6,8 @@ stereo out: connect it to the outputs of the board beside the effect chain.
 
 ![jayshorsekick pedal face in mod-ui](images/jayshorsekick.png)
 
-**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`); the
-performance figures are open. First listening by the author on the Dwarf (2026-12-24): works fine; BD+HH not yet heard.
+**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`), performance
+measured. First listening by the author on the Dwarf (2026-12-24): works fine; BD+HH not yet heard.
 
 ## How it works
 
@@ -70,8 +70,15 @@ No presets. The footswitch drawn on the face is the bypass.
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
-Not measured yet. On the Mac its memory probe counts about 1.6 MB, nearly all of it the 16 takes, and nothing while it
-runs.
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| defaults | 1.2 | 1.2 to 1.3 |
+| running, 4/4 at 120 bpm | 1.5 | 1.3 to 1.5 |
+| running, BD, 12/8 at 300 bpm | 5.1 | 4.8 to 5.1 |
+
+Memory: the plugin allocates 1592 kB when it is created (at 48 kHz, peak 1629 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 30 kB. Xruns while processing: 0.
+
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit becbc0b+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
