@@ -64,12 +64,12 @@ speed, depth and input jumps without clicks; extremes, addressing, xruns.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.8 | 1.1 to 1.8 |
-| silent input, defaults | 1.1 | 0.7 to 1.3 |
+| defaults | 1.4 | 1.3 to 1.7 |
+| silent input, defaults | 0.9 | 0.8 to 1.0 |
 
-Memory: the plugin allocates 16 kB when it is created (at 48 kHz, peak 16 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 14 kB. Xruns while processing: 0.
+Memory: the plugin allocates 16 kB when it is created (at 48 kHz, peak 16 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 14 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.1.0, commit b6e9cf2+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Status

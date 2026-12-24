@@ -1,8 +1,8 @@
 {
   "plugin": "jaysvca",
   "version": "0.1.0",
-  "date": "2026-12-22",
-  "commit": "614a06d+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,21 +13,21 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 1.11,
-      "min": 1.03,
-      "max": 1.37
+      "median": 1.08,
+      "min": 0.73,
+      "max": 1.27
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.18,
-      "min": 1.15,
-      "max": 1.18
+      "median": 1.17,
+      "min": 0.88,
+      "max": 1.28
     }
   ],
   "memory_kb": {
     "allocated": 0.4,
     "peak": 0.4,
-    "counted": "2026-12-22",
+    "counted": "2026-12-24",
     "binary": 14
   },
   "xruns": 0

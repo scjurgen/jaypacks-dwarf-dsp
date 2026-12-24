@@ -96,17 +96,17 @@ Connect("in1", "out1")
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 3.9 | 3.9 to 4.1 |
-| Voltages | 5.0 | 4.8 to 5.7 |
-| Tones | 5.9 | 5.7 to 6.4 |
-| MIDI to CV | 3.1 | 2.8 to 3.4 |
-| CV to MIDI | 2.5 | 2.3 to 2.8 |
-| Envelope | 4.5 | 4.3 to 4.9 |
-| silent input, defaults | 3.1 | 3.0 to 3.2 |
+| defaults | 4.2 | 4.0 to 4.3 |
+| Voltages | 5.2 | 5.1 to 5.4 |
+| Tones | 6.0 | 5.9 to 6.3 |
+| MIDI to CV | 3.2 | 3.1 to 3.3 |
+| CV to MIDI | 2.8 | 2.6 to 2.8 |
+| Envelope | 4.8 | 4.8 to 5.0 |
+| silent input, defaults | 3.2 | 3.2 to 3.3 |
 
-Memory: the plugin allocates 64 kB when it is created (at 48 kHz, peak 64 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 527 kB. Xruns while processing: 0.
+Memory: the plugin allocates 64 kB when it is created (at 48 kHz, peak 64 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 527 kB. Xruns while processing: 0.
 
-Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit b16eb89+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

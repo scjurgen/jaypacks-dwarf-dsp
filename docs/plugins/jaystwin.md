@@ -264,19 +264,19 @@ Silent input and output (at or below -80 dBFS) for 0.1 s stop the processing; th
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 35.3 | 35.3 to 35.6 |
-| preset Bright clean | 40.0 | 40.0 to 40.2 |
-| preset Edge | 40.6 | 40.5 to 40.8 |
-| preset Scooped | 36.7 | 36.6 to 37.2 |
-| defaults, reverb quality econ | 23.4 | 23.1 to 23.7 |
-| defaults, reverb quality off | 14.5 | 14.5 to 14.5 |
-| defaults, three springs | 42.0 | 42.0 to 42.7 |
-| defaults, one spring | 31.6 | 30.8 to 31.8 |
-| silent input, defaults | 0.8 | 0.7 to 0.8 |
+| defaults | 36.7 | 36.2 to 36.8 |
+| preset Bright clean | 41.9 | 41.3 to 42.4 |
+| preset Edge | 42.0 | 41.2 to 42.6 |
+| preset Scooped | 38.3 | 37.7 to 38.5 |
+| defaults, reverb quality econ | 23.5 | 23.0 to 24.0 |
+| defaults, reverb quality off | 15.3 | 14.8 to 15.4 |
+| defaults, three springs | 43.6 | 43.6 to 43.8 |
+| defaults, one spring | 31.1 | 30.8 to 31.5 |
+| silent input, defaults | 0.8 | 0.7 to 1.2 |
 
-Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 114 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1106 kB when it is created (at 48 kHz, peak 1106 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 114 kB. Xruns while processing: 0.
 
-Measured 2026-12-23 with tools/jp.py perf: plugin 0.5.0, commit 4a44f72+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.5.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The spring reverb takes about 21 of these points at High (Reverb quality Off: 14.5 at the

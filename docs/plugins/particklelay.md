@@ -142,20 +142,20 @@ start from on the device.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 9.5 | 9.4 to 9.8 |
-| preset Dense cloud | 17.3 | 17.2 to 17.3 |
-| preset Sparse | 4.6 | 4.5 to 4.9 |
-| defaults, 8 taps | 5.6 | 5.3 to 5.7 |
-| defaults, 64 taps | 32.8 | 32.6 to 32.9 |
-| defaults, 64 taps, filters on | 33.9 | 33.9 to 34.0 |
-| Reverse, 64 taps | 31.7 | 31.6 to 31.8 |
-| Pitch layers, 64 taps | 32.6 | 32.5 to 32.9 |
-| Chaos, 64 taps, X 100, Y 0 (grains of 5 ms) | 27.6 | 27.6 to 27.8 |
-| silent input, defaults | 3.8 | 2.4 to 4.5 |
+| defaults | 9.7 | 9.5 to 9.7 |
+| preset Dense cloud | 17.7 | 17.3 to 17.8 |
+| preset Sparse | 4.8 | 4.5 to 5.0 |
+| defaults, 8 taps | 5.7 | 5.5 to 5.8 |
+| defaults, 64 taps | 33.4 | 33.3 to 33.5 |
+| defaults, 64 taps, filters on | 34.8 | 34.2 to 34.8 |
+| Reverse, 64 taps | 31.5 | 31.4 to 32.1 |
+| Pitch layers, 64 taps | 33.1 | 32.9 to 33.3 |
+| Chaos, 64 taps, X 100, Y 0 (grains of 5 ms) | 27.9 | 27.8 to 27.9 |
+| silent input, defaults | 3.6 | 3.0 to 4.2 |
 
-Memory: the plugin allocates 3116 kB when it is created (at 48 kHz, peak 6126 kB, nothing while it runs; counted by its memory probe on 2026-12-22); the binary is 367 kB. Xruns while processing: 0.
+Memory: the plugin allocates 3116 kB when it is created (at 48 kHz, peak 6126 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 367 kB. Xruns while processing: 0.
 
-Measured 2026-12-22 with tools/jp.py perf: plugin 0.1.0, commit b75ac44+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

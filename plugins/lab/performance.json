@@ -1,8 +1,8 @@
 {
   "plugin": "lab",
   "version": "0.1.0",
-  "date": "2026-12-23",
-  "commit": "b16eb89+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,51 +13,51 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 3.9,
-      "min": 3.87,
-      "max": 4.12
+      "median": 4.25,
+      "min": 4.0,
+      "max": 4.28
     },
     {
       "settings": "Voltages",
-      "median": 4.98,
-      "min": 4.8,
-      "max": 5.67
+      "median": 5.2,
+      "min": 5.13,
+      "max": 5.36
     },
     {
       "settings": "Tones",
-      "median": 5.92,
-      "min": 5.67,
-      "max": 6.36
+      "median": 6.02,
+      "min": 5.9,
+      "max": 6.28
     },
     {
       "settings": "MIDI to CV",
-      "median": 3.09,
-      "min": 2.82,
-      "max": 3.37
+      "median": 3.23,
+      "min": 3.15,
+      "max": 3.3
     },
     {
       "settings": "CV to MIDI",
-      "median": 2.53,
-      "min": 2.32,
-      "max": 2.82
+      "median": 2.81,
+      "min": 2.56,
+      "max": 2.83
     },
     {
       "settings": "Envelope",
-      "median": 4.45,
-      "min": 4.35,
-      "max": 4.91
+      "median": 4.84,
+      "min": 4.78,
+      "max": 5.0
     },
     {
       "settings": "silent input, defaults",
-      "median": 3.09,
-      "min": 2.98,
-      "max": 3.2
+      "median": 3.19,
+      "min": 3.18,
+      "max": 3.3
     }
   ],
   "memory_kb": {
-    "allocated": 63.6,
-    "peak": 64.2,
-    "counted": "2026-12-23",
+    "allocated": 63.7,
+    "peak": 64.3,
+    "counted": "2026-12-24",
     "binary": 527
   },
   "xruns": 0

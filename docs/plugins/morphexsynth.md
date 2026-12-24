@@ -227,18 +227,18 @@ The effects bus (phaser, chorus, reverb) stops while no voice sounds and the voi
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 0.9 | 0.8 to 1.2 |
-| 1 note, Retro Poly | 13.8 | 13.8 to 13.8 |
-| 4 notes, Retro Poly | 21.1 | 20.9 to 21.9 |
-| 12 notes, Retro Poly | 45.5 | 45.1 to 47.1 |
-| 12 notes, Cutting Lead | 43.5 | 43.5 to 45.7 |
-| 12 notes, Airy Pad | 41.8 | 41.2 to 42.1 |
-| 12 notes, Section Brass | 47.4 | 47.4 to 49.9 |
-| 12 notes, Warm Bass | 44.6 | 43.6 to 44.7 |
+| idle (no note) | 1.5 | 0.9 to 1.8 |
+| 1 note, Retro Poly | 14.3 | 14.0 to 14.7 |
+| 4 notes, Retro Poly | 22.0 | 21.4 to 22.3 |
+| 12 notes, Retro Poly | 46.9 | 46.5 to 48.6 |
+| 12 notes, Cutting Lead | 45.2 | 44.2 to 47.2 |
+| 12 notes, Airy Pad | 42.5 | 42.1 to 42.7 |
+| 12 notes, Section Brass | 49.4 | 48.0 to 50.8 |
+| 12 notes, Warm Bass | 45.4 | 45.4 to 45.5 |
 
-Memory: the plugin allocates 2498 kB when it is created (at 48 kHz, peak 2501 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 517 kB. Xruns while processing: 0.
+Memory: the plugin allocates 2498 kB when it is created (at 48 kHz, peak 2501 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 521 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.1.2, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.2, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test), on the Dwarf an idle plugin (the bus runs

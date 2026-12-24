@@ -1,8 +1,8 @@
 {
   "plugin": "jaystetrachoir",
   "version": "0.1.0",
-  "date": "2026-12-18",
-  "commit": "877db99+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,81 +13,81 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 21.27,
-      "min": 21.23,
-      "max": 21.39
+      "median": 21.85,
+      "min": 21.83,
+      "max": 22.27
     },
     {
       "settings": "preset Third Above",
-      "median": 12.5,
-      "min": 12.28,
-      "max": 12.58
+      "median": 12.85,
+      "min": 12.77,
+      "max": 13.18
     },
     {
       "settings": "preset Third Below",
-      "median": 12.42,
-      "min": 12.35,
-      "max": 12.58
+      "median": 12.75,
+      "min": 12.63,
+      "max": 13.27
     },
     {
       "settings": "preset Sixth Above",
-      "median": 12.67,
-      "min": 12.62,
-      "max": 12.77
+      "median": 13.03,
+      "min": 12.95,
+      "max": 13.48
     },
     {
       "settings": "preset Triad Above",
-      "median": 17.05,
-      "min": 17.0,
-      "max": 17.17
+      "median": 17.73,
+      "min": 17.68,
+      "max": 18.16
     },
     {
       "settings": "preset Triad Around",
-      "median": 16.95,
-      "min": 16.92,
-      "max": 17.02
+      "median": 17.46,
+      "min": 17.42,
+      "max": 17.65
     },
     {
       "settings": "preset Seventh Chord Below",
-      "median": 20.97,
-      "min": 20.83,
-      "max": 21.27
+      "median": 21.45,
+      "min": 21.43,
+      "max": 21.75
     },
     {
       "settings": "preset Four Voices",
-      "median": 25.53,
-      "min": 25.4,
-      "max": 25.57
+      "median": 26.02,
+      "min": 25.96,
+      "max": 26.57
     },
     {
       "settings": "defaults, Economy",
-      "median": 17.98,
-      "min": 17.97,
-      "max": 18.37
+      "median": 18.81,
+      "min": 18.5,
+      "max": 19.22
     },
     {
       "settings": "defaults, one voice",
-      "median": 12.55,
-      "min": 12.35,
-      "max": 12.62
+      "median": 12.95,
+      "min": 12.82,
+      "max": 13.37
     },
     {
       "settings": "defaults, four voices",
-      "median": 25.43,
-      "min": 25.25,
-      "max": 25.63
+      "median": 26.02,
+      "min": 25.86,
+      "max": 26.53
     },
     {
       "settings": "silent input, defaults",
-      "median": 0.93,
-      "min": 0.88,
-      "max": 1.09
+      "median": 1.0,
+      "min": 0.9,
+      "max": 1.38
     }
   ],
   "memory_kb": {
-    "allocated": 4773.7,
-    "peak": 4773.7,
-    "counted": "2026-12-18",
+    "allocated": 4773.8,
+    "peak": 4773.8,
+    "counted": "2026-12-24",
     "binary": 98
   },
   "xruns": 0

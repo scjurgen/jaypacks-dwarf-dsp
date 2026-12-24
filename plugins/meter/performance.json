@@ -1,8 +1,8 @@
 {
   "plugin": "meter",
   "version": "0.1.0",
-  "date": "2026-10-15",
-  "commit": "e816f12+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,16 +13,22 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 1.17,
-      "min": 1.0,
-      "max": 1.95
+      "median": 4.45,
+      "min": 3.64,
+      "max": 5.1
+    },
+    {
+      "settings": "silent input, defaults",
+      "median": 3.59,
+      "min": 3.42,
+      "max": 3.87
     }
   ],
   "memory_kb": {
-    "allocated": 3.5,
-    "peak": 3.5,
-    "counted": "2026-10-16",
-    "binary": 22
+    "allocated": 3.6,
+    "peak": 3.6,
+    "counted": "2026-12-24",
+    "binary": 26
   },
   "xruns": 0
 }

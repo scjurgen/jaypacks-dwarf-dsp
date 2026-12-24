@@ -92,13 +92,13 @@ right one; the aux goes nowhere.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 9.1 | 9.0 to 9.2 |
-| preset Hall | 9.2 | 8.7 to 9.2 |
-| preset Plate | 8.9 | 8.8 to 8.9 |
-| preset Small room | 9.1 | 8.9 to 9.1 |
-| silent input, defaults | 0.8 | 0.5 to 1.0 |
+| defaults | 9.2 | 9.1 to 9.2 |
+| preset Hall | 9.3 | 9.1 to 9.7 |
+| preset Plate | 8.8 | 8.8 to 9.1 |
+| preset Small room | 9.0 | 8.9 to 9.3 |
+| silent input, defaults | 1.0 | 0.9 to 1.3 |
 
-Memory: the plugin allocates 1610 kB when it is created (at 48 kHz, peak 1610 kB, nothing while it runs; counted by its memory probe on 2026-12-19); the binary is 62 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1610 kB when it is created (at 48 kHz, peak 1610 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 62 kB. Xruns while processing: 0.
 
-Measured 2026-12-19 with tools/jp.py perf: plugin 0.1.0, commit f51ce11+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->

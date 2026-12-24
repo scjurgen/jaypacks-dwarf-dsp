@@ -63,11 +63,11 @@ The speeds and times are starting values for listening, not measurements of a ca
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.0 | 0.9 to 1.1 |
+| defaults | 1.0 | 0.9 to 1.0 |
 
-Memory: the plugin allocates 0.6 kB when it is created (at 48 kHz, peak 0.6 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 14 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.6 kB when it is created (at 48 kHz, peak 0.6 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 14 kB. Xruns while processing: 0.
 
-Measured 2026-12-20 with tools/jp.py perf: plugin 0.2.0, commit e116f8b+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.2.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Sources

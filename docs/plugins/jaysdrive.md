@@ -77,12 +77,12 @@ circuit. Charts: `documentation/JaysDrive/`.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 18.9 | 18.7 to 19.2 |
-| silent input, defaults | 0.7 | 0.5 to 0.9 |
+| defaults | 19.3 | 18.9 to 19.3 |
+| silent input, defaults | 0.7 | 0.4 to 0.9 |
 
-Memory: the plugin allocates 5.4 kB when it is created (at 48 kHz, peak 5.4 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 42 kB. Xruns while processing: 0.
+Memory: the plugin allocates 5.5 kB when it is created (at 48 kHz, peak 5.5 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 42 kB. Xruns while processing: 0.
 
-Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit 6d02ce9+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Limits

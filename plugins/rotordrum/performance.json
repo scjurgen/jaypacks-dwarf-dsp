@@ -1,8 +1,8 @@
 {
   "plugin": "rotordrum",
   "version": "0.2.0",
-  "date": "2026-12-20",
-  "commit": "e116f8b+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,27 +13,27 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 1.67,
-      "min": 1.43,
-      "max": 1.88
+      "median": 1.5,
+      "min": 1.4,
+      "max": 1.73
     },
     {
       "settings": "defaults, Doppler 0.75 ms",
-      "median": 2.02,
-      "min": 1.95,
-      "max": 2.43
+      "median": 1.81,
+      "min": 1.71,
+      "max": 2.02
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.77,
-      "min": 1.4,
-      "max": 1.85
+      "median": 1.62,
+      "min": 1.62,
+      "max": 1.65
     }
   ],
   "memory_kb": {
     "allocated": 0.9,
     "peak": 0.9,
-    "counted": "2026-12-20",
+    "counted": "2026-12-24",
     "binary": 14
   },
   "xruns": 0

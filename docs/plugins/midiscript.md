@@ -103,16 +103,16 @@ in `docs/scripting.md`.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 0.6 | 0.5 to 0.7 |
-| Arpeggiator, 3 keys held | 3.4 | 3.2 to 3.7 |
-| Arpeggiator, 8 keys held | 3.3 | 3.2 to 3.4 |
-| Chord Player, 8 keys | 0.9 | 0.5 to 1.1 |
-| Scale Quantiser, 8 keys | 0.5 | 0.4 to 0.7 |
-| Octave Doubler, 8 keys | 0.9 | 0.8 to 1.2 |
+| idle (no note) | 1.4 | 1.0 to 1.5 |
+| Arpeggiator, 3 keys held | 4.4 | 4.2 to 4.6 |
+| Arpeggiator, 8 keys held | 4.4 | 4.2 to 4.5 |
+| Chord Player, 8 keys | 1.0 | 0.9 to 1.3 |
+| Scale Quantiser, 8 keys | 1.1 | 1.0 to 1.4 |
+| Octave Doubler, 8 keys | 1.5 | 1.3 to 1.7 |
 
-Memory: the plugin allocates 50 kB when it is created (at 48 kHz, peak 51 kB, nothing while it runs; counted by its memory probe on 2026-10-18); the binary is 363 kB. Xruns while processing: 0.
+Memory: the plugin allocates 50 kB when it is created (at 48 kHz, peak 51 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 367 kB. Xruns while processing: 0.
 
-Measured 2026-10-18 with tools/jp.py perf: plugin 0.1.0, commit 2552992+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## On the Dwarf

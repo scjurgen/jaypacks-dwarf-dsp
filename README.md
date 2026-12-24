@@ -57,7 +57,7 @@ and X and Y, whose meaning each script decides.
 
 Page: `docs/plugins/dissanova.md`, charts: `documentation/Dissanova/`
 
-**Status:** Mac tests pass; the Dwarf build, device test and performance are open (`docs/plans/dissanova.md`).
+**Status:** Mac tests, Dwarf build, device test and performance are done; listening is open (`docs/plans/dissanova.md`).
 
 <br clear="left">
 
@@ -493,36 +493,36 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 |---|---|---|---|---|
 | `chronochroma` | 0.2.0 | 12 % (preset Ring cascade) | 5018 kB | 70 kB |
 | `dissanova` | 0.1.0 | 6 % (preset Pentatonic Follow) | 772 kB | 415 kB |
-| `eigenghost` | 0.2.0 | 11 % (defaults) | 1648 kB | 62 kB |
-| `jaysbasement` | 0.3.0 | 12 % (preset Detune down) | 318 kB | 82 kB |
+| `eigenghost` | 0.2.0 | 11 % (preset Shimmer) | 1648 kB | 62 kB |
+| `jaysbasement` | 0.3.0 | 12 % (preset Doubler) | 319 kB | 82 kB |
 | `jaysbman` | 0.1.0 | 4 % (preset Reggae) | 1.1 kB | 26 kB |
 | `jayschorus` | 0.1.0 | 2 % (defaults) | 16 kB | 14 kB |
 | `jayscomp` | 0.1.0 | 10 % (defaults) | 0.6 kB | 18 kB |
-| `jayscopycat` | 0.1.0 | 6 % (defaults, Repeats Analog) | 1568 kB | 42 kB |
-| `jaysdrive` | 0.1.0 | 19 % (defaults) | 5.4 kB | 42 kB |
-| `jaysgate` | 0.1.0 | 1 % (defaults) | 0.2 kB | 10 kB |
-| `jayshorsekick` | 0.1.0 | 6 % (running, BD, 12/8 at 300 bpm) | 1592 kB | 30 kB |
-| `jaysspringtank` | 0.2.0 | 27 % (defaults, three springs) | 626 kB | 86 kB |
-| `jaystetrachoir` | 0.1.0 | 26 % (preset Four Voices) | 4774 kB | 98 kB |
-| `jaystwin` | 0.5.0 | 43 % (defaults, three springs) | 1106 kB | 114 kB |
-| `jaystwincab` | 0.1.0 | 20 % (defaults) | 580 kB | 58 kB |
+| `jayscopycat` | 0.1.0 | 6 % (preset Dotted eighth) | 1568 kB | 46 kB |
+| `jaysdrive` | 0.1.0 | 20 % (defaults) | 5.5 kB | 42 kB |
+| `jaysgate` | 0.1.0 | 1 % (defaults) | 0.3 kB | 10 kB |
+| `jayshorsekick` | 0.1.0 | 5 % (running, BD, 12/8 at 300 bpm) | 1592 kB | 30 kB |
+| `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
+| `jaystetrachoir` | 0.1.0 | 27 % (preset Four Voices) | 4774 kB | 98 kB |
+| `jaystwin` | 0.5.0 | 44 % (defaults, three springs) | 1106 kB | 114 kB |
+| `jaystwincab` | 0.1.0 | 21 % (defaults) | 580 kB | 58 kB |
 | `jaystwinpreamp` | 0.1.0 | 5 % (defaults) | 258 kB | 34 kB |
 | `jaysvca` | 0.1.0 | 2 % (silent input, defaults) | 0.4 kB | 14 kB |
-| `jayswah` | 0.1.0 | 3 % (silent input, defaults) | 0.6 kB | 22 kB |
+| `jayswah` | 0.1.0 | 3 % (defaults) | 0.7 kB | 22 kB |
 | `jplr4` | 0.1.0 | 2 % (defaults) | 20 kB | 18 kB |
 | `khansvoice` | 0.1.0 | 26 % (preset Detune Echo) | 4774 kB | 98 kB |
-| `lab` | 0.1.0 | 6 % (Tones) | 64 kB | 527 kB |
-| `meter` | 0.1.0 | 2 % (defaults) | 3.5 kB | 22 kB |
-| `midiscript` | 0.1.0 | 4 % (Arpeggiator, 3 keys held) | 50 kB | 363 kB |
-| `morphexsynth` | 0.1.2 | 48 % (12 notes, Section Brass) | 2498 kB | 517 kB |
-| `particklelay` | 0.1.0 | 34 % (defaults, 64 taps, filters on) | 3116 kB | 367 kB |
-| `probe` | 0.2.0 | 5 % (defaults) | 4.5 kB | 22 kB |
-| `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.7 kB | 30 kB |
-| `rotordrum` | 0.2.0 | 3 % (defaults, Doppler 0.75 ms) | 0.9 kB | 14 kB |
-| `rotorhorn` | 0.2.0 | 6 % (defaults, reflections on) | 2.5 kB | 18 kB |
-| `rotormotor` | 0.2.0 | 2 % (defaults) | 0.6 kB | 14 kB |
-| `shipahoy` | 0.3.0 | 5 % (preset Slow drift) | 71 kB | 375 kB |
-| `siggen` | 0.2.0 | 3 % (defaults) | 0.4 kB | 18 kB |
+| `lab` | 0.1.0 | 7 % (Tones) | 64 kB | 527 kB |
+| `meter` | 0.1.0 | 5 % (defaults) | 3.6 kB | 26 kB |
+| `midiscript` | 0.1.0 | 5 % (Arpeggiator, 8 keys held) | 50 kB | 367 kB |
+| `morphexsynth` | 0.1.2 | 50 % (12 notes, Section Brass) | 2498 kB | 521 kB |
+| `particklelay` | 0.1.0 | 35 % (defaults, 64 taps, filters on) | 3116 kB | 367 kB |
+| `probe` | 0.2.0 | 9 % (defaults) | 4.6 kB | 22 kB |
+| `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.8 kB | 26 kB |
+| `rotordrum` | 0.2.0 | 2 % (defaults, Doppler 0.75 ms) | 0.9 kB | 14 kB |
+| `rotorhorn` | 0.2.0 | 6 % (defaults, angle filter 1 and reflections on) | 2.5 kB | 18 kB |
+| `rotormotor` | 0.2.0 | 1 % (defaults) | 0.6 kB | 14 kB |
+| `shipahoy` | 0.3.0 | 5 % (preset Slow drift) | 71 kB | 379 kB |
+| `siggen` | 0.2.0 | 3 % (defaults) | 0.5 kB | 18 kB |
 | `strangersghost` | 0.1.0 | 10 % (preset Hall) | 1610 kB | 62 kB |
 <!-- perf:end -->
 

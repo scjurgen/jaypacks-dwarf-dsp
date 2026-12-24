@@ -89,11 +89,11 @@ I/O in `run()`.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 2.1 | 2.1 to 2.1 |
+| defaults | 2.8 | 2.6 to 3.1 |
 
-Memory: the plugin allocates 0.4 kB when it is created (at 48 kHz, peak 0.4 kB, nothing while it runs; counted by its memory probe on 2026-12-06); the binary is 18 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.5 kB when it is created (at 48 kHz, peak 0.5 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 18 kB. Xruns while processing: 0.
 
-Measured 2026-12-06 with tools/jp.py perf: plugin 0.2.0, commit d28f0c2+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 256 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.2.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

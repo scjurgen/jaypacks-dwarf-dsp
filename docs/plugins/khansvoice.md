@@ -78,30 +78,30 @@ four echoes an eighth apart.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 24.9 | 24.8 to 24.9 |
-| preset C7 (-2 -5 -8 -12) | 24.7 | 24.6 to 24.8 |
-| preset C6/9#11 (-3 -6 -8 -10) | 24.7 | 24.6 to 24.8 |
-| preset C6b9#11 (-3 -6 -8 -11) | 24.7 | 24.6 to 24.9 |
-| preset C6sus4 (-3 -5 -7 -12) | 25.0 | 24.8 to 25.1 |
-| preset C6 (-3 -5 -8) | 20.6 | 20.6 to 20.7 |
-| preset Cdim(b6) (-4 -6 -9) | 20.6 | 20.5 to 20.6 |
-| preset C7sus2 (-2 -5 -10) | 20.6 | 20.6 to 20.8 |
-| preset Cm6(add11) (-3 -7 -9) | 20.7 | 20.6 to 20.9 |
-| preset Csus2 (-5 -10 -12) | 20.5 | 20.4 to 20.6 |
-| preset C5 (-5 -12) | 16.3 | 16.3 to 16.4 |
-| preset Octaves (+12 -12) | 16.8 | 16.7 to 16.8 |
-| preset Octave Down (-12) | 11.8 | 11.5 to 11.8 |
-| preset Detune 2 | 16.5 | 16.5 to 16.6 |
-| preset Detune 4 | 24.9 | 24.9 to 25.1 |
-| preset Detune Echo | 25.3 | 25.2 to 25.3 |
-| defaults, Economy | 21.1 | 20.7 to 21.1 |
-| defaults, one voice | 11.8 | 11.7 to 11.9 |
-| defaults, two voices | 16.4 | 16.4 to 16.5 |
-| silent input, defaults | 0.5 | 0.4 to 0.9 |
+| defaults | 24.9 | 24.9 to 25.1 |
+| preset C7 (-2 -5 -8 -12) | 25.1 | 24.9 to 25.1 |
+| preset C6/9#11 (-3 -6 -8 -10) | 25.1 | 25.0 to 25.3 |
+| preset C6b9#11 (-3 -6 -8 -11) | 24.9 | 24.9 to 25.0 |
+| preset C6sus4 (-3 -5 -7 -12) | 25.0 | 24.9 to 25.0 |
+| preset C6 (-3 -5 -8) | 20.9 | 20.7 to 21.0 |
+| preset Cdim(b6) (-4 -6 -9) | 20.8 | 20.8 to 21.1 |
+| preset C7sus2 (-2 -5 -10) | 20.9 | 20.7 to 21.1 |
+| preset Cm6(add11) (-3 -7 -9) | 20.9 | 20.7 to 21.1 |
+| preset Csus2 (-5 -10 -12) | 20.8 | 20.7 to 21.1 |
+| preset C5 (-5 -12) | 16.5 | 16.4 to 16.9 |
+| preset Octaves (+12 -12) | 16.7 | 16.6 to 16.8 |
+| preset Octave Down (-12) | 12.2 | 12.0 to 12.4 |
+| preset Detune 2 | 16.7 | 16.6 to 16.7 |
+| preset Detune 4 | 25.2 | 25.0 to 25.4 |
+| preset Detune Echo | 25.5 | 25.3 to 25.5 |
+| defaults, Economy | 21.3 | 21.0 to 21.5 |
+| defaults, one voice | 12.3 | 12.2 to 12.7 |
+| defaults, two voices | 16.7 | 16.5 to 17.0 |
+| silent input, defaults | 1.0 | 0.9 to 1.3 |
 
-Memory: the plugin allocates 4774 kB when it is created (at 48 kHz, peak 4774 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 98 kB. Xruns while processing: 0.
+Memory: the plugin allocates 4774 kB when it is created (at 48 kHz, peak 4774 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 98 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.1.0, commit 877db99+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Limits

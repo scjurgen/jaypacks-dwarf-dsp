@@ -1,8 +1,8 @@
 {
   "plugin": "jayswah",
   "version": "0.1.0",
-  "date": "2026-12-22",
-  "commit": "614a06d+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,21 +13,21 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 2.08,
-      "min": 2.07,
-      "max": 2.28
+      "median": 2.11,
+      "min": 1.78,
+      "max": 2.11
     },
     {
       "settings": "silent input, defaults",
-      "median": 2.15,
-      "min": 1.92,
-      "max": 2.18
+      "median": 1.9,
+      "min": 1.87,
+      "max": 1.94
     }
   ],
   "memory_kb": {
-    "allocated": 0.6,
-    "peak": 0.6,
-    "counted": "2026-12-22",
+    "allocated": 0.7,
+    "peak": 0.7,
+    "counted": "2026-12-24",
     "binary": 22
   },
   "xruns": 0

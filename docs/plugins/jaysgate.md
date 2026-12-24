@@ -60,12 +60,12 @@ quieter sooner at the same time).
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 0.3 | -0.1 to 0.7 |
-| silent input, defaults | -0.3 | -0.5 to -0.2 |
+| defaults | 0.8 | 0.6 to 0.9 |
+| silent input, defaults | 0.7 | 0.7 to 1.0 |
 
-Memory: the plugin allocates 0.2 kB when it is created (at 48 kHz, peak 0.2 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 10 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.3 kB when it is created (at 48 kHz, peak 0.3 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 10 kB. Xruns while processing: 0.
 
-Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit d0ee2fc+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

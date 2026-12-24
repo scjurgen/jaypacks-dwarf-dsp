@@ -183,17 +183,17 @@ Silent input and outputs (at or below -80 dBFS) for the pre-delay plus the six d
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 10.4 | 10.1 to 10.4 |
-| preset Hall | 10.2 | 10.2 to 10.8 |
-| preset Shimmer | 10.3 | 10.3 to 10.8 |
-| preset Dark octave down | 10.2 | 10.1 to 10.2 |
-| preset Plate | 10.3 | 10.1 to 10.5 |
-| preset Small room | 10.3 | 10.2 to 10.5 |
-| silent input, defaults | 1.2 | 1.0 to 1.2 |
+| defaults | 10.4 | 10.1 to 10.5 |
+| preset Hall | 10.3 | 9.8 to 10.4 |
+| preset Shimmer | 10.5 | 10.0 to 11.1 |
+| preset Dark octave down | 10.1 | 10.1 to 10.2 |
+| preset Plate | 10.2 | 9.7 to 10.4 |
+| preset Small room | 10.4 | 9.8 to 10.7 |
+| silent input, defaults | 0.9 | 0.6 to 1.0 |
 
-Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-19); the binary is 62 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1648 kB when it is created (at 48 kHz, peak 1648 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 62 kB. Xruns while processing: 0.
 
-Measured 2026-12-19 with tools/jp.py perf: plugin 0.2.0, commit f51ce11+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.2.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 The two modulated lines cost about 17 us per 128 frames on the Dwarf (timed by a cross-built

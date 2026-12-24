@@ -238,17 +238,17 @@ Silent input and outputs (at or below -80 dBFS) for the longest delay of a tap o
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 4.8 | 4.5 to 4.8 |
-| preset Dotted ladder | 6.6 | 6.4 to 6.8 |
-| preset Ring cascade | 11.6 | 11.6 to 11.8 |
-| preset Comb chord | 6.3 | 6.3 to 6.5 |
-| preset Triplet wash | 6.3 | 6.2 to 6.4 |
-| preset Odd bells | 5.8 | 5.5 to 6.1 |
-| silent input, defaults | 1.6 | 1.4 to 1.8 |
+| defaults | 4.5 | 4.2 to 4.7 |
+| preset Dotted ladder | 6.5 | 6.1 to 6.8 |
+| preset Ring cascade | 11.6 | 11.5 to 11.8 |
+| preset Comb chord | 6.7 | 6.4 to 6.8 |
+| preset Triplet wash | 6.1 | 6.0 to 6.4 |
+| preset Odd bells | 5.7 | 5.2 to 5.7 |
+| silent input, defaults | 1.5 | 1.2 to 1.7 |
 
-Memory: the plugin allocates 5018 kB when it is created (at 48 kHz, peak 5018 kB, nothing while it runs; counted by its memory probe on 2026-12-17); the binary is 70 kB. Xruns while processing: 0.
+Memory: the plugin allocates 5018 kB when it is created (at 48 kHz, peak 5018 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 70 kB. Xruns while processing: 0.
 
-Measured 2026-12-17 with tools/jp.py perf: plugin 0.2.0, commit 0c48994+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.2.0, commit f7c248c, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

@@ -79,22 +79,22 @@ The figures and charts are in `documentation/PeakPitch/`.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 21.3 | 21.2 to 21.4 |
-| preset Third Above | 12.5 | 12.3 to 12.6 |
-| preset Third Below | 12.4 | 12.3 to 12.6 |
-| preset Sixth Above | 12.7 | 12.6 to 12.8 |
-| preset Triad Above | 17.1 | 17.0 to 17.2 |
-| preset Triad Around | 16.9 | 16.9 to 17.0 |
-| preset Seventh Chord Below | 21.0 | 20.8 to 21.3 |
-| preset Four Voices | 25.5 | 25.4 to 25.6 |
-| defaults, Economy | 18.0 | 18.0 to 18.4 |
-| defaults, one voice | 12.6 | 12.3 to 12.6 |
-| defaults, four voices | 25.4 | 25.2 to 25.6 |
-| silent input, defaults | 0.9 | 0.9 to 1.1 |
+| defaults | 21.9 | 21.8 to 22.3 |
+| preset Third Above | 12.8 | 12.8 to 13.2 |
+| preset Third Below | 12.8 | 12.6 to 13.3 |
+| preset Sixth Above | 13.0 | 12.9 to 13.5 |
+| preset Triad Above | 17.7 | 17.7 to 18.2 |
+| preset Triad Around | 17.5 | 17.4 to 17.6 |
+| preset Seventh Chord Below | 21.4 | 21.4 to 21.8 |
+| preset Four Voices | 26.0 | 26.0 to 26.6 |
+| defaults, Economy | 18.8 | 18.5 to 19.2 |
+| defaults, one voice | 12.9 | 12.8 to 13.4 |
+| defaults, four voices | 26.0 | 25.9 to 26.5 |
+| silent input, defaults | 1.0 | 0.9 to 1.4 |
 
-Memory: the plugin allocates 4774 kB when it is created (at 48 kHz, peak 4774 kB, nothing while it runs; counted by its memory probe on 2026-12-18); the binary is 98 kB. Xruns while processing: 0.
+Memory: the plugin allocates 4774 kB when it is created (at 48 kHz, peak 4774 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 98 kB. Xruns while processing: 0.
 
-Measured 2026-12-18 with tools/jp.py perf: plugin 0.1.0, commit 877db99+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Status

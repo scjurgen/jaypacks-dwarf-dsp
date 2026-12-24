@@ -1,8 +1,8 @@
 {
   "plugin": "jaysgate",
   "version": "0.1.0",
-  "date": "2026-12-23",
-  "commit": "d0ee2fc+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,21 +13,21 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 0.35,
-      "min": -0.12,
-      "max": 0.68
+      "median": 0.82,
+      "min": 0.6,
+      "max": 0.87
     },
     {
       "settings": "silent input, defaults",
-      "median": -0.33,
-      "min": -0.5,
-      "max": -0.17
+      "median": 0.72,
+      "min": 0.72,
+      "max": 1.02
     }
   ],
   "memory_kb": {
-    "allocated": 0.2,
-    "peak": 0.2,
-    "counted": "2026-12-23",
+    "allocated": 0.3,
+    "peak": 0.3,
+    "counted": "2026-12-24",
     "binary": 10
   },
   "xruns": 0

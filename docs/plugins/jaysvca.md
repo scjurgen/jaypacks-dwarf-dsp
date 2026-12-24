@@ -91,12 +91,12 @@ Jays Twin has no wet output: use the split version with Jays SpringTank.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.1 | 1.0 to 1.4 |
-| silent input, defaults | 1.2 | 1.1 to 1.2 |
+| defaults | 1.1 | 0.7 to 1.3 |
+| silent input, defaults | 1.2 | 0.9 to 1.3 |
 
-Memory: the plugin allocates 0.4 kB when it is created (at 48 kHz, peak 0.4 kB, nothing while it runs; counted by its memory probe on 2026-12-22); the binary is 14 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.4 kB when it is created (at 48 kHz, peak 0.4 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 14 kB. Xruns while processing: 0.
 
-Measured 2026-12-22 with tools/jp.py perf: plugin 0.1.0, commit 614a06d+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 Measured with nothing at CV. While the CV moves the plugin works out its gain every sample.

@@ -51,15 +51,15 @@ the memory probe. Device test `tools/jp.py test-device rotorhorn`
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 2.3 | 1.9 to 2.4 |
-| defaults, angle filter 1 | 2.5 | 2.3 to 2.6 |
-| defaults, reflections on | 5.7 | 5.2 to 5.9 |
-| defaults, angle filter 1 and reflections on | 5.7 | 5.2 to 5.9 |
-| silent input, defaults | 2.3 | 1.9 to 2.5 |
+| defaults | 2.4 | 2.3 to 2.5 |
+| defaults, angle filter 1 | 2.6 | 2.6 to 2.9 |
+| defaults, reflections on | 5.6 | 5.5 to 5.6 |
+| defaults, angle filter 1 and reflections on | 5.8 | 5.8 to 5.8 |
+| silent input, defaults | 2.5 | 2.4 to 2.5 |
 
-Memory: the plugin allocates 2.5 kB when it is created (at 48 kHz, peak 2.5 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 18 kB. Xruns while processing: 0.
+Memory: the plugin allocates 2.5 kB when it is created (at 48 kHz, peak 2.5 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 18 kB. Xruns while processing: 0.
 
-Measured 2026-12-20 with tools/jp.py perf: plugin 0.2.0, commit e116f8b+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.2.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Sources

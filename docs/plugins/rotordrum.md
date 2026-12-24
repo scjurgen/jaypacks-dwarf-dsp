@@ -38,11 +38,11 @@ Low output of [JP LR4](jplr4.md).
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.7 | 1.4 to 1.9 |
-| defaults, Doppler 0.75 ms | 2.0 | 1.9 to 2.4 |
-| silent input, defaults | 1.8 | 1.4 to 1.9 |
+| defaults | 1.5 | 1.4 to 1.7 |
+| defaults, Doppler 0.75 ms | 1.8 | 1.7 to 2.0 |
+| silent input, defaults | 1.6 | 1.6 to 1.6 |
 
-Memory: the plugin allocates 0.9 kB when it is created (at 48 kHz, peak 0.9 kB, nothing while it runs; counted by its memory probe on 2026-12-20); the binary is 14 kB. Xruns while processing: 0.
+Memory: the plugin allocates 0.9 kB when it is created (at 48 kHz, peak 0.9 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 14 kB. Xruns while processing: 0.
 
-Measured 2026-12-20 with tools/jp.py perf: plugin 0.2.0, commit e116f8b+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.2.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->

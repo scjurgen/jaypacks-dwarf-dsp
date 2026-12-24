@@ -320,14 +320,15 @@ synthesizer pads and drones show the hops clearly because their spectrum stays s
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.7 | 1.7 to 2.0 |
-| preset Slow drift | 4.4 | 4.4 to 5.0 |
-| preset Toggle trill | 2.0 | 1.9 to 2.5 |
-| preset Follows playing | 4.0 | 3.8 to 4.1 |
+| defaults | 1.8 | 1.5 to 2.2 |
+| preset Slow drift | 4.4 | 4.2 to 4.9 |
+| preset Toggle trill | 1.9 | 1.7 to 2.1 |
+| preset Follows playing | 4.3 | 3.9 to 4.3 |
+| silent input, defaults | 1.7 | 1.4 to 2.0 |
 
-Memory: the plugin allocates 71 kB when it is created (at 48 kHz, peak 71 kB, nothing while it runs; counted by its memory probe on 2026-10-23); the binary is 375 kB. Xruns while processing: 0.
+Memory: the plugin allocates 71 kB when it is created (at 48 kHz, peak 71 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 379 kB. Xruns while processing: 0.
 
-Measured 2026-10-23 with tools/jp.py perf: plugin 0.3.0, commit 4732074+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.3.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 18 to 24 ns per sample on an Apple M-series core (0.1 % of real time).

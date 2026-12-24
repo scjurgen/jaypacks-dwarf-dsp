@@ -168,22 +168,22 @@ B and Feed In on footswitch C.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 5.1 | 4.9 to 5.3 |
-| preset Hold and play | 4.8 | 4.8 to 5.1 |
-| preset Tape echo | 5.6 | 5.6 to 5.8 |
-| preset Worn tape | 5.6 | 5.5 to 5.8 |
-| preset Quarter note | 5.7 | 5.5 to 5.7 |
-| preset Dotted eighth | 5.6 | 5.6 to 5.8 |
-| preset Wash | 5.6 | 5.5 to 5.6 |
-| defaults, Repeats Analog | 5.7 | 5.4 to 6.0 |
-| defaults, Analog, Diffusion 100, Hold on, Feed 50 | 5.7 | 5.5 to 5.8 |
-| defaults, Loop FX Serial, Return unpatched | 5.0 | 4.9 to 5.3 |
-| defaults, Loop FX Parallel, Return unpatched | 5.0 | 5.0 to 5.2 |
-| silent input, defaults | 0.7 | 0.7 to 1.1 |
+| defaults | 5.0 | 4.8 to 5.2 |
+| preset Hold and play | 4.8 | 4.8 to 5.0 |
+| preset Tape echo | 5.6 | 5.5 to 5.7 |
+| preset Worn tape | 5.7 | 5.7 to 5.7 |
+| preset Quarter note | 5.6 | 5.5 to 5.7 |
+| preset Dotted eighth | 5.8 | 5.5 to 6.0 |
+| preset Wash | 5.5 | 5.5 to 5.8 |
+| defaults, Repeats Analog | 5.5 | 5.5 to 5.6 |
+| defaults, Analog, Diffusion 100, Hold on, Feed 50 | 5.6 | 5.4 to 5.6 |
+| defaults, Loop FX Serial, Return unpatched | 5.0 | 4.8 to 5.0 |
+| defaults, Loop FX Parallel, Return unpatched | 5.0 | 5.0 to 5.0 |
+| silent input, defaults | 1.0 | 0.8 to 1.1 |
 
-Memory: the plugin allocates 1568 kB when it is created (at 48 kHz, peak 3068 kB, nothing while it runs; counted by its memory probe on 2026-12-21); the binary is 42 kB. Xruns while processing: 0.
+Memory: the plugin allocates 1568 kB when it is created (at 48 kHz, peak 3068 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 46 kB. Xruns while processing: 0.
 
-Measured 2026-12-21 with tools/jp.py perf: plugin 0.1.0, commit 858e9f7+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Status

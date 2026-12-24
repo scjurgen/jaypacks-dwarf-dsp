@@ -1,8 +1,8 @@
 {
   "plugin": "jayscopycat",
   "version": "0.1.0",
-  "date": "2026-12-21",
-  "commit": "858e9f7+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,82 +13,82 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 5.09,
-      "min": 4.88,
-      "max": 5.33
+      "median": 5.03,
+      "min": 4.81,
+      "max": 5.15
     },
     {
       "settings": "preset Hold and play",
-      "median": 4.82,
-      "min": 4.8,
-      "max": 5.08
+      "median": 4.77,
+      "min": 4.75,
+      "max": 5.0
     },
     {
       "settings": "preset Tape echo",
       "median": 5.62,
-      "min": 5.58,
-      "max": 5.85
+      "min": 5.55,
+      "max": 5.67
     },
     {
       "settings": "preset Worn tape",
-      "median": 5.62,
-      "min": 5.48,
-      "max": 5.75
+      "median": 5.66,
+      "min": 5.65,
+      "max": 5.71
     },
     {
       "settings": "preset Quarter note",
-      "median": 5.67,
-      "min": 5.52,
-      "max": 5.7
+      "median": 5.57,
+      "min": 5.48,
+      "max": 5.73
     },
     {
       "settings": "preset Dotted eighth",
-      "median": 5.63,
-      "min": 5.62,
-      "max": 5.83
+      "median": 5.76,
+      "min": 5.45,
+      "max": 5.95
     },
     {
       "settings": "preset Wash",
-      "median": 5.58,
-      "min": 5.52,
-      "max": 5.63
+      "median": 5.53,
+      "min": 5.5,
+      "max": 5.8
     },
     {
       "settings": "defaults, Repeats Analog",
-      "median": 5.73,
-      "min": 5.42,
-      "max": 5.98
+      "median": 5.5,
+      "min": 5.46,
+      "max": 5.58
     },
     {
       "settings": "defaults, Analog, Diffusion 100, Hold on, Feed 50",
-      "median": 5.65,
-      "min": 5.53,
-      "max": 5.75
+      "median": 5.6,
+      "min": 5.42,
+      "max": 5.62
     },
     {
       "settings": "defaults, Loop FX Serial, Return unpatched",
-      "median": 4.98,
-      "min": 4.88,
-      "max": 5.33
+      "median": 5.0,
+      "min": 4.82,
+      "max": 5.04
     },
     {
       "settings": "defaults, Loop FX Parallel, Return unpatched",
-      "median": 5.03,
-      "min": 5.0,
-      "max": 5.17
+      "median": 4.96,
+      "min": 4.95,
+      "max": 5.03
     },
     {
       "settings": "silent input, defaults",
-      "median": 0.72,
-      "min": 0.65,
-      "max": 1.12
+      "median": 0.98,
+      "min": 0.8,
+      "max": 1.13
     }
   ],
   "memory_kb": {
-    "allocated": 1567.7,
-    "peak": 3067.8,
-    "counted": "2026-12-21",
-    "binary": 42
+    "allocated": 1567.8,
+    "peak": 3067.9,
+    "counted": "2026-12-24",
+    "binary": 46
   },
   "xruns": 0
 }

@@ -249,19 +249,20 @@ Measured on the Dwarf with `tools/jp.py perf dissanova`; the tables below are re
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 3.0 | 2.9 to 3.1 |
-| preset Pentatonic Hop | 3.1 | 2.9 to 3.3 |
-| preset Interval fifth | 3.9 | 3.4 to 3.9 |
-| preset Pentatonic Follow | 5.1 | 4.9 to 5.4 |
-| preset Noise Breath | 3.4 | 3.2 to 3.5 |
-| preset Texture | 4.1 | 3.8 to 5.4 |
-| preset Siren | 4.8 | 4.3 to 5.5 |
-| preset Dive | 3.7 | 3.7 to 3.9 |
-| preset Gate | 3.3 | 3.0 to 3.3 |
+| defaults | 3.3 | 3.1 to 3.6 |
+| preset Pentatonic Hop | 3.4 | 3.3 to 3.6 |
+| preset Interval fifth | 4.0 | 3.8 to 4.2 |
+| preset Pentatonic Follow | 5.9 | 5.9 to 6.0 |
+| preset Noise Breath | 3.7 | 3.6 to 3.9 |
+| preset Texture | 4.8 | 4.2 to 4.9 |
+| preset Siren | 5.8 | 5.8 to 5.9 |
+| preset Dive | 4.1 | 4.0 to 4.2 |
+| preset Gate | 3.6 | 3.3 to 3.6 |
+| silent input, defaults | 3.4 | 3.4 to 3.5 |
 
-Memory: the plugin allocates 772 kB when it is created (at 48 kHz, peak 996 kB, nothing while it runs; counted by its memory probe on 2026-10-24); the binary is 415 kB. Xruns while processing: 0.
+Memory: the plugin allocates 772 kB when it is created (at 48 kHz, peak 996 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 415 kB. Xruns while processing: 0.
 
-Measured 2026-10-24 with tools/jp.py perf: plugin 0.1.0, commit bf09a03+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 More, with `tools/device_tests/perf_dissanova_extra.py` (the same method, 3 cycles of 6 s, 2026-10-24, no xruns in any window):

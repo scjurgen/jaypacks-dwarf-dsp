@@ -1,8 +1,8 @@
 {
   "plugin": "jayschorus",
   "version": "0.1.0",
-  "date": "2026-12-18",
-  "commit": "b6e9cf2+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,21 +13,21 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 1.83,
-      "min": 1.07,
-      "max": 1.83
+      "median": 1.35,
+      "min": 1.33,
+      "max": 1.67
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.11,
-      "min": 0.74,
-      "max": 1.33
+      "median": 0.87,
+      "min": 0.85,
+      "max": 0.98
     }
   ],
   "memory_kb": {
     "allocated": 16.4,
     "peak": 16.4,
-    "counted": "2026-12-18",
+    "counted": "2026-12-24",
     "binary": 14
   },
   "xruns": 0

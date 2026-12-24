@@ -64,12 +64,12 @@ Silent inputs and outputs (at or below -80 dBFS) for 0.1 s stop the processing; 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 19.7 | 19.6 to 19.9 |
-| silent input, defaults | 0.8 | 0.7 to 1.1 |
+| defaults | 20.4 | 20.3 to 20.6 |
+| silent input, defaults | 0.8 | 0.8 to 0.8 |
 
-Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, nothing while it runs; counted by its memory probe on 2026-12-23); the binary is 58 kB. Xruns while processing: 0.
+Memory: the plugin allocates 580 kB when it is created (at 48 kHz, peak 580 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 58 kB. Xruns while processing: 0.
 
-Measured 2026-12-23 with tools/jp.py perf: plugin 0.1.0, commit 4a44f72+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 Adding the plugin to a board takes about 340 ms (Jays Twin 460 ms, a small plugin 110 to 160 ms, most of that

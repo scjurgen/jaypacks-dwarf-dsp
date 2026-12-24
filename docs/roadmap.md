@@ -38,8 +38,8 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 | Jays Gate | jaysgate | done; listening open | `plans/jays-gate.md` |
 | Jays Horsekick | jayshorsekick | in progress | below |
-| Effect input switches | the reverbs and delays | built, tested on the Mac and the Dwarf; performance run and listening open | below |
-| Long device run | (all) | built on the Mac; trial and the run itself open | below |
+| Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
+| Long device run | (all) | run done; the device tests' xrun allowance decided, not built | below |
 
 ## Active plans
 
@@ -47,14 +47,18 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 
 One unattended run that measures the CPU of every plugin and counts xruns by their cause (the plugin, the test's own
 actions, Linux itself), stoppable and resumable (plan of 2026-12-24, `.claude/long-device-run.md`; `docs/testing.md`,
-"Long run"). Known before: `jack_capture` causes xruns (`docs/device.md`).
+"Long run"). The run of 2026-12-24 (98 units, 6.2 h, none failed): no xrun in 225 minutes with nothing changing, alone or
+with any of the 33 plugins, 1 in 400 single actions, and 35 in `morphexsynth` between its measuring windows; a step
+count puts most of those at the release of 12 held notes at once (`docs/device.md`, "Measured in this project"). Decided for the device tests
+(2026-12-24): no xrun while nothing changes; one per test around plugin adds, recordings and the release of many notes
+is reported and does not fail the test.
 
 | Step | Content | Status |
 |---|---|---|
 | 1 | `tools/device_tests/soak.py`: units, state on disk, stop, resume, reboot, report; `tools/test_soak.py` | done |
 | 2 | `tools/jp.py soak` with `--stop`, `--status`, `--new` and the status page | done |
-| 3 | On the Dwarf: a trial with two plugins, stopped and resumed once | open |
-| 4 | The long run; the measured rates into `docs/device.md`, and which xruns the device tests should allow for | open |
+| 3 | On the Dwarf: a trial with two plugins, stopped and resumed once | done |
+| 4 | The long run; the measured rates into `docs/device.md`, and which xruns the device tests should allow for | run and rates done; the allowance decided, not built |
 
 ### Effect input switches
 
@@ -71,7 +75,7 @@ playing returns. Not included: the pitch shifters, jayschorus, the rotary, morph
 | 2 | Jays Copycat: Echo In and Feed In, tests, plugin page, chart | done |
 | 3 | Reverb In on the four reverbs, tests, plugin pages | done |
 | 4 | Delay In on Chronochroma and Particklelay, tests, plugin pages | done |
-| 5 | Dwarf: build, device tests (the Copycat test checks the switches and the tails), performance | build and device tests done; performance open |
+| 5 | Dwarf: build, device tests (the Copycat test checks the switches and the tails), performance | done |
 
 ### Device test levels
 
@@ -476,7 +480,7 @@ a MIDI controller (plan of 2026-12-22; `docs/plugins/jayswah.md`, charts `docume
 | 6 | Listening build on the Dwarf: the author's listening (tone of the five types, default sweep and CV range) | installed; listening open |
 | 7 | Device test (`test_jayswah.py`: CV from lab, a CC by MIDI learn) and performance (2.1 points) | done |
 | 8 | Documentation and definition of done | done except the listening |
-| 9 | Sweep meter on the face (control output Sweep Position; plan of 2026-12-23), with unit and host tests | looked at on the Dwarf; its device test step and a new performance run open |
+| 9 | Sweep meter on the face (control output Sweep Position; plan of 2026-12-23), with unit and host tests | looked at on the Dwarf; performance measured again; its device test step open |
 
 ### Jays Drive
 

@@ -1,8 +1,8 @@
 {
   "plugin": "jplr4",
   "version": "0.1.0",
-  "date": "2026-12-20",
-  "commit": "df45dc5+changes",
+  "date": "2026-12-24",
+  "commit": "f7c248c+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,21 +13,21 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 1.47,
-      "min": 1.37,
-      "max": 1.49
+      "median": 1.35,
+      "min": 1.33,
+      "max": 1.52
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.29,
+      "median": 1.27,
       "min": 1.23,
-      "max": 1.42
+      "max": 1.37
     }
   ],
   "memory_kb": {
-    "allocated": 19.5,
-    "peak": 19.5,
-    "counted": "2026-12-20",
+    "allocated": 19.6,
+    "peak": 19.6,
+    "counted": "2026-12-24",
     "binary": 18
   },
   "xruns": 0

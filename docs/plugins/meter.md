@@ -74,11 +74,12 @@ band frequency, side lobes of the window from -31.5 dB.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.2 | 1.0 to 1.9 |
+| defaults | 4.5 | 3.6 to 5.1 |
+| silent input, defaults | 3.6 | 3.4 to 3.9 |
 
-Memory: the plugin allocates 3.5 kB when it is created (at 48 kHz, peak 3.5 kB, nothing while it runs; counted by its memory probe on 2026-10-16); the binary is 22 kB. Xruns while processing: 0.
+Memory: the plugin allocates 3.6 kB when it is created (at 48 kHz, peak 3.6 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 26 kB. Xruns while processing: 0.
 
-Measured 2026-10-15 with tools/jp.py perf: plugin 0.1.0, commit e816f12+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests

@@ -73,13 +73,13 @@ No presets. The footswitch drawn on the face is the bypass.
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 1.2 | 1.2 to 1.3 |
-| running, 4/4 at 120 bpm | 1.5 | 1.3 to 1.5 |
-| running, BD, 12/8 at 300 bpm | 5.1 | 4.8 to 5.1 |
+| defaults | 0.6 | 0.0 to 1.1 |
+| running, 4/4 at 120 bpm | 0.6 | 0.0 to 1.5 |
+| running, BD, 12/8 at 300 bpm | 4.4 | 3.8 to 4.8 |
 
 Memory: the plugin allocates 1592 kB when it is created (at 48 kHz, peak 1629 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 30 kB. Xruns while processing: 0.
 
-Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit becbc0b+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.0, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input none (no audio input); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
