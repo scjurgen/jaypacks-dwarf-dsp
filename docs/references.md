@@ -210,7 +210,7 @@ All links answered HTTP 200 on 2026-10-14 (the step 14 and Jays Twin additions o
 | Loudness of the Jays Horsekick takes (`tools/prepare_horsekick_samples.py`): ITU-R BS.1770, "Algorithms to measure audio programme loudness and true-peak audio level", the K weighting at 48 kHz (tables 1 and 2), the loudness formula and the 400 ms window; its 997 Hz reference (-3.01 LKFS) is a unit test. HTTP 200 on 2026-12-24 | https://www.itu.int/rec/R-REC-BS.1770, http://web.archive.org/web/20261210112300/https://www.itu.int/rec/R-REC-BS.1770 |
 | WAV file layout (RIFF chunks `fmt ` and `data`; `tools/prepare_horsekick_samples.py`, `dsp/Sampler/WavFile.h`): Wikipedia, "WAV". HTTP 200 on 2026-12-24 | https://en.wikipedia.org/wiki/WAV |
 | Time signatures of the Jays Horsekick (`dsp/Sequencing/Meter.h`): simple, compound (the beat of 6/8, 9/8 and 12/8 is a dotted quarter) and additive meters such as 3+2/4; Wikipedia, "Time signature". The accent levels (first click strong, first of each further group medium) and the groupings are the author's choice (2026-12-24). HTTP 200 on 2026-12-24 | https://en.wikipedia.org/wiki/Time_signature |
-| The drum takes of `plugins/jayshorsekick/samples/` (bd, sd, soft hi-hat, wood, four each): the author's own old recordings, prepared by `tools/prepare_horsekick_samples.py`; the originals are not in the repository | (own recordings) |
+| The drum takes of `plugins/jayshorsekick/samples/` (bd, sd, soft hi-hat, wood, four each): the author's own old recordings, prepared by `tools/prepare_horsekick_samples.py`; the originals are not in the repository. Named `<code>_<n>.wav` as AbacDsp's `Sampler/DrumVoiceKit.h` names takes; no code was ported | (own recordings) |
 
 ## 3. Provenance of files ported from AbacDsp
 

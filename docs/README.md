@@ -39,6 +39,7 @@
 | `plugins/jaystwinpreamp.md` | jaystwinpreamp: the preamp of jaystwin as a plugin of its own: controls, using it |
 | `plugins/jaysspringtank.md` | jaysspringtank: the spring reverb of jaystwin as a plugin of its own: controls, using it |
 | `plugins/jaystwincab.md` | jaystwincab: stereo power amp and speakers of jaystwin: controls, using it |
+| `plugins/jayshorsekick.md` | jayshorsekick: metronome with round robin drum takes: meters and accents, the board's transport or its own tempo, controls, limits |
 | `plugins/morphexsynth.md` | morphexsynth: MPE subtractive synth: how it works, controls, scripts, MIDI, using it |
 | `plugins/morphexsynth-patches.md` | morphexsynth-patches: the ten factory patches of morphexsynth: controllers and measured effect |
 | `plugins/images/` | Pedal face snapshots (`tools/jp.py snapshot`) |

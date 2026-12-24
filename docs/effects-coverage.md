@@ -100,6 +100,7 @@ are quoted there with their measurements.
 |---|---|---|---|
 | Synthesizer | Voices, filter, envelopes | Morphexsynth (`morphexsynth`): MPE subtractive synth, 12 voices of three wavetable oscillators, resonant filter, 10 routing slots from the MPE controllers, phaser, chorus, reverb on the bus, patches as Lua scripts | MPE (X, Y, Z, velocity) is the control surface; effects are inside the plugin |
 | Arpeggiator, scale quantiser | MIDI processor | MIDI Script (`midiscript`): six shipped scripts, eight user slots in Lua | Notes only, no audio |
+| Metronome, drum machine | A click or drum patterns at a tempo | Jays Horsekick (`jayshorsekick`): a metronome with drum takes, three accent levels, 19 meters, on the board's transport or at its own tempo | One instrument at a time on every click: no patterns, no subdivisions |
 | Tuner, pitch display | Reads the pitch | Not covered as a plugin; the YIN detector and the peak reader exist | |
 | Test and measurement | | Probe, SigGen, Meter (test plugins, `docs/test-plugins.md`) | Not for performance |
 

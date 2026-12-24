@@ -567,7 +567,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 5 | DSP: bar clock, WAV reader, round robin voices | done |
 | 6 | Pedal, blueprint, host tests | done |
 | 7 | `documentation/JaysHorsekick/` | done |
-| 8 | Face, snapshot, docs | open |
+| 8 | Face, snapshot, docs | done |
 | 9 | Dwarf: build, device test, performance | open |
 | 10 | Listening | open |
 

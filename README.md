@@ -413,6 +413,20 @@ Page: `docs/plugins/morphexsynth.md`, patches: `docs/plugins/morphexsynth-patche
 
 <br clear="left">
 
+### Jays Horsekick
+
+<a href="docs/plugins/jayshorsekick.md"><img src="docs/plugins/images/jayshorsekick.png" width="156" alt="jayshorsekick in mod-ui" align="left" hspace="12"></a>
+
+A metronome with drum takes: bass drum, snare, soft hi-hat or wood block, four takes of each in turn, three accent
+levels and 19 meters up to composed ones such as 3+2/4 and 4+3+3+3/8. It follows the board's transport or runs at its
+own tempo, with a Start/Stop button on the face.
+
+Page: `docs/plugins/jayshorsekick.md`, charts: `documentation/JaysHorsekick/`
+
+**Status:** alpha. Mac tests pass and the Dwarf's compiler builds it; device test, performance and listening are open.
+
+<br clear="left">
+
 ### MIDI Script
 
 <a href="docs/plugins/midiscript.md"><img src="docs/plugins/images/midiscript.png" width="131" alt="midiscript in mod-ui" align="left" hspace="12"></a>
@@ -577,8 +591,8 @@ time is there from the start, planned from the measurement method and then corre
 
 | Path | Content |
 |---|---|
-| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysgate`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
+| `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter); and, not from AbacDsp, `Sequencing/` (meters and the bar clock) and `Sampler/` (WAV reader, round robin voices) |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysgate`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, `jayshorsekick`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |
