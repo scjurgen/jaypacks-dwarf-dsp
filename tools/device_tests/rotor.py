@@ -70,9 +70,10 @@ def parse_float_wav(data, channels):
 def record(names, seconds=RECORD_SECONDS):
     """Record the JACK ports on the device, one channel each, in the same cycles; recorded and fetched in one ssh call."""
     ports = " ".join(f"-p '{name}'" for name in names)
-    data = modui.ssh_bytes(
-        f"jack_capture --format wav -b FLOAT -d {seconds} -c {len(names)} {ports} {REMOTE_WAV} >/dev/null 2>&1 "
-        f"&& cat {REMOTE_WAV}; status=$?; rm -f {REMOTE_WAV}; exit $status", timeout=seconds + 120)
+    with modui.disturbing(devicetest.RECORDING):
+        data = modui.ssh_bytes(
+            f"jack_capture --format wav -b FLOAT -d {seconds} -c {len(names)} {ports} {REMOTE_WAV} >/dev/null 2>&1 "
+            f"&& cat {REMOTE_WAV}; status=$?; rm -f {REMOTE_WAV}; exit $status", timeout=seconds + 120)
     SCRATCH.mkdir(parents=True, exist_ok=True)
     (SCRATCH / "rotor_capture.wav").write_bytes(data)
     return parse_float_wav(data, len(names))
@@ -122,10 +123,8 @@ class RotorBench(twinsplit.Bench):
         names = [source[0], port_named(ports, "outL"), port_named(ports, "outR")]
         if turning:
             names.append(port_named(ports, "hornPhase" if self.kind == "horn" else "drumPhase"))
-        # a recording can cost an xrun (jack_capture joining the graph), which the run's xrun check allows for
-        before = devicetest.last_xruns(self.graph.reader)
         channels = record(names)
-        self.recording_xruns += devicetest.next_xruns(self.graph.reader) - before
+        devicetest.next_xruns(self.graph.reader)  # before the Mac computes: ends the recording for judge_xruns()
         cv = channels[3] if turning else array.array("f", bytes(4 * len(channels[0])))
         if turning:
             self.check.info(f"{what}: rotor {rotor_hz(cv)[0]:.3f} Hz")

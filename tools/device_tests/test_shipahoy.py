@@ -31,10 +31,8 @@ ssh and select it (Script = User 1, loaded within the 0.5 s the plugin polls the
     commands of the hook are applied at the next block) makes a played A5 and then a played A4 sound like the filter
     held at 880 and 440 Hz, and the script stays ok,
   - knob 1 -> mix and footswitch B -> bypass addressed, confirmed by mod-ui's hw_map messages,
-  - xruns unchanged while the graph processes (from 1 s after shipahoy joined it to the end;
-    an xrun while plugins are added is reported, not failed: it was seen once in about 45
-    adds and comes from the graph change, not from processing), no problem lines in the jack2
-    journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous
 pedalboard). Raw messages go to build-dwarf/scratch/test_shipahoy.log.
 
@@ -484,14 +482,7 @@ def run(restore, window):
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)
             graph.close()
-        _, xruns = devicetest.stats_from_log(graph.reader.log)
-        _, processing_xruns = devicetest.stats_from_log(graph.reader.log, since=processing)
-        if xruns and processing_xruns:
-            check.info(f"xruns over the whole run {xruns[0]} -> {xruns[-1]} (graph changes included)")
-            check.record(processing_xruns[-1] == processing_xruns[0],
-                         f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]} (expected unchanged)")
-        else:
-            check.record(False, "no stats messages: xruns unknown")
+        devicetest.judge_xruns(check, graph.reader.log, processing)
         lines = devicetest.journal_lines(cursor)
         problems = devicetest.journal_problems(lines)
         check.record(not problems, f"jack2 journal: {len(problems)} problem lines among {len(lines)} during the run")

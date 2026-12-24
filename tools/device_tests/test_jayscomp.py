@@ -17,8 +17,8 @@ feeds both inputs (In and Side Chain), the meter reads Out against siggen, and O
   - jumps: knobs jumping every 50 ms, no click,
   - extremes: every control at its minimum and at its maximum: finite, no denormals,
   - addressing: knobs 1 to 3 -> threshold, ratio, level, footswitch B -> bypass, confirmed by mod-ui's hw_map,
-  - no xruns while the graph processes, apart from those inside the recordings (jack_capture causes them with or
-    without the plugin, measured 2026-12-22: 5 in 40 recordings either way), no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard).
 
 Usage:
@@ -85,9 +85,8 @@ class CompBench(twinsplit.Bench):
         inputs = [ports[own_port(ports, symbol)] for symbol in ("in", "key")]
         sources = [connected[0] for connected in inputs if connected]
         names = sources + [own_port(ports, symbol) for symbol in ("out", "cvEnv", "cvGain")]
-        before = devicetest.last_xruns(self.graph.reader)
         channels = rotor.record(names, RECORD_SECONDS)
-        self.recording_xruns += devicetest.next_xruns(self.graph.reader) - before
+        devicetest.next_xruns(self.graph.reader)  # ends the recording for judge_xruns()
         silent = array.array("f", bytes(4 * len(channels[0])))
         fed = [channels.pop(0) if connected else silent for connected in inputs]
         return fed[0], fed[1], channels[0], channels[1], channels[2]

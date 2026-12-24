@@ -70,8 +70,6 @@ class Bench:
         self.check = devicetest.Check(self.prefix)
         self.graph = None
         self.baseline_cpu = None
-        # xruns that a step saw inside its own jack_capture recordings: the recorder's, not the plugin's
-        self.recording_xruns = 0
         # the jump check's window and the wait before each of its readings; a plugin with only 20 ms smoothers lowers
         # the wait, one whose level varies over more than a second raises the window
         self.jump_window = JUMP_WINDOW
@@ -366,10 +364,12 @@ class Bench:
                 full = len(selected) == len(steps)
                 print(f"{self.prefix}: {'cpu' if full else 'setup'} ...", flush=True)
                 processing = self.check_cpu(measured=full)
+                step_starts = []
                 for name, step in steps:
                     if name not in selected:
                         continue
                     print(f"{self.prefix}: {name} ...", flush=True)
+                    step_starts.append((time.monotonic(), name))
                     try:
                         step()
                     except modui.DeviceError as error:
@@ -379,17 +379,7 @@ class Bench:
             finally:
                 log = self.graph.save_log(f"{self.prefix}.log", start)
                 self.graph.close()
-            _, xruns = devicetest.stats_from_log(self.graph.reader.log)
-            _, processing_xruns = devicetest.stats_from_log(self.graph.reader.log, since=processing)
-            if xruns and processing_xruns:
-                self.check.info(f"xruns over the whole run {xruns[0]} -> {xruns[-1]} (graph changes included)")
-                recorded = (f", {self.recording_xruns} of them during jack_capture recordings"
-                            if self.recording_xruns else "")
-                self.check.record(processing_xruns[-1] - processing_xruns[0] <= self.recording_xruns,
-                                  f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]}{recorded} "
-                                  "(graph changes inside steps included; expected no other)")
-            else:
-                self.check.record(False, "no stats messages: xruns unknown")
+            devicetest.judge_xruns(self.check, self.graph.reader.log, processing, steps=step_starts)
             lines = devicetest.journal_lines(cursor)
             problems = devicetest.journal_problems(lines)
             self.check.record(not problems,

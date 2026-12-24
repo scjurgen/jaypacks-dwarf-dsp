@@ -21,7 +21,8 @@ voiceshift.py):
     denormal samples,
   - addressing: knobs 1 to 3 -> interval of voices 1 to 3, footswitch B -> bypass, confirmed by mod-ui's hw_map
     messages,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard). Raw messages
 go to build-dwarf/scratch/test_jaystetrachoir.log.
 

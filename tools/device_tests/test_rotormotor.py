@@ -9,7 +9,8 @@ adds the motor; its two CV outputs are recorded on the device with jack_capture:
   - aligned: Stop Mode aligned rests each rotor at its stop angle,
   - extremes: every control at its minimum and at its maximum: finite, between 0 and 10 V,
   - addressing: knobs 1 to 3 -> speed, horn fast, drum fast, footswitch B -> bypass, confirmed by mod-ui's hw_map,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard).
 
 Usage:

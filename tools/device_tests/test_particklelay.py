@@ -18,7 +18,8 @@ the audio outputs unless --mute), then:
     no denormal samples,
   - load: CPU at 16 and 64 taps and with the chaos script at 64 taps (reported), the script still ok,
   - addressing: knobs 1 to 3 -> Taps, X, Y, confirmed by mod-ui's hw_map messages,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard).
 
 Usage:
@@ -28,6 +29,7 @@ Usage:
 import subprocess
 import sys
 
+import devicetest
 import rotor
 import twinsplit
 from devicetest import SCRATCH, SILENCE, WHITE_NOISE, modui
@@ -117,17 +119,18 @@ class ParticklelayBench(Bench):
         name = rotor.port_named(rotor.jack_ports(), symbol)
         self.graph.set("siggen", {"waveform": SILENCE, "level": -12, "on": 1})
         self.graph.reader.poll(0.5)
-        modui.ssh(f"rm -f {REMOTE_WAV}; (nohup jack_capture --format wav -b FLOAT -d {seconds} -c 1 -p '{name}' "
-                  f"{REMOTE_WAV} >/dev/null 2>&1 &); sleep 0.8")
-        self.graph.set("siggen", {"waveform": WHITE_NOISE})
-        self.graph.reader.poll(0.1)
-        self.graph.set("siggen", {"waveform": SILENCE})
-        self.graph.reader.poll(seconds + 0.5)
-        SCRATCH.mkdir(parents=True, exist_ok=True)
-        local = SCRATCH / "particklelay_capture.wav"
-        subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)],
-                       check=True, capture_output=True, timeout=120)
-        modui.ssh(f"rm -f {REMOTE_WAV}")
+        with modui.disturbing(devicetest.RECORDING):
+            modui.ssh(f"rm -f {REMOTE_WAV}; (nohup jack_capture --format wav -b FLOAT -d {seconds} -c 1 -p '{name}' "
+                      f"{REMOTE_WAV} >/dev/null 2>&1 &); sleep 0.8")
+            self.graph.set("siggen", {"waveform": WHITE_NOISE})
+            self.graph.reader.poll(0.1)
+            self.graph.set("siggen", {"waveform": SILENCE})
+            self.graph.reader.poll(seconds + 0.5)
+            SCRATCH.mkdir(parents=True, exist_ok=True)
+            local = SCRATCH / "particklelay_capture.wav"
+            subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)],
+                           check=True, capture_output=True, timeout=120)
+            modui.ssh(f"rm -f {REMOTE_WAV}")
         return rotor.parse_float_wav(local.read_bytes(), 1)[0]
 
     # --- steps

@@ -118,7 +118,8 @@ code of its own, wired from its blueprint (`docs/testing.md`, L3). A plugin that
 at its input gets an entry in its `SETTINGS`.
 
 `tools/device_tests/devicetest.py` holds the shared parts (`Check` for pass/fail lines,
-`Graph` with `set`, `bypass` and `measure`, CPU and xruns from the stats messages, the jack2
+`Graph` with `set`, `bypass` and `measure`, CPU and xruns from the stats messages,
+`judge_xruns` with the one rule for xruns, the jack2
 journal after a cursor). `tools/device_tests/test_plugins_check.py` is the short example,
 `tools/device_tests/test_shipahoy.py` the full device test of a plugin, run with
 `tools/jp.py test-device shipahoy`; `test_eigenghost.py` measures a stereo plugin with a

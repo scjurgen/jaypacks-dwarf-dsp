@@ -25,7 +25,8 @@ the graph and builds
     the Patch menu comes back with Script = 0 (user slot 8 only; a script that is there is saved and restored),
   - every control at its minimum and at its maximum, and all ten patches in turn, while a chord is
     held: no non-finite and no denormal samples,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (graph changes, MIDI sent by the test), no
+    problem lines in the jack2 journal,
 then connects the synth to the audio outputs, addresses knob 1 = Cutoff, knob 2 = Resonance and
 knob 3 = Vol, and leaves the board loaded for playing (with --restore: reloads the previous
 pedalboard). Raw messages go to build-dwarf/scratch/test_morphexsynth.log.
@@ -596,23 +597,7 @@ def run(restore, selected):
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)
             graph.close()
-        _, xruns = devicetest.stats_from_log(graph.reader.log)
-        _, processing_xruns = devicetest.stats_from_log(graph.reader.log, since=processing)
-        if xruns and processing_xruns:
-            check.info(f"xruns over the whole run {xruns[0]} -> {xruns[-1]} (graph changes included)")
-            previous = None
-            for arrival, message in graph.reader.log:
-                parts = message.split()
-                if parts and parts[0] == "stats" and len(parts) >= 3:
-                    if previous is not None and int(float(parts[2])) != previous:
-                        step = [name for began, name in step_starts if began <= arrival]
-                        check.info(f"xruns {previous} -> {int(float(parts[2]))} reported at {arrival - start:.1f} s, "
-                                   f"during step '{step[-1] if step else selected[0]}'")
-                    previous = int(float(parts[2]))
-            check.record(processing_xruns[-1] == processing_xruns[0],
-                         f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]} (expected unchanged)")
-        else:
-            check.record(False, "no stats messages: xruns unknown")
+        devicetest.judge_xruns(check, graph.reader.log, processing, steps=step_starts)
         lines = devicetest.journal_lines(cursor)
         problems = devicetest.journal_problems(lines)
         check.record(not problems, f"jack2 journal: {len(problems)} problem lines among {len(lines)} during the run")

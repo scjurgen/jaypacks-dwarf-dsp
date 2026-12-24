@@ -80,11 +80,10 @@ def run(restore):
         finally:
             log = graph.save_log("test_plugins_check.log", start)
             graph.close()
-    cpu, xruns = devicetest.stats_from_log(graph.reader.log)
+    cpu, _ = devicetest.stats_from_log(graph.reader.log)
     if cpu:
         check.info(f"cpu during the run: mean {sum(cpu) / len(cpu):.1f} %, max {max(cpu):.1f} %")
-    if xruns:
-        check.record(xruns[-1] == xruns[0], f"xruns {xruns[0]} -> {xruns[-1]} (expected unchanged)")
+    devicetest.judge_xruns(check, graph.reader.log)
     check.info(f"raw messages: {log}")
     check.info("previous pedalboard restored" if restore else "siggen -> meter left loaded")
     return check.report("test_plugins_check")

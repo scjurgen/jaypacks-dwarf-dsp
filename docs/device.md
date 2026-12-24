@@ -327,4 +327,5 @@ plugin's DSP or the firmware changes; re-measure then. What the numbers mean (fi
 | xrun at a plugin add | once in about 45 adds; none in 40 add/remove cycles | step 10 |
 | xruns with nothing changing | none in 60 min with siggen and meter, none in 165 min with one plugin at its most expensive setting (33 plugins, 5 min each) | long run, 2026-12-24 |
 | xruns per 100 actions, siggen and meter | plugin added and removed 1, cable 0, `jack_capture` of 3 s (not copied off the device) 0, control change 0 | long run, 2026-12-24 |
-| xruns, `morphexsynth` | 35 in 3 performance cycles, none inside the windows; counted step by step: 6 in 5 releases of 12 notes at once (CC 123), 1 in 5 strikes of 12, none with 1 or 4 notes | long run and a step count, 2026-12-24 |
+| xruns from sending MIDI with `modui.midi_send()` | with 12 notes of `morphexsynth` held, 4 rounds: 10 for a control change that does nothing, 10 for the release of all notes (CC 123), none for a plain ssh command, for starting `python3` or for holding; the 35 in `morphexsynth`'s 3 performance cycles, all outside the windows, fit this | long run and a count per action, 2026-12-24 |
+| `morphexsynth`, time in `process()` per 128 frames (2667 us) with 12 notes of Section Brass | held 1180 us, released 1208 us, worst 1720 us: the release costs no more than holding | cross-built bench, 2026-12-24 |

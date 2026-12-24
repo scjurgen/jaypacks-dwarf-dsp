@@ -39,26 +39,26 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Gate | jaysgate | done; listening open | `plans/jays-gate.md` |
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
-| Long device run | (all) | run done; the device tests' xrun allowance decided, not built | below |
+| Long device run | (all) | done | below |
 
 ## Active plans
 
 ### Long device run
 
 One unattended run that measures the CPU of every plugin and counts xruns by their cause (the plugin, the test's own
-actions, Linux itself), stoppable and resumable (plan of 2026-12-24, `.claude/long-device-run.md`; `docs/testing.md`,
-"Long run"). The run of 2026-12-24 (98 units, 6.2 h, none failed): no xrun in 225 minutes with nothing changing, alone or
-with any of the 33 plugins, 1 in 400 single actions, and 35 in `morphexsynth` between its measuring windows; a step
-count puts most of those at the release of 12 held notes at once (`docs/device.md`, "Measured in this project"). Decided for the device tests
-(2026-12-24): no xrun while nothing changes; one per test around plugin adds, recordings and the release of many notes
-is reported and does not fail the test.
+actions, Linux itself), stoppable and resumable (plan of 2026-12-24, `.claude/done/done-long-device-run.md`;
+`docs/testing.md`, "Long run"). The run of 2026-12-24 (98 units, 6.2 h, none failed): no xrun in 225 minutes with
+nothing changing, alone or with any of the 33 plugins, 1 in 400 single actions, and 35 in `morphexsynth` between its
+measuring windows; a count per action puts those down to the tests' MIDI sender, not to the synth (`docs/device.md`,
+"Measured in this project"). The device tests judge xruns by one rule since then (`devicetest.judge_xruns()`;
+`docs/testing.md`, thresholds).
 
 | Step | Content | Status |
 |---|---|---|
 | 1 | `tools/device_tests/soak.py`: units, state on disk, stop, resume, reboot, report; `tools/test_soak.py` | done |
 | 2 | `tools/jp.py soak` with `--stop`, `--status`, `--new` and the status page | done |
 | 3 | On the Dwarf: a trial with two plugins, stopped and resumed once | done |
-| 4 | The long run; the measured rates into `docs/device.md`, and which xruns the device tests should allow for | run and rates done; the allowance decided, not built |
+| 4 | The long run; the measured rates into `docs/device.md`, and which xruns the device tests should allow for | done |
 
 ### Effect input switches
 

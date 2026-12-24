@@ -4,6 +4,7 @@ python3 -m unittest discover -s tools). No device needed."""
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import modui  # noqa: E402
@@ -106,6 +107,30 @@ class ListingHasConnection(unittest.TestCase):
 
     def test_an_empty_listing_has_none(self):
         self.assertFalse(modui.listing_has_connection("", "a", "b"))
+
+
+class DisturbancesTest(unittest.TestCase):
+    def test_graph_changes_are_noted_with_their_time_and_cables_are_not(self):
+        with mock.patch.object(modui, "disturbances", []) as noted, \
+                mock.patch.object(modui, "http_get", return_value="true"):
+            modui.reset()
+            modui.add_plugin("a", "uri")
+            modui.connect("a/out", "b/in")
+            modui.remove_plugin("a")
+            self.assertEqual([kind for kind, _, _ in noted], ["graph change"] * 3)
+            self.assertTrue(all(start <= end for _, start, end in noted))
+
+    def test_sending_midi_is_noted_also_when_it_fails(self):
+        for code in (0, 1):
+            answer = mock.Mock(returncode=code, stdout="sent", stderr="")
+            with mock.patch.object(modui, "disturbances", []) as noted, \
+                    mock.patch.object(modui.subprocess, "run", return_value=answer):
+                if code:
+                    self.assertRaises(modui.DeviceError, modui.midi_send, [(0, [0xB0, 20, 1])])
+                else:
+                    self.assertEqual(modui.midi_send([(0, [0xB0, 20, 1])]), "sent")
+            self.assertEqual([kind for kind, _, _ in noted], ["MIDI sender"])
+            self.assertIsNotNone(noted[0][2])
 
 
 if __name__ == "__main__":

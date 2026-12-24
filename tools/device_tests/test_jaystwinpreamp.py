@@ -20,7 +20,8 @@ test build for the expected values (build-tests, target jaystwinpreamp_expected)
     non-finite and no denormal samples (the peak at the maximum is about +31 dBFS: gain 11 and Level +12),
   - addressing: knob 1 -> gain, knob 2 -> treble, knob 3 -> level, footswitch B -> bypass, confirmed by mod-ui's
     hw_map messages,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard). Raw messages
 go to build-dwarf/scratch/test_jaystwinpreamp.log.
 

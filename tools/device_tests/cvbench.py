@@ -73,9 +73,8 @@ class CvBench(twinsplit.Bench):
         sources = [connected[0] for connected in taken if connected]
         names = list(dict.fromkeys(sources + [f"{client}:{symbol}" for symbol in self.outputs]))
         seconds = RAMP_SECONDS if self.cv_output == MOVING else self.record_seconds
-        before = devicetest.last_xruns(self.graph.reader)
         channels = dict(zip(names, rotor.record(names, seconds)))
-        self.recording_xruns += devicetest.next_xruns(self.graph.reader) - before
+        devicetest.next_xruns(self.graph.reader)  # ends the recording for judge_xruns()
         silent = array.array("f", bytes(4 * len(next(iter(channels.values())))))
         fed = [channels[connected[0]] if connected else silent for connected in taken]
         return fed, [channels[f"{client}:{symbol}"] for symbol in self.outputs]

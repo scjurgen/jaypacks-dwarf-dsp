@@ -165,9 +165,9 @@ and against theory computed by the same C++ code:
   `tools/jp.py push-script <plugin> user-N <file>`: the plugins load only `user-1` to `user-8` from the user folder, and
   the plugin hot-reloads the selected one within a second. The author listens on the Dwarf; accepting a script is a commit
   plus removing the draft slot (`lua-editor/README.md`, "Workflow").
-- CPU and xruns from the `stats` messages: compare within one run; judge xruns while the graph
-  processes, report those during graph changes. The journal is read after a cursor
-  (the device clock is wrong).
+- CPU and xruns from the `stats` messages: compare within one run; judge xruns with
+  `devicetest.judge_xruns()` (an action that can cost one is marked with `modui.disturbing()`). The journal is
+  read after a cursor (the device clock is wrong).
 - Verify the verifier: a check that finds nothing (0 journal lines, 0 xruns) is confirmed
   once to be able to find something (e.g. the cursor query on older entries).
 - Performance: `tools/jp.py perf <name>` after any DSP change of a plugin; it rewrites

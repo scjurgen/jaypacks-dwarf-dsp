@@ -76,7 +76,7 @@ names where it is decided or measured.
   knob is 30 screen pixels: hand and value arc still reach their contrast targets there, the
   rim edge is thinner than a pixel (`documentation/Graphics/`).
 - **Graph changes.** One xrun was seen once while a plugin was added to a running graph
-  (step 10); device tests judge xruns only while the graph processes.
+  (step 10) and once in 100 adds and removes (2026-12-24); device tests allow for one (`docs/testing.md`, thresholds).
 - **Device clock** is not synced: read the journal after a cursor, not after a time.
 - **No SFTP:** `scp -O`, or `ssh ... 'cat file' > file`.
 - **Hardware actuators** can be assigned and checked (`hw_map`) by script, but not turned or

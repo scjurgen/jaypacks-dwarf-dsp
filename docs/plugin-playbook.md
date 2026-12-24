@@ -115,7 +115,7 @@ but each has its own exit check, and a step is not reported done before its chec
 
 - `tools/jp.py build-dwarf <name>` (cross build, export and symbol checks, modgui check), `deploy`, then a device
   test in `tools/device_tests/test_<name>.py` on the shared `devicetest.py`: a graph of siggen, the plugin and the meter,
-  expected values from the C++ helper, no xruns judged while the graph processes.
+  expected values from the C++ helper, xruns judged by `devicetest.judge_xruns()`.
 - Measure CPU and memory with `tools/jp.py perf <name>`. Performance is statistics only: report a high or regressed
   number, optimise only when the author says so, and then keep the optimisation bit-identical and prove it by comparing
   a recorded output before and after (Eigenghost step 16, the spring tank speedup).
@@ -180,7 +180,8 @@ The author's listening produces most later steps. Treat each remark as a numbere
   sample for sample; test it, do not argue it.
 - **The readback of the device can go silent** after many runs; a reboot recovers it. Check the readback with the
   test-plugin check before blaming the plugin. A check that finds nothing is confirmed once to find something.
-- **Xruns during graph changes are not xruns of the plugin.** Judge them while the graph processes, report the others.
+- **Xruns during graph changes are not xruns of the plugin.** Nor are those of a recording: allow for
+  a counted few, report each with its cause (`devicetest.judge_xruns()`).
 - **Scale 7 bit values so that 127 gives 100 % and 64 the centre.**
 - **A cross build rejects what the desktop compiler accepts** (GCC 9.4 against Apple clang); compile ports with it early.
 - **A shared block changes several plugins.** Rerun the performance and the device tests of all of them.

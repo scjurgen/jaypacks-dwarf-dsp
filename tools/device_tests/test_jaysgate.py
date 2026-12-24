@@ -15,8 +15,8 @@ Needs siggen, meter and jaysgate installed (tools/jp.py test-device jaysgate dep
   - extremes: every control at its minimum and at its maximum, and silence after noise: no non-finite and no
     denormal samples,
   - addressing: knobs 1 and 2 -> threshold, release, footswitch B -> bypass, confirmed by mod-ui's hw_map messages,
-  - xruns unchanged while the graph processes, apart from those inside the recording, no problem lines in the jack2
-    journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard). Raw messages
 go to build-dwarf/scratch/test_jaysgate.log.
 
@@ -104,17 +104,16 @@ def record_closing(bench):
     feed(bench, SINE, -30, {"threshold": -60, "release": RELEASE_MS})
     ports = rotor.jack_ports()
     source = ports[rotor.port_named(ports, "signal")][0]
-    before = devicetest.last_xruns(bench.graph.reader)
-    modui.ssh(f"rm -f {REMOTE_WAV}; (nohup jack_capture --format wav -b FLOAT -d {RECORD_SECONDS} -c 1 -p '{source}' "
-              f"{REMOTE_WAV} >/dev/null 2>&1 &); sleep 0.8")
-    bench.set({"threshold": -20})
-    bench.graph.reader.poll(RECORD_SECONDS + 0.5)
-    bench.recording_xruns += devicetest.next_xruns(bench.graph.reader) - before
-    SCRATCH.mkdir(parents=True, exist_ok=True)
-    local = SCRATCH / "jaysgate_capture.wav"
-    subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)], check=True,
-                   capture_output=True, timeout=120)
-    modui.ssh(f"rm -f {REMOTE_WAV}")
+    with modui.disturbing(devicetest.RECORDING):
+        modui.ssh(f"rm -f {REMOTE_WAV}; (nohup jack_capture --format wav -b FLOAT -d {RECORD_SECONDS} -c 1 "
+                  f"-p '{source}' {REMOTE_WAV} >/dev/null 2>&1 &); sleep 0.8")
+        bench.set({"threshold": -20})
+        bench.graph.reader.poll(RECORD_SECONDS + 0.5)
+        SCRATCH.mkdir(parents=True, exist_ok=True)
+        local = SCRATCH / "jaysgate_capture.wav"
+        subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)], check=True,
+                       capture_output=True, timeout=120)
+        modui.ssh(f"rm -f {REMOTE_WAV}")
     return rotor.parse_float_wav(local.read_bytes(), 1)[0]
 
 

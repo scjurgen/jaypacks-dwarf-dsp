@@ -27,7 +27,8 @@ Mac test build for the expected values (build-tests, target jaystwincab_expected
     the level of a 237 Hz sine at -12 dBFS on both sides at Reverb 0 and at Reverb 2 (decay 1.2 s, after 6 s of
     silence) against the same graph on the Mac (jaystwincab_expected --chain), and the CPU of the whole graph
     (reported only) with both tanks at High and at Econ,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the stereo graph loaded for playing: the Dwarf's input 1 into Jays TwinPreamp, siggen silent, the cab's
 outputs on the audio outputs (with --restore: reloads the previous pedalboard). Raw messages go to
 build-dwarf/scratch/test_jaystwincab.log.

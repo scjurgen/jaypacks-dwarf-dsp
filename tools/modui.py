@@ -278,9 +278,10 @@ def midi_send(messages, timeout=60):
         script = handle.read()
     # the schedule goes in front of the script on its standard input: a burst of SysEx messages is longer than a
     # command line may be
-    result = subprocess.run(["ssh", *SSH_OPTS, f"root@{HOST}", "python3 -"],
-                            input=f"SCHEDULE_JSON = {schedule!r}\n" + script, capture_output=True, text=True,
-                            timeout=timeout)
+    with disturbing("MIDI sender"):
+        result = subprocess.run(["ssh", *SSH_OPTS, f"root@{HOST}", "python3 -"],
+                                input=f"SCHEDULE_JSON = {schedule!r}\n" + script, capture_output=True, text=True,
+                                timeout=timeout)
     if result.returncode != 0:
         raise DeviceError(f"midi_send failed ({result.returncode}): {result.stdout.strip()} {result.stderr.strip()}")
     return result.stdout.strip()
@@ -294,9 +295,26 @@ def current_pedalboard():
         return ""
 
 
+# [kind, start, end] of the actions that can cost an xrun by themselves, in time.monotonic(); end is None while one
+# lasts
+disturbances = []
+
+
+@contextlib.contextmanager
+def disturbing(kind):
+    """Notes that the block does something that can cost an xrun by itself (devicetest.judge_xruns() reads it)."""
+    entry = [kind, time.monotonic(), None]
+    disturbances.append(entry)
+    try:
+        yield
+    finally:
+        entry[2] = time.monotonic()
+
+
 def reset():
     """Empty the current graph (unloads the pedalboard without deleting it)."""
-    return http_get("/reset")
+    with disturbing("graph change"):
+        return http_get("/reset")
 
 
 def load_pedalboard(bundle_path):
@@ -331,14 +349,16 @@ def plugin_installed(uri):
 
 
 def add_plugin(instance, uri, x=100, y=200):
-    answer = http_get(f"/effect/add/graph/{instance}?" + urllib.parse.urlencode({"uri": uri, "x": x, "y": y}))
+    with disturbing("graph change"):
+        answer = http_get(f"/effect/add/graph/{instance}?" + urllib.parse.urlencode({"uri": uri, "x": x, "y": y}))
     if answer.strip() in ("false", ""):
         raise DeviceError(f"adding {uri} as {instance} failed: {answer[:200]}")
     return answer
 
 
 def remove_plugin(instance):
-    return http_get(f"/effect/remove/graph/{instance}")
+    with disturbing("graph change"):
+        return http_get(f"/effect/remove/graph/{instance}")
 
 
 def connect(source, target):

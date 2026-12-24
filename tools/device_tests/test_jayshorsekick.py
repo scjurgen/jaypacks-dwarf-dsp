@@ -21,8 +21,8 @@ is one take at the level of an accent, and nothing else sounds. It checks:
   - bypass: silent while bypassed, then on the board's beats and in the same bar again,
   - extremes: every control at its minimum and at its maximum: no non-finite and no denormal samples,
   - addressing: knobs 1 to 3 -> instrument, rhythm, tempo, footswitch B -> Start/Stop, C -> bypass,
-  - xruns unchanged while the graph processes, apart from those while the device records and copies the recordings
-    off (both counted and shown per step), no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then puts the board's transport back and leaves the board loaded with the addressing (with --restore: reloads the
 previous pedalboard). Raw messages go to build-dwarf/scratch/test_jayshorsekick.log, the last recording to
 build-dwarf/scratch/jayshorsekick_capture.wav.
@@ -196,24 +196,24 @@ class Test:
         """One channel per JACK port, recorded on the device; actions are (seconds after the start, function)."""
         before = devicetest.last_xruns(self.bench.graph.reader)
         names = " ".join(f"-p '{port}'" for port in ports)
-        modui.ssh(f"rm -f {REMOTE_WAV}; (nohup jack_capture --format wav -b FLOAT -d {seconds} -c {len(ports)} "
-                  f"{names} {REMOTE_WAV} >/dev/null 2>&1 &); sleep 0.8")
-        start = time.monotonic()
-        for at, action in actions:
-            self.poll(max(0.0, start + at - time.monotonic()))
-            action()
-        self.poll(max(0.0, start + seconds - time.monotonic()) + 0.8)
-        recorded = devicetest.next_xruns(self.bench.graph.reader)
-        SCRATCH.mkdir(parents=True, exist_ok=True)
-        local = SCRATCH / "jayshorsekick_capture.wav"
-        subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)],
-                       check=True, capture_output=True, timeout=120)
-        modui.ssh(f"rm -f {REMOTE_WAV}")
+        with modui.disturbing(devicetest.RECORDING):
+            modui.ssh(f"rm -f {REMOTE_WAV}; (nohup jack_capture --format wav -b FLOAT -d {seconds} -c {len(ports)} "
+                      f"{names} {REMOTE_WAV} >/dev/null 2>&1 &); sleep 0.8")
+            start = time.monotonic()
+            for at, action in actions:
+                self.poll(max(0.0, start + at - time.monotonic()))
+                action()
+            self.poll(max(0.0, start + seconds - time.monotonic()) + 0.8)
+            recorded = devicetest.next_xruns(self.bench.graph.reader)
+            SCRATCH.mkdir(parents=True, exist_ok=True)
+            local = SCRATCH / "jayshorsekick_capture.wav"
+            subprocess.run(["scp", "-O", "-q", *modui.SSH_OPTS, f"root@{modui.HOST}:{REMOTE_WAV}", str(local)],
+                           check=True, capture_output=True, timeout=120)
+            modui.ssh(f"rm -f {REMOTE_WAV}")
         # the copy loads the device too (sshd): part of the recording, not of the plugin
         copied = devicetest.next_xruns(self.bench.graph.reader)
         self.xruns["recording"] += recorded - before
         self.xruns["copying"] += copied - recorded
-        self.bench.recording_xruns += copied - before
         return rotor.parse_float_wav(local.read_bytes(), len(ports))
 
     def stereo(self):

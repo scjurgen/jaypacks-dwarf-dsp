@@ -17,7 +17,8 @@ test build for the expected values (build-tests, target rotor_expected). Empties
   - extremes: every control at its minimum and at its maximum, and silence after noise: no non-finite and no
     denormal samples,
   - addressing: knobs 1 to 3, footswitch B -> bypass, confirmed by mod-ui's hw_map messages,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard).
 
 Usage:

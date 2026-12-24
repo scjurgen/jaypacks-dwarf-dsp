@@ -190,8 +190,8 @@ not with a fitted sine, whose 0.5 Hz resolution over a 2 s window would miss a l
 bench with siggen on both inputs): bypass and Blend 0 give the input bit for bit; In, Side Chain, Out and both CV outputs
 are recorded with `jack_capture` and the pedal on the Mac (`jayscomp_expected`) makes the outputs again from the
 recorded inputs; a second siggen on Side Chain ducks the input; the reported gain reduction against the CV; what the CVs
-do in bypass; another siggen's level mapped to the Envelope CV; knob jumps, extremes, addressing. The xruns of its own
-recordings are counted apart, as `jack_capture` causes them with or without the plugin (`docs/device.md`).
+do in bypass; another siggen's level mapped to the Envelope CV; knob jumps, extremes, addressing. One xrun per
+recording is allowed for, as `jack_capture` causes them with or without the plugin (`docs/device.md`).
 
 `tools/jp.py test-device jaysvca` and `test-device jayswah` (about 3 minutes each; they also deploy lab) run on
 the `cvbench.py` bench: a lab with its Voltages script gives the control voltage, steady or as a ramp, `jack_capture`
@@ -328,7 +328,7 @@ same rate, so the figure holds for the Dwarf, where it cannot be measured
 | Zipper (mix jumps) | largest sample step within 1.1 times max(dry, wet) | measured equal to dry |
 | Exact equality (mix -100, bypass) | difference at the -240 dB floor, after 1 s settle | the 20 ms smoothers snap after about 0.34 s |
 | CPU on the device | none: reported; marked on the status page above 1.3 times and 1 point over the baseline | the figure moves from day to day (the author's rule: statistics only) |
-| xruns on the device | unchanged while the graph processes | graph changes reported only |
+| xruns on the device (`devicetest.judge_xruns()`) | none while nothing changes; one per recording, one per test for plugins added or removed and MIDI sent by the test | reported with their time and cause; rates in `docs/device.md` |
 | CPU on the Mac | below 10 % of real time per plugin | shipahoy 0.1 %, meter 0.17 % |
 
 ## Adding tests

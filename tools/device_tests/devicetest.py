@@ -20,6 +20,10 @@ FLOOR_DB = -240.0
 SILENCE, SINE, WHITE_NOISE = 0.0, 1.0, 4.0
 # the meter's results of one window arrive within a few mod-ui updates (about 12.5 ms each)
 SETTLE = 0.3
+# modui.disturbing() kind of a jack_capture recording, with the copying of its file
+RECORDING = "recording"
+# an xrun reported up to this many seconds after the first stats message read after an action belongs to the action
+XRUN_GRACE = 1.5
 # journal lines of the jack2 unit (jackd and mod-host) that count as problems
 JOURNAL_PROBLEMS = ("xrun", "error", "segfault", "assert", "crash", "killed")
 
@@ -156,6 +160,50 @@ def next_xruns(reader, timeout=3.0):
         if counts:
             return counts[0]
     raise modui.DeviceError("no stats message: xruns unknown")
+
+
+def judge_xruns(check, log, since=None, disturbances=None, steps=()):
+    """The one rule for xruns: none while nothing changes. One per recording, and one per test for the other actions
+    of modui.disturbing() together (plugins added and removed, MIDI sent by the test), are reported and pass; the rates
+    are in docs/device.md. Increases before `since` are not judged. The messages wait in the socket while an action
+    blocks the test, so an action lasts until XRUN_GRACE after the first stats message read after it. steps: [(start,
+    name)] of the test's steps, to name the one of an xrun."""
+    if disturbances is None:
+        disturbances = modui.disturbances
+    stats = [(arrival, stats_from_log([(arrival, message)])[1]) for arrival, message in log]
+    stats = [(arrival, counts[0]) for arrival, counts in stats if counts]
+    judged = [(arrival, count) for arrival, count in stats if since is None or arrival >= since]
+    if not judged:
+        check.record(False, "no stats messages: xruns unknown")
+        return
+    check.info(f"xruns over the whole run {stats[0][1]} -> {stats[-1][1]} (graph changes included)")
+
+    actions = []
+    for kind, start, end in disturbances:
+        if end is None:
+            end = stats[-1][0]
+        first = next((arrival for arrival, _ in stats if arrival >= end), end)
+        actions.append((kind, start, first + XRUN_GRACE))
+    used = {}
+    unexpected = 0
+    for (_, before), (arrival, after) in zip(judged, judged[1:]):
+        causes = []
+        for _ in range(after - before):
+            cause = None
+            for number, (kind, start, end) in enumerate(actions):
+                budget = number if kind == RECORDING else "others"
+                if start <= arrival <= end and not used.get(budget):
+                    used[budget] = 1
+                    cause = kind
+                    break
+            unexpected += 0 if cause else 1
+            causes.append(cause or "not allowed for")
+        step = [name for began, name in steps if began <= arrival]
+        for cause in dict.fromkeys(causes):
+            check.info(f"{causes.count(cause)} xruns at {arrival - log[0][0]:.1f} s"
+                       f"{f', step {step[-1]}' if step else ''}: {cause}")
+    check.record(unexpected == 0, f"xruns while processing {judged[0][1]} -> {judged[-1][1]}, {unexpected} of them not "
+                                  "allowed for (expected 0)")
 
 
 def journal_cursor():

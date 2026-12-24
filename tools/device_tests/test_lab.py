@@ -19,7 +19,8 @@ instances are the voltage source and the reader of the CV and MIDI steps. Then:
   - extremes: every control at its minimum and at its maximum: finite, no denormals,
   - load: CPU with each factory script (reported only),
   - addressing: knobs 1 to 3 -> x, y, script, footswitch B -> bypass, confirmed by mod-ui's hw_map,
-  - no xruns while the graph processes, apart from those inside the recordings, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard). A user-1.lua that
 was on the device before is written back at the end.
 
@@ -115,9 +116,7 @@ class LabBench(twinsplit.Bench):
         self.select(VOLTAGES, x=30, y=80)
         ports = rotor.jack_ports()
         names = [rotor.port_named(ports, f"cv{n}") for n in range(1, 5)]
-        before = self.xruns()
         channels = rotor.record(names, RECORD_SECONDS)
-        self.recording_xruns += self.xruns() - before
         for number, expected in ((1, 3.0), (2, 8.0)):
             values = channels[number - 1]
             self.check.near(f"CV {number}: lowest V", min(values), expected, VOLTS)
@@ -258,18 +257,6 @@ class LabBench(twinsplit.Bench):
 
     def check_addressing_steps(self):
         self.check_addressing([("x", 101), ("y", 101), ("script", 14)], "JP Lab")
-
-    def xruns(self):
-        """The device's xrun count, from a stats message that arrives now."""
-        import time
-
-        import devicetest
-        start = time.monotonic()
-        self.graph.reader.poll(1.5)
-        _, counts = devicetest.stats_from_log(self.graph.reader.log, since=start)
-        if not counts:
-            raise modui.DeviceError("no stats message: xruns unknown")
-        return counts[-1]
 
 
 def make(audible):

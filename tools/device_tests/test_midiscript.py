@@ -21,7 +21,8 @@ message has the time at which the host reported it (about 12 ms of jitter, no bi
     script keeps playing, a missing file reports status 2, the Panic control ends all notes and sends All Notes Off on
     all channels (user slot 8 only; a script that is there is saved and restored),
   - CPU: mean mod-ui CPU with the plugin idle and with the arpeggio running against the same graph without it,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then builds the board for playing (MIDI in -> midiscript -> morphexsynth -> outputs, knob 1 = Script, knob 2 =
 Latency; with --restore: reloads the previous pedalboard). Raw messages go to build-dwarf/scratch/test_midiscript.log.
 
@@ -449,23 +450,7 @@ def run(restore):
                 pass
             log = graph.save_log(f"{PREFIX}.log", start)
             graph.close()
-        _, xruns = devicetest.stats_from_log(graph.reader.log)
-        _, processing_xruns = devicetest.stats_from_log(graph.reader.log, since=processing)
-        if xruns and processing_xruns:
-            check.info(f"xruns over the whole run {xruns[0]} -> {xruns[-1]} (graph changes included)")
-            previous = None
-            for arrival, message in graph.reader.log:
-                parts = message.split()
-                if parts and parts[0] == "stats" and len(parts) >= 3:
-                    if previous is not None and int(float(parts[2])) != previous:
-                        step = [name for began, name in step_starts if began <= arrival]
-                        check.info(f"xruns {previous} -> {int(float(parts[2]))} reported at {arrival - start:.1f} s, "
-                                   f"during step '{step[-1] if step else 'bundle'}'")
-                    previous = int(float(parts[2]))
-            check.record(processing_xruns[-1] == processing_xruns[0],
-                         f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]} (expected unchanged)")
-        else:
-            check.record(False, "no stats messages: xruns unknown")
+        devicetest.judge_xruns(check, graph.reader.log, processing, steps=step_starts)
         lines = devicetest.journal_lines(cursor)
         problems = devicetest.journal_problems(lines)
         check.record(not problems, f"jack2 journal: {len(problems)} problem lines among {len(lines)} during the run")

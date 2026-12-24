@@ -138,19 +138,67 @@ class ReportTest(unittest.TestCase):
         self.assertEqual(rotor.port_named(ports, "in"), "effect_3:in")
 
 
-class RotorRecordingTest(unittest.TestCase):
-    def test_an_xrun_during_a_recording_of_a_rotor_test_is_counted(self):
-        bench = rotor.RotorBench("rotorhorn", "horn", audible=False)
-        bench.graph, bench.defaults = mock.Mock(), {}
-        ports = {"effect_1:in": ["effect_0:out"], "effect_1:outL": [], "effect_1:outR": []}
-        sound = [0.5] * (rotor.SKIP + 10)
-        with mock.patch.object(rotor, "jack_ports", return_value=ports), \
-                mock.patch.object(rotor, "record", return_value=[sound] * 3), \
-                mock.patch.object(bench, "mac_render", return_value=(sound, sound)), \
-                mock.patch.object(devicetest, "last_xruns", return_value=73), \
-                mock.patch.object(devicetest, "next_xruns", return_value=74), mock.patch("builtins.print"):
-            bench.compare("defaults", {}, turning=False)
-        self.assertEqual(bench.recording_xruns, 1)
+class JudgeXrunsTest(unittest.TestCase):
+    """The rule of devicetest.judge_xruns() on made-up logs: one stats message per second from 0 s on."""
+
+    def judged(self, counts, disturbances=(), since=None, arrivals=None):
+        """(failed checks, printed lines) for the xrun counts of the messages."""
+        arrivals = arrivals or range(len(counts))
+        log = [(float(at), f"stats 20.0 {count}") for at, count in zip(arrivals, counts)]
+        check = devicetest.Check()
+        devicetest.judge_xruns(check, log, since, disturbances=disturbances)
+        return check.failed, "\n".join(check.lines)
+
+    def test_an_xrun_with_nothing_changing_fails(self):
+        self.assertEqual(self.judged([3, 3, 3])[0], 0)
+        failed, lines = self.judged([3, 3, 4])
+        self.assertEqual(failed, 1)
+        self.assertIn("1 xruns at 2.0 s: not allowed for", lines)
+
+    def test_an_xrun_before_the_judged_time_is_only_reported(self):
+        failed, lines = self.judged([3, 4, 4, 4], since=1.5)
+        self.assertEqual(failed, 0)
+        self.assertIn("whole run 3 -> 4", lines)
+
+    def test_one_xrun_at_an_action_passes_and_is_shown(self):
+        for kind in ("graph change", "MIDI sender", devicetest.RECORDING):
+            failed, lines = self.judged([0, 0, 1, 1, 1], [(kind, 1.2, 1.3)])
+            self.assertEqual(failed, 0, kind)
+            self.assertIn(f"1 xruns at 2.0 s: {kind}", lines)
+
+    def test_an_xrun_long_after_an_action_fails(self):
+        self.assertEqual(self.judged([0, 0, 0, 0, 1], [("graph change", 1.2, 1.3)])[0], 1)
+
+    def test_changes_and_midi_share_one_xrun_per_test(self):
+        actions = [("graph change", 1.2, 1.3), ("MIDI sender", 5.2, 5.3)]
+        self.assertEqual(self.judged([0, 0, 1, 1, 1, 1, 2, 2], actions)[0], 1)
+
+    def test_every_recording_has_its_own_xrun_but_only_one(self):
+        actions = [(devicetest.RECORDING, 1.2, 1.3), (devicetest.RECORDING, 5.2, 5.3)]
+        self.assertEqual(self.judged([0, 0, 1, 1, 1, 1, 2, 2], actions)[0], 0)
+        self.assertEqual(self.judged([0, 0, 2, 2, 2, 2, 2, 2], actions)[0], 1)
+
+    def test_messages_that_waited_during_a_recording_belong_to_it(self):
+        # blocked from 1.2 to 5 s, the Mac computes until 9 s, then the waiting messages are read together
+        failed, _ = self.judged([0, 0, 0, 1, 1, 1], [(devicetest.RECORDING, 1.2, 5.0)],
+                                arrivals=[0, 1, 9.0, 9.01, 9.02, 10.0])
+        self.assertEqual(failed, 0)
+
+    def test_an_action_that_never_ended_lasts_to_the_end(self):
+        self.assertEqual(self.judged([0, 0, 0, 1], [("graph change", 1.2, None)])[0], 0)
+
+    def test_without_stats_messages_the_check_fails(self):
+        self.assertEqual(self.judged([])[0], 1)
+
+
+class RecordingTest(unittest.TestCase):
+    def test_a_recording_is_noted_as_a_disturbance(self):
+        with mock.patch.object(devicetest.modui, "disturbances", []) as noted, \
+                mock.patch.object(devicetest.modui, "ssh_bytes", side_effect=devicetest.modui.DeviceError("gone")):
+            with self.assertRaises(devicetest.modui.DeviceError):
+                rotor.record(["effect_1:out"])
+            self.assertEqual([entry[0] for entry in noted], [devicetest.RECORDING])
+            self.assertIsNotNone(noted[0][2])  # ended, although the recording failed
 
 
 if __name__ == "__main__":

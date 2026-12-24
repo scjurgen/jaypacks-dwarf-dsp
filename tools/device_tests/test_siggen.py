@@ -16,7 +16,8 @@ are known exactly (docs/midi-sysex.md: Start 34 bytes, Progress 27 bytes at 4800
     sent to siggen change nothing (no events, the restart id stays),
   - the Restart command (SysEx, id 5) restarts it: the same 11 events and 299 bytes and the restart id 5 on the port,
   - the Restart command with an id above 16777215 and the one with a damaged checksum are ignored,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded (with --restore: reloads the previous pedalboard). Raw messages go to
 build-dwarf/scratch/test_siggen.log.
 
@@ -155,12 +156,7 @@ def run(restore):
         finally:
             log = graph.save_log(f"{PREFIX}.log", start)
             graph.close()
-        _, processing_xruns = devicetest.stats_from_log(graph.reader.log, since=processing)
-        if processing_xruns:
-            check.record(processing_xruns[-1] == processing_xruns[0],
-                         f"xruns while processing {processing_xruns[0]} -> {processing_xruns[-1]} (expected unchanged)")
-        else:
-            check.record(False, "no stats messages: xruns unknown")
+        devicetest.judge_xruns(check, graph.reader.log, processing)
         lines = devicetest.journal_lines(cursor)
         problems = devicetest.journal_problems(lines)
         check.record(not problems, f"jack2 journal: {len(problems)} problem lines among {len(lines)} during the run")

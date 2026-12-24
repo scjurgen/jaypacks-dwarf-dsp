@@ -23,7 +23,8 @@ test build for the expected values (build-tests, target jaysspringtank_expected)
     24 dB),
   - addressing: knob 1 -> dwell, knob 2 -> tone, knob 3 -> reverb, footswitch B -> bypass, confirmed by mod-ui's
     hw_map messages,
-  - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
+  - no xruns but those allowed for by devicetest.judge_xruns() (recordings, graph changes), no problem lines in the
+    jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard). Raw messages
 go to build-dwarf/scratch/test_jaysspringtank.log.
 
