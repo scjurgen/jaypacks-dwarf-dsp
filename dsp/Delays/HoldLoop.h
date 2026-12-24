@@ -21,8 +21,11 @@ namespace jp
  *
  * into the line. The two gains are one-pole smoothed (c_rampMs, no clicks) towards their targets:
  *
- *   hold off:  feedGain 1,    feedbackGain = the feedback setting
- *   hold on:   feedGain = the feed setting,  feedbackGain 1
+ *   hold off:  feedGain 1 (0 with the input closed),  feedbackGain = the feedback setting
+ *   hold on:   feedGain = the feed setting,          feedbackGain 1
+ *
+ * Closing the input (setInputOpen) is the echo's send switch: nothing new enters while the repeats die away by the
+ * feedback setting (at feedback 1 they stay). It does not act during a hold, where the feed setting says what enters.
  *
  * Hold is a state, not an edit of the feedback setting: the feedback and feed settings are never overwritten, so
  * switching hold on, off, twice in a row or before anything else cannot leave a wrong value behind, and a feedback
@@ -96,6 +99,13 @@ class HoldLoop
     void setFeed(const float feed) noexcept
     {
         m_feed = std::clamp(feed, 0.0f, 1.0f);
+        updateTargets();
+    }
+
+    /// Whether the live input enters the loop while hold is off.
+    void setInputOpen(const bool open) noexcept
+    {
+        m_inputOpen = open;
         updateTargets();
     }
 
@@ -185,7 +195,7 @@ class HoldLoop
   private:
     void updateTargets() noexcept
     {
-        m_feedGain.setTarget(m_hold ? m_feed : 1.0f);
+        m_feedGain.setTarget(m_hold ? m_feed : (m_inputOpen ? 1.0f : 0.0f));
         m_feedbackGain.setTarget(m_hold ? 1.0f : m_feedback);
     }
 
@@ -202,6 +212,7 @@ class HoldLoop
     float m_feedback{0.0f};
     float m_feed{0.0f};
     bool m_hold{false};
+    bool m_inputOpen{true};
 };
 
 }

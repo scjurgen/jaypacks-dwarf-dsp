@@ -135,11 +135,8 @@ std::unique_ptr<Library> Chronochroma::s_library;
 
 TEST_F(Chronochroma, TtlDefaultsAreThePedalDefaults)
 {
-    Settings expected{{"input", P::c_defaultInput},
-                      {"fbTime", P::c_defaultFbTime},
-                      {"feedback", P::c_defaultFeedback},
-                      {"mix", P::c_defaultMix},
-                      {"tempo", P::c_defaultTempo}};
+    Settings expected{{"input", P::c_defaultInput}, {"fbTime", P::c_defaultFbTime}, {"feedback", P::c_defaultFeedback},
+                      {"mix", P::c_defaultMix},     {"tempo", P::c_defaultTempo},   {"delayIn", P::c_defaultDelayIn}};
     for (size_t n = 1; n <= 4; ++n)
     {
         expected[tap(n, "Time")] = P::c_defaultTime[n - 1];
@@ -163,7 +160,7 @@ TEST_F(Chronochroma, TtlDefaultsAreThePedalDefaults)
         ASSERT_NE(it, expected.end()) << info.symbol;
         EXPECT_FLOAT_EQ(info.defaultValue, it->second) << info.symbol;
     }
-    EXPECT_EQ(controls, 37u);
+    EXPECT_EQ(controls, 38u);
 }
 
 TEST_F(Chronochroma, Mix0IsTheInput)
@@ -266,7 +263,7 @@ TEST_F(Chronochroma, ANoteEntryGivesTheRingItsFrequency)
     }
 }
 
-TEST_F(Chronochroma, TheFactoryPresetsSetEveryControlButTheTempoAndPlay)
+TEST_F(Chronochroma, TheFactoryPresetsSetEveryControlButTheTempoAndDelayInAndPlay)
 {
     const auto presets = readPresets(readFile(s_bundle->dir / "presets.ttl"));
     ASSERT_EQ(presets.size(), 5u);
@@ -275,6 +272,7 @@ TEST_F(Chronochroma, TheFactoryPresetsSetEveryControlButTheTempoAndPlay)
     {
         EXPECT_EQ(values.size(), 36u) << name;
         EXPECT_EQ(values.count("tempo"), 0u) << name;
+        EXPECT_EQ(values.count("delayIn"), 0u) << name; // a preset leaves the foot switch as it is
         for (const auto& [symbol, value] : values)
         {
             const PortInfo& info = port(symbol);

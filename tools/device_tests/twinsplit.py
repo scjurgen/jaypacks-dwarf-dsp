@@ -303,14 +303,19 @@ class Bench:
         self.no_bad_samples(f"silence after noise at {describe(loud)}")
         self.set(self.defaults)
 
-    def check_addressing(self, knobs, footswitch_label, footswitch_port=":bypass"):
-        """knobs: (symbol, steps) for knob 1, 2, ...; footswitch B -> bypass (or another port, e.g. "hold").
-        Confirmed by mod-ui's hw_map messages to a new client."""
+    def check_addressing(self, knobs, footswitch_label, footswitch_port=":bypass", second=None):
+        """knobs: (symbol, steps) for knob 1, 2, ...; footswitch B -> bypass (or another port, e.g. "hold"), and
+        footswitch C -> second (port, label) if given. A switch port keeps its default value. Confirmed by mod-ui's
+        hw_map messages to a new client."""
         for number, (symbol, steps) in enumerate(knobs, start=1):
             low, high = self.ranges[symbol]
             modui.address(f"/graph/{self.plugin}/{symbol}", f"/hmi/knob{number}", symbol.capitalize(), low, high,
                           self.defaults[symbol], steps)
-        modui.address(f"/graph/{self.plugin}/{footswitch_port}", "/hmi/footswitch1", footswitch_label, 0.0, 1.0, 0.0, 33)
+        switches = [("B", "/hmi/footswitch1", footswitch_port, footswitch_label)]
+        if second:
+            switches.append(("C", "/hmi/footswitch2", *second))
+        for _, actuator, port, label in switches:
+            modui.address(f"/graph/{self.plugin}/{port}", actuator, label, 0.0, 1.0, self.defaults.get(port, 0.0), 33)
         fresh = modui.WebSocket()  # a new client gets the whole state, hw_map messages included
         try:
             maps = {modui.parse_hw_map(message) for message in fresh.drain(2.0)}
@@ -319,8 +324,9 @@ class Bench:
         for number, (symbol, _) in enumerate(knobs, start=1):
             self.check.record((self.plugin, symbol, f"/hmi/knob{number}") in maps,
                               f"hw_map: knob {number} -> {self.plugin} {symbol}")
-        self.check.record((self.plugin, footswitch_port, "/hmi/footswitch1") in maps,
-                          f"hw_map: footswitch B -> {self.plugin} {footswitch_port.lstrip(':')}")
+        for name, actuator, port, _ in switches:
+            self.check.record((self.plugin, port, actuator) in maps,
+                              f"hw_map: footswitch {name} -> {self.plugin} {port.lstrip(':')}")
 
     def cpu_of_graph(self, what):
         """Mean CPU over one window minus the baseline of check_cpu (siggen and the meters alone)."""

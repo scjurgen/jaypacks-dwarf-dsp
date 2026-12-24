@@ -87,7 +87,8 @@ TEST_F(StrangersGhost, TtlDefaultsAreThePedalDefaults)
                                                 {"input", P::c_defaultInput},
                                                 {"feed", P::c_defaultFeed},
                                                 {"auxLevel", P::c_defaultAuxLevel},
-                                                {"auxInto", P::c_defaultAuxInto}};
+                                                {"auxInto", P::c_defaultAuxInto},
+                                                {"reverbIn", P::c_defaultReverbIn}};
     size_t controls = 0;
     size_t audioInputs = 0;
     for (const PortInfo& port : m_bundle.ports)

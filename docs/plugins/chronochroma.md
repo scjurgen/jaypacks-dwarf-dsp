@@ -27,7 +27,7 @@ time changes and uses a comb written for it (`TunedComb`, now in AbacDsp).
 
 ```mermaid
 flowchart TB
-    in([in]) --> il["Input level"] --> sum((+)) --> clamp["clamp to [-1, 1]"] --> line["delay line"]
+    in([in]) --> il["Input level, Delay In"] --> sum((+)) --> clamp["clamp to [-1, 1]"] --> line["delay line"]
     line --> fb["feedback head (Fb Time)"] --> fbl["Feedback"] --> sum
     midi([MIDI in]) -. "notes: pitch, level; CC 16 to 31" .-> tap
     line --> tap["tap 1 .. 4 (Time after the tap before)"] --> mod["module: Off, Filter, Ring, Comb, Comb Odd"] --> color["Color"] --> lvl["Level"] --> pan["Pan"] --> wet((wet L, R))
@@ -40,6 +40,9 @@ flowchart TB
   clamped hard to [-1, 1]: at 100 % with the input still coming in, the line clips instead of
   growing without bound. At 100 % a repeat returns unchanged (it holds for 40 passes and more,
   bit for bit); with Input 0 % the line holds what is in it.
+- **Delay In.** A switch for the footswitches, on by default. Off stops the input from being written (ramped in
+  20 ms): nothing new enters the line, the feedback and the taps go on reading what is there, so the repeats ring out
+  by Feedback (at 100 % they stay), and the dry signal stays.
 - **Taps.** Each tap's Time counts from the tap before it (tap 1 from the input), so the taps
   always come in order: T1 1/4 and T2 1/8 put tap 2 an eighth after tap 1, at 3/8. The tap
   times are the first 17 values below (1/32 T to 1/1). Level 0 silences a tap and keeps its
@@ -85,7 +88,7 @@ flowchart TB
   (pan + 1) pi / 4), so a tap keeps its power wherever it sits.
 - **Mix** is constant power between the input and the wet sum; at 0 % the output is the input
   bit for bit.
-- **Smoothing.** Input, Feedback, Mix and every tap's Level, pan gains and Color per sample
+- **Smoothing.** Input, Delay In, Feedback, Mix and every tap's Level, pan gains and Color per sample
   (20 ms); the pitch and Amount every 16 samples (20 ms), the module coefficients follow only
   while they move. The 16-sample grid is the pedal's own sample count, so the output does not
   depend on the host's block size.
@@ -143,6 +146,7 @@ be addressed on the Dwarf.
 | Fb Time | 1/32 T to 4/1 | 1/4 | Time of the feedback head, from the input |
 | Feedback | 0 to 100 % | 35 | 100 %: a repeat returns unchanged |
 | Mix | 0 to 100 % | 50 | Constant power; 0: the input exactly |
+| Delay In | off, on | on | Off: nothing new enters the line, the repeats ring out; for a footswitch |
 | Tempo | 40 to 300 bpm | 120 | Filled by mod-ui with the board tempo |
 | T1 .. T4 Time | 1/32 T to 1/1 | 1/8 each (taps at 1/8, 1/4, 1/4 D, 1/2) | After the tap before (T1: after the input); MIDI CC |
 | T1 .. T4 Level | 0 to 100 % | 80, 65, 50, 0 | Linear; 0 silences the tap and keeps its time; MIDI note velocity |
@@ -153,7 +157,7 @@ be addressed on the Dwarf.
 | T1 .. T4 Color | 0 to 100 % | 100 | Module output against the plain tap; MIDI CC |
 | T1 .. T4 Amount | 0 to 100 % | 50 | Filter: resonance; Ring: sine to square; Comb, Comb Odd: ring time 0.1 to 10 s; MIDI CC |
 
-Presets (they set every control but the tempo, so nothing is left over from the one before; a
+Presets (they set every control but the tempo and Delay In, so nothing is left over from the one before; a
 proposal, to be tuned by ear):
 
 - **Dotted ladder:** times 1/8 D, 1/8 D, 1/4 D, 1/2 D (taps at 1/8 D, 1/4 D, 1/2 D, 1/1 D),
@@ -218,6 +222,8 @@ Suggestions, not measurements:
   (octave 5 and up) it rings like small bells.
 - Ring at Amount 0 % on a tap tuned a fifth or an octave above the played notes stays musical;
   toward square it turns metallic. Color below 100 % blends the ring back with the plain repeat.
+- Delay In on a footswitch: play a phrase into the taps, switch off and play over the repeats without adding to
+  them; with Feedback at 100 % the phrase stays until Feedback comes down.
 - Feedback near 100 % with a short Fb Time builds up quickly and reaches the clamp: hold the
   input back (Input) or keep Feedback below 90 % for long tails.
 

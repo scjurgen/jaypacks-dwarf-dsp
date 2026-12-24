@@ -306,4 +306,51 @@ TEST(HoldLoop, ClearEmptiesTheLine)
     EXPECT_EQ(rig.loop().output(), 0.0f);
 }
 
+TEST(HoldLoop, AClosedInputTakesNothingNewWhileTheRepeatsDieAway)
+{
+    Rig rig;
+    rig.loop().setFeedback(0.5f);
+    rig.loop().reset();
+    (void) rig.next(0.4f);
+    rig.run(c_period - 1);
+    rig.loop().setInputOpen(false);
+    rig.loop().reset(); // snaps the gains and empties the line
+    for (size_t n = 0; n < 3 * c_period; ++n)
+    {
+        ASSERT_EQ(rig.next(0.4f), 0.0f) << n;
+    }
+    EXPECT_EQ(rig.loop().feedGain(), 0.0f);
+    EXPECT_EQ(rig.loop().feedbackGain(), 0.5f);
+
+    rig.loop().setInputOpen(true);
+    rig.loop().reset();
+    (void) rig.next(0.4f);
+    rig.loop().setInputOpen(false);
+    float largestStep = 0.0f;
+    float last = rig.loop().feedGain();
+    for (size_t n = 0; n < c_period - 1; ++n)
+    {
+        (void) rig.next(0.0f);
+        largestStep = std::max(largestStep, std::abs(rig.loop().feedGain() - last));
+        last = rig.loop().feedGain();
+    }
+    EXPECT_GT(largestStep, 0.0f);
+    EXPECT_LT(largestStep, 2e-3f) << "a ramp, not a step";
+    EXPECT_FLOAT_EQ(rig.next(0.0f), 0.4f) << "what was written before the switch comes back";
+}
+
+TEST(HoldLoop, TheInputSwitchDoesNotActDuringAHold)
+{
+    Rig rig;
+    rig.loop().setInputOpen(false);
+    rig.loop().setFeed(1.0f);
+    rig.loop().setHold(true);
+    rig.loop().reset();
+    (void) rig.next(0.4f);
+    rig.run(c_period - 1);
+    EXPECT_FLOAT_EQ(rig.loop().output(), 0.4f);
+    rig.loop().setHold(false);
+    EXPECT_EQ(rig.loop().feedTarget(), 0.0f) << "closed again after the hold";
+}
+
 }

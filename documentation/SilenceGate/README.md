@@ -19,8 +19,11 @@ the hold tests of the pedals.
   for the whole hold, the gate closes.
 - Closed: `process()` is not called, the input is copied to the output (outputs without an input get 0). The first
   input sample above the threshold opens the gate, at that sample, without a reset and without smoothing.
-- A press of a trigger port opens the gate at once (Jays Twin's Kick sounds without any input; found by the device
-  test, `Lv2AdapterSilence.ATriggerPressOpensTheGate`).
+- A changed control value opens the gate at once. A pedal that is not run cannot ramp to a new setting: with Jays
+  Copycat's Mix taken to 0 while the gate was closed, the next note differed from a run without the gate by -17 dBFS
+  (`SilenceGateControls.AControlChangedWhileTheGateIsClosedHasSettledWhenTheInputReturns`). The same holds for a press
+  of a trigger port: Jays Twin's Kick sounds without any input (found by the device test,
+  `Lv2AdapterSilence.ATriggerPressOpensTheGate`).
 - The hold time covers what the output cannot show: audio that sits in a delay line, and a compressor's envelope.
   Decays and repeats are not in it: while they are audible the output meter keeps the gate open.
 

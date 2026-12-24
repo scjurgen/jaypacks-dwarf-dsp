@@ -208,4 +208,38 @@ TEST(StrangersGhostPedal, ChangingTheAuxPointHasNoClick)
     EXPECT_LT(highBandEnergyDb(part, 5000.0, c_fs), -70.0);
 }
 
+TEST(StrangersGhostPedal, ReverbInOffClosesTheFeedAndTheAuxAtEveryEntry)
+{
+    constexpr size_t length{48000};
+    constexpr size_t switchBlock{40};
+    constexpr size_t second{28800};
+    const auto burst = noise(4800);
+    std::vector<float> first(length, 0.0f);
+    std::copy(burst.begin(), burst.end(), first.begin());
+    auto both = first;
+    std::copy(burst.begin(), burst.end(), both.begin() + second);
+    std::vector<float> aux(length, 0.0f);
+    std::copy(burst.begin(), burst.end(), aux.begin() + second);
+    const std::vector<float> silent(length, 0.0f);
+
+    for (const int point : {Pedal::c_auxPredelay, Pedal::c_auxDiffuser, Pedal::c_auxTank})
+    {
+        auto reference = wetOnly();
+        reference->setAuxInto(static_cast<float>(point));
+        const auto expected = run(*reference, first, first, silent);
+
+        auto pedal = wetOnly();
+        pedal->setAuxInto(static_cast<float>(point));
+        const auto out = run(*pedal, both, both, aux,
+                             [&](const size_t block)
+                             {
+                                 if (block == switchBlock)
+                                 {
+                                     pedal->setReverbIn(0.0f);
+                                 }
+                             });
+        EXPECT_TRUE(out == expected) << point;
+    }
+}
+
 }

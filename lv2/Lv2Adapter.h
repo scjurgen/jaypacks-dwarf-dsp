@@ -201,8 +201,9 @@ struct HasSilenceTail<Pedal, std::void_t<decltype(std::declval<const Pedal&>().s
  * without smoothing. The hold time covers what the output cannot show (a delay line that still holds sound, a
  * compressor's envelope); decays and repeats keep the gate open by themselves because the output is measured too.
  * midi(), sysex(), the control setters and the control outputs run as usual while the gate is closed. activate()
- * opens the gate, and so does every press of a trigger port, a value other than its default (a trigger may sound
- * without any input). A hold of 0 (the default) never gates.
+ * opens the gate, and so does every control value that changes: a pedal that is not run cannot ramp to a new setting,
+ * so the ramp would be heard in the next note (a send switched off would still let its first milliseconds in), and a
+ * trigger may sound without any input. A hold of 0 (the default) never gates.
  *
  * Contract towards the host: the pedal is created with new and destroyed with delete (it may
  * hold non-trivial members); run() handles any block length, allocates nothing, takes no
@@ -836,10 +837,7 @@ class Lv2Adapter
                 m_hasApplied[i] = true;
                 m_applied[i] = value;
                 (m_pedal.*port.setter)(value);
-                if (port.trigger && value != port.defaultValue)
-                {
-                    m_gate.open(); // a trigger is an action that may sound without any input (a kick)
-                }
+                m_gate.open(); // the pedal runs again, so that it ramps to the setting while nothing is heard
             }
         }
     }

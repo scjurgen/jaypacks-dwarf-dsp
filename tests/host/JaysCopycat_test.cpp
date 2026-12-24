@@ -148,7 +148,7 @@ TEST_F(JaysCopycat, HasTwoInputsAndThreeOutputsAndTheDocumentedControls)
             ++controls;
         }
     }
-    EXPECT_EQ(controls, 15u);
+    EXPECT_EQ(controls, 17u);
     Instance plugin(s_library->descriptor(), *s_bundle, c_fs);
     EXPECT_EQ(plugin.audioInputs(), 2u);
 }
@@ -230,6 +230,19 @@ TEST_F(JaysCopycat, TheExemptedControlsAct)
     changed["feed"] = 100.0f;
     EXPECT_LT(peak(run(base, signals)[0], 0, 96000), c_silent) << "Hold with Feed 0 lets nothing in";
     EXPECT_GT(peak(run(changed, signals)[0], 0, 96000), 0.1f) << "Hold with Feed 100";
+
+    // Feed In: off, nothing is layered onto the held loop, as with Feed 0
+    base = changed;
+    changed["feedIn"] = 0.0f;
+    EXPECT_LT(peak(run(changed, signals)[0], 0, 96000), c_silent) << "Feed In off under Hold";
+
+    // Echo In: off, nothing enters while hold is off; while held it does not act
+    changed = wetOnly();
+    changed["echoIn"] = 0.0f;
+    EXPECT_LT(peak(run(changed, signals)[0], 0, 96000), c_silent) << "Echo In off";
+    changed["hold"] = 1.0f;
+    changed["feed"] = 100.0f;
+    EXPECT_EQ(run(changed, signals)[0], run(base, signals)[0]) << "Echo In does not act under Hold";
 
     // Age: only with Analog
     base = wetOnly();

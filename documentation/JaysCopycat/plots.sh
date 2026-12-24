@@ -22,4 +22,6 @@ mkdir -p "$DATA"
 "$PYTHON" "$PLOT" -f "$DATA/jc_time.txt" -o "$HERE/jc_time.png" --width 900 --height 240 --cols 1
 "$PYTHON" "$PLOT" -f "$DATA/jc_loopfx.txt" -o "$HERE/jc_loopfx.png" --width 900 --height 640 --cols 1 \
     --legendpos "lower left"
+"$PYTHON" "$PLOT" -f "$DATA/jc_switches.txt" -o "$HERE/jc_switches.png" --width 900 --height 640 --cols 1 \
+    --legendpos "lower left"
 cat "$DATA/summary.txt"

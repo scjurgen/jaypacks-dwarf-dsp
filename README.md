@@ -66,7 +66,8 @@ Page: `docs/plugins/dissanova.md`, charts: `documentation/Dissanova/`
 <a href="docs/plugins/eigenghost.md"><img src="docs/plugins/images/eigenghost.png" width="131" alt="eigenghost in mod-ui" align="left" hspace="12"></a>
 
 A diffused FDN reverb with two pitch-shifting lines, mono or stereo in, stereo out: in stereo the dry signal stays on
-its side and the mono reverb is fed by both inputs, the left or the right one.
+its side and the mono reverb is fed by both inputs, the left or the right one. A Reverb In switch for the feet stops
+the feed and lets the tail ring out.
 
 Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 
@@ -79,7 +80,8 @@ Page: `docs/plugins/eigenghost.md`, charts: `documentation/Eigenghost/`
 <a href="docs/plugins/strangersghost.md"><img src="docs/plugins/images/strangersghost.png" width="131" alt="strangersghost in mod-ui" align="left" hspace="12"></a>
 
 The reverb of Eigenghost without the pitch lines, with a third input that goes into the reverb only: patch a pitch
-shifter, delays or distortion there, before the pre-delay, before the diffuser or straight into the tank.
+shifter, delays or distortion there, before the pre-delay, before the diffuser or straight into the tank. A Reverb In
+switch for the feet stops feed and aux and lets the tail ring out.
 
 Page: `docs/plugins/strangersghost.md`, charts: `documentation/StrangersGhost/`
 
@@ -95,9 +97,9 @@ A tempo delay with four taps at note values of the board tempo (dotted and tripl
 included), each coloured by its own module tuned to a note: a resonant lowpass, a ring
 modulator morphing from sine to square, or a comb that rings at the note (or at its odd
 harmonics only). The tap times follow one another, so the taps always come in order. Mono in,
-stereo out, a pan per tap. Four knobs: Input, Fb Time, Feedback, Mix. A MIDI input: the
-notes of a chord tune the taps when they are released (velocity is the level), CC 16 to 31 set
-Color, Amount, Time and Pan of each tap, CC 120 clears the repeats.
+stereo out, a pan per tap. Four knobs: Input, Fb Time, Feedback, Mix, and a Delay In switch for the feet. A MIDI
+input: the notes of a chord tune the taps when they are released (velocity is the level), CC 16 to 31 set Color,
+Amount, Time and Pan of each tap, CC 120 clears the repeats.
 
 Page: `docs/plugins/chronochroma.md`, charts: `documentation/Chronochroma/`
 
@@ -114,6 +116,7 @@ it (0 freezes it). Repeats come back 1:1, bit for bit, or ageing like a tape (a 
 saturation by Age). An input diffuser, a soft limiter as the level guard, a decorrelated stereo wet. Time is 20 ms to
 8 s, a note value or 1/2 to 8 bars at the board's tempo and beats per bar. A send and return (Loop FX: None, Serial,
 Parallel) takes any effect into the loop, such as an octave down. Six knobs: Time, Feedback, Feed, Diffusion, Age, Mix.
+Switches for the feet: Hold, Echo In (off: the repeats ring out) and Feed In (off: nothing layers onto the held loop).
 
 Page: `docs/plugins/jayscopycat.md`, charts: `documentation/JaysCopycat/`
 
@@ -128,8 +131,8 @@ Page: `docs/plugins/jayscopycat.md`, charts: `documentation/JaysCopycat/`
 A Fender Twin Reverb amp and 2x12 cabinet for guitar: the AB763's three preamp triodes, real tone stack,
 bright switch, phase inverter and 6L6GC power tubes with their feedback and the bias shift after loud chords (the
 gain goes up to eleven), the spring reverb with its tube driver and recovery (chirping springs, mixed in before the
-power tubes, and a kick switch that makes the springs crash), and two cabinets (a Twin with Jensens, a Bludotone
-oval back) fitted to measured cabinet responses. A Reverb quality setting (High, Econ, Off) trades the reverb's
+power tubes, a kick switch that makes the springs crash, and a Reverb In switch that lets the tail ring out), and two
+cabinets (a Twin with Jensens, a Bludotone oval back) fitted to measured cabinet responses. A Reverb quality setting (High, Econ, Off) trades the reverb's
 detail for CPU.
 
 Page: `docs/plugins/jaystwin.md`, charts: `documentation/JaysTwin/`
@@ -165,7 +168,8 @@ tube driver, the chirping spring tank and the recovery tube, mixed with the dry 
 the sparkle (towards 0) or the low end (towards 10) out of the reverb; Decay (0.5 to 10 s) and the springs' Length
 (-50 to +100 %) go beyond a real tank. Two of them at Length -3 and +3 % give two different tails for a stereo amp.
 A second output, Wet, carries the reverb alone (independent of the Reverb knob, with a Wet level setting), for a
-separate output or another effect.
+separate output or another effect. A Reverb In switch for the feet takes the signal from the tank and lets the tail
+ring out.
 
 Page: `docs/plugins/jaysspringtank.md`, charts: `documentation/JaysTwin/` ("The split")
 
@@ -448,7 +452,8 @@ An experimental particle delay: mono in, stereo out, one 16 second line that is 
 particles. Each particle has a distance, a read rate (an octave up, down or backwards), a life with fades, a level and a
 pan that moves; when it has finished, a Lua script decides where the next one goes. Eight factory scripts (dense
 layers, occasional echoes, reverse, pitched layers, chaos, spreading and converging distances, a ping-pong grid). Six
-knobs: Taps, Script, X, Y, Dry and Wet.
+knobs: Taps, Script, X, Y, Dry and Wet, and a Delay In switch for the feet (off: the particles play what is in the
+line).
 
 Page: `docs/plugins/particklelay.md`, scripting: `docs/scripting.md`
 

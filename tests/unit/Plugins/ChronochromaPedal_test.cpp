@@ -886,4 +886,51 @@ TEST(ChronochromaPedal, SilenceTailIsTheLongestDelay)
     EXPECT_LT(pedal.silenceTail(), shortTaps) << "the feedback head counts too";
 }
 
+TEST(ChronochromaPedal, DelayInOffLetsTheRepeatsRingOutAndTakesNothingNew)
+{
+    constexpr size_t length{96000};
+    constexpr size_t switched{12000};
+    constexpr size_t second{48000}; // the 20 ms ramp has long reached 0
+    const auto burst = noise(2400, 3, 0.3f);
+    std::vector<float> first(length, 0.0f);
+    std::copy(burst.begin(), burst.end(), first.begin());
+    auto both = first;
+    std::copy(burst.begin(), burst.end(), both.begin() + second);
+    const auto setUp = [](Pedal& pedal)
+    {
+        pedal.setMix(100.0f);
+        pedal.setFeedback(60.0f);
+        pedal.reset();
+    };
+    auto reference = std::make_unique<Pedal>();
+    setUp(*reference);
+    const auto expected = run(*reference, first);
+
+    auto pedal = std::make_unique<Pedal>();
+    setUp(*pedal);
+    const auto head = run(*pedal, {both.begin(), both.begin() + switched});
+    pedal->setDelayIn(0.0f);
+    const auto tail = run(*pedal, {both.begin() + switched, both.end()});
+    auto left = head.left;
+    left.insert(left.end(), tail.left.begin(), tail.left.end());
+    // at Mix 100 the dry gain is cos(pi / 2) in float, about -4e-8, so the second burst shows at that level
+    float peak = 0.0f;
+    for (size_t i = 0; i < length; ++i)
+    {
+        ASSERT_NEAR(left[i], expected.left[i], 1e-6f) << i;
+        peak = i >= second ? std::max(peak, std::abs(left[i])) : peak;
+    }
+    EXPECT_GT(peak, 1e-3f) << "the repeats of the first burst are still there";
+}
+
+TEST(ChronochromaPedal, DelayInOffLeavesTheDrySignal)
+{
+    auto pedal = std::make_unique<Pedal>();
+    pedal->setMix(0.0f);
+    pedal->setDelayIn(0.0f);
+    pedal->reset();
+    const auto input = noise(4800);
+    EXPECT_EQ(run(*pedal, input).left, input);
+}
+
 }

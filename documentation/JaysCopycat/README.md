@@ -80,6 +80,16 @@ in the wet: the guard bounds what is written back into the line, while the wet i
 so it can reach about +6 dBFS. On the Dwarf the loop through a cable is one JACK period (128 frames) longer, and through
 Jays Basement at 0 semitones 1280 samples more (`docs/device.md`); that is measured on the device, not here.
 
+## Echo In and Feed In
+
+![what the switches keep out](jc_switches.png)
+
+The wet level per 100 ms loop pass. Top: Echo In with Hold off, a noise burst at 0 s and another at 1 s, the switch off
+at 0.6 s: the repeats of the first burst go on falling by the Feedback (-3.098 dB per pass at 70), nothing of the second
+burst enters (the largest sample difference to a run without it is 0). Bottom: Feed In under Hold, noise played all the
+time at Feed 50, the switch off from 1 to 2 s: the loop stands still (the passes at 1.5 and 2 s differ by 0, -26.977 dB
+against -25.272 dB with the switch on at 1.5 s), and layering goes on when the switch returns.
+
 ## Not covered here
 
 The Age corners and the drive are choices for the sound, not theory; the author's listening decides them. The silence

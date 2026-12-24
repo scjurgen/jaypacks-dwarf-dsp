@@ -11,6 +11,8 @@ meterR/signal (and the outputs to the audio outputs unless --mute), then:
     repeats, feedback, Age, diffusion and the stereo wet,
   - hold: noise held with Feed 0 repeats bit for bit for 18 passes at 1:1 (recorded from the left output), and wears
     with Repeats Analog at Age 100,
+  - switches: with noise playing, Echo In off keeps the repeats going bit for bit (Feedback 100: nothing new enters),
+    Feed In off does the same to a held loop with Feed 100, and Feed In on again layers onto it,
   - bars: Sync Bars follows the board's tempo and beats per bar (mod-ui's transport-bpm and transport-bpb): the
     period of the repeats recorded from Send is the half bar to the sample,
   - loopfx: a cable from Send to Return in Serial makes the loop longer than Time by about one JACK period (reported
@@ -18,7 +20,7 @@ meterR/signal (and the outputs to the audio outputs unless --mute), then:
   - jumps: Feedback, Feed, Diffusion, Age, Mix, Width and Hold between their ends every 50 ms on a 237 Hz sine,
   - extremes: every control at its minimum and at its maximum, and silence after a held loop: no non-finite and no
     denormal samples,
-  - addressing: knobs 1 to 3 and footswitch B -> Hold, confirmed by mod-ui's hw_map messages,
+  - addressing: knobs 1 to 3, footswitch B -> Echo In and C -> Feed In, confirmed by mod-ui's hw_map messages,
   - xruns unchanged while the graph processes, no problem lines in the jack2 journal,
 then leaves the board loaded with the addressing (with --restore: reloads the previous pedalboard).
 
@@ -49,7 +51,9 @@ ANALOG_LOSS_DB = -6.0
 # peaks of the extremes, dB: the guard bounds the loop, the wet is the loop signal run through allpass chains
 PEAK_LIMIT_DB = 12.0
 LOUD = {"feedback": 100, "hold": 1, "feed": 100, "loopFx": 2, "mix": 100, "repeats": 1, "age": 100}
-# knobs of the face that the test addresses, and the footswitch takes Hold
+# noise level of the switch checks: the loop stays below the level guard's threshold, so it repeats bit for bit
+SWITCH_LEVEL = -18
+# knobs of the face that the test addresses, and the footswitches take Echo In and Feed In
 KNOBS = [("time", 33), ("feedback", 33), ("feed", 33)]
 # a loop adds the signal back with a changed gain, so the amplitude itself moves between the steady states at the ends
 # (the steps are 20 ms ramps): the sample step may be 1.5 times the largest steady one (the bench's default is 1.3)
@@ -91,6 +95,14 @@ def lag_of_repeat(samples, low, high):
         if best_score is None or score > best_score:
             best, best_score = lag, score
     return best
+
+
+def pass_difference(samples):
+    """(passes, largest sample difference of a later pass from the second one) of a loop of HOLD_PERIOD samples."""
+    passes = len(samples) // HOLD_PERIOD - 1
+    first = samples[HOLD_PERIOD:2 * HOLD_PERIOD]
+    worst = max(abs(samples[k * HOLD_PERIOD + i] - first[i]) for k in range(2, passes) for i in range(HOLD_PERIOD))
+    return passes, worst
 
 
 class CopycatBench(Bench):
@@ -140,10 +152,8 @@ class CopycatBench(Bench):
         self.graph.reader.poll(0.3)
         self.set({"feed": 0})
         frozen = self.record_port("outL")
-        passes = len(frozen) // HOLD_PERIOD - 1
-        first = frozen[HOLD_PERIOD:2 * HOLD_PERIOD]
-        worst = max(abs(frozen[k * HOLD_PERIOD + i] - first[i]) for k in range(2, passes) for i in range(HOLD_PERIOD))
-        self.check.above("held 1:1 loop: peak of the loop", max(abs(v) for v in first), 0.05)
+        passes, worst = pass_difference(frozen)
+        self.check.above("held 1:1 loop: peak of the loop", max(abs(v) for v in frozen), 0.05)
         self.check.below(f"held 1:1 loop: largest sample difference between pass 1 and pass {passes - 1}", worst,
                          HOLD_TOLERANCE)
         self.set({"repeats": 1, "age": 100})
@@ -151,6 +161,26 @@ class CopycatBench(Bench):
         loss = 20.0 * math.log10(rms(worn[-HOLD_PERIOD:]) / rms(worn[:HOLD_PERIOD]))
         self.check.below("held Analog loop, Age 100: level of the last pass against the first, dB", loss,
                          ANALOG_LOSS_DB)
+        self.set(self.defaults)
+
+    def check_switches(self):
+        loop = dict(self.defaults, time=HOLD_TIME_MS, feedback=40, feed=100, hold=0, mix=100, width=0, repeats=0,
+                    diffusion=0)
+        self.set(loop)
+        self.graph.set("siggen", {"waveform": WHITE_NOISE, "level": SWITCH_LEVEL, "on": 1})
+        self.graph.reader.poll(0.6)
+        for name, values in [("Echo In off, Feedback 100", {"echoIn": 0, "feedback": 100}),
+                             ("Feed In off on a held loop", {"feedIn": 0, "hold": 1, "echoIn": 1})]:
+            self.set(values)
+            tail = self.record_port("outL")
+            passes, worst = pass_difference(tail)
+            self.check.above(f"{name}, noise playing: peak of the repeats", max(abs(v) for v in tail), 0.02)
+            self.check.below(f"{name}: largest sample difference between pass 1 and pass {passes - 1}", worst,
+                             HOLD_TOLERANCE)
+        self.set({"feedIn": 1})
+        passes, worst = pass_difference(self.record_port("outL"))
+        self.check.above("Feed In on again: the noise layers onto the loop (difference between passes)", worst, 0.02)
+        self.graph.set("siggen", {"waveform": SILENCE, "level": -12})
         self.set(self.defaults)
 
     def check_bars(self):
@@ -191,7 +221,7 @@ class CopycatBench(Bench):
         self.check_extremes(PEAK_LIMIT_DB, LOUD)
 
     def check_addressing_steps(self):
-        self.check_addressing(KNOBS, "Hold", footswitch_port="hold")
+        self.check_addressing(KNOBS, "Echo In", footswitch_port="echoIn", second=("feedIn", "Feed In"))
 
 
 def make(audible):
@@ -201,13 +231,14 @@ def make(audible):
         ("exact", bench.check_exact_steps),
         ("levels", bench.check_levels_steps),
         ("hold", bench.check_hold),
+        ("switches", bench.check_switches),
         ("bars", bench.check_bars),
         ("loopfx", bench.check_loopfx),
         ("jumps", lambda: bench.check_jumps(jumps, JUMP_FACTOR)),
         ("extremes", bench.check_extremes_steps),
         ("addressing", bench.check_addressing_steps),
     ]
-    return bench, steps, "test board left loaded (knobs 1 to 3 = time, feedback, feed, footswitch B = hold)"
+    return bench, steps, "test board left loaded (knobs 1 to 3 = time, feedback, feed, footswitch B = echoIn, C = feedIn)"
 
 
 if __name__ == "__main__":

@@ -32,7 +32,7 @@ The spring reverb box, from V2B to V4B:
 
 ```mermaid
 flowchart TD
-    v2b([from V2B]) --> dwell["dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"]
+    v2b([from V2B]) --> dwell["Reverb In, dwell, 500 pF"] --> driver["V3 12AT7 driver, 25k:8 transformer"]
     driver --> diffuser["input diffuser"] --> tank["spring tank"]
     kick["kick (TankKick)"] --> tank
     tank --> recovery["V4A 12AX7 recovery"] --> pot["3 nF, Reverb pot, 470k"] --> v4b([to V4B])
@@ -207,6 +207,7 @@ frequency, cost) is verified in AbacDsp `documentation/Reverbs/Spring/`.
 | Decay | 1.2 to 4 s | 3.4 s | Settings only; T60 of the tank at low frequencies |
 | Dwell | -24 to +12 dB | 0 dB | Settings only; send level into the driver, 0 as on the amp |
 | Kick | press | - | Settings only, a momentary switch (LV2 trigger) for a footswitch; each press kicks the amp and the springs crash |
+| Reverb In | off, on | on | Settings only, for a footswitch; off: nothing new reaches the tank, the tail rings out and the amp plays on (Kick still crashes) |
 | Cabinet | Jensen, Bludotone | Jensen | Settings only; the 2x12 cabinet (a change clicks) |
 | Reverb quality | Off, Econ, High | High | Settings only; Econ saves about 60 % of the reverb's CPU, Off all of it (Reverb and Kick then do nothing); a change stops the tail |
 
@@ -233,6 +234,7 @@ Suggestions, not measurements:
   the dry signal on clean playing). Because the reverb enters before the power tubes, at high gain it gets distorted
   with the guitar, as on the amp; for a clean reverb on a driven sound, turn the gain down and
   use a separate reverb after the plugin.
+- Reverb In on a footswitch: play the phrase with reverb, switch off and play on dry while the tail rings out.
 - Kick: assign it to a footswitch for the surf crash; with Reverb up and a long Decay the crash
   rings on. Every press is different.
 - Dwell up makes the driver clip: the reverb gets denser and more compressed on hard picking.

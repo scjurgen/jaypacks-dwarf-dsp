@@ -15,6 +15,10 @@ Status: alpha (0.1.0), experimental. The scripts have not been listened to on th
 
 - **The line.** One mono line of 16 s (768000 samples at 48 kHz), written by the input and only read. There is no
   feedback, so the sound ends 16 s plus the longest life after the input stops (the silence tail of the plugin is 16.1 s).
+- **Delay In** is a switch for the footswitches, on by default. Off writes silence into the line instead of the input
+  (ramped in 20 ms): the particles go on reading what was written before, so the wet keeps playing, thinning out as the
+  old material is left behind, and is gone when the line has emptied (16 s at the latest, plus the life of the last
+  particle). The dry signal stays.
 - **A particle** has a *distance* (how far behind the write head it starts, 4 samples to 16 s), a *rate* (how fast the read
   position moves through the sound for the whole life: 1 as played, 0.5 an octave down, 2 an octave up, negative
   backwards; the rate never changes during a life, so there is no modulated read), a *life*, a *fade in* and a *fade out*
@@ -114,6 +118,7 @@ hold 512 and 1024; what the worker and the queues do at that rate is measured in
 | Wet | 0 to 100 % | 50 | On the pedal face; the sum of the particles divided by the square root of Taps |
 | Low pass | 500 to 20000 Hz | 20000 | Settings; off at 20 kHz |
 | High pass | 20 to 2000 Hz | 20 | Settings; off at 20 Hz |
+| Delay In | off, on | on | Settings, for a footswitch; off: nothing new is written, the particles play what is in the line |
 | Script status | output | | See Scripting |
 
 Presets: "Dense cloud" (Dense cloud, 32 taps, X 50, Y 50, Wet 60) and "Sparse" (Occasional, 8 taps, X 70, Y 90, Wet 50,

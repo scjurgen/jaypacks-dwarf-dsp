@@ -283,12 +283,13 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
-        // jayscopycat's Feedback acts from the second repeat on, Feed only while Hold is on, Age only with Repeats
-        // Analog, and Sync, Note, Tempo, Beats per bar and Bars only with Sync Note or Bars (whose default note value
-        // is the default Time): tests/host/JaysCopycat_test.cpp switches each on and checks it
+        // jayscopycat's Feedback acts from the second repeat on, Feed and Feed In only while Hold is on, Age only with
+        // Repeats Analog, and Sync, Note, Tempo, Beats per bar and Bars only with Sync Note or Bars (whose default note
+        // value is the default Time): tests/host/JaysCopycat_test.cpp switches each on and checks it
         if (m_bundle.uri.find("/jayscopycat") != std::string::npos &&
-            (port.symbol == "feedback" || port.symbol == "feed" || port.symbol == "age" || port.symbol == "sync" ||
-             port.symbol == "note" || port.symbol == "tempo" || port.symbol == "beatsPerBar" || port.symbol == "bars"))
+            (port.symbol == "feedback" || port.symbol == "feed" || port.symbol == "feedIn" || port.symbol == "age" ||
+             port.symbol == "sync" || port.symbol == "note" || port.symbol == "tempo" || port.symbol == "beatsPerBar" ||
+             port.symbol == "bars"))
         {
             continue;
         }

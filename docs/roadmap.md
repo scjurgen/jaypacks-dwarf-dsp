@@ -38,8 +38,26 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Device test levels | (all) | built; a marginal Ship Ahoy check open | below |
 | Jays Gate | jaysgate | done; listening open | `plans/jays-gate.md` |
 | Jays Horsekick | jayshorsekick | in progress | below |
+| Effect input switches | the reverbs and delays | built, tested on the Mac and the Dwarf; performance run and listening open | below |
 
 ## Active plans
+
+### Effect input switches
+
+Switches for the footswitches that stop an effect from being fed while its tail rings out (plan of 2026-12-24,
+`.claude/effect-input-switches.md`): toggled ports, on by default, in mod-ui's settings and not on the pedal face, a
+20 ms ramp at the effect's input. Jays Copycat has Echo In (hold off) and Feed In (hold on), the reverbs (eigenghost,
+strangersghost, jaysspringtank, jaystwin) Reverb In, the delays (chronochroma, particklelay) Delay In. The adapter
+opens the silence gate on every changed control value, so that a switch turned during silence has settled when the
+playing returns. Not included: the pitch shifters, jayschorus, the rotary, morphexsynth and lab.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Silence gate: a changed control opens it (`lv2/Lv2Adapter.h`), with a host test that failed before | done |
+| 2 | Jays Copycat: Echo In and Feed In, tests, plugin page, chart | done |
+| 3 | Reverb In on the four reverbs, tests, plugin pages | done |
+| 4 | Delay In on Chronochroma and Particklelay, tests, plugin pages | done |
+| 5 | Dwarf: build, device tests (the Copycat test checks the switches and the tails), performance | build and device tests done; performance open |
 
 ### Device test levels
 

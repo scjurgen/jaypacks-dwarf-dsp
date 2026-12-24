@@ -26,8 +26,12 @@ namespace jp
  * out[0] - in), smoothed per sample (TwinCircuit::c_smoothingMs). Quality Off leaves out[1] silent. process() works
  * in place: each sample's input is read before its outputs are written.
  *
- * Setters take the plugin port values: dwell in dB, tone 0 to 10 (5 neutral), reverb 0 to 10, spring 0 to 2 (two,
- * three, one spring), decay in seconds, length in percent, quality 0 to 2 (off, econ, high), wet level in dB.
+ * Reverb In off takes the signal from the tank (TwinSpringTankBlock): the tail rings out, both outputs keep what they
+ * have of the dry signal.
+ *
+ * Setters take the plugin port values: reverb in 0 or 1, dwell in dB, tone 0 to 10 (5 neutral), reverb 0 to 10,
+ * spring 0 to 2 (two, three, one spring), decay in seconds, length in percent, quality 0 to 2 (off, econ, high),
+ * wet level in dB.
  */
 class JaysSpringTankPedal
 {
@@ -35,6 +39,7 @@ class JaysSpringTankPedal
     static constexpr float c_defaultDwell{TwinSpringTankBlock::c_defaultDwell};
     static constexpr float c_defaultTone{TwinSpringTankBlock::c_defaultTone};
     static constexpr float c_defaultReverb{TwinSpringTankBlock::c_defaultReverb};
+    static constexpr float c_defaultReverbIn{TwinSpringTankBlock::c_defaultReverbIn};
     static constexpr float c_defaultSpring{TwinSpringTankBlock::c_defaultSpring};
     static constexpr float c_defaultDecay{TwinSpringTankBlock::c_defaultDecay};
     static constexpr float c_defaultLength{TwinSpringTankBlock::c_defaultLength};
@@ -60,6 +65,11 @@ class JaysSpringTankPedal
     void setDwell(const float db) noexcept
     {
         m_tank.setDwell(db);
+    }
+
+    void setReverbIn(const float value) noexcept
+    {
+        m_tank.setReverbIn(value);
     }
 
     void setTone(const float value) noexcept

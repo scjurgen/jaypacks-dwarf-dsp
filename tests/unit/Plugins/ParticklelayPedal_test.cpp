@@ -777,4 +777,56 @@ TEST(ParticklelayPedalFactory, ThePingPongGridSitsOnMultiplesOfTheBaseTime)
     }
 }
 
+TEST(ParticklelayPedal, DelayInOffLetsTheParticlesPlayTheLineAndTakesNothingNew)
+{
+    constexpr uint64_t switched{12000};
+    constexpr uint64_t end{96000};
+    const auto burst = [](const uint64_t n, const uint64_t from)
+    {
+        return n >= from && n < from + 2400 ? 0.5f * static_cast<float>(std::sin(0.05 * static_cast<double>(n))) : 0.0f;
+    };
+
+    Rig reference("delayin-reference");
+    reference.useUser(1, fixedParticles());
+    reference.pedal().setTaps(1.0f);
+    reference.activate();
+    reference.setSignal([&](const uint64_t n) { return burst(n, 9600); });
+    reference.record();
+    reference.run(end);
+
+    Rig rig("delayin");
+    rig.useUser(1, fixedParticles());
+    rig.pedal().setTaps(1.0f);
+    rig.activate();
+    rig.setSignal([&](const uint64_t n) { return burst(n, 9600) + burst(n, 48000); });
+    rig.record();
+    rig.run(switched);
+    rig.pedal().setDelayIn(0.0f);
+    rig.run(end);
+
+    EXPECT_EQ(rig.left(), reference.left()) << "the first burst out of the line, nothing of the second";
+    EXPECT_EQ(rig.right(), reference.right());
+    EXPECT_GT(peak(rig.left(), switched, end), 0.1f) << "what was written before still comes back";
+}
+
+TEST(ParticklelayPedal, DelayInOffLeavesTheDrySignal)
+{
+    Rig rig("delayin-dry");
+    rig.useUser(1, fixedParticles());
+    rig.pedal().setTaps(1.0f);
+    rig.pedal().setDry(100.0f);
+    rig.pedal().setWet(0.0f);
+    rig.pedal().setDelayIn(0.0f);
+    rig.activate();
+    const auto signal = [](const uint64_t n)
+    { return 0.5f * static_cast<float>(std::sin(0.05 * static_cast<double>(n))); };
+    rig.setSignal(signal);
+    rig.record();
+    rig.run(9600);
+    for (uint64_t n = 0; n < 9600; ++n)
+    {
+        ASSERT_EQ(rig.left()[n], signal(n)) << n;
+    }
+}
+
 }

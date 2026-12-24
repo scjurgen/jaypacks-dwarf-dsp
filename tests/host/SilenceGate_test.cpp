@@ -221,6 +221,38 @@ TEST_P(SilenceGatePlugin, DISABLED_ReportHoldSweep)
     }
 }
 
+TEST(SilenceGateControls, AControlChangedWhileTheGateIsClosedHasSettledWhenTheInputReturns)
+{
+    // the copycat's gate has closed 7 s into the silence; Mix then goes to 0: without the gate opening, its ramp would
+    // run into the second burst
+    const auto subjects = test::gateSubjects();
+    const auto subject = std::find_if(subjects.begin(), subjects.end(), [](const test::GateSubject& candidate)
+                                      { return std::string(candidate.name) == "jayscopycat"; });
+    ASSERT_NE(subject, subjects.end());
+    const BundleInfo bundle = readBundle(fs::path(JP_LV2_DIR) / "jaypacks-jayscopycat.lv2");
+    Library library(bundle);
+    *subject->hold[0] = 0.0f;
+    Instance reference(subject->descriptor[0](), bundle, c_rate);
+    Instance gated(library.descriptor(), bundle, c_rate);
+    const auto silence = static_cast<size_t>(static_cast<double>(subject->silenceSeconds) * c_rate);
+    const auto input = burstSilenceBurst(reference.audioInputs(), silence);
+    const size_t length = input[0].size();
+    const size_t change = c_burst + static_cast<size_t>(8.0 * c_rate);
+    const auto run = [&](Instance& instance)
+    {
+        return instance.processAll(input, length, c_block, false,
+                                   [&](const size_t pos)
+                                   {
+                                       if (pos >= change)
+                                       {
+                                           instance.setControl("mix", 0.0f);
+                                       }
+                                   });
+    };
+    const Comparison comparison = compare(run(reference), run(gated));
+    EXPECT_LE(comparison.difference, allowedDifference(comparison)) << decibels(comparison.difference) << " dBFS";
+}
+
 INSTANTIATE_TEST_SUITE_P(Plugins, SilenceGatePlugin, ::testing::ValuesIn(test::gateSubjects()),
                          [](const ::testing::TestParamInfo<test::GateSubject>& info)
                          { return std::string(info.param.name); });

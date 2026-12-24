@@ -47,7 +47,8 @@ TEST_F(JaysSpringTank, TtlDefaultsAreThePedalDefaults)
                                                {"decay", P::c_defaultDecay},
                                                {"length", P::c_defaultLength},
                                                {"quality", P::c_defaultQuality},
-                                               {"wetLevel", P::c_defaultWetLevel}});
+                                               {"wetLevel", P::c_defaultWetLevel},
+                                               {"reverbIn", P::c_defaultReverbIn}});
 }
 
 TEST_F(JaysSpringTank, ToneReverbDwellAndWetLevelSweepsHaveNoClicks)

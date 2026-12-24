@@ -1,9 +1,9 @@
 // Charts of Jays Copycat (plugins/jayscopycat/JaysCopycatPedal.h, dsp/Delays/HoldLoop.h, dsp/Filters/TapeRepeat.h) for
 // documentation/JaysCopycat: what one Analog pass takes away against the transfer function, the ageing of a held loop
 // per Age, a frozen loop and the layering of Feed against the level guard, the diffusion of the input, the stereo wet
-// over Width, the arrival of the first repeat over Time and note values, and Serial and Parallel Loop FX against the
-// loop gain they should give. Writes documentation/Plot/PyConPlot.py text files and summary.txt into the directory
-// given as argument.
+// over Width, the arrival of the first repeat over Time and note values, Serial and Parallel Loop FX against the
+// loop gain they should give, and what the switches Echo In and Feed In keep out of the loop. Writes
+// documentation/Plot/PyConPlot.py text files and summary.txt into the directory given as argument.
 
 #include <algorithm>
 #include <array>
@@ -472,6 +472,104 @@ void writeTime(const std::string& dir, std::ofstream& summary)
             << " equal to the note value in samples (clamped to 8 s)\n";
 }
 
+// ---- switches ----
+
+/// Feeds input[from, to) to the pedal and appends the left output to out.
+void append(JaysCopycatPedal& pedal, const std::vector<float>& input, const size_t from, const size_t to,
+            std::vector<float>& out)
+{
+    const std::vector<float> part(input.begin() + static_cast<std::ptrdiff_t>(from),
+                                  input.begin() + static_cast<std::ptrdiff_t>(to));
+    const auto y = run(pedal, part);
+    out.insert(out.end(), y.left.begin(), y.left.end());
+}
+
+void writeSwitches(const std::string& dir, std::ofstream& summary)
+{
+    std::ofstream file(dir + "/jc_switches.txt");
+    constexpr size_t n{4800}; // the 100 ms loop, one point of the charts
+    const auto level = [&file](const std::vector<float>& x)
+    {
+        for (size_t pass = 0; pass < x.size() / n; ++pass)
+        {
+            file << 0.1 * static_cast<double>(pass) << " " << std::max(toDb(rms(x, pass * n, (pass + 1) * n)), -80.0)
+                 << "\n";
+        }
+    };
+
+    // Echo In: a burst at 0 s and at 1 s, the switch goes off at 0.6 s
+    constexpr size_t length{n * 20};
+    constexpr size_t switched{n * 6};
+    constexpr size_t burstLength{1920};
+    const auto burst = noise(burstLength, 0.1f);
+    std::vector<float> first(length, 0.0f);
+    std::copy(burst.begin(), burst.end(), first.begin());
+    auto both = first;
+    std::copy(burst.begin(), burst.end(), both.begin() + static_cast<std::ptrdiff_t>(n * 10));
+    const auto echo = [&](const std::vector<float>& input, const bool switchOff)
+    {
+        JaysCopycatPedal pedal;
+        wetOnly(pedal, 100.0f);
+        pedal.setFeedback(70.0f);
+        pedal.reset();
+        std::vector<float> out;
+        append(pedal, input, 0, switched, out);
+        pedal.setEchoIn(switchOff ? 0.0f : 1.0f);
+        append(pedal, input, switched, length, out);
+        return out;
+    };
+    const auto open = echo(both, false);
+    const auto closed = echo(both, true);
+    const auto alone = echo(first, false);
+    file << "@New plot: title=\"Echo In: wet level in dB over s; bursts at 0 and 1 s, Feedback 70, the switch off at "
+            "0.6 s\" miny=-80 maxy=-20\n#switch_on\n";
+    level(open);
+    file << "#switched_off\n";
+    level(closed);
+    double difference = 0.0;
+    for (size_t i = 0; i < length; ++i)
+    {
+        difference = std::max(difference, static_cast<double>(std::abs(closed[i] - alone[i])));
+    }
+    summary << "Echo In off at 0.6 s: largest sample difference to a run without the second burst " << difference
+            << "; repeats " << toDb(rms(closed, 15 * n, 16 * n) / rms(closed, 14 * n, 15 * n))
+            << " dB per pass at Feedback 70\n";
+
+    // Feed In: noise the whole time into a held loop, the switch off from 1 to 2 s
+    constexpr size_t held{n * 30};
+    const auto playing = noise(held, 0.05f, 13);
+    const auto feed = [&](const bool switches)
+    {
+        JaysCopycatPedal pedal;
+        wetOnly(pedal, 100.0f);
+        pedal.setHold(1.0f);
+        pedal.setFeed(50.0f);
+        pedal.reset();
+        std::vector<float> out;
+        append(pedal, playing, 0, 10 * n, out);
+        pedal.setFeedIn(switches ? 0.0f : 1.0f);
+        append(pedal, playing, 10 * n, 20 * n, out);
+        pedal.setFeedIn(1.0f);
+        append(pedal, playing, 20 * n, held, out);
+        return out;
+    };
+    const auto kept = feed(false);
+    const auto paused = feed(true);
+    file << "@New plot: title=\"Feed In: level of a held loop in dB over s; playing all the time, Feed 50, the switch "
+            "off from 1 to 2 s\" miny=-40 maxy=-10\n#switch_on\n";
+    level(kept);
+    file << "#switched_off\n";
+    level(paused);
+    double drift = 0.0;
+    for (size_t i = 0; i < n; ++i)
+    {
+        drift = std::max(drift, static_cast<double>(std::abs(paused[15 * n + i] - paused[20 * n + i])));
+    }
+    summary << "Feed In off: largest sample difference between the passes at 1.5 and 2 s " << drift << "; level "
+            << toDb(rms(paused, 15 * n, 16 * n)) << " dB, with the switch on " << toDb(rms(kept, 15 * n, 16 * n))
+            << " dB at 1.5 s\n";
+}
+
 // ---- Loop FX ----
 
 void writeLoopFx(const std::string& dir, std::ofstream& summary)
@@ -569,5 +667,6 @@ int main(const int argc, char** argv)
     writeStereo(dir, summary);
     writeTime(dir, summary);
     writeLoopFx(dir, summary);
+    writeSwitches(dir, summary);
     return 0;
 }

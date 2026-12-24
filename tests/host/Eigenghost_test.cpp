@@ -129,7 +129,8 @@ TEST_F(Eigenghost, TtlDefaultsAreThePedalDefaults)
                                                 {"predelay", P::c_defaultPredelay},
                                                 {"modDepth", P::c_defaultModDepth},
                                                 {"input", P::c_defaultInput},
-                                                {"feed", P::c_defaultFeed}};
+                                                {"feed", P::c_defaultFeed},
+                                                {"reverbIn", P::c_defaultReverbIn}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {

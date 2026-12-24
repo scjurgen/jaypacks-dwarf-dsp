@@ -902,4 +902,46 @@ TEST(JaysTwinPedalTest, QualitySwitchStopsTheTailAndStaysFinite)
     }
 }
 
+TEST(JaysTwinPedalTest, ReverbInOffKeepsTheTailAndTakesNothingNew)
+{
+    constexpr size_t length{120000};
+    constexpr size_t switched{24000};
+    constexpr size_t second{48000};
+    constexpr size_t from{84000}; // 0.5 s after the second burst: the amp itself has settled, the tail has not
+    const auto note = chord(12000, 0.3);
+    std::vector<float> first(length, 0.0f);
+    std::copy(note.begin(), note.end(), first.begin());
+    auto both = first;
+    std::copy(note.begin(), note.end(), both.begin() + second);
+    Knobs k{};
+    k.reverb = 10.0f;
+
+    const auto run10 = [&](const std::vector<float>& in, const bool switchOff)
+    {
+        JaysTwinPedal pedal;
+        apply(pedal, k);
+        pedal.reset();
+        std::vector<float> out(in.size());
+        pedal.process(in.data(), out.data(), switched);
+        pedal.setReverbIn(switchOff ? 0.0f : 1.0f);
+        pedal.process(in.data() + switched, out.data() + switched, in.size() - switched);
+        return out;
+    };
+    const auto energy = [&](const std::vector<float>& a, const std::vector<float>& b)
+    {
+        double sum = 0.0;
+        for (size_t i = from; i < length; ++i)
+        {
+            const double d = static_cast<double>(a[i]) - (b.empty() ? 0.0 : static_cast<double>(b[i]));
+            sum += d * d;
+        }
+        return sum;
+    };
+    const auto offFirst = run10(first, true);
+    const double tail = energy(offFirst, {});
+    EXPECT_GT(tail, 0.0);
+    EXPECT_LT(energy(run10(both, true), offFirst), 0.01 * tail) << "the second chord stays out of the tank";
+    EXPECT_GT(energy(run10(both, false), run10(first, false)), 0.1 * tail) << "with the switch on it gets in";
+}
+
 }

@@ -40,11 +40,14 @@ namespace jp
  * spring's round trip (-50 to +100 %; a stereo pair of tanks at -3 and +3 % returns uncorrelated tails from the same
  * input); Decay and Dwell reach beyond the long Fender tank.
  *
- * Dwell, Reverb and Tone are smoothed per sample (c_smoothingMs), the shelves redesigned every c_designInterval
- * samples while Tone moves and ramped to each design. Spring type, Length, Decay and quality are settings: a new
- * spring type or Length clears the tank and the diffuser, a new quality the whole wet path (the tail stops). The
- * constructor and setSampleRate() at a new rate build the tables and tanks (allocates); the setters and process()
- * are real-time safe.
+ * Reverb In off takes the signal from the driver: nothing new reaches the tank, what is in it rings out, and the dry
+ * signal stays.
+ *
+ * Dwell, Reverb In, Reverb and Tone are smoothed per sample (c_smoothingMs), the shelves redesigned every
+ * c_designInterval samples while Tone moves and ramped to each design. Spring type, Length, Decay and quality are
+ * settings: a new spring type or Length clears the tank and the diffuser, a new quality the whole wet path (the tail
+ * stops). The constructor and setSampleRate() at a new rate build the tables and tanks (allocates); the setters and
+ * process() are real-time safe.
  */
 class TwinSpringTankBlock
 {
@@ -66,6 +69,7 @@ class TwinSpringTankBlock
     static constexpr float c_defaultDwell{0.0f};
     static constexpr float c_defaultTone{c_toneCentre};
     static constexpr float c_defaultReverb{2.0f};
+    static constexpr float c_defaultReverbIn{1.0f};
     static constexpr float c_defaultSpring{0.0f};
     static constexpr float c_defaultLength{0.0f};
     static constexpr float c_defaultDecay{3.4f};
@@ -107,6 +111,7 @@ class TwinSpringTankBlock
         setDwell(c_defaultDwell);
         setTone(c_defaultTone);
         setReverb(c_defaultReverb);
+        setReverbIn(c_defaultReverbIn);
         reset();
     }
 
@@ -141,6 +146,12 @@ class TwinSpringTankBlock
     void setDwell(const float db) noexcept
     {
         m_dwell.setTarget(std::pow(10.0f, std::clamp(db, c_minDwellDb, c_maxDwellDb) / 20.0f));
+    }
+
+    /// 0 or 1: whether the signal reaches the driver.
+    void setReverbIn(const float value) noexcept
+    {
+        m_reverbIn.setTarget(value >= 0.5f ? 1.0f : 0.0f);
     }
 
     /// 0 to 10, 5 neutral.
@@ -237,7 +248,7 @@ class TwinSpringTankBlock
             m_countdown = TwinCircuit::c_designInterval;
             design();
         }
-        const float dwell = m_dwell.next();
+        const float dwell = m_dwell.next() * m_reverbIn.next();
         const float reverb = m_reverb.next();
         float back = 0.0f;
         if (m_quality != ReverbQuality::Off)
@@ -419,14 +430,15 @@ class TwinSpringTankBlock
         }
     }
 
-    [[nodiscard]] std::array<OnePoleSmoother*, 3> smoothers() noexcept
+    [[nodiscard]] std::array<OnePoleSmoother*, 4> smoothers() noexcept
     {
-        return {&m_dwell, &m_tone, &m_reverb};
+        return {&m_dwell, &m_tone, &m_reverb, &m_reverbIn};
     }
 
     OnePoleSmoother m_dwell;
     OnePoleSmoother m_tone;
     OnePoleSmoother m_reverb;
+    OnePoleSmoother m_reverbIn;
 
     Stages m_stages;
     OnePoleHighpass m_returnHighpass;

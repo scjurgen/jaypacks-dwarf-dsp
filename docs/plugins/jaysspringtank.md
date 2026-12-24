@@ -17,7 +17,7 @@ signal, for a stereo amp. No kick for now (a CV input for it is planned, `docs/r
 
 ```mermaid
 flowchart TB
-    input([in, line level]) --> volts["x 16 V per full scale"] --> dwell["dwell, 500 pF"]
+    input([in, line level]) --> volts["x 16 V per full scale"] --> dwell["Reverb In, dwell, 500 pF"]
     dwell --> driver["V3 12AT7 driver, 25k:8 transformer"] --> diffuser["input diffuser"] --> tank["spring tank"]
     tank --> recovery["V4A 12AX7 recovery"] --> ret["3 nF, return highpass"] --> tone["Tone: high or low shelf"]
     tone --> reverb["Reverb"] --> sum["+ dry, as at V4B's grid"]
@@ -33,6 +33,9 @@ flowchart TB
 - **Levels.** The input is read as V2B's plate over 16 V per full scale and the output is V4B's grid node over the
   same, the line level of the three plugins: after Jays TwinPreamp the driver sees what it sees in the amp. Reverb 0
   passes the input exactly (also with quality Off).
+- **Reverb In** is a switch for the footswitches, on by default. Off takes the signal from the driver (ramped in
+  20 ms): nothing new reaches the tank, the tail rings out, and the dry signal on Out stays. Unlike Reverb 0 it does
+  not cut what is already ringing.
 - **Tone** is not a circuit of the amp (the 6G15 reverb unit's tone network acts as a level in the Twin's wet band,
   `docs/plans/jays-twin.md` "Jays Twin split"): two cookbook shelves on the wet, after the return. 5 is neutral (the
   shelves are skipped); towards 0 a high shelf at 2 kHz takes the sparkle out, down to -12 dB at 0; towards 10 a low
@@ -68,6 +71,7 @@ flowchart TB
 | Length | -50 to +100 % | 0 % | Settings only; every spring's round trip; a change clears the tank |
 | Reverb quality | Off, Econ, High | High | Settings only; Econ costs much less CPU, Off passes the input; a change clears the tank |
 | Wet level | -24 to +24 dB | 0 dB | Settings only; gain of the Wet output, 0 dB = what Reverb 10 adds to Out |
+| Reverb In | off, on | on | Settings only, for a footswitch; off: nothing new reaches the tank, the tail rings out |
 
 No presets.
 

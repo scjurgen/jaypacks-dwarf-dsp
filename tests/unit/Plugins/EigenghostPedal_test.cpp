@@ -555,4 +555,43 @@ TEST(EigenghostPedal, SilenceTailIsWhatTheDelaysHold)
         << "a line is at most c_maxLineSeconds";
 }
 
+TEST(EigenghostPedal, ReverbInOffKeepsTheTailAndTakesNothingNew)
+{
+    constexpr size_t length{48000};
+    constexpr size_t switched{5120};
+    constexpr size_t second{28800}; // the 20 ms ramp has long reached 0
+    const auto wetOnly = [](EigenghostPedal& pedal)
+    {
+        pedal.setDry(EigenghostPedal::c_muteDb);
+        pedal.setWet(0.0f);
+    };
+    const auto burst = noise(4800);
+    std::vector<float> first(length, 0.0f);
+    std::copy(burst.begin(), burst.end(), first.begin());
+    auto both = first;
+    std::copy(burst.begin(), burst.end(), both.begin() + second);
+
+    const auto reference = run(*makePedal(wetOnly), first);
+    const auto pedal = makePedal(wetOnly);
+    const auto head = run(*pedal, {both.begin(), both.begin() + switched});
+    pedal->setReverbIn(0.0f);
+    const auto tail = run(*pedal, {both.begin() + switched, both.end()});
+    auto left = head.left;
+    left.insert(left.end(), tail.left.begin(), tail.left.end());
+    EXPECT_EQ(left, reference.left) << "the tail of the first burst, and nothing of the second";
+    EXPECT_GT(rms(left, second, length), 1e-3);
+}
+
+TEST(EigenghostPedal, ReverbInOffLeavesTheDrySignal)
+{
+    const auto input = noise(4800);
+    const auto pedal = makePedal(
+        [](EigenghostPedal& p)
+        {
+            p.setWet(EigenghostPedal::c_muteDb);
+            p.setReverbIn(0.0f);
+        });
+    EXPECT_EQ(run(*pedal, input).left, input);
+}
+
 }

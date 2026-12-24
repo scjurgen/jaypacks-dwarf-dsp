@@ -62,6 +62,9 @@ inline constexpr std::array<ParticklelayScriptEntry, 16> c_particklelayScriptEnt
  * finish and ask the new script. A script without the hook assignNextTap is never asked: what its top level and
  * OnStart said is all there is.
  *
+ * Delay In off writes zeros into the line (ramped like Dry and Wet): the particles go on reading what was written
+ * before, so the wet rings out until the line has emptied (16 s), and the dry signal stays.
+ *
  * Wet level: the Wet setting divided by the square root of Taps, so the loudness does not follow the number of taps
  * (uncorrelated particles add in power, documentation/Particklelay/). Dry is the Dry setting. Neither is gated by
  * the script. The highpass and the lowpass are second order Butterworth (Q = 1/sqrt(2)) on the wet only, smoothed in
@@ -84,13 +87,15 @@ class ParticklelayPedal
     static constexpr float c_highpassOpenHz{20.5f};
     static constexpr float c_lowestCutoffHz{20.0f};
     static constexpr float c_highestCutoffHz{20000.0f};
+    static constexpr float c_defaultDelayIn{1.0f};
 
     ParticklelayPedal()
     {
-        for (auto* smoother : {&m_dry, &m_wet})
+        for (auto* smoother : {&m_dry, &m_wet, &m_delayIn})
         {
             smoother->setTimeMs(c_smoothingMs);
         }
+        m_delayIn.snapTo(c_defaultDelayIn);
         m_lowpass.setTimeMs(c_smoothingMs);
         m_highpass.setTimeMs(c_smoothingMs);
         m_lowpass.snapTo(std::log2(c_highestCutoffHz));
@@ -116,12 +121,14 @@ class ParticklelayPedal
         m_engine->setTaps(m_taps);
         m_dry.setSampleRate(sampleRate);
         m_wet.setSampleRate(sampleRate);
+        m_delayIn.setSampleRate(sampleRate);
         const float controlRate = sampleRate / static_cast<float>(c_controlInterval);
         m_lowpass.setSampleRate(controlRate);
         m_highpass.setSampleRate(controlRate);
         updateGains();
         m_dry.snapTo(m_dry.getTarget());
         m_wet.snapTo(m_wet.getTarget());
+        m_delayIn.snapTo(m_delayIn.getTarget());
         script::HostConfig config;
         config.factoryDir = m_factoryDirectory;
         config.userDir = m_userDirectory;
@@ -136,6 +143,7 @@ class ParticklelayPedal
         m_engine->reset();
         m_dry.snapTo(m_dry.getTarget());
         m_wet.snapTo(m_wet.getTarget());
+        m_delayIn.snapTo(m_delayIn.getTarget());
         m_lowpass.snapTo(m_lowpass.getTarget());
         m_highpass.snapTo(m_highpass.getTarget());
         m_lowOn = false;
@@ -183,6 +191,12 @@ class ParticklelayPedal
     {
         m_wetSetting = std::clamp(percent, 0.0f, 100.0f);
         updateGains();
+    }
+
+    /// 0 or 1: whether the input is written into the line.
+    void setDelayIn(const float value) noexcept
+    {
+        m_delayIn.setTarget(value >= 0.5f ? 1.0f : 0.0f);
     }
 
     /// Lowpass cutoff of the wet in Hz; 20 kHz switches it off.
@@ -286,7 +300,7 @@ class ParticklelayPedal
             }
             --m_controlCountdown;
             const float x = in[0][i];
-            const ParticleDelay::Stereo particles = m_engine->process(x);
+            const ParticleDelay::Stereo particles = m_engine->process(m_delayIn.next() * x);
             float left = particles.left;
             float right = particles.right;
             if (m_lowOn)
@@ -532,6 +546,7 @@ class ParticklelayPedal
     bool m_highOn{false};
     OnePoleSmoother m_dry;
     OnePoleSmoother m_wet;
+    OnePoleSmoother m_delayIn;
     OnePoleSmoother m_lowpass;
     OnePoleSmoother m_highpass;
     BiquadCoefficients m_design;

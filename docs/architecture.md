@@ -137,9 +137,10 @@ ports only, and a plugin with CV outputs cannot be gated.
   outputs have been at or below -80 dBFS for that long, and passes the input on (outputs without an input get 0). The
   first input sample above the threshold starts the pedal again at that sample, without reset and without smoothing.
   The input is measured before `process()` (hosts may share the buffer), the output after it; any sample above the
-  threshold restarts the countdown. A press of a trigger port (a value other than its default) opens the gate too: a
-  trigger may sound without any input (the spring kick of Jays Twin). `midi()`, `sysex()`, the control setters and the control outputs run while the
-  gate is closed. Details and measurements: `documentation/SilenceGate/`.
+  threshold restarts the countdown. A changed control value opens the gate too: a pedal that is not run cannot ramp to
+  a new setting, so the ramp would be heard in the next note (and a trigger may sound without any input, the spring
+  kick of Jays Twin). `midi()`, `sysex()`, the control setters and the control outputs run while the gate is closed.
+  Details and measurements: `documentation/SilenceGate/`.
 - No allocation, locks, I/O or exceptions in `run()` (and `workResponse()`). The required features are `urid:map`
   for a plugin with a MIDI or transport port and `work:schedule` for a plugin with a worker (`instantiate()` fails
   without them); the only extension data is `work:interface` for a worker plugin.

@@ -16,6 +16,7 @@
     "Reverb is the amp's reverb knob: 0 is the dry amp, 10 the full reverb, about 16 dB below the dry signal on a clean chord. The send is the amp's: a small capacitor takes the lows out, the 12AT7 driver clips when it is hit hard (the tank then gets a compressed, dirtier signal), and the recovery tube brings the reverb back into the third preamp stage, so it is mixed in before the power tubes and breaks up with them. The tank is a parametric spring model (per spring a loop of chirping allpass filters, after the published parametric spring reverb); its values are the one spring calibrated in that literature, not a measured Fender tank. A short diffuser in front of the tank smooths the onset of each echo, so muted notes do not come back as a fast repeat. Kick is a momentary switch for a footswitch: each press kicks the amp, and the springs crash as in a real combo that gets bumped (with Reverb at 0 the crash stays inside the tank, as on the amp).",
     "Settings: Cabinet (Jensen or Bludotone, see below), Reverb quality (High, the default; Econ runs the tank at half the sample rate with half the allpass filters per spring and costs about a quarter of the CPU of High, the springs chirp less; Off removes the reverb and its CPU, Reverb and Kick then do nothing; a change stops the tail), Spring (two springs like the Twin's long tank, three springs, one spring; a new type clears the tank), Decay (1.2 to 4 s, the long Fender tank is 2.75 to 4 s) and Dwell (the send level into the driver in dB, 0 as on the amp; turn it up to make the driver clip, down for a clean send).",
     "The cabinet is a few filters fitted to the smoothed, measured response of 2x12 open-back cabinets (four mic positions each, averaged): Jensen, the default, a Twin Reverb with Jensen speakers (deep bass down to about 35 Hz, a soft top), or Bludotone, a Bludotone oval-back cabinet with Austin Speaker Works speakers (the bass falls off earlier, a hump in the low mids, more top). Level sets the output in dB; turn it down at high gain (the presets are levelled to sound equally loud).",
+    "Reverb In is a switch for the footswitches, on by default: off takes the signal from the spring tank, the tail rings out and the amp plays on. Kick still crashes.",
     "Not modelled: power supply sag, the screen grids, the output transformer's inductance and the reverb transformer's saturation."
   ],
   "audio-ports-in": [
@@ -40,7 +41,8 @@
     {"hasUI": 0, "display": "Cabinet", "symbol": "cabinet", "default": 0, "property": "enumeration",
       "listitems": ["Jensen", "Bludotone"]},
     {"hasUI": 0, "display": "Reverb quality", "symbol": "quality", "default": 2, "property": "enumeration",
-      "listitems": ["Off", "Econ", "High"]}
+      "listitems": ["Off", "Econ", "High"]},
+    {"hasUI": 0, "display": "Reverb In", "symbol": "reverbIn", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"}
   ],
   "presets": [
     {"name": "Clean", "values": {"bass": 5, "mid": 5, "treble": 5, "gain": 3, "level": 0, "bright": 0, "reverb": 2, "spring": 0, "decay": 3.4, "dwell": 0, "kick": 0}},

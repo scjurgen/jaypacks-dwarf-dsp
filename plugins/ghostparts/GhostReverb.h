@@ -37,6 +37,9 @@ namespace jp
  * lacks its smearing, so that signal starts as single sharp echoes; it starts earlier only where the allpasses pass
  * little directly (at diffusion 0, by their summed length).
  *
+ * Reverb In off closes the reverb's input, the feed and the aux alike: nothing new enters the pre-delay, the diffuser
+ * or the tank, what is in them rings out and the dry signal stays. It ramps like the other gains (20 ms).
+ *
  * Signal path: feed -> pre-delay (whole samples, 0 to 200 ms) -> diffuser (six allpasses
  * between the diffuser size and 3 times it, spread along a bulge of 0.4, gain up to 0.75) ->
  * x 1 / sqrt(16) into every line of the tank -> left and right taps of all lines -> mid/side
@@ -122,6 +125,7 @@ class GhostReverb
     static constexpr float c_defaultWidth{100.0f};
     static constexpr float c_defaultAuxLevel{0.0f};
     static constexpr float c_defaultAuxInto{0.0f};
+    static constexpr float c_defaultReverbIn{1.0f};
 
     /// Values of the aux-into port.
     static constexpr int c_auxPredelay{0};
@@ -143,6 +147,7 @@ class GhostReverb
         }
         m_modDepth.setTimeMs(c_modDepthSmoothingMs);
         m_auxGain.setTimeMs(c_smoothingMs);
+        m_reverbIn.setTimeMs(c_smoothingMs);
         for (auto& smoother : m_auxTo)
         {
             smoother.setTimeMs(c_smoothingMs);
@@ -171,6 +176,7 @@ class GhostReverb
         setWidth(c_defaultWidth);
         setInput(c_defaultInput);
         setFeed(c_defaultFeed);
+        setReverbIn(c_defaultReverbIn);
         setSampleRate(48000.0f);
     }
 
@@ -191,6 +197,7 @@ class GhostReverb
             smoother->setSampleRate(sampleRate);
         }
         m_auxGain.setSampleRate(sampleRate);
+        m_reverbIn.setSampleRate(sampleRate);
         for (auto& smoother : m_auxTo)
         {
             smoother.setSampleRate(sampleRate);
@@ -319,6 +326,12 @@ class GhostReverb
         m_feedRight.setTarget(feed == c_feedLeft ? 0.0f : feed == c_feedRight ? 1.0f : 0.5f);
     }
 
+    /// Above one half: the feed and the aux enter the reverb; else nothing new does.
+    void setReverbIn(const float value) noexcept
+    {
+        m_reverbIn.setTarget(value > 0.5f ? 1.0f : 0.0f);
+    }
+
     /// Clears all signal state, snaps the smoothed settings to their targets and applies
     /// pending size changes at once.
     void reset() noexcept
@@ -332,6 +345,7 @@ class GhostReverb
             smoother->snapTo(smoother->getTarget());
         }
         m_auxGain.snapTo(m_auxGain.getTarget());
+        m_reverbIn.snapTo(m_reverbIn.getTarget());
         for (auto& smoother : m_auxTo)
         {
             smoother.snapTo(smoother.getTarget());
@@ -362,10 +376,11 @@ class GhostReverb
             const float right = stereo * in[1][i] + (1.0f - stereo) * left;
             const float wetLeft = m_wetLeft[m_position];
             const float wetRight = m_wetRight[m_position];
-            m_input[m_position] = m_feedLeft.next() * left + m_feedRight.next() * right;
+            const float open = m_reverbIn.next();
+            m_input[m_position] = open * (m_feedLeft.next() * left + m_feedRight.next() * right);
             if constexpr (!PitchLines)
             {
-                const float aux = in[2][i] * m_auxGain.next();
+                const float aux = open * in[2][i] * m_auxGain.next();
                 m_input[m_position] += aux * m_auxTo[c_auxPredelay].next();
                 m_auxToDiffuser[m_position] = aux * m_auxTo[c_auxDiffuser].next();
                 m_auxToTank[m_position] = aux * m_auxTo[c_auxTank].next();
@@ -665,6 +680,7 @@ class GhostReverb
     OnePoleSmoother m_modDepth;
     OnePoleSmoother m_auxGain;
     std::array<OnePoleSmoother, 3> m_auxTo;
+    OnePoleSmoother m_reverbIn;
 
     float m_size{c_defaultSize};
     float m_spread{c_defaultSpread};

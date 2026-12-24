@@ -24,6 +24,9 @@ namespace jp
  * @brief Tempo delay with a colour module per tap: one line, four taps at note values of the tempo, each with a level,
  * a pan and a module (Filter, Ring, Comb, Comb Odd), played and tuned over MIDI; mono in, stereo out.
  *
+ * Delay In off stops the input from being written (ramped like the gains): the feedback and the taps go on reading what
+ * is in the line, so the repeats ring out, and the dry signal stays.
+ *
  * Signal path: the line holds input level x in + feedback x the feedback head, clamped to [-1, 1] (a hard clamp: at
  * feedback 100 % with input the line clips instead of growing). The feedback head reads the line itself, so the
  * modules never feed back; at 100 % a repeat returns unchanged. Each tap runs its module on what it reads, mixes
@@ -71,11 +74,11 @@ namespace jp
  * @see https://midi.org/summary-of-midi-1-0-messages (MIDI 1.0: note-on and note-off, control change, CC 120 and 123)
  * @see https://en.wikipedia.org/wiki/MIDI#MIDI_Polyphonic_Expression (MPE: each note on its own channel)
  *
- * Smoothing: input, feedback, dry and wet, and per tap level, left and right gain and Color per sample (20 ms); the
- * pitch (in semitones, a glide) and Amount every c_controlInterval samples (20 ms), the module coefficients
- * follow them only while they move. The control grid is the pedal's own sample count, so the output does not depend
- * on the host's block size. The constructor and setSampleRate() allocate (the line holds 4/1 at 40 bpm, 4.6 MB at
- * 48 kHz); process(), midi() and the setters are real-time safe. Setters take the plugin port values.
+ * Smoothing: input, Delay In, feedback, dry and wet, and per tap level, left and right gain and Color per sample (20
+ * ms); the pitch (in semitones, a glide) and Amount every c_controlInterval samples (20 ms), the module coefficients
+ * follow them only while they move. The control grid is the pedal's own sample count, so the output does not depend on
+ * the host's block size. The constructor and setSampleRate() allocate (the line holds 4/1 at 40 bpm, 4.6 MB at 48 kHz);
+ * process(), midi() and the setters are real-time safe. Setters take the plugin port values.
  */
 class ChronochromaPedal
 {
@@ -139,11 +142,12 @@ class ChronochromaPedal
     static constexpr float c_defaultOctave{3.0f}; // 4
     static constexpr float c_defaultColor{100.0f};
     static constexpr float c_defaultAmount{50.0f};
+    static constexpr float c_defaultDelayIn{1.0f};
 
     ChronochromaPedal()
         : m_carriers{{{m_bank, c_carrierRow}, {m_bank, c_carrierRow}, {m_bank, c_carrierRow}, {m_bank, c_carrierRow}}}
     {
-        for (auto* smoother : {&m_input, &m_feedback, &m_dry, &m_wet})
+        for (auto* smoother : {&m_input, &m_delayIn, &m_feedback, &m_dry, &m_wet})
         {
             smoother->setTimeMs(c_smoothingMs);
         }
@@ -157,6 +161,7 @@ class ChronochromaPedal
             tap.combs[1].setNegative(true);
         }
         setInput(c_defaultInput);
+        setDelayIn(c_defaultDelayIn);
         setFbTime(c_defaultFbTime);
         setFeedback(c_defaultFeedback);
         setMix(c_defaultMix);
@@ -190,7 +195,7 @@ class ChronochromaPedal
         m_line->setFadeSamples(std::max<size_t>(1, static_cast<size_t>(c_timeFadeMs * 0.001f * sampleRate + 0.5f)));
         m_moduleFadeSamples = std::max<size_t>(1, static_cast<size_t>(c_moduleFadeMs * 0.001f * sampleRate + 0.5f));
         m_soundOffSamples = std::max<size_t>(1, static_cast<size_t>(c_soundOffFadeMs * 0.001f * sampleRate + 0.5f));
-        for (auto* smoother : {&m_input, &m_feedback, &m_dry, &m_wet})
+        for (auto* smoother : {&m_input, &m_delayIn, &m_feedback, &m_dry, &m_wet})
         {
             smoother->setSampleRate(sampleRate);
         }
@@ -219,6 +224,12 @@ class ChronochromaPedal
     void setInput(const float percent) noexcept
     {
         m_input.setTarget(std::clamp(percent, 0.0f, 100.0f) * 0.01f);
+    }
+
+    /// 0 or 1: whether the input is written into the line.
+    void setDelayIn(const float value) noexcept
+    {
+        m_delayIn.setTarget(value >= 0.5f ? 1.0f : 0.0f);
     }
 
     /// Index into c_noteValues.
@@ -404,7 +415,7 @@ class ChronochromaPedal
         {
             m_line->jumpDelay(head, headDelay(head));
         }
-        for (auto* smoother : {&m_input, &m_feedback, &m_dry, &m_wet})
+        for (auto* smoother : {&m_input, &m_delayIn, &m_feedback, &m_dry, &m_wet})
         {
             smoother->snapTo(smoother->getTarget());
         }
@@ -460,7 +471,8 @@ class ChronochromaPedal
                 wetRight += coloured * level * tap.right.next();
             }
             const float fed = m_feedback.next() * m_line->read(c_feedbackHead);
-            m_line->write(std::clamp(m_input.next() * x + fed, -1.0f, 1.0f));
+            const float written = m_input.next() * m_delayIn.next() * x;
+            m_line->write(std::clamp(written + fed, -1.0f, 1.0f));
             const float dry = m_dry.next();
             const float wet = m_wet.next() * soundOff;
             out[0][i] = dry * x + wet * wetLeft;
@@ -852,6 +864,7 @@ class ChronochromaPedal
     std::unique_ptr<Line> m_line;
     std::array<Tap, c_taps> m_tap;
     OnePoleSmoother m_input;
+    OnePoleSmoother m_delayIn;
     OnePoleSmoother m_feedback;
     OnePoleSmoother m_dry;
     OnePoleSmoother m_wet;

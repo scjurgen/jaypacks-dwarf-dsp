@@ -547,4 +547,89 @@ TEST(JaysCopycatPedal, EverySampleRateBuildsAWorkingLoop)
     }
 }
 
+TEST(JaysCopycatPedal, EchoInOffLetsTheRepeatsRingOutAndTakesNothingNew)
+{
+    constexpr size_t length{48000};
+    constexpr size_t switched{12000};
+    constexpr size_t second{36000};
+    const auto first = burst(length, 2400, 0.3f);
+    auto both = first;
+    std::copy_n(first.begin(), 2400, both.begin() + second);
+
+    const auto setUp = [](Pedal& pedal)
+    {
+        wetOnly(pedal);
+        pedal.setTime(100.0f);
+        pedal.setFeedback(60.0f);
+        pedal.reset();
+    };
+    Pedal reference;
+    setUp(reference);
+    const auto expected = run(reference, first);
+
+    Pedal pedal;
+    setUp(pedal);
+    const std::vector<float> head(both.begin(), both.begin() + switched);
+    const std::vector<float> tail(both.begin() + switched, both.end());
+    const auto before = run(pedal, head);
+    pedal.setEchoIn(0.0f);
+    const auto after = run(pedal, tail);
+    auto send = before.send;
+    send.insert(send.end(), after.send.begin(), after.send.end());
+    EXPECT_EQ(send, expected.send) << "the repeats of the first burst, and nothing of the second";
+
+    // a new rate builds a new loop, the switch stays
+    pedal.setSampleRate(44100.0f);
+    const auto closed = run(pedal, both);
+    EXPECT_EQ(closed.send, std::vector<float>(length, 0.0f));
+
+    pedal.setEchoIn(1.0f);
+    pedal.reset();
+    const auto open = run(pedal, both);
+    EXPECT_GT(std::abs(open.send[peakIndex(open.send, 0, 9600)]), 0.1f);
+}
+
+TEST(JaysCopycatPedal, FeedInOffIsFeedZeroAndOnIsTheFeedSetting)
+{
+    constexpr size_t part{24000};
+    const auto input = burst(part, part, 0.3f);
+    const auto setUp = [](Pedal& pedal)
+    {
+        pedal.setTime(100.0f);
+        pedal.setHold(1.0f);
+        pedal.setFeed(70.0f);
+        pedal.reset();
+    };
+    Pedal byKnob;
+    Pedal bySwitch;
+    setUp(byKnob);
+    setUp(bySwitch);
+    EXPECT_EQ(run(bySwitch, input).send, run(byKnob, input).send);
+
+    byKnob.setFeed(0.0f);
+    bySwitch.setFeedIn(0.0f);
+    bySwitch.setFeed(70.0f); // turning the knob while the switch is off changes nothing
+    const auto frozenByKnob = run(byKnob, input);
+    const auto frozenBySwitch = run(bySwitch, input);
+    EXPECT_EQ(frozenBySwitch.left, frozenByKnob.left);
+    EXPECT_EQ(frozenBySwitch.send, frozenByKnob.send);
+
+    byKnob.setFeed(70.0f);
+    bySwitch.setFeedIn(1.0f);
+    EXPECT_EQ(run(bySwitch, input).send, run(byKnob, input).send);
+}
+
+TEST(JaysCopycatPedal, TheSwitchesLeaveTheDrySignalAlone)
+{
+    Pedal pedal;
+    pedal.setMix(0.0f);
+    pedal.setEchoIn(0.0f);
+    pedal.setFeedIn(0.0f);
+    pedal.reset();
+    const auto input = burst(4800, 4800, 0.3f);
+    const auto out = run(pedal, input);
+    EXPECT_EQ(out.left, input);
+    EXPECT_EQ(out.right, input);
+}
+
 }

@@ -12,8 +12,8 @@ shifter, delays or a distorted copy of the signal.
 
 ```mermaid
 flowchart TB
-    input([in L, in R]) --> feed["reverb feed (mono)"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
-    aux([aux]) --> level["aux level"]
+    input([in L, in R]) --> feed["reverb feed (mono)"] --> send["Reverb In"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
+    aux([aux]) --> level["aux level, Reverb In"]
     level -- Pre-delay --> predelay
     level -- Diffuser --> diffuser
     level -- Tank --> scale
@@ -26,6 +26,8 @@ flowchart TB
 - **One core.** Both reverbs are `plugins/ghostparts/GhostReverb.h`, so everything said for eigenghost about the
   pre-delay, the diffuser, the tank, damping, modulation, stereo, size changes and Input / Reverb feed holds here.
   Lines 6 and 7, which shift the pitch there, are plain delay lines here.
+- **Reverb In.** A switch for the footswitches, on by default. Off closes the reverb's input, the feed and the aux
+  alike (ramped in 20 ms): nothing new enters, what is in the reverb rings out and the dry signal stays.
 - **Aux.** Mono. It never appears in the dry signal, and Input and Reverb feed do not act on it. At Aux level 0 dB it
   enters as loud as the feed; at -60 dB it is muted.
 - **Aux into.** Pre-delay: treated like the feed. Diffuser: no pre-delay, for material whose timing is set already
@@ -62,6 +64,7 @@ smoothed gains into the signal path.
 | Reverb feed | Left+Right, Left, Right | Left+Right | What the reverb gets in Stereo; no effect in Mono |
 | Aux level | -60 to +12 dB | 0 | -60 mutes |
 | Aux into | Pre-delay, Diffuser, Tank | Pre-delay | Where the aux enters |
+| Reverb In | off, on | on | Off: nothing new enters the reverb (aux included), the tail rings out; for a footswitch |
 
 Presets: "Hall", "Plate" and "Small room", with eigenghost's values. None of them sets Input, Reverb feed or the aux
 controls.

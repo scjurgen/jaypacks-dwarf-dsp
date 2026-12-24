@@ -334,4 +334,38 @@ TEST(JaysSpringTankPedalTest, DwellUpToTwentyFourDecibelsCompressesALoudSignal)
     EXPECT_LT(loudRise, 15.0);
 }
 
+TEST(JaysSpringTankPedalTest, ReverbInOffKeepsTheTailAndTakesNothingNew)
+{
+    constexpr size_t length{48000};
+    constexpr size_t switched{4800};
+    constexpr size_t second{28800};
+    const auto first = burst(length);
+    auto both = first;
+    std::copy_n(first.begin(), 2400, both.begin() + second);
+    const Tank t{};
+    const auto reference = runBoth(first, t);
+
+    JaysSpringTankPedal pedal;
+    configure(pedal, t);
+    Outputs y{std::vector<float>(length), std::vector<float>(length)};
+    const auto process = [&](const size_t from, const size_t to)
+    {
+        const float* ins[1]{both.data() + from};
+        float* outs[2]{y.out.data() + from, y.wet.data() + from};
+        pedal.process(ins, outs, to - from);
+    };
+    process(0, switched);
+    pedal.setReverbIn(0.0f);
+    process(switched, length);
+
+    EXPECT_EQ(y.wet, reference.wet) << "the tail of the first burst, and nothing of the second";
+    float tail = 0.0f;
+    for (size_t i = second; i < length; ++i)
+    {
+        tail = std::max(tail, std::abs(y.wet[i]));
+        ASSERT_NEAR(y.out[i], reference.out[i] + both[i], 1e-6f) << i; // the dry signal passes
+    }
+    EXPECT_GT(tail, 1e-4f);
+}
+
 }

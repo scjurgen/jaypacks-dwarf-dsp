@@ -11,6 +11,7 @@
   "description": [
     "A delay for solo playing. Time sets the loop (20 ms to 8 s, or with Sync a note value at the board tempo, or 1/2 to 8 bars of the board's beats per bar; a count that does not fit in 8 s falls back to the longest that does), Feedback how much of each repeat returns, Mix blends the input and the repeats at constant power. Mono in, stereo out: the repeats are decorrelated into left and right, Width sets how far apart.",
     "Hold keeps what is in the loop: the feedback goes to 100 % and the loop repeats until you release it. Feed is the level of your live playing into the loop while it is held: at 0 the loop is frozen and repeats exactly as it is, above 0 new playing layers over it. The Feedback and Feed settings are not changed by Hold; Feedback takes over again on release. A soft limiter in the loop keeps layered material from running away.",
+    "Two switches for the footswitches, both on by default: Echo In off stops your playing from entering the echo while Hold is off, and the repeats ring out. Feed In off stops the layering while Hold is on, and the held loop is frozen; on again, Feed sets the level as before. The dry signal is heard either way.",
     "Repeats 1:1 returns every repeat unchanged: a held loop stays bit for bit the same for as long as you like. Repeats Analog sends every repeat through a highpass, a lowpass and a soft saturation, all set by Age, so the loop darkens and thins a little on each pass. Diffusion smears what enters the loop through four allpass sections.",
     "Loop FX is a send and return for any effect, as on an amplifier. Send carries the repeat, Return comes back. None ignores the Return. Serial puts the effect in the loop (patch a pitch shifter and every repeat drops again); the loop is then longer than Time by the effect's latency, and an unpatched Return empties the loop. Parallel adds the Return to the repeat, so what you inject can feed back on itself and run away; the limiter bounds the level."
   ],
@@ -38,7 +39,9 @@
     {"hasUI": 0, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 40, "maximum": 300, "unit": "bpm", "designation": "beatsPerMinute"},
     {"hasUI": 0, "display": "Beats per bar", "symbol": "beatsPerBar", "default": 4, "minimum": 1, "maximum": 16, "property": "integer", "designation": "beatsPerBar"},
     {"hasUI": 0, "display": "Bars", "symbol": "bars", "default": 1, "property": "enumeration", "listitems": ["1/2", "1", "2", "4", "8"]},
-    {"hasUI": 0, "display": "Width", "symbol": "width", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"}
+    {"hasUI": 0, "display": "Width", "symbol": "width", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Echo In", "symbol": "echoIn", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"},
+    {"hasUI": 0, "display": "Feed In", "symbol": "feedIn", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"}
   ],
   "presets": [
     {"name": "Hold and play", "values": {"time": 2000, "feedback": 40, "feed": 0, "diffusion": 0, "age": 0, "mix": 70, "repeats": 0, "loopFx": 0, "sync": 0, "note": 10, "width": 100}},

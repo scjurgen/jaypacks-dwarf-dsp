@@ -31,6 +31,10 @@ namespace jp
  * Feed 0) repeats bit for bit; the filter stage is not run then. A change of Repeats or Loop FX crossfades in
  * c_smoothingMs, so does every gain.
  *
+ * Two switches say what enters the loop, both on by default and ramped like the gains; the dry signal and what is
+ * already in the loop are not touched. Echo In off closes the input while hold is off, so the repeats die away by
+ * Feedback. Feed In off takes the feed to 0 while held, which freezes the loop; on again, the Feed setting counts.
+ *
  * Time is in milliseconds, a note value at the board tempo or a number of bars (the board's beats per bar at its
  * tempo), at most 8 s; a bar count that does not fit falls back to the longest one that does. Serial puts the external
  * effect and the host's buffering into the loop: the loop is then longer than Time by a latency the plugin cannot know,
@@ -118,7 +122,8 @@ class JaysCopycatPedal
         m_age.setSampleRate(sampleRate / static_cast<float>(c_controlInterval));
         m_tape.setSampleRate(sampleRate);
         m_loop->setFeedback(m_feedbackSetting);
-        m_loop->setFeed(m_feedSetting);
+        applyFeed();
+        m_loop->setInputOpen(m_echoIn);
         m_loop->setHold(m_hold);
         updateTime(true);
         reset();
@@ -142,7 +147,7 @@ class JaysCopycatPedal
     void setFeed(const float percent) noexcept
     {
         m_feedSetting = std::clamp(percent, 0.0f, 100.0f) * 0.01f;
-        m_loop->setFeed(m_feedSetting);
+        applyFeed();
     }
 
     void setDiffusion(const float percent) noexcept
@@ -169,6 +174,20 @@ class JaysCopycatPedal
     {
         m_hold = value >= 0.5f;
         m_loop->setHold(m_hold);
+    }
+
+    /// 0 or 1; at 0 the input does not enter the loop while hold is off.
+    void setEchoIn(const float value) noexcept
+    {
+        m_echoIn = value >= 0.5f;
+        m_loop->setInputOpen(m_echoIn);
+    }
+
+    /// 0 or 1; at 0 the input does not enter the loop while held, whatever Feed says.
+    void setFeedIn(const float value) noexcept
+    {
+        m_feedIn = value >= 0.5f;
+        applyFeed();
     }
 
     /// 0: 1:1, 1: Analog.
@@ -312,6 +331,11 @@ class JaysCopycatPedal
         return static_cast<size_t>(std::lround(static_cast<float>(samplesAt48kHz) * m_sampleRate / 48000.0f));
     }
 
+    void applyFeed() noexcept
+    {
+        m_loop->setFeed(m_feedIn ? m_feedSetting : 0.0f);
+    }
+
     /// The raw repeat through the analog stage by its crossfade; at 0 the sample itself and the filters stand still.
     [[nodiscard]] float analogRepeat(const float raw) noexcept
     {
@@ -388,6 +412,8 @@ class JaysCopycatPedal
     float m_feedbackSetting{0.4f};
     float m_feedSetting{0.0f};
     bool m_hold{false};
+    bool m_echoIn{true};
+    bool m_feedIn{true};
     float m_timeMs{500.0f};
     Sync m_sync{Sync::Time};
     size_t m_note{10};

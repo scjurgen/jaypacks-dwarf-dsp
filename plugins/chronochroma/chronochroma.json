@@ -12,7 +12,8 @@
     "A delay with four taps whose times are note values at the board tempo (1/32 triplet to 1/1, dotted and triplet values), each counted from the tap before it, so the taps always come in order. Each tap has a level, a pan and a colour module tuned to a note: Filter (a 24 dB lowpass with its resonance on the note), Ring (a ring modulator whose carrier morphs from sine to square), Comb (a resonator that rings at the note and its harmonics) or Comb Odd (the odd harmonics only, a hollow tone).",
     "Input sets the level into the line, Feedback how much of the line returns after Fb Time (counted from the input; 100 % repeats forever; the line is clamped at full scale). The feedback reads the line itself, so the modules colour each repeat without piling up. Mix blends the input and the taps at constant power.",
     "Per tap: Time (after the tap before; Level 0 silences a tap and keeps its time), Level, Pan, Module, Note and Octave (the module's pitch, C1 to B9), Color (how much of the module's output against the plain tap) and Amount (Filter: resonance; Ring: sine to square; Comb: ring time from 0.1 s to 10 s). Time and tempo changes crossfade in 30 ms; more taps come from a second instance.",
-    "MIDI: the notes of a chord (up to four, in the order played) tune taps 1 to 4 when they are released: each tap gets its note's pitch and velocity as level, taps without a note go silent. CC 16 to 31 set Color, Amount, Time and Pan of tap 1 to 4 (four each, any channel); CC 120 (All Sound Off) clears the repeats."
+    "MIDI: the notes of a chord (up to four, in the order played) tune taps 1 to 4 when they are released: each tap gets its note's pitch and velocity as level, taps without a note go silent. CC 16 to 31 set Color, Amount, Time and Pan of tap 1 to 4 (four each, any channel); CC 120 (All Sound Off) clears the repeats.",
+    "Delay In is a switch for the footswitches, on by default: off stops your playing from entering the line, the repeats ring out and the dry signal stays."
   ],
   "midi-in": true,
   "audio-ports-in": [
@@ -59,7 +60,8 @@
     {"hasUI": 0, "display": "T4 Note", "symbol": "t4Note", "default": 9, "property": "enumeration", "listitems": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]},
     {"hasUI": 0, "display": "T4 Octave", "symbol": "t4Octave", "default": 3, "property": "enumeration", "listitems": ["1", "2", "3", "4", "5", "6", "7", "8", "9"]},
     {"hasUI": 0, "display": "T4 Color", "symbol": "t4Mix", "default": 100, "minimum": 0, "maximum": 100, "unit": "pc"},
-    {"hasUI": 0, "display": "T4 Amount", "symbol": "t4Amount", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"}
+    {"hasUI": 0, "display": "T4 Amount", "symbol": "t4Amount", "default": 50, "minimum": 0, "maximum": 100, "unit": "pc"},
+    {"hasUI": 0, "display": "Delay In", "symbol": "delayIn", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"}
   ],
   "presets": [
     {"name": "Dotted ladder", "values": {"input": 100, "fbTime": 12, "feedback": 45, "mix": 45, "t1Time": 9, "t1Level": 80, "t1Pan": -60, "t1Module": 0, "t1Note": 9, "t1Octave": 3, "t1Mix": 100, "t1Amount": 50, "t2Time": 9, "t2Level": 70, "t2Pan": 60, "t2Module": 0, "t2Note": 9, "t2Octave": 3, "t2Mix": 100, "t2Amount": 50, "t3Time": 12, "t3Level": 60, "t3Pan": -30, "t3Module": 1, "t3Note": 9, "t3Octave": 3, "t3Mix": 100, "t3Amount": 30, "t4Time": 15, "t4Level": 50, "t4Pan": 30, "t4Module": 1, "t4Note": 0, "t4Octave": 3, "t4Mix": 100, "t4Amount": 20}},

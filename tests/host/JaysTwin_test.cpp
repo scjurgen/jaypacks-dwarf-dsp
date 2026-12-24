@@ -131,7 +131,8 @@ TEST_F(JaysTwin, TtlDefaultsAreThePedalDefaults)
                                                 {"dwell", P::c_defaultDwell},
                                                 {"kick", 0.0f},
                                                 {"cabinet", P::c_defaultCabinet},
-                                                {"quality", P::c_defaultQuality}};
+                                                {"quality", P::c_defaultQuality},
+                                                {"reverbIn", P::c_defaultReverbIn}};
     size_t controls = 0;
     for (const PortInfo& port : s_bundle->ports)
     {

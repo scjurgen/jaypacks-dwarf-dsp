@@ -14,7 +14,7 @@ strangersghost (`docs/plugins/strangersghost.md`).
 
 ```mermaid
 flowchart TB
-    input([in L, in R]) --> feed["reverb feed (mono)"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
+    input([in L, in R]) --> feed["reverb feed (mono)"] --> send["Reverb In"] --> predelay["pre-delay"] --> diffuser["6 Schroeder allpasses"] --> scale["x 1/4"] --> lines["16 delay lines"]
     lines --> processing["lines 0-1 lowpass (damping), 2-3 highpass (low cut), 4-5 vibrato (0.5 Hz), 6-7 pitch shifters"]
     processing --> matrix["Hadamard 16 x 16"] --> gain["gain per line"] --> lines
     lines --> taps["taps L/R"] --> width["width"] --> wet["wet"] --> output([out L, out R])
@@ -26,6 +26,9 @@ flowchart TB
   (L + R) / 2, the left or the right input. A change glides in 20 ms. The same signal on both inputs sounds exactly as
   in mono. A source that is wide by inversion (Jays Chorus: each side carries the other delay inverted) partly cancels
   in the sum; Left or Right gives the reverb one whole side.
+- **Reverb In.** A switch for the footswitches, on by default. Off closes the reverb's input (the feed, ramped in
+  20 ms): nothing new enters the pre-delay, what is in the reverb rings out and the dry signal stays. On again, the
+  playing enters as before.
 - **Pre-delay.** A whole-sample delay of 0 to 200 ms before the diffuser (default 20 ms);
   the dry signal is not delayed. A change crossfades in 50 ms, as the size does; a change
   during a fade waits for its end (the newest wins).
@@ -129,11 +132,12 @@ I/O in `run()`.
 | Width | 0 to 150 % | 100 | 0: mono wet signal |
 | Input | Mono, Stereo | Mono | Mono: the left input for both sides |
 | Reverb feed | Left+Right, Left, Right | Left+Right | What the reverb gets in Stereo; no effect in Mono |
+| Reverb In | off, on | on | Off: nothing new enters the reverb, the tail rings out; for a footswitch |
 
 Presets: "Hall" (decay 3 s, no pitch shifting, damping 6 kHz), "Shimmer" (decay 8 s,
 size 16 m, pitch +12 and +19 at 60 %, damping 8 kHz), "Dark octave down" (decay 6 s,
 size 20 m, both lines -12 at 50 %, damping 1.5 kHz), "Plate" and "Small room". The first
-three set only the controls named; "Plate" and "Small room" set every control but Dry, so
+three set only the controls named; "Plate" and "Small room" set every control but Dry and Reverb In, so
 nothing is left over from the preset before.
 
 - **Plate:** dense from the start and bright, thin in the bass: diffusion 100 %, diffuser

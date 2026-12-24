@@ -78,18 +78,20 @@ namespace jp
  * made when the rate is set, so a switch allocates nothing. Off skips the wet path (driver, diffuser, kick, tank,
  * recovery): the output is that of Reverb 0, and the Reverb knob and the kick do nothing.
  *
- * All knobs and the dwell are smoothed per sample (c_smoothingMs); spring type, decay, cabinet and reverb quality are
- * settings, applied when they change (a new spring type clears the tank, a new cabinet its filters, a new quality
- * the whole wet path: the tail stops). The tone stack and the
- * bright cap are redesigned every c_designInterval samples while their knobs move and ramp to each new design; the
- * volume taper is applied per sample. The countdown runs per sample, so the output does not depend on the host's block
- * size. The stages' tables are built by the constructor and by setSampleRate() at a new rate (allocates, tens of ms);
- * process() is real-time safe.
+ * Reverb In off takes the signal from the driver: nothing new reaches the tank, what is in it rings out and the amp is
+ * as before (the kick still enters the tank).
+ *
+ * All knobs, the dwell and Reverb In are smoothed per sample (c_smoothingMs); spring type, decay, cabinet and reverb
+ * quality are settings, applied when they change (a new spring type clears the tank, a new cabinet its filters, a new
+ * quality the whole wet path: the tail stops). The tone stack and the bright cap are redesigned every c_designInterval
+ * samples while their knobs move and ramp to each new design; the volume taper is applied per sample. The countdown
+ * runs per sample, so the output does not depend on the host's block size. The stages' tables are built by the
+ * constructor and by setSampleRate() at a new rate (allocates, tens of ms); process() is real-time safe.
  *
  * Setters take the plugin port values: bass, mid and treble 0 to 10, gain 0 to 11, level in dB, bright 0 or 1,
  * reverb 0 to 10, spring 0 to 2 (two, three, one spring), decay in seconds, dwell in dB, kick 0 or 1 (a rising edge
  * kicks; the port is an LV2 trigger, which the host returns to 0), cabinet 0 or 1 (Jensen, Bludotone), quality 0 to 2
- * (off, econ, high).
+ * (off, econ, high), reverb in 0 or 1.
  */
 class JaysTwinPedal
 {
@@ -110,6 +112,7 @@ class JaysTwinPedal
     static constexpr float c_defaultLevel{0.0f};
     static constexpr float c_defaultBright{0.0f};
     static constexpr float c_defaultReverb{2.0f};
+    static constexpr float c_defaultReverbIn{1.0f};
     static constexpr float c_defaultSpring{0.0f};
     static constexpr float c_defaultDecay{3.4f};
     static constexpr float c_defaultDwell{0.0f};
@@ -215,6 +218,7 @@ class JaysTwinPedal
         setBright(c_defaultBright);
         setReverb(c_defaultReverb);
         setDwell(c_defaultDwell);
+        setReverbIn(c_defaultReverbIn);
         m_spring.setTank(springType(static_cast<size_t>(c_defaultSpring), c_highSections));
         m_spring.setDecay(springDecay(c_defaultDecay));
         m_econSpring.setTank(springType(static_cast<size_t>(c_defaultSpring), c_econSections));
@@ -304,6 +308,12 @@ class JaysTwinPedal
     void setReverb(const float value) noexcept
     {
         m_reverb.setTarget(knob(value));
+    }
+
+    /// 0 or 1: whether the signal reaches the reverb driver. At 0 the tail rings out and the amp is as before.
+    void setReverbIn(const float value) noexcept
+    {
+        m_reverbIn.setTarget(value >= 0.5f ? 1.0f : 0.0f);
     }
 
     /// Spring type (two, three, one spring); a new type clears the tank and the diffuser.
@@ -737,9 +747,9 @@ class JaysTwinPedal
         return std::clamp(value, 0.0f, 10.0f) / 10.0f;
     }
 
-    [[nodiscard]] std::array<OnePoleSmoother*, 8> smoothers() noexcept
+    [[nodiscard]] std::array<OnePoleSmoother*, 9> smoothers() noexcept
     {
-        return {&m_bass, &m_mid, &m_treble, &m_gain, &m_level, &m_brightAmount, &m_reverb, &m_dwell};
+        return {&m_bass, &m_mid, &m_treble, &m_gain, &m_level, &m_brightAmount, &m_reverb, &m_dwell, &m_reverbIn};
     }
 
     void design() noexcept
@@ -778,7 +788,7 @@ class JaysTwinPedal
         const float v2a = m_stages.v2a.process(in * c_inputVolts);
         const float wiper = m_bright.process(m_toneStack.process(v2a)) * volumeForTravel(gain);
         const float v2b = m_stages.v2b.process(wiper);
-        const float dwell = m_dwell.next();
+        const float dwell = m_dwell.next() * m_reverbIn.next();
         const float reverb = m_reverb.next();
         float wet = 0.0f;
         if (m_quality != ReverbQuality::Off)
@@ -804,6 +814,7 @@ class JaysTwinPedal
     OnePoleSmoother m_brightAmount;
     OnePoleSmoother m_reverb;
     OnePoleSmoother m_dwell;
+    OnePoleSmoother m_reverbIn;
 
     Stages m_stages;
     FenderToneStack m_toneStack;

@@ -11,7 +11,7 @@ hold what you played, layer new playing over it, let the repeats age like a tape
 ```mermaid
 flowchart TB
     input([in, mono]) --> dif["input diffuser<br/>Diffusion"]
-    dif --> fg["feed gain<br/>1 live, Feed while held"]
+    dif --> fg["feed gain<br/>live: 1, 0 with Echo In off<br/>held: Feed, 0 with Feed In off"]
     fg --> sum(("+"))
     sum --> guard["level guard<br/>soft limit, clamp when frozen"]
     guard --> line["delay line, up to 8 s<br/>Time, note value or bars"]
@@ -42,7 +42,7 @@ stateDiagram-v2
     Held --> Playing: Hold off
     state Playing {
         [*] --> p1
-        p1: feed gain 1, feedback gain = Feedback
+        p1: feed gain 1 (Echo In off gives 0), feedback gain = Feedback
     }
     state Held {
         [*] --> Layering
@@ -52,6 +52,12 @@ stateDiagram-v2
         Frozen: input ignored, clamp at full scale
     }
 ```
+
+**Echo In** and **Feed In** are switches for the feet, both on by default; they act on what enters the loop, not on the
+dry signal or on what is already in the loop. **Echo In** off (Hold off) closes the echo's input: the repeats die away by
+Feedback and new playing is heard dry only; at Feedback 100 they stay. **Feed In** off (Hold on) is Feed 0: the held
+loop is frozen; on again, the Feed knob counts. Each ramps in 20 ms. Echo In does nothing while held, Feed In nothing
+while not held, so both can be left in any position when Hold changes.
 
 **Feed** is the live input level while held. 0 freezes the loop: nothing new enters and the material repeats as it is.
 Above 0 the new playing layers over it, and the level guard keeps the sum bounded. The guard is transparent below half
@@ -81,8 +87,8 @@ to the longest one that does (at 60 bpm in 4/4 a bar is 4 s, so 4 and 8 bars pla
 
 ## Controls
 
-Face (six knobs; Hold, Repeats, Loop FX, Sync, Note, Beats per bar, Bars and Width are settings in mod-ui, the tempo
-and beats per bar come from the board):
+Face (six knobs; Hold, Echo In, Feed In, Repeats, Loop FX, Sync, Note, Beats per bar, Bars and Width are settings in
+mod-ui, the tempo and beats per bar come from the board):
 
 | Control | Range | Default | What it does |
 |---|---|---|---|
@@ -98,6 +104,8 @@ Switches and settings (reachable in mod-ui, assignable to the footswitches and k
 | Control | Values | Default |
 |---|---|---|
 | Hold | on, off | off |
+| Echo In | on, off (off: nothing enters the echo while Hold is off) | on |
+| Feed In | on, off (off: nothing enters the held loop) | on |
 | Repeats | 1:1, Analog | 1:1 |
 | Loop FX | None, Serial, Parallel | None |
 | Sync | ms, note value, bars | ms |
@@ -109,6 +117,9 @@ Switches and settings (reachable in mod-ui, assignable to the footswitches and k
 
 Ports: In (mono), Return (mono), Out L, Out R, Send (mono). Stereo: the wet is decorrelated, and Width scales how far
 left and right differ; at 0 both outputs carry the same wet. No MIDI. No wobble.
+
+Three switches for the feet (Hold, Echo In, Feed In) are more than the two footswitches of the Dwarf: use a second
+addressing page or an external footswitch unit.
 
 **Ducking:** send the wet alone (the `Send` output without the Loop FX, or Mix 100 %) through [Jays VCA](jaysvca.md), steered by Jays Comp's Reduction CV, and the echoes step back while you play.
 
@@ -126,7 +137,7 @@ Made up, for the author to adjust. None of them sets Hold or the tempo; all leav
 | Wash | 1200 ms | 70 | 80 | 40 | 55 | Analog | 100 |
 
 Charts and the numbers behind them (the Analog pass against its transfer function, ageing, the guard, diffusion, the
-stereo wet, Time, Serial and Parallel): `documentation/JaysCopycat/`.
+stereo wet, Time, Serial and Parallel, the two switches): `documentation/JaysCopycat/`.
 
 ## Limits
 
@@ -148,7 +159,9 @@ input bit for bit; the level of a sine in each output against the pedal on the M
 1:1 and Analog repeats, feedback, Age, diffusion, the stereo wet); a held 1:1 loop of noise repeats bit for bit over 18
 passes and an Analog one at Age 100 loses 12.3 dB; Sync Bars follows the board's beats per bar and tempo to the sample;
 Parallel with the Return unpatched keeps the loop length to the sample, and a cable from Send to Return in Serial makes
-it one JACK period (128 samples) longer; knob jumps, extremes and the addressing of three knobs and Hold on footswitch B.
+it one JACK period (128 samples) longer; with noise playing, Echo In off keeps the repeats bit for bit and takes nothing
+new in, as Feed In off does to a held loop; knob jumps, extremes and the addressing of three knobs, Echo In on footswitch
+B and Feed In on footswitch C.
 
 ## Performance on the Dwarf
 

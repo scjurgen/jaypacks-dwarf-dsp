@@ -15,7 +15,8 @@
     "Damping is a lowpass in two lines, Low cut a highpass in two others; the feedback spreads both over the whole tail.",
     "Pre-delay delays the reverb against the dry signal. Diffusion and Diffuser size shape the six input allpasses: the diffuser size is the shortest stage in metres, the longest is three times as long; at Diffusion 0 they add their lengths to the pre-delay (42 ms at 1.3 m).",
     "Mod depth sets a slow (0.5 Hz) pitch modulation of two lines in cents. Width sets the stereo width of the reverb. Dry and Wet at their minimum mute.",
-    "Input Mono takes the left input for both sides. Input Stereo keeps the dry signal of each side; the reverb stays mono and is fed what Reverb feed selects: both inputs, the left or the right one. The aux does not depend on either."
+    "Input Mono takes the left input for both sides. Input Stereo keeps the dry signal of each side; the reverb stays mono and is fed what Reverb feed selects: both inputs, the left or the right one. The aux does not depend on either.",
+    "Reverb In is a switch for the footswitches, on by default: off stops anything new from entering the reverb, the aux included, the tail rings out and the dry signal stays."
   ],
   "audio-ports-in": [
     {"name": "In L", "symbol": "in"},
@@ -43,7 +44,8 @@
     {"hasUI": 0, "display": "Input", "symbol": "input", "default": 0, "property": "enumeration", "listitems": ["Mono", "Stereo"]},
     {"hasUI": 0, "display": "Reverb feed", "symbol": "feed", "default": 0, "property": "enumeration", "listitems": ["Left+Right", "Left", "Right"]},
     {"hasUI": 0, "display": "Aux level", "symbol": "auxLevel", "default": 0, "minimum": -60, "maximum": 12, "unit": "db"},
-    {"hasUI": 0, "display": "Aux into", "symbol": "auxInto", "default": 0, "property": "enumeration", "listitems": ["Pre-delay", "Diffuser", "Tank"]}
+    {"hasUI": 0, "display": "Aux into", "symbol": "auxInto", "default": 0, "property": "enumeration", "listitems": ["Pre-delay", "Diffuser", "Tank"]},
+    {"hasUI": 0, "display": "Reverb In", "symbol": "reverbIn", "default": 1, "minimum": 0, "maximum": 1, "property": "toggled"}
   ],
   "presets": [
     {"name": "Hall", "values": {"decay": 3, "dry": 0, "wet": -30, "size": 12, "diffusion": 60, "damping": 6000}},
