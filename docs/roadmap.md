@@ -554,7 +554,7 @@ taken over from AbacDsp.
 ### Jays Horsekick
 
 A metronome that plays round robin takes (bass drum, snare, hi-hat, wood) with three accent levels, meters including
-composed and eighth note ones, a Start/Stop button on a green face and the tempo from the board's transport or its own
+composed and eighth note ones, a Start/Stop button beside the bypass on a green face and the tempo from the board's transport or its own
 knob (plan of 2026-12-24, `.claude/jays-horsekick.md`). Decided by the author (2026-12-24): silent while the transport
 is stopped; in every x/8 meter the BPM is the dotted quarter.
 
@@ -562,7 +562,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 |---|---|---|
 | 1 | Probe what mod-host sends on a `time:Position` input | open (needs the Dwarf) |
 | 2 | Transport position in the generator and the adapter | open |
-| 3 | Labelled Start/Stop button on the face | open |
+| 3 | Labelled Start/Stop switch on the face, beside the bypass (blueprint key `switch`) | done; web UI check open |
 | 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
 | 5 | DSP: bar clock, WAV reader, round robin voices | open |
 | 6 | Pedal, blueprint, host tests | open |

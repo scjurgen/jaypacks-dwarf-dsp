@@ -662,6 +662,64 @@ class MeterTest(unittest.TestCase):
                 jpgen.validate(desc)
 
 
+def with_switch():
+    """shipahoy with six face controls (the face a switch fits on) and a toggled control for it."""
+    desc = shipahoy()
+    faced = 0
+    for port in desc["ports-control"]:
+        port["hasUI"] = 1 if faced < 6 else 0
+        faced += 1
+    desc["ports-control"].append({"hasUI": 0, "display": "Start/Stop", "symbol": "run", "default": 0,
+                                  "minimum": 0, "maximum": 1, "property": "toggled"})
+    desc.pop("presets", None)
+    desc["switch"] = "run"
+    return desc
+
+
+class SwitchTest(unittest.TestCase):
+    """switch: a labelled button for a toggled control beside the bypass footswitch."""
+
+    def test_the_switch_is_bound_to_its_port_and_bypass_stays(self):
+        files = jpgen.generate(jpgen.validate(with_switch()), "x.json", modgui=True)
+        html = files["bundle/modgui/jaypacks-shipahoy.html"]
+        self.assertIn('<div class="mod-footswitch" mod-role="bypass"></div>', html)
+        self.assertIn('<div class="jp-switch" title="Start/Stop" mod-role="input-control-port" mod-port-symbol="run"'
+                      ' mod-widget="switch"></div>', html)
+        css = files["bundle/modgui/jaypacks-shipahoy.css"]
+        self.assertIn("url(/resources/pedals/switch_white.png{{{ns}}})", css)
+        self.assertIn("background-size:136px 120px;", css)
+        self.assertIn(".jp-switch.on {\n    background-position:0px -60px;", css)
+
+    def test_side_by_side_and_on_one_centre_line(self):
+        desc = with_switch()
+        left, top = jpgen.switch_box(desc, 280)
+        foot = jpgen.footswitch_left(desc, 280)
+        self.assertEqual(foot, left + jpgen.SWITCH_WIDTH + jpgen.SWITCH_GAP)
+        self.assertEqual(left, 280 - (foot + jpgen.FOOTSWITCH_SIZE))
+        self.assertEqual(top + jpgen.SWITCH_HEIGHT / 2,
+                         jpgen.lower_layout()["footswitch_top"] + jpgen.FOOTSWITCH_SIZE / 2)
+
+    def test_without_a_switch_nothing_changes(self):
+        files = jpgen.generate(shipahoy(), "x.json", modgui=True)
+        self.assertNotIn("switch_white", files["bundle/modgui/jaypacks-shipahoy.css"])
+        self.assertNotIn("jp-switch", files["bundle/modgui/jaypacks-shipahoy.html"])
+        self.assertEqual(jpgen.footswitch_left(shipahoy(), 230), (230 - jpgen.FOOTSWITCH_SIZE) // 2)
+
+    def test_the_switch_names_a_toggled_control_that_is_no_knob(self):
+        for broken in ("nothing", "mix", 1):
+            desc = with_switch()
+            desc["switch"] = broken
+            with self.assertRaises(jpgen.ValidationError, msg=str(broken)):
+                jpgen.validate(desc)
+
+    def test_the_switch_needs_the_wide_face(self):
+        desc = with_switch()
+        for port in desc["ports-control"][2:]:
+            port["hasUI"] = 0
+        with self.assertRaises(jpgen.ValidationError):
+            jpgen.validate(desc)
+
+
 class CvPortTest(unittest.TestCase):
     """cv-ports-in, cv-ports-out: control voltage ports after the audio ports."""
 

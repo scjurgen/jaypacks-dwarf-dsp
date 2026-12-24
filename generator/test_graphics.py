@@ -191,6 +191,48 @@ class FootswitchTest(unittest.TestCase):
         self.assertFalse(np.array_equal(top, bottom))
 
 
+def with_switch(default=0):
+    desc = with_face_controls(shipahoy(), 6)
+    desc["ports-control"].append({"hasUI": 0, "display": "Start/Stop", "symbol": "run", "default": default,
+                                  "minimum": 0, "maximum": 1, "property": "toggled"})
+    desc["switch"] = "run"
+    return desc
+
+
+class SwitchTest(unittest.TestCase):
+    def test_every_colour_reaches_the_contrast_targets(self):
+        for name, accent in accents().items():
+            for feature, adjacent, size, result, target in graphics.measure_switch(graphics.switch_strip(accent)):
+                self.assertIsNotNone(result, (name, feature))
+                self.assertGreaterEqual(result[0], target, (name, feature, result))
+
+    def test_the_image_only_with_a_switch(self):
+        self.assertNotIn(graphics.SWITCH, graphics.render(shipahoy()))
+        files = graphics.render(with_switch())
+        self.assertEqual(image(files[graphics.SWITCH]).size, (136, 120))
+        self.assertIn(graphics.FOOTSWITCH, files)
+
+    def test_screenshot_shows_the_state_of_the_default(self):
+        for default in (0, 1):
+            desc = jpgen.validate(with_switch(default))
+            files = graphics.render(desc)
+            strip = image(files[graphics.SWITCH]).convert("RGBA")
+            shot = image(files["screenshot.png"]).convert("RGBA")
+            pad = (shot.size[0] - 280) // 2
+            left, top = jpgen.switch_box(desc, 280)
+            face = image(files["face.png"]).convert("RGBA").crop((left, top, left + 136, top + 60))
+            face.alpha_composite(strip.crop((0, default * 60, 136, default * 60 + 60)))
+            self.assertEqual(shot.crop((pad + left, top, pad + left + 136, top + 60)).tobytes(), face.tobytes())
+
+    def test_words_and_symbols_differ_between_the_states(self):
+        self.assertFalse(np.array_equal(graphics.switch_content(False), graphics.switch_content(True)))
+
+    def test_nothing_is_clipped_at_the_frame_borders(self):
+        strip = graphics.switch_strip(graphics.accent_of(shipahoy()))
+        for row in (0, 1):
+            self.assertLessEqual(graphics.border_alpha(strip.crop((0, row * 60, 136, row * 60 + 60))), 2, row)
+
+
 class FaceTest(unittest.TestCase):
     def test_text_contrast(self):
         for width in sorted(set(jpgen.FACE_WIDTHS.values())):

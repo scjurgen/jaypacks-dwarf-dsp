@@ -123,6 +123,12 @@ function(jp_add_plugin name)
     if(NOT no_presets AND preset_count GREATER 0)
         list(APPEND generated ${bundle_dir}/presets.ttl)
     endif()
+    string(
+        JSON face_switch
+        ERROR_VARIABLE no_switch
+        GET "${json_text}"
+        switch
+    )
     set(modgui_flag "")
     if(JP_GRAPHICS)
         set(modgui_flag --modgui)
@@ -159,6 +165,10 @@ function(jp_add_plugin name)
     set(gen_stamps ${stamp})
     if(JP_GRAPHICS)
         set(graphics_stamp ${gen_dir}/graphics.stamp)
+        set(switch_image "")
+        if(NOT no_switch)
+            set(switch_image ${bundle_dir}/modgui/pedals/switch_white.png)
+        endif()
         add_custom_command(
             OUTPUT ${graphics_stamp}
             BYPRODUCTS
@@ -167,6 +177,7 @@ function(jp_add_plugin name)
                 ${bundle_dir}/modgui/thumbnail.png
                 ${bundle_dir}/modgui/knobs/boxy/white.png
                 ${bundle_dir}/modgui/pedals/onoff_white.png
+                ${switch_image}
             COMMAND
                 ${JP_GRAPHICS_PYTHON_EXE} ${JP_GRAPHICS_SCRIPT} ${json}
                 --bundle-dir ${bundle_dir}

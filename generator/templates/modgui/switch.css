@@ -1,0 +1,19 @@
+
+/* = SWITCH: a toggled control beside the footswitch; top frame off (class "off"), bottom frame on (class "on")
+================================================ */
+.mod-pedal-boxy{{{cns}}} .jp-switch {
+    background-image:url(/resources/pedals/switch_white.png{{{ns}}});
+    background-position:0px 0px;
+    background-repeat:no-repeat;
+    background-size:${width}px ${strip}px;
+    cursor:pointer;
+    height:${height}px;
+    left:${left}px;
+    position:absolute;
+    top:${top}px;
+    width:${width}px;
+    z-index:30;
+}
+.mod-pedal-boxy{{{cns}}} .jp-switch.on {
+    background-position:0px -${height}px;
+}

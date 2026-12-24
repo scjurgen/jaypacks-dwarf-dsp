@@ -86,6 +86,12 @@ LABEL_BLOCK = 18.0              # gap under a knob plus one label line
 KNOB_SIZES = {1: 98, 2: 90, 3: 68, 4: 60, 5: 60, 6: 60}
 KNOB_ROWS = {1: [1], 2: [2], 3: [2, 1], 4: [2, 2], 5: [3, 2], 6: [3, 3]}
 FOOTSWITCH_SIZE = 64
+# the labelled switch of a toggled control, beside the bypass footswitch and centred on its height; only on the widest
+# face, where both fit
+SWITCH_WIDTH = 136
+SWITCH_HEIGHT = 60
+SWITCH_GAP = 24                 # between the switch and the footswitch
+SWITCH_FACE_WIDTH = 280
 TITLE_HEIGHT = 26.0
 BRAND_HEIGHT = 14.0
 METER_HEIGHT = 10.0             # the bar of a meter, between the title and the footswitch
@@ -168,6 +174,27 @@ def meter_box(width, face=FACE_HEIGHT):
     return METER_LEFT, lower_layout(True, face)["meter_top"], width - METER_LEFT - METER_RIGHT, int(METER_HEIGHT)
 
 
+def footswitch_left(desc, width):
+    """Left edge of the bypass footswitch on a face `width` wide: centred, or right of the labelled switch."""
+    if "switch" not in desc:
+        return (width - FOOTSWITCH_SIZE) // 2
+    return switch_box(desc, width)[0] + SWITCH_WIDTH + SWITCH_GAP
+
+
+def switch_box(desc, width):
+    """(left, top) of the labelled switch on a face `width` wide."""
+    left = (width - SWITCH_WIDTH - SWITCH_GAP - FOOTSWITCH_SIZE) // 2
+    top = lower_layout("meter" in desc, face_height(desc))["footswitch_top"]
+    return left, top + (FOOTSWITCH_SIZE - SWITCH_HEIGHT) // 2
+
+
+def switch_port(desc):
+    """The control input the face switch toggles, or None."""
+    if "switch" not in desc:
+        return None
+    return next(port for port in desc["ports-control"] if port["symbol"] == desc["switch"])
+
+
 def meter_port(desc):
     """The control output the face meter shows, or None."""
     if "meter" not in desc:
@@ -181,9 +208,9 @@ KNOB_CLASSES = ["mod-no-knobs", "mod-one-knob", "mod-two-knobs", "mod-three-knob
 TOP_KEYS = {"name", "displayname", "status", "plugintype", "color", "major", "minor", "micro",
             "shortdescription", "description", "audio-ports-in", "audio-ports-out", "ports-control",
             "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker", "silence-tail", "cv-ports-in",
-            "cv-ports-out", "meter"}
+            "cv-ports-out", "meter", "switch"}
 TOP_REQUIRED = TOP_KEYS - {"presets", "status", "ports-control-out", "midi-in", "midi-out", "worker",
-                           "silence-tail", "cv-ports-in", "cv-ports-out", "meter"}
+                           "silence-tail", "cv-ports-in", "cv-ports-out", "meter", "switch"}
 MAX_SILENCE_TAIL = 10.0  # seconds
 # the MIDI input port (an atom sequence that supports midi:MidiEvent) comes after the control outputs, the MIDI
 # output port after it
@@ -456,6 +483,13 @@ def validate(desc):
         check_ascii("meter.label", desc["meter"]["label"])
         if not desc["meter"]["label"] or len(desc["meter"]["label"]) > METER_LABEL_MAX:
             raise ValidationError(f"meter.label: 1 to {METER_LABEL_MAX} characters")
+    if "switch" in desc:
+        toggled = [port["symbol"] for port in controls
+                   if port.get("property") == "toggled" and port["hasUI"] == 0]
+        if desc["switch"] not in toggled:
+            raise ValidationError("switch: the symbol of a control with property 'toggled' and hasUI 0")
+        if face_size(len(ui_controls(desc)))[0] != SWITCH_FACE_WIDTH:
+            raise ValidationError("switch: needs five or six face controls, the face it fits on")
     if not CLASS_RE.match(desc["CPP"]["CLASS_NAME"]):
         raise ValidationError("CPP.CLASS_NAME: a C++ class name")
     if not INCLUDE_RE.match(desc["CPP"]["INCLUDE"]):
@@ -605,13 +639,23 @@ def modgui_files(desc, json_path):
         left, top, meter_width, meter_height = meter_box(width, height)
         meter_rules = render("modgui/meter.css", json_path=json_path, left=left, top=top, width=meter_width,
                              height=meter_height, accent=COLORS.get(desc["color"], desc["color"]))
+    switch = switch_port(desc)
+    switch_html = ""
+    switch_rules = ""
+    if switch:
+        title = turtle_string(switch["display"])
+        switch_html = (f'\n    <div class="jp-switch" title="{title}" mod-role="input-control-port"'
+                       f' mod-port-symbol="{switch["symbol"]}" mod-widget="switch"></div>')
+        left, top = switch_box(desc, width)
+        switch_rules = render("modgui/switch.css", json_path=json_path, left=left, top=top, width=SWITCH_WIDTH,
+                              height=SWITCH_HEIGHT, strip=2 * SWITCH_HEIGHT)
     files = {
         "bundle/modgui.ttl": render(
             "modgui.ttl", json_path=json_path, uri=uri_of(desc), html=html, css=css, brand=BRAND,
             label=turtle_string(desc["displayname"]), model=MODEL, panel=f"{count}-knobs", ports=ports,
             javascript=f"\n        modgui:javascript <{script}> ;" if meter else ""),
         "bundle/" + html: render("modgui/icon.html", json_path=json_path, knobs_class=KNOB_CLASSES[count],
-                                 model=MODEL, meter=meter_html),
+                                 model=MODEL, switch=switch_html, meter=meter_html),
     }
     if meter:
         files["bundle/" + script] = render("modgui/meter.js", json_path=json_path, symbol=meter["symbol"],
@@ -626,9 +670,10 @@ def modgui_files(desc, json_path):
         for k, (left, top, size) in enumerate(knob_positions(count, width)))
     files["bundle/" + css] = render(
         "modgui/icon.css", json_path=json_path, width=width, height=height, ports_top=PORTS_TOP,
-        footswitch_left=(width - FOOTSWITCH_SIZE) // 2,
+        footswitch_left=footswitch_left(desc, width),
         footswitch_top=lower_layout(meter is not None, height)["footswitch_top"], knob_rules=knob_rules,
-        cv_jack_rules=cv_jack_rules(desc), meter_rules=meter_rules)
+        cv_jack_rules=cv_jack_rules(desc), meter_rules=meter_rules,
+        switch_rules=switch_rules)
     return files
 
 

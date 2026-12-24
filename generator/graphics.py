@@ -5,6 +5,7 @@ Writes into <bundle-dir>/modgui/:
   face.png                  milky casing, knob labels, divider, title, brand, meter slot
   knobs/boxy/white.png      knob filmstrip: 101 square frames of 191 px, minimum to maximum
   pedals/onoff_white.png    footswitch 64 x 128: top frame bypassed, bottom frame active
+  pedals/switch_white.png   only with "switch": the labelled switch 136 x 120, top frame off, bottom frame on
   screenshot.png            face with jacks, knobs and footswitch (mod-ui plugin lists)
   thumbnail.png             the screenshot at 64 px height
 Files are rewritten only when their content changes. jpgen.py --modgui writes the matching
@@ -46,6 +47,14 @@ FOOT_SYMBOL = (0.135, 0.052)    # footswitch symbol radius and stroke, fractions
 THUMBNAIL_HEIGHT = 64
 STRIP = "knobs/boxy/white.png"
 FOOTSWITCH = "pedals/onoff_white.png"
+SWITCH = "pedals/switch_white.png"
+SWITCH_WORDS = ("START", "STOP")    # off, on
+SWITCH_INSET = 7.0      # casing left around the pill for its glow and shadow
+SWITCH_RING = 6.0
+SWITCH_WORD_PX = 17
+SWITCH_SYMBOL = 8.0     # half height of the symbol
+SWITCH_ICON = 14.0      # width kept for it
+SWITCH_GAP = 9.0        # between symbol and word
 
 
 class GraphicsError(Exception):
@@ -374,6 +383,77 @@ def footswitch(accent):
     return image
 
 
+# ---------------------------------------------------------------- labelled switch
+def play_mask(x, y, size):
+    """Triangle pointing right with its centroid at the origin; `size` is half its height."""
+    left, right = -size * 0.55, size * 1.10
+    return (x >= left) & (x <= right) & (np.abs(y) <= size * (right - x) / (right - left))
+
+
+def stop_mask(x, y, size):
+    return (np.abs(x) <= size * 0.82) & (np.abs(y) <= size * 0.82)
+
+
+def switch_grid():
+    """(x, y, signed distance to the pill's outline) in face pixels from its centre, oversampled."""
+    w, h = jpgen.SWITCH_WIDTH * OS, jpgen.SWITCH_HEIGHT * OS
+    ys, xs = np.mgrid[0:h, 0:w] + 0.5
+    x, y = (xs - w / 2) / OS, (ys - h / 2) / OS
+    radius = jpgen.SWITCH_HEIGHT / 2 - SWITCH_INSET
+    straight = jpgen.SWITCH_WIDTH / 2 - SWITCH_INSET - radius
+    return x, y, np.hypot(np.maximum(np.abs(x) - straight, 0), y) - radius
+
+
+def switch_content(on):
+    """Coverage 0..1 of the symbol and the word of a state, oversampled. Off: play and START, on: stop and STOP, so
+    the state reads from the word and the symbol's shape, not from colour alone."""
+    x, y, _ = switch_grid()
+    word_font = font(SWITCH_WORD_PX * OS)
+    word = SWITCH_WORDS[int(on)]
+    start = -(SWITCH_ICON + SWITCH_GAP + word_font.getlength(word) / OS) / 2
+    symbol = (stop_mask if on else play_mask)(x - (start + SWITCH_ICON / 2), y, SWITCH_SYMBOL)
+    h, w = x.shape
+    text = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(text).text(((jpgen.SWITCH_WIDTH / 2 + start + SWITCH_ICON + SWITCH_GAP) * OS, h / 2), word,
+                              font=word_font, fill=255, anchor="lm")
+    return np.maximum(symbol.astype(float), np.asarray(text, float) / 255.0)
+
+
+def switch_strip(accent):
+    """The labelled switch, 136 x 120: the element has class "off" while its control is 0 (top frame: pale unlit
+    ring, grey play and START) and "on" while it is 1 (bottom frame: glowing ring, stop and STOP in the accent).
+    Symbol and word reach symbol_target against the button face in both states."""
+    accent = np.array(accent)
+    x, y, sdf = switch_grid()
+    h, w = sdf.shape
+    face = rgb01(STYLE["knob_face"])
+    shade = (-(x / jpgen.SWITCH_WIDTH) * 0.5 - (y / jpgen.SWITCH_HEIGHT))[..., None]
+    ring = (sdf <= 0) & (sdf > -SWITCH_RING)
+    shadow = np.roll(np.roll((sdf <= 0).astype(float), 2 * OS, axis=0), 2 * OS, axis=1)
+    image = Image.new("RGBA", (jpgen.SWITCH_WIDTH, 2 * jpgen.SWITCH_HEIGHT), 0)
+    for row, on in enumerate((False, True)):
+        cv = Canvas(h, w)
+        cv.over(rgb01("#3A3F42"), blur(shadow, 2.0 * OS) * 0.35)
+        if on:
+            core, edge = acrylic_colours(accent)
+            cv.over(core, np.where(sdf > 0, blur(ring.astype(float), 2.5 * OS) * 0.8, 0))
+            u = np.clip((sdf + SWITCH_RING / 2) / (SWITCH_RING / 2), -1, 1)
+            intensity = (1.0 - u ** 2) ** 1.5
+            cv.over(edge[None, None, :] + (core - edge)[None, None, :] * intensity[..., None], ring.astype(float))
+            rim = signal_colour(accent, STYLE["edge_target"], rgb01(STYLE["panel"]) * STYLE["shadowed_casing"])
+            cv.over(rim, ((sdf <= 0) & (sdf > -0.9)).astype(float))
+            colour = signal_colour(accent, STYLE["symbol_target"], face)
+        else:
+            cv.over(rgb01(STYLE["off_ring"]), ring.astype(float))
+            cv.over(rgb01(STYLE["off_ring_edge"]), ((sdf <= 0) & (sdf > -1.2)).astype(float))
+            colour = signal_colour(rgb01(STYLE["off_ring_edge"]), STYLE["symbol_target"], face)
+        cv.over(np.clip(face + 0.07 * shade, 0, 1), (sdf <= -SWITCH_RING).astype(float))
+        cv.over(colour, switch_content(on))
+        frame = cv.image().resize((jpgen.SWITCH_WIDTH, jpgen.SWITCH_HEIGHT), Image.Resampling.BOX)
+        image.paste(frame, (0, row * jpgen.SWITCH_HEIGHT))
+    return image
+
+
 # ---------------------------------------------------------------- face
 def font(px, spec=None):
     """Inter SemiBold (or `spec` = (path, named variation or None)) at px pixels."""
@@ -526,9 +606,9 @@ def knob_frame_index(count, k):
     return 50 if count in (3, 4) else 100 - k * 10
 
 
-def render_screenshot(desc, face, strip, foot):
-    """Face with input jacks left, output jacks right, the knobs of the face controls and
-    the footswitch in the active state."""
+def render_screenshot(desc, face, strip, foot, switch=None):
+    """Face with input jacks left, output jacks right, the knobs of the face controls, the footswitch in the active
+    state and, with "switch", the labelled switch in the state of its control's default."""
     plugs = {name: open_image(ASSETS / f"{name}.png").convert("RGBA")
              for name in ("audioInput", "audioOutput", "cvInput", "cvOutput", "midiInput", "midiOutput")}
     width, height = face.size
@@ -552,7 +632,13 @@ def render_screenshot(desc, face, strip, foot):
             plug = plugs[f"{kind}{side}"]
             image.alpha_composite(plug, (pad - plug.size[0] if direction == "in" else width + pad, top))
     active = foot.crop((0, FOOT, FOOT, 2 * FOOT))
-    image.paste(active, (pad + (width - FOOT) // 2, jpgen.lower_layout("meter" in desc, height)["footswitch_top"]), active)
+    image.paste(active, (pad + jpgen.footswitch_left(desc, width),
+                         jpgen.lower_layout("meter" in desc, height)["footswitch_top"]), active)
+    if switch is not None:
+        row = int(jpgen.switch_port(desc)["default"])
+        frame = switch.crop((0, row * jpgen.SWITCH_HEIGHT, jpgen.SWITCH_WIDTH, (row + 1) * jpgen.SWITCH_HEIGHT))
+        left, top = jpgen.switch_box(desc, width)
+        image.alpha_composite(frame, (pad + left, top))
     count = len(jpgen.ui_controls(desc))
     for k, (left, top, size) in enumerate(jpgen.knob_positions(count, width)):
         frame = knob_frame_index(count, k)
@@ -648,6 +734,27 @@ def measure_text(width, height, bevel=None):
     return [("labels, title, brand", "casing", width, (contrast(text, behind), STYLE["text"], hex_of(behind)), 4.5)]
 
 
+def measure_switch(image):
+    """Rows per state: word and symbol against the button face, ring edge against the casing."""
+    size = (jpgen.SWITCH_WIDTH, jpgen.SWITCH_HEIGHT)
+
+    def shrink(mask):
+        small = Image.fromarray(np.uint8(np.clip(mask.astype(float), 0, 1) * 255)).resize(size, Image.Resampling.BOX)
+        return np.asarray(small, float) / 255.0
+
+    _, _, sdf = switch_grid()
+    rows = []
+    for row, state in enumerate(("off", "on")):
+        rgb = composite_on(image.crop((0, row * size[1], size[0], (row + 1) * size[1])), STYLE["panel"])
+        content = switch_content(row == 1)
+        body = (sdf <= -SWITCH_RING - 0.5) & (content == 0)
+        rows.append((f"switch word ({state})", "button face", size[1],
+                     feature_contrast(rgb, shrink(content), shrink(body), 2), 4.5))
+        rows.append((f"switch ring edge ({state})", "casing", size[1],
+                     feature_contrast(rgb, shrink((sdf <= 0) & (sdf > -1.2)), shrink(sdf > 0.5), 4), 3.0))
+    return rows
+
+
 # ---------------------------------------------------------------- files
 def png_bytes(image):
     buffer = io.BytesIO()
@@ -661,8 +768,11 @@ def render(desc):
     face = render_face(desc, accent)
     strip = Knob(accent).strip()
     foot = footswitch(accent)
-    screenshot = render_screenshot(desc, face, strip, foot)
+    switch = switch_strip(accent) if "switch" in desc else None
+    screenshot = render_screenshot(desc, face, strip, foot, switch)
+    files = {} if switch is None else {SWITCH: png_bytes(switch)}
     return {
+        **files,
         "face.png": png_bytes(face),
         STRIP: png_bytes(strip),
         FOOTSWITCH: png_bytes(foot),

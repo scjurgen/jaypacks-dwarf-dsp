@@ -68,4 +68,4 @@ ${cv_jack_rules}
     background-repeat:no-repeat;
     margin:0;
 }
-${knob_rules}${meter_rules}
+${knob_rules}${meter_rules}${switch_rules}

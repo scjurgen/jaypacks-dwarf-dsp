@@ -7,7 +7,7 @@ on their number; the monitored outputs are exactly the control outputs of the pl
 directory and no file there is unused; the images have the expected sizes (face as
 jpgen.face_size() gives for the number of face controls and jpgen.face_height() for the jacks, screenshot as high as the face and
 wider by the jacks, thumbnail 64 px high, knob filmstrip of square frames, footswitch
-64 x 128). With --require, a bundle without modgui is
+64 x 128, a labelled switch 136 x 120); a labelled switch of the icon template is bound to a control input. With --require, a bundle without modgui is
 an error too.
 
 Usage:
@@ -112,6 +112,10 @@ def check_bundle(bundle):
         if f'mod-role="{role}"' not in html:
             problems.append(f"icon template has no mod-role {role}")
 
+    switch = re.search(r'class="jp-switch"[^>]*mod-port-symbol="([^"]+)"', html)
+    if switch and switch.group(1) not in controls:
+        problems.append(f"switch '{switch.group(1)}' is not a control input of the plugin")
+
     css = named["stylesheet"].read_text(encoding="ascii")
     used = set(re.findall(r"url\(/resources/([^){]+)\{\{\{ns\}\}\}\)", css))
     for relative in sorted(used):
@@ -149,6 +153,9 @@ def check_bundle(bundle):
             problems.append(f"knob filmstrip {strip_width}x{strip_height} is not a row of square frames")
         if png_size(resources / "pedals/onoff_white.png") != (64, 128):
             problems.append("footswitch image is not 64 x 128")
+        expected = (jpgen.SWITCH_WIDTH, 2 * jpgen.SWITCH_HEIGHT)
+        if switch and png_size(resources / "pedals/switch_white.png") != expected:
+            problems.append(f"switch image is not {expected[0]} x {expected[1]}")
     except (OSError, ValueError) as error:
         problems.append(str(error))
     return problems
