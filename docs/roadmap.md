@@ -595,13 +595,13 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 1 | Probe what mod-host sends on a `time:Position` input | done (`docs/device.md`, "Transport position") |
 | 2 | Transport position in the generator and the adapter | done |
 | 3 | Labelled Start/Stop switch on the face, beside the bypass (blueprint key `switch`) | done; web UI check open |
-| 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
+| 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done |
 | 5 | DSP: bar clock, WAV reader, round robin voices | done |
 | 6 | Pedal, blueprint, host tests | done |
 | 7 | `documentation/JaysHorsekick/` | done |
 | 8 | Face, snapshot, docs | done |
 | 9 | Dwarf: build, device test, performance | device test and performance done; `test-device --all` open |
-| 10 | Listening | first round 2026-12-24: works fine; BD+HH added after it |
+| 10 | Listening | done 2026-12-24: works fine, BD+HH too |
 
 Added after the first listening (the author, 2026-12-24): the Instrument choice BD+HH (bass drum on every group start,
 hi-hat elsewhere), and a change of the board's beats per bar no longer moves the metronome's place in its bar.

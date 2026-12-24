@@ -7,7 +7,7 @@ stereo out: connect it to the outputs of the board beside the effect chain.
 ![jayshorsekick pedal face in mod-ui](images/jayshorsekick.png)
 
 **Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`), performance
-measured. First listening by the author on the Dwarf (2026-12-24): works fine; BD+HH not yet heard.
+measured. Listened to by the author on the Dwarf (2026-12-24): works fine, BD+HH too.
 
 ## How it works
 
@@ -21,7 +21,8 @@ flowchart TB
 ```
 
 - **Sound.** Four instruments, four takes each, played in turn: bass drum, snare, soft hi-hat, wood block. Up to eight
-  takes ring at once, so a long take is not cut by the next click. The takes are the author's own old recordings.
+  takes ring at once, so a long take is not cut by the next click. The takes are the author's own old recordings
+  (originals in `samples/`).
 - **BD+HH.** A fifth choice: the bass drum on the first click of the bar and of every further group, the hi-hat on
   the others, each with its own takes in turn. 4/4 is BD, HH, BD, HH; 3+2/4 is BD, HH, HH, BD, HH. The bass drum
   plays at Strong and Medium, the hi-hat at Weak: turn Weak up to balance the two.

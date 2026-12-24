@@ -427,7 +427,7 @@ transport or runs at its own tempo, with a Start/Stop button on the face.
 
 Page: `docs/plugins/jayshorsekick.md`, charts: `documentation/JaysHorsekick/`
 
-**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`), performance measured; listening is open.
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`), performance measured, heard on the Dwarf.
 
 <br clear="left">
 
