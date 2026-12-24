@@ -564,7 +564,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 2 | Transport position in the generator and the adapter | open |
 | 3 | Labelled Start/Stop switch on the face, beside the bypass (blueprint key `switch`) | done; web UI check open |
 | 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
-| 5 | DSP: bar clock, WAV reader, round robin voices | open |
+| 5 | DSP: bar clock, WAV reader, round robin voices | done |
 | 6 | Pedal, blueprint, host tests | open |
 | 7 | `documentation/JaysHorsekick/` | open |
 | 8 | Face, snapshot, docs | open |
@@ -574,6 +574,9 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 Measured in step 4: the 16 takes go from 2.40 to 0.81 MB (16 bit stereo, tails cut below -50 dB of the peak with a
 30 ms fade, 128 to 381 ms long); all are at -20.4 LKFS (BS.1770, loudest 400 ms), the level the wood takes allow at a
 peak of -1 dBFS (gains: bd -0.4, hh +13, sd -5.5, wood +7.7 dB).
+
+Measured in step 5: a free running click is at most one sample late (40 to 300 bpm, /4 and /8, 120 s each); takes
+played at 44.1 or 96 kHz instead of 48 kHz differ from the ideal 500 Hz sine by at most 4.5e-6.
 
 ## Next
 
