@@ -39,8 +39,22 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Gate | jaysgate | done; listening open | `plans/jays-gate.md` |
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested on the Mac and the Dwarf; performance run and listening open | below |
+| Long device run | (all) | built on the Mac; trial and the run itself open | below |
 
 ## Active plans
+
+### Long device run
+
+One unattended run that measures the CPU of every plugin and counts xruns by their cause (the plugin, the test's own
+actions, Linux itself), stoppable and resumable (plan of 2026-12-24, `.claude/long-device-run.md`; `docs/testing.md`,
+"Long run"). Known before: `jack_capture` causes xruns (`docs/device.md`).
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | `tools/device_tests/soak.py`: units, state on disk, stop, resume, reboot, report; `tools/test_soak.py` | done |
+| 2 | `tools/jp.py soak` with `--stop`, `--status`, `--new` and the status page | done |
+| 3 | On the Dwarf: a trial with two plugins, stopped and resumed once | open |
+| 4 | The long run; the measured rates into `docs/device.md`, and which xruns the device tests should allow for | open |
 
 ### Effect input switches
 

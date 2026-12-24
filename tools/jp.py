@@ -37,6 +37,12 @@ Commands:
                                    All three write build-dwarf/scratch/test_status.html: finish
                                    time, steps, checks, CPU against its baseline; --open opens
                                    it in the browser
+  soak [--stop | --status | --new] [--open]
+                                   the long device run (tools/device_tests/soak.py): CPU of every plugin and
+                                   xruns by their cause, about 6 h. Starts it, or resumes the unfinished one, as a
+                                   process of its own under caffeinate; --stop interrupts it, --status shows how
+                                   far it is, --new drops an unfinished run and starts over. A new run builds and
+                                   installs every plugin first
   push-script <plugin> <name> <file>
                                    copy a Lua script to the device, into the scripts folder of the
                                    plugin (/data/jaypacks/scripts/<plugin>/<name>.lua); a plugin
@@ -557,6 +563,50 @@ def perf_plan(plugins, cycles):
     return {name: perf.planned_steps(name, cycles) for name in plugins}
 
 
+def soak_module():
+    sys.path.insert(0, str(DEVICE_TESTS))
+    import soak
+    return soak
+
+
+def soak_start(run):
+    """The runner as a process of its own: it goes on when this one ends, and the Mac does not sleep meanwhile."""
+    with open(run.dir / "soak.log", "a") as log:
+        subprocess.Popen(["caffeinate", "-i", sys.executable, str(DEVICE_TESTS / "soak.py"), "run"], stdout=log,
+                         stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True,
+                         env=dict(os.environ, PYTHONUNBUFFERED="1"))
+
+
+def cmd_soak(stop, status, new, show=False):
+    soak = soak_module()
+    if stop:
+        return soak.stop()
+    if status:
+        return soak.status()
+    run = soak.Run.current()
+    if run and run.runner():
+        print("a long run is in progress (tools/jp.py soak --status, --stop)")
+        return 1
+    if new or run is None or not run.pending():
+        plugins = available_plugins()
+        if not install(plugins, True, False):
+            return 1
+        run = soak.create(plugins)
+    soak_start(run)
+    deadline = time.monotonic() + 20.0
+    while (not run.runner() or not (run.dir / test_status.PAGE).exists()) and time.monotonic() < deadline:
+        time.sleep(0.5)
+    if not run.runner():
+        print(f"the long run did not start, see {run.dir / 'soak.log'}")
+        return 1
+    print(f"long run of {run.started} started, {len(run.pending())} units left")
+    print(f"log: {run.dir / 'soak.log'}")
+    print(f"status page: {run.dir / test_status.PAGE}")
+    if show:
+        webbrowser.open((run.dir / test_status.PAGE).as_uri())
+    return 0
+
+
 def cmd_perf(plugins, build, no_deploy, cycles, restore, show=False):
     needed = sorted(set(plugins) | {"siggen"})
     if build and cmd_build_dwarf(needed) != 0:
@@ -600,6 +650,12 @@ def main():
     perf.add_argument("--cycles", type=int, default=3, help="cycles with and without the plugin")
     perf.add_argument("--restore", action="store_true", help="reload the previous pedalboard afterwards")
     perf.add_argument("--open", action="store_true", help="open the status page of the run in the browser")
+    long_run = sub.add_parser("soak", help="the long device run: CPU and xruns, stoppable and resumable")
+    what = long_run.add_mutually_exclusive_group()
+    what.add_argument("--stop", action="store_true", help="interrupt the run")
+    what.add_argument("--status", action="store_true", help="units done and left, xruns, finish time")
+    what.add_argument("--new", action="store_true", help="drop an unfinished run and start over")
+    long_run.add_argument("--open", action="store_true", help="open the status page of the run in the browser")
     push = sub.add_parser("push-script", help="copy a Lua script to the plugin's scripts folder on the device")
     push.add_argument("plugin")
     push.add_argument("name")
@@ -612,6 +668,8 @@ def main():
         return cmd_push_script(args.plugin, args.name, args.file)
     if args.command == "script-log":
         return cmd_script_log(args.plugin, args.name)
+    if args.command == "soak":
+        return cmd_soak(args.stop, args.status, args.new, args.open)
     if args.command == "perf":
         return cmd_perf(select_plugins(args.plugins), args.build, args.no_deploy, args.cycles, args.restore,
                         args.open)

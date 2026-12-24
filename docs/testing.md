@@ -272,6 +272,32 @@ to be installed: `tools/jp.py deploy probe`).
 the memory from the memory probes (below); `tools/performance.py memory` refreshes only the
 memory; `tools/test_performance.py` checks that the tables in the docs match the JSON files.
 
+### Long run
+
+`tools/jp.py soak` measures the CPU of every plugin and counts xruns by their cause, about 6 h, unattended
+(`tools/device_tests/soak.py`). It runs as a process of its own under `caffeinate`, so the Mac does not sleep and the
+run goes on when the terminal or session that started it ends. A new run builds and installs every plugin first.
+
+- `tools/jp.py soak` starts a run, or resumes the unfinished one; `--open` shows its status page.
+- `tools/jp.py soak --stop` interrupts: the unit that is running is dropped, the graph is emptied, the process ends.
+- `tools/jp.py soak --status` shows the units finished and left, the xruns counted and the finish time.
+- `tools/jp.py soak --new` drops an unfinished run and starts over.
+
+| Units | What happens | All |
+|---|---|---|
+| background, start | siggen and meter only, nothing touched, 6 times 5 min | 30 min |
+| causes | one action 100 times with nothing else changing: a plugin added and removed, a cable plugged and unplugged, a `jack_capture` recording, a control change | 25 min |
+| performance | `perf.py` per plugin: writes `performance.json` and the tables | 2 h |
+| still | each plugin alone for 5 min at its most expensive setting, outputs connected, nothing changes | 2.8 h |
+| background, end | as at the start, to show a drift | 30 min |
+
+A finished unit has its result on disk and is never run again. The report `report.md`, rewritten after every unit,
+and the results, the log and the status page are in `build-dwarf/scratch/soak/<date-time>/`. A device that stops
+answering is rebooted once and the unit repeated. Close the Dwarf's web page before the run (it changes the CPU
+figure) and keep other deploys and device tests off the Dwarf while it runs: nothing locks the device. For a trial,
+`tools/device_tests/soak.py new --plugins <names> --seconds 20 --units 1 --repeats 3 --cycles 1` makes a short run
+that writes no `performance.json`; `tools/jp.py soak` then runs it (the plugins must be installed).
+
 ## Memory
 
 Every plugin has a memory probe, `build-tests/memprobe/jaypacks-<name>-memprobe`: its own

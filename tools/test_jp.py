@@ -408,5 +408,69 @@ def named_plugins(script, plugins):
     return names
 
 
+class LongRunCommandTest(unittest.TestCase):
+    def call(self, run, installed=True, **options):
+        """cmd_soak with a stand-in for tools/device_tests/soak.py: (exit code, the module, install, start)."""
+        soak = mock.MagicMock()
+        soak.Run.current.return_value = run
+        soak.create.return_value = self.run_of(running=[None, 7], pending=[1, 2])
+        with mock.patch.object(jp, "soak_module", return_value=soak), \
+                mock.patch.object(jp, "install", return_value=installed) as install, \
+                mock.patch.object(jp, "soak_start") as start, mock.patch("builtins.print"), \
+                mock.patch.object(jp.time, "sleep"), mock.patch.object(jp.time, "monotonic", side_effect=range(100)):
+            code = jp.cmd_soak(options.get("stop", False), options.get("status", False), options.get("new", False))
+        return code, soak, install, start
+
+    def run_of(self, running, pending):
+        """A run as cmd_soak sees it; `running` are the process ids seen by one look after the other."""
+        run = mock.MagicMock()
+        run.runner.side_effect = [*running, *running[-1:] * 100]
+        run.pending.return_value = pending
+        folder = tempfile.TemporaryDirectory(dir=SCRATCH)
+        self.addCleanup(folder.cleanup)
+        run.dir = Path(folder.name)
+        (run.dir / test_status.PAGE).write_text("")
+        return run
+
+    def test_an_unfinished_run_is_resumed_without_building(self):
+        unfinished = self.run_of(running=[None, 7], pending=[1])
+        code, soak, install, start = self.call(unfinished)
+        self.assertEqual(code, 0)
+        install.assert_not_called()
+        soak.create.assert_not_called()
+        start.assert_called_once_with(unfinished)
+
+    def test_a_new_run_installs_every_plugin_first(self):
+        for current, options in ((None, {}), (self.run_of(running=[None], pending=[]), {}),
+                                 (self.run_of(running=[None], pending=[1]), {"new": True})):
+            code, soak, install, start = self.call(current, **options)
+            self.assertEqual(code, 0)
+            install.assert_called_once_with(jp.available_plugins(), True, False)
+            soak.create.assert_called_once_with(jp.available_plugins())
+            start.assert_called_once()
+
+    def test_nothing_is_started_while_a_run_is_in_progress_or_after_a_failed_install(self):
+        code, _, install, start = self.call(self.run_of(running=[7], pending=[1]), new=True)
+        self.assertEqual(code, 1)
+        install.assert_not_called()
+        start.assert_not_called()
+        code, soak, _, start = self.call(None, installed=False)
+        self.assertEqual(code, 1)
+        soak.create.assert_not_called()
+        start.assert_not_called()
+
+    def test_a_runner_that_does_not_come_up_is_reported(self):
+        code, _, _, start = self.call(self.run_of(running=[None], pending=[1]))
+        self.assertEqual(code, 1)
+        start.assert_called_once()
+
+    def test_stop_and_status_go_to_the_runner_module(self):
+        for option, function in (("stop", "stop"), ("status", "status")):
+            _, soak, install, start = self.call(None, **{option: True})
+            getattr(soak, function).assert_called_once_with()
+            install.assert_not_called()
+            start.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

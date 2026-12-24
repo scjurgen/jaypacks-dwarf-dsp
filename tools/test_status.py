@@ -52,8 +52,9 @@ SMOKE_FAIL = re.compile(r"^smoke:   (?:FAIL )?(.*)$")
 PERF_STEP = re.compile(r"^perf: (\w+) (start|cycle \d+|wrap up)(?: of \d+)?$")
 PERF_END = re.compile(r"^perf: wrote plugins/(\w+)/performance\.json$")
 PERF = "performance run"
+SOAK = "soak run"
 # history keys of the kinds of run that do not measure whole device tests
-PREFIXES = {"smoke test": "smoke:", PERF: "perf:"}
+PREFIXES = {"smoke test": "smoke:", PERF: "perf:", SOAK: "soak:"}
 
 
 def without_home(text):
@@ -179,10 +180,10 @@ class Test:
 
 
 class Status:
-    """One run. level: "one plugin", "full run", "smoke test" or "performance run"; names: its tests in order. With
-    directory None nothing is written (tests). only: the steps asked for of a partial run, which keeps no durations of
-    whole tests. planned: {test name: [(step, seconds)]}, the steps a run knows of in advance, with what each should
-    take until it has been measured."""
+    """One run. level: "one plugin", "full run", "smoke test", "performance run" or "soak run"; names: its tests in
+    order. With directory None nothing is written (tests). only: the steps asked for of a partial run, which keeps no
+    durations of whole tests. planned: {test name: [(step, seconds)]}, the steps a run knows of in advance, with what
+    each should take until it has been measured."""
 
     def __init__(self, directory, level, title, names, only=None, clock=time.time, baselines=BASELINES,
                  planned=None):
@@ -260,6 +261,15 @@ class Status:
                 self.begin_step(test, START)
         self.write()
 
+    def restore(self, name, seconds, failed=False):
+        """A test that an earlier process of the same run has finished, after `seconds`: shown as done."""
+        with self.lock:
+            test = self.find(name)
+            test.state = "failed" if failed else "passed"
+            test.took = seconds
+            for step in test.steps:
+                step.state = test.state
+
     def begin_step(self, test, name):
         now = self.clock()
         previous = test.current()
@@ -320,7 +330,8 @@ class Status:
             for left in test.steps:
                 if left.state == "waiting":
                     left.state = "skipped"
-            complete = verdict and (test.setup or self.level == PERF or any(s.ok + s.fail for s in test.steps))
+            unchecked = self.level in (PERF, SOAK)  # these kinds of run measure, they have no checks
+            complete = verdict and (test.setup or unchecked or any(s.ok + s.fail for s in test.steps))
             if complete and not self.partial and (code == 0 or not test.setup):
                 self.history.add_test(test.key, test.took)
                 if not test.setup:

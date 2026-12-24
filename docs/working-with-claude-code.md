@@ -95,6 +95,7 @@ tools/jp.py build-dwarf <name>                            GCC 9 and binary check
 tools/jp.py test-device --quick <name>                    on the Dwarf, seconds (levels: docs/testing.md, L3)
 tools/jp.py test-device ... --open                        a session opens the status page and quotes its finish time
 tools/jp.py perf <name> --open                            the same for a performance run
+tools/jp.py soak [--stop|--status] --open                 the long run, hours; docs/testing.md "Long run"
 ```
 
 The list of changed files comes from `git -C <repo> ls-files --others --modified

@@ -201,6 +201,7 @@ tools/jp.py test-device --quick [name...]  smoke test, about 8 s per plugin (no 
 tools/jp.py test-device --all       every device test, one table of results and times
 tools/jp.py test-device ... --open  open the run's status page (finish time, steps, results; always pass it)
 tools/jp.py perf [name] [--cycles N] [--restore] [--open]  CPU/memory on the Dwarf -> performance.json, tables
+tools/jp.py soak [--stop|--status|--new] [--open]  long run (6 h): CPU and xruns, resumable (docs/testing.md)
 tools/jp.py snapshot [name]         modgui screenshot -> docs/plugins/images/<name>.png
 tools/performance.py update         rewrite the performance tables from the JSON files
 tools/modui.py status               read-only device status
