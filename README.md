@@ -427,7 +427,7 @@ own tempo, with a Start/Stop button on the face.
 
 Page: `docs/plugins/jayshorsekick.md`, charts: `documentation/JaysHorsekick/`
 
-**Status:** alpha. Mac tests pass and the Dwarf's compiler builds it; device test, performance and listening are open.
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`); performance and listening are open.
 
 <br clear="left">
 

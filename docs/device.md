@@ -136,14 +136,31 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   in the same cycle: the horn's output rebuilt on the Mac from the recorded input and CV matches to -124 dB at lag 0,
   -50 dB one sample off. CV in a feedback loop was not tried. The Dwarf has no CV
   jacks: `jack_lsp` lists the two audio captures and playbacks and the MIDI ports only (2026-12-22).
-- **CV outputs of a bypassed plugin** (measured 2026-12-22, `jayscomp`): mod-host does not run a bypassed plugin, so
-  its CV ports keep their last block, which repeats every 128 samples whatever the input does, until bypass is off.
+- **CV outputs of a bypassed plugin** (measured 2026-12-22, `jayscomp`): they keep their last block, which repeats
+  every 128 samples whatever the input does, until bypass is off. `run()` is still called while bypassed (2026-12-24,
+  the transport probe below: a plugin with audio in and out counted its blocks through 1.6 s of bypass).
+- **Transport position** (measured 2026-12-24, MOD OS v1.13.5.3315, a throwaway plugin with a `time:Position` input
+  and designated tempo ports). Positions come at frame 0 of a block:
+
+  | When | What the input receives |
+  |---|---|
+  | Plugin added, transport stopped | one position: `speed` 0, `frame` 0, `bar` 0, `barBeat` 0, `beat` 0, `beatUnit` 4, `beatsPerBar` 4, `beatsPerMinute` 120 |
+  | Transport starts | one position per block; the first: `speed` 1, `frame` 0, `bar` 0, `barBeat` 0 |
+  | Rolling | `frame` counts samples from the start; `bar` and `barBeat` advance by the block; `beat` is the whole part within the bar |
+  | Tempo changes while rolling | the new `beatsPerMinute`; `bar` and `barBeat` run on without a jump |
+  | Beats per bar changes while rolling | the new `beatsPerBar`; `bar` and `barBeat` run on, so `bar * beatsPerBar + barBeat` jumps |
+  | Bypassed | `run()` is called, no positions arrive; after bypass off positions again, counted on |
+  | Transport stops | one full position with `speed` 0, then one with `speed` 0 and `frame` 0 only |
+  | Stopped | nothing; a change of tempo or beats per bar moves only the designated ports |
+
+  `ticksPerBeat` is not sent. mod-ui draws no jack for such an input.
 - **CV as an addressing source** (2026-12-22, `test_jayscomp.py`): `POST /pedalboard/cv_addressing_plugin_port/add`
   (form fields `uri=/cv/graph/<instance>/<symbol>`, `name`) registers a CV output, then
   `/effect/parameter/address/graph/<instance>/<symbol>` with `uri` set to that CV uri and `operationalMode` `+` maps a
   control of another plugin onto it: the control follows the CV over `minimum` to `maximum`.
 - **`jack_capture` causes xruns** (measured 2026-12-22): 40 recordings of 3 s gave 5 xruns with `jayscomp` in the
-  graph and 5 without it, 30 s without a recording none.
+  graph and 5 without it, 30 s without a recording none. So does copying a recording off the device afterwards
+  (2026-12-24, `test_jayshorsekick.py`, ten recordings: 2 xruns while copying, none while recording).
 - **A cable from a plugin's output to its own input** (measured 2026-12-21, jackd at 128 frames, `jayscopycat` 0.1.0,
   Loop FX Serial, a noise burst from siggen, `jack_capture -p effect_1:send`): mod-ui (`/effect/connect`) and JACK accept
   it. The cycle runs with one period of delay: with Send cabled straight to Return the repeats come every 4928 samples

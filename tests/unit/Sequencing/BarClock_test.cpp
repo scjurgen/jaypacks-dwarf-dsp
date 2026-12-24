@@ -248,7 +248,7 @@ TEST(BarClock, AJumpOfTheHostDoesNotRepeatAClickJustHeard)
         const char* places;
         std::vector<size_t> after;
     };
-    // mod-host after a tempo change: back to the start of the current beat
+    // a host that moves back to the start of the current beat, or forward to the next one
     for (const Jump& jump : {Jump{3.0, 0.2, "1S ", {24000}},      // click 4 was just heard: on to the next bar
                              Jump{3.0, 0.8, "4 1S ", {0, 24000}}, // long enough ago: the beat grid moved
                              Jump{5.0, 0.2, "3M ", {24000}},      // forward, too close to the last click

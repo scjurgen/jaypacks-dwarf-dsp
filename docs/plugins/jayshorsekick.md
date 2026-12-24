@@ -6,8 +6,8 @@ stereo out: connect it to the outputs of the board beside the effect chain.
 
 ![jayshorsekick pedal face in mod-ui](images/jayshorsekick.png)
 
-**Status:** 0.1.0 alpha. Mac tests pass and the Dwarf's compiler builds it; not yet run on the Dwarf, so the device
-test, the performance figures and the author's listening are open.
+**Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`); the
+performance figures and the author's listening are open.
 
 ## How it works
 
@@ -57,9 +57,10 @@ No presets. The footswitch drawn on the face is the bypass.
 
 - The metronome counts its own bars from the start of the transport: in a meter whose length differs from the board's
   beats per bar, its bar lines are not the board's.
-- A tempo change while the transport rolls makes the board count its beats anew (from its source, not yet measured on
-  the device). The metronome takes the new place: the accent may move, and a click that would come less than half a
-  click after the last one is left out.
+- A change of the board's beats per bar while the transport rolls moves the accent: the board keeps its bar number,
+  and the metronome counts its place from bar times beats per bar. A change of tempo leaves the bar as it is.
+- The takes peak near full scale: above about +1 dB the loudest level clips at the output (wood block at +6 dB: 5 dB
+  over).
 - The takes are 48 kHz and are resampled without a filter against aliasing at other rates.
 
 ## Performance on the Dwarf
@@ -73,7 +74,10 @@ runs.
 
 `tests/unit/Sequencing/` and `tests/unit/Sampler/` (the blocks), `tests/unit/Plugins/JaysHorsekickPedal_test.cpp`,
 `tests/host/JaysHorsekick_test.cpp` (through the binary, with a simulated board transport: every click's sample, take
-and level against the files of the bundle) and the generic host tests.
+and level against the files of the bundle) and the generic host tests. On the device
+`tools/jp.py test-device jayshorsekick` drives the board's transport, records the outputs and explains every sample of
+the recordings with the takes of the bundle: Start and Stop, meters and accents, tempo changes, joining, bypass,
+addressing and xruns.
 
 ## Sources
 

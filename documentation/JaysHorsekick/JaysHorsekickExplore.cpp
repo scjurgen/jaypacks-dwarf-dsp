@@ -269,8 +269,8 @@ void writeAccents(const std::string& dir, const std::string& bundle, std::ofstre
     }
 }
 
-/// The board as mod-host runs it: positions in every block while it rolls; a new tempo computes the beat position anew
-/// from the frame count and loses the fraction of the beat.
+/// The board as the Dwarf runs it (docs/device.md): positions in every block while it rolls; the beat position runs on
+/// through a change of tempo.
 struct Board
 {
     double bpm{120.0};
@@ -288,7 +288,6 @@ struct Board
     void setTempo(const double tempo)
     {
         bpm = tempo;
-        beats = std::floor(static_cast<double>(frame) * bpm / (60.0 * c_fs));
     }
 
     void send(jp::JaysHorsekickPedal& pedal, const size_t block, std::vector<size_t>* beatSamples, const size_t at)

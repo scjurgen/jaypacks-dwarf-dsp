@@ -47,13 +47,12 @@ In the meters in 8ths the tempo counts dotted quarters, three clicks each.
 
 ![Clicks, board beats, transport and Start over 12 s](jh_transport.png)
 
-The board here is a model of mod-host as its source reads (`docs/references.md`): it sends the position in every block
-while it rolls, and after a tempo change it counts the beats anew from the frame count.
+The board here is a model of the Dwarf as measured (`docs/device.md`): it sends the position in every block while it
+rolls, and the position runs on through a tempo change. The same behaviour is checked on the device by
+`tools/jp.py test-device jayshorsekick`.
 
 - Start is on before the transport rolls: silent, and the first click comes with the transport, on 1.
-- At 3.2 s the tempo changes from 120 to 150 bpm. The board's count jumps from beat 5.2 to beat 6, the third beat of
-  the second bar. The metronome takes the new place, and leaves the click of that beat out because the last one
-  sounded 0.1 s before, less than half a click (0.2 s).
+- At 3.2 s the tempo changes from 120 to 150 bpm: the bar goes on, the clicks come closer.
 - A stopped transport is silent; a restarted one starts on 1.
 - Stop silences the metronome while the board goes on. Start again does not restart the bar: the next click is the
   board's next beat, here the second of the bar.

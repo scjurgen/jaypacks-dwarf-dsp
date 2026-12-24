@@ -40,9 +40,8 @@ struct Click
 };
 
 /**
- * The board's transport as mod-host sends it (docs/device.md, docs/references.md): a position in every block while it
- * rolls and one when it stops; the beat position comes from the frame count, and a new tempo computes it anew and loses
- * the fraction of the beat.
+ * The board's transport as the Dwarf sends it (docs/device.md): a position in every block while it rolls and one when
+ * it stops; the beat position runs on through a change of tempo.
  */
 struct Board
 {
@@ -64,15 +63,10 @@ struct Board
         if (rolling)
         {
             const size_t frame = position - startAt;
-            double tempo = position >= changeAt ? newBpm : bpm;
+            const double tempo = position >= changeAt ? newBpm : bpm;
             if (frame == 0)
             {
                 beats = 0.0;
-            }
-            if (position <= changeAt && changeAt < position + blockSize)
-            {
-                tempo = newBpm;
-                beats = std::floor(static_cast<double>(frame) * tempo / (60.0 * c_fs));
             }
             const double bar = std::floor(beats / beatsPerBar);
             event.frame = static_cast<int64_t>(frame);
@@ -360,16 +354,16 @@ TEST_F(JaysHorsekick, EighthMetersGiveThreeClicksToABoardsBeat)
                  1);
 }
 
-TEST_F(JaysHorsekick, ATempoChangeOfTheBoardDoesNotDoubleAClick)
+TEST_F(JaysHorsekick, ATempoChangeOfTheBoardKeepsTheBarGoing)
 {
     auto plugin = instance();
     plugin->setControl("run", 1.0f);
     Board board;
-    // a quarter beat after the second click the board goes back to the start of that beat
+    // a quarter beat after the second click the board goes from 120 to 90 bpm: 0.752 beats to the third click
     board.changeAt = 29952;
-    board.newBpm = 121.0;
+    board.newBpm = 90.0;
     expectClicks(render(*plugin, board, 90000),
-                 {{0, 0, c_strong}, {24000, 1, c_weak}, {53754, 2, c_medium}, {77556, 3, c_weak}}, 2);
+                 {{0, 0, c_strong}, {24000, 1, c_weak}, {54016, 2, c_medium}, {86016, 3, c_weak}}, 2);
 }
 
 TEST_F(JaysHorsekick, InstrumentAndLevelsActFromTheNextClick)

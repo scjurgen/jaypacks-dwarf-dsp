@@ -578,7 +578,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 
 | Step | Content | Status |
 |---|---|---|
-| 1 | Probe what mod-host sends on a `time:Position` input | open (needs the Dwarf); when it sends was measured before (`docs/device.md`), bar and beat values and a tempo change were not |
+| 1 | Probe what mod-host sends on a `time:Position` input | done (`docs/device.md`, "Transport position") |
 | 2 | Transport position in the generator and the adapter | done |
 | 3 | Labelled Start/Stop switch on the face, beside the bypass (blueprint key `switch`) | done; web UI check open |
 | 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
@@ -586,7 +586,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 6 | Pedal, blueprint, host tests | done |
 | 7 | `documentation/JaysHorsekick/` | done |
 | 8 | Face, snapshot, docs | done |
-| 9 | Dwarf: build, device test, performance | open |
+| 9 | Dwarf: build, device test, performance | device test done; performance and `test-device --all` open. A change of the board's beats per bar moves the accent: to decide |
 | 10 | Listening | open |
 
 Measured in step 4: the 16 takes go from 2.40 to 0.81 MB (16 bit stereo, tails cut below -50 dB of the peak with a

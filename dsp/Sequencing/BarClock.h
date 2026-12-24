@@ -33,9 +33,8 @@ struct BarClick
  * position, one that lies no more than 0.001 clicks behind included. release() goes back to free running from the
  * current position, with the bar lines kept.
  *
- * A join can land just before a click that has already sounded (mod-host computes its position anew when the tempo
- * changes and loses the fraction of the beat): the first click after a join is left out if the last one sounded less
- * than half a click ago.
+ * A join can land just before a click that has already sounded (a host that moves its position): the first click
+ * after a join is left out if the last one sounded less than half a click ago.
  *
  * Real-time safe: no allocation, constant time per call.
  */
