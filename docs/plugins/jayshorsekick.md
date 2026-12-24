@@ -7,7 +7,7 @@ stereo out: connect it to the outputs of the board beside the effect chain.
 ![jayshorsekick pedal face in mod-ui](images/jayshorsekick.png)
 
 **Status:** 0.1.0 alpha. Mac tests pass, device test passes (`tools/jp.py test-device jayshorsekick`); the
-performance figures and the author's listening are open.
+performance figures are open. First listening by the author on the Dwarf (2026-12-24): works fine; BD+HH not yet heard.
 
 ## How it works
 
@@ -22,6 +22,9 @@ flowchart TB
 
 - **Sound.** Four instruments, four takes each, played in turn: bass drum, snare, soft hi-hat, wood block. Up to eight
   takes ring at once, so a long take is not cut by the next click. The takes are the author's own old recordings.
+- **BD+HH.** A fifth choice: the bass drum on the first click of the bar and of every further group, the hi-hat on
+  the others, each with its own takes in turn. 4/4 is BD, HH, BD, HH; 3+2/4 is BD, HH, HH, BD, HH. The bass drum
+  plays at Strong and Medium, the hi-hat at Weak: turn Weak up to balance the two.
 - **Accents.** The first click of the bar plays at Strong, the first of every further group at Medium, the others at
   Weak: 4/4 is strong, weak, medium, weak; 3+2/4 is strong, weak, weak, medium, weak.
 - **Meters.** 2/4 to 7/4 with the composed ones 3+2, 2+3, 3+3, 4+3, 3+4, 2+2+3, 2+3+2 and 3+2+2, and 6/8, 9/8,
@@ -44,7 +47,7 @@ metronome on 1. Tempo has no effect.
 
 | Control | Range | Default | Notes |
 |---|---|---|---|
-| Instrument | BD, SD, HH, Wood | Wood | On the face |
+| Instrument | BD, SD, HH, Wood, BD+HH | Wood | On the face |
 | Rhythm | the 19 meters above | 4/4 | On the face. Running free a new meter starts at the next bar line, following the board at the next click |
 | Tempo | 40 to 300 bpm | 120 | On the face; only with Source Own |
 | Strong, Medium, Weak | -60 to +6 dB | 0, -6, -12 | On the face; -60 is off |
@@ -57,8 +60,9 @@ No presets. The footswitch drawn on the face is the bypass.
 
 - The metronome counts its own bars from the start of the transport: in a meter whose length differs from the board's
   beats per bar, its bar lines are not the board's.
-- A change of the board's beats per bar while the transport rolls moves the accent: the board keeps its bar number,
-  and the metronome counts its place from bar times beats per bar. A change of tempo leaves the bar as it is.
+- The board's beats per bar have no effect, a change while rolling included: the metronome takes out the jump it
+  would make in its count. One added after such a change counts from the board's bar times its beats per bar, so two
+  added at different times can differ.
 - The takes peak near full scale: above about +1 dB the loudest level clips at the output (wood block at +6 dB: 5 dB
   over).
 - The takes are 48 kHz and are resampled without a filter against aliasing at other rates.
@@ -76,8 +80,8 @@ runs.
 `tests/host/JaysHorsekick_test.cpp` (through the binary, with a simulated board transport: every click's sample, take
 and level against the files of the bundle) and the generic host tests. On the device
 `tools/jp.py test-device jayshorsekick` drives the board's transport, records the outputs and explains every sample of
-the recordings with the takes of the bundle: Start and Stop, meters and accents, tempo changes, joining, bypass,
-addressing and xruns.
+the recordings with the takes of the bundle: Start and Stop, meters and accents, BD+HH, changes of tempo and of
+beats per bar, joining, bypass, addressing and xruns.
 
 ## Sources
 

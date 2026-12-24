@@ -12,10 +12,12 @@ is one take at the level of an accent, and nothing else sounds. It checks:
   - silence: stopped transport with Start on, Source Own with Start off,
   - own: Source Own at 137 bpm in 3+2/4: Start clicks on 1, click spacing, accents, takes in turn, Stop,
   - instruments: the four takes of each instrument, sample exact; levels: a level at -60 dB is off,
+  - mix: BD+HH in 3+2/4: bass drum on the first click of every group, hi-hat on the others,
   - transport: a transport that starts is found on 1, stops silently and starts on 1 again,
   - join: a second instance started while the transport rolls clicks with the first one, at the same place in the bar,
   - tempo: the board's tempo changes while rolling and the bar goes on,
   - eighths: 4+4+3/8 against the board's beat (dotted quarter),
+  - beats per bar: the board's beats per bar change while rolling and the metronome's bar stays,
   - bypass: silent while bypassed, then on the board's beats and in the same bar again,
   - extremes: every control at its minimum and at its maximum: no non-finite and no denormal samples,
   - addressing: knobs 1 to 3 -> instrument, rhythm, tempo, footswitch B -> Start/Stop, C -> bypass,
@@ -48,6 +50,7 @@ REMOTE_WAV = "/tmp/jayshorsekick_capture.wav"
 SAMPLE_RATE = 48000
 CODES = ("bd", "sd", "hhsoft", "wood")
 NAMES = ("BD", "SD", "HH", "Wood")
+MIX = 4  # the Instrument choice BD+HH
 WOOD, HIHAT = 3, 2
 TRANSPORT, OWN = 0, 1
 # indices of the Rhythm control
@@ -169,9 +172,10 @@ class Test:
         self.transport_before = (int(seen[-1][1]), float(seen[-1][2]), float(seen[-1][3])) if seen else (0, 4.0, 120.0)
 
     def board(self, rolling=0, bpm=120, bpb=4):
-        self.send(f"transport-rolling {rolling}")
-        self.send(f"transport-bpm {bpm}")
-        self.send(f"transport-bpb {bpb}")
+        """One message at a time: a tempo sent along with a stop of a rolling transport gets lost (docs/device.md)."""
+        for message in (f"transport-rolling {rolling}", f"transport-bpm {bpm}", f"transport-bpb {bpb}"):
+            self.send(message)
+            self.poll(0.5)
 
     def restore_transport(self):
         rolling, bpb, bpm = self.transport_before
@@ -287,6 +291,38 @@ class Test:
             clicks = self.clicks(f"{name} at 120 bpm", recording, instrument)
             self.in_turn(name, clicks)
             self.check.above(f"{name}: clicks", len(clicks), 3.5)
+
+    def check_mix(self):
+        self.board()
+        self.arm(run=0, source=OWN, instrument=MIX, rhythm=THREE_TWO, weak=-3)
+        self.poll(0.5)
+        recording = self.capture(self.stereo(), 6, [(0.3, lambda: self.set({"run": 1}))])
+        # takes 1 to 4 of the bass drum, 5 to 8 those of the hi-hat
+        clicks, residue, at = explain(recording[0], recording[1], self.takes["bd"] + self.takes["hhsoft"],
+                                      {"S": 0.0, "M": -6.0, "w": -3.0})
+        self.check.record(residue <= TOLERANCE and at is None,
+                          f"BD+HH: nothing but takes of the bass drum and the hi-hat sounds, {len(clicks)} clicks, "
+                          f"largest sample left over {residue:.2g}")
+        self.bar("BD+HH", clicks, "SwwMw", 8)
+        drums = "".join("B" if click.take <= 4 else "H" for click in clicks)
+        self.check.record(drums == repeated("BHHBH", len(clicks)), f"BD+HH: drums {drums}, expected BHHBH from 1")
+        for name, low in (("bass drum", 1), ("hi-hat", 5)):
+            takes = [click.take - low + 1 for click in clicks if low <= click.take < low + 4]
+            self.check.record(takes == [i % 4 + 1 for i in range(len(takes))],
+                              f"BD+HH: the {name} takes in turn: {''.join(str(take) for take in takes)}")
+
+    def check_beats_per_bar(self):
+        self.board()
+        self.arm(source=TRANSPORT, instrument=WOOD, rhythm=FIVE_FOUR)
+        self.poll(0.5)
+        send = lambda message: lambda: self.send(message)
+        recording = self.capture(self.stereo(), 9, [(0.5, send("transport-rolling 1")),
+                                                    (3.25, send("transport-bpb 3")),
+                                                    (5.75, send("transport-bpb 7")),
+                                                    (8.2, send("transport-rolling 0"))])
+        clicks = self.clicks("5/4 while the board goes from 4 to 3 to 7 beats per bar", recording, WOOD)
+        self.bar("beats per bar", clicks, "Swwww", 12)
+        self.even("beats per bar", clicks, 24000)
 
     def check_level_off(self):
         self.board()
@@ -433,12 +469,13 @@ class Test:
             return run
 
         steps = [("ports", self.check_ports), ("silence", self.check_silence), ("own", self.check_own),
-                 ("instruments", self.check_instruments), ("levels", self.check_level_off),
+                 ("instruments", self.check_instruments), ("levels", self.check_level_off), ("mix", self.check_mix),
                  ("transport", self.check_transport), ("join", self.check_join), ("tempo", self.check_tempo),
-                 ("eighths", self.check_eighths), ("bypass", self.check_bypass), ("load", self.check_cpu_clicking),
+                 ("eighths", self.check_eighths), ("beats_per_bar", self.check_beats_per_bar),
+                 ("bypass", self.check_bypass), ("load", self.check_cpu_clicking),
                  ("extremes", lambda: self.bench.check_extremes(6.0, {"instrument": WOOD, "source": OWN, "run": 1})),
                  ("addressing", lambda: self.bench.check_addressing(
-                     [("instrument", 4), ("rhythm", 19), ("tempo", 261)], "Start/Stop", footswitch_port="run",
+                     [("instrument", 5), ("rhythm", 19), ("tempo", 261)], "Start/Stop", footswitch_port="run",
                      second=(":bypass", "Horsekick")))]
         return [(name, on_the_board(name, step)) for name, step in steps]
 

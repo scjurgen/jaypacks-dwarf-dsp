@@ -10,6 +10,7 @@
   "shortdescription": "Metronome with round robin drum takes",
   "description": [
     "A metronome that plays drum takes: bass drum, snare, soft hi-hat or wood block, four takes of each in turn.",
+    "Instrument BD+HH plays the bass drum on the first click of the bar and of every further group, the hi-hat on the others.",
     "Rhythm is the meter, also composed ones such as 3+2/4 and eighth note ones up to 13/8. The first click of the bar plays at the Strong level, the first of every further group at Medium, the others at Weak; -60 dB is off.",
     "Source Transport (the default) follows the board's tempo and beats and is silent while the transport is stopped. Source Own uses Tempo, and Start begins on 1.",
     "Tempo counts quarters, in the eighth note meters dotted quarters."
@@ -21,7 +22,7 @@
   ],
   "ports-control": [
     {"hasUI": 1, "display": "Instrument", "symbol": "instrument", "default": 3, "property": "enumeration",
-      "listitems": ["BD", "SD", "HH", "Wood"]},
+      "listitems": ["BD", "SD", "HH", "Wood", "BD+HH"]},
     {"hasUI": 1, "display": "Rhythm", "symbol": "rhythm", "default": 2, "property": "enumeration",
       "listitems": ["2/4", "3/4", "4/4", "5/4", "3+2/4", "2+3/4", "6/4", "3+3/4", "7/4", "4+3/4", "3+4/4", "2+2+3/4", "2+3+2/4", "3+2+2/4", "6/8", "9/8", "4+4+3/8", "12/8", "4+3+3+3/8"]},
     {"hasUI": 1, "display": "Tempo", "symbol": "tempo", "default": 120, "minimum": 40, "maximum": 300, "unit": "bpm"},

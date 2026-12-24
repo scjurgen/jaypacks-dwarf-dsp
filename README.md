@@ -421,9 +421,9 @@ Page: `docs/plugins/morphexsynth.md`, patches: `docs/plugins/morphexsynth-patche
 
 <a href="docs/plugins/jayshorsekick.md"><img src="docs/plugins/images/jayshorsekick.png" width="156" alt="jayshorsekick in mod-ui" align="left" hspace="12"></a>
 
-A metronome with drum takes: bass drum, snare, soft hi-hat or wood block, four takes of each in turn, three accent
-levels and 19 meters up to composed ones such as 3+2/4 and 4+3+3+3/8. It follows the board's transport or runs at its
-own tempo, with a Start/Stop button on the face.
+A metronome with drum takes: bass drum, snare, soft hi-hat, wood block or bass drum with hi-hat, four takes of each
+in turn, three accent levels and 19 meters up to composed ones such as 3+2/4 and 4+3+3+3/8. It follows the board's
+transport or runs at its own tempo, with a Start/Stop button on the face.
 
 Page: `docs/plugins/jayshorsekick.md`, charts: `documentation/JaysHorsekick/`
 

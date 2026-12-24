@@ -49,9 +49,11 @@ struct Board
     size_t stopAt{SIZE_MAX};
     double bpm{120.0};
     float beatsPerBar{4.0f};
-    size_t changeAt{SIZE_MAX};
+    size_t changeAt{SIZE_MAX}; ///< from here on newBpm and newBeatsPerBar
     double newBpm{120.0};
-    double beats{0.0};
+    float newBeatsPerBar{4.0f};
+    int64_t bar{0}; ///< kept when the beats per bar change, as the Dwarf does
+    double barBeat{0.0};
     bool wasRolling{false};
     bool sentAny{false};
 
@@ -63,18 +65,25 @@ struct Board
         if (rolling)
         {
             const size_t frame = position - startAt;
-            const double tempo = position >= changeAt ? newBpm : bpm;
+            const bool changed = position >= changeAt;
+            const double tempo = changed ? newBpm : bpm;
+            const float length = changed ? newBeatsPerBar : beatsPerBar;
             if (frame == 0)
             {
-                beats = 0.0;
+                bar = 0;
+                barBeat = 0.0;
             }
-            const double bar = std::floor(beats / beatsPerBar);
+            while (barBeat >= length - 1e-9)
+            {
+                barBeat -= length;
+                ++bar;
+            }
             event.frame = static_cast<int64_t>(frame);
-            event.bar = static_cast<int64_t>(bar);
-            event.barBeat = beats - bar * beatsPerBar;
-            event.beatsPerBar = beatsPerBar;
+            event.bar = bar;
+            event.barBeat = barBeat;
+            event.beatsPerBar = length;
             event.beatsPerMinute = static_cast<float>(tempo);
-            beats += static_cast<double>(blockSize) * tempo / (60.0 * c_fs);
+            barBeat += static_cast<double>(blockSize) * tempo / (60.0 * c_fs);
         }
         if (rolling || wasRolling || !sentAny)
         {
@@ -364,6 +373,30 @@ TEST_F(JaysHorsekick, ATempoChangeOfTheBoardKeepsTheBarGoing)
     board.newBpm = 90.0;
     expectClicks(render(*plugin, board, 90000),
                  {{0, 0, c_strong}, {24000, 1, c_weak}, {54016, 2, c_medium}, {86016, 3, c_weak}}, 2);
+}
+
+TEST_F(JaysHorsekick, AChangeOfTheBoardsBeatsPerBarLeavesItsBarAlone)
+{
+    auto plugin = instance();
+    plugin->setControl("run", 1.0f);
+    plugin->setControl("rhythm", 3.0f); // 5/4
+    plugin->setControl("medium", -60.0f);
+    plugin->setControl("weak", -60.0f); // only the first click of a bar
+    Board board;
+    board.changeAt = 112000; // in the board's second bar
+    board.newBeatsPerBar = 3.0f;
+    expectClicks(render(*plugin, board, 250000), {{0, 0, c_strong}, {120000, 1, c_strong}, {240000, 2, c_strong}}, 1);
+}
+
+TEST_F(JaysHorsekick, BassDrumAndHiHatTakeTheirOwnTakesByTheAccent)
+{
+    auto plugin = ownRunning();
+    plugin->setControl("instrument", 4.0f); // BD+HH
+    expectClicks(render(*plugin, 120000), {{0, 0, c_strong, 0},
+                                           {24000, 0, c_weak, 2},
+                                           {48000, 1, c_medium, 0},
+                                           {72000, 1, c_weak, 2},
+                                           {96000, 2, c_strong, 0}});
 }
 
 TEST_F(JaysHorsekick, InstrumentAndLevelsActFromTheNextClick)

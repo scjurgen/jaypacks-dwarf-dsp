@@ -154,6 +154,8 @@ be used from scripts (verified earlier); the `stats` messages are the CPU source
   | Stopped | nothing; a change of tempo or beats per bar moves only the designated ports |
 
   `ticksPerBeat` is not sent. mod-ui draws no jack for such an input.
+- **Transport messages together** (2026-12-24): `transport-rolling 0` followed at once by `transport-bpm 120` on a
+  rolling transport lost the tempo in 2 of 3 tries; with 0.5 s between the messages it arrives.
 - **CV as an addressing source** (2026-12-22, `test_jayscomp.py`): `POST /pedalboard/cv_addressing_plugin_port/add`
   (form fields `uri=/cv/graph/<instance>/<symbol>`, `name`) registers a CV output, then
   `/effect/parameter/address/graph/<instance>/<symbol>` with `uri` set to that CV uri and `operationalMode` `+` maps a

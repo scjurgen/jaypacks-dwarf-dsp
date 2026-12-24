@@ -586,8 +586,11 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 6 | Pedal, blueprint, host tests | done |
 | 7 | `documentation/JaysHorsekick/` | done |
 | 8 | Face, snapshot, docs | done |
-| 9 | Dwarf: build, device test, performance | device test done; performance and `test-device --all` open. A change of the board's beats per bar moves the accent: to decide |
-| 10 | Listening | open |
+| 9 | Dwarf: build, device test, performance | device test done; performance and `test-device --all` open |
+| 10 | Listening | first round 2026-12-24: works fine; BD+HH added after it |
+
+Added after the first listening (the author, 2026-12-24): the Instrument choice BD+HH (bass drum on every group start,
+hi-hat elsewhere), and a change of the board's beats per bar no longer moves the metronome's place in its bar.
 
 Measured in step 4: the 16 takes go from 2.40 to 0.81 MB (16 bit stereo, tails cut below -50 dB of the peak with a
 30 ms fade, 128 to 381 ms long); all are at -20.4 LKFS (BS.1770, loudest 400 ms), the level the wood takes allow at a
