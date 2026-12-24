@@ -9,6 +9,7 @@ build, the host tests and the Dwarf build all use the same headers.
 | `lv2/urid/urid.h` | urid | 1.4 (LV2 1.18) |
 | `lv2/atom/atom.h`, `lv2/atom/util.h` | atom | 1.0 (LV2 1.18.2) |
 | `lv2/midi/midi.h` | midi | 1.0 (LV2 1.18.2) |
+| `lv2/time/time.h` | time | 1.6 (LV2 1.18.2) |
 
 Unchanged copies of the upstream headers from https://lv2plug.in (release archive
 lv2-1.18.2.tar.bz2; the core and urid copies were compared with it and are identical). The

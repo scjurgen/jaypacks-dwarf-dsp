@@ -12,6 +12,7 @@
 #include <limits>
 #include <map>
 #include <mutex>
+#include <optional>
 #include <regex>
 #include <sstream>
 #include <stdexcept>
@@ -23,9 +24,11 @@
 #include "lv2/atom/atom.h"
 #include "lv2/core/lv2.h"
 #include "lv2/midi/midi.h"
+#include "lv2/time/time.h"
 #include "lv2/urid/urid.h"
 #include "lv2/worker/worker.h"
 #include "lv2/ControlInputPortChangeRequest.h"
+#include "lv2/PedalServices.h"
 
 namespace jp::host
 {
@@ -39,7 +42,8 @@ struct PortInfo
     std::string symbol;
     bool audio{false};
     bool cv{false};   ///< a control voltage port: a buffer like audio
-    bool atom{false}; ///< an atom port (the MIDI input or output), neither audio nor control
+    bool atom{false}; ///< an atom port (MIDI or transport), neither audio nor control
+    bool time{false}; ///< the atom input for the host's transport
     bool input{false};
     bool enumeration{false};
     float minimum{0.0f};
@@ -177,6 +181,7 @@ inline BundleInfo readBundle(const fs::path& dir)
         port.audio = block.find("lv2:AudioPort") != std::string::npos;
         port.cv = block.find("lv2:CVPort") != std::string::npos;
         port.atom = block.find("atom:AtomPort") != std::string::npos;
+        port.time = block.find("atom:supports time:Position") != std::string::npos;
         port.input = block.find("lv2:InputPort") != std::string::npos;
         port.enumeration = block.find("lv2:enumeration") != std::string::npos;
         port.minimum = numberOrZero(match(block, "lv2:minimum " + number));
@@ -330,6 +335,12 @@ class Instance
             {
                 (port.input ? m_inputIndices : m_outputIndices).push_back(port.index);
             }
+            else if (port.time)
+            {
+                m_timeIndex = static_cast<int64_t>(port.index);
+                writeTimeBlock();
+                m_descriptor->connect_port(m_handle, port.index, m_timeBuffer.data());
+            }
             else if (port.atom && port.input)
             {
                 m_midiIndex = static_cast<int64_t>(port.index);
@@ -464,6 +475,22 @@ class Instance
         m_midiQueue.push_back({sample, bytes});
     }
 
+    /// The next run() receives this as a time:Position object at frame 0 of the transport input, with the types
+    /// mod-host uses; only the values that are set. Without a call the sequence of a run() is empty.
+    void sendPosition(const TransportPosition& position)
+    {
+        if (m_timeIndex < 0)
+        {
+            throw std::runtime_error("the plugin has no transport input");
+        }
+        m_position = position;
+    }
+
+    [[nodiscard]] bool hasTransportInput() const
+    {
+        return m_timeIndex >= 0;
+    }
+
     [[nodiscard]] bool hasMidiInput() const
     {
         return m_midiIndex >= 0;
@@ -589,6 +616,7 @@ class Instance
                 beforeBlock(pos);
             }
             writeMidiBlock(pos, n);
+            writeTimeBlock();
             prepareMidiOut();
             deliverAnswers();
             m_descriptor->run(m_handle, static_cast<uint32_t>(n));
@@ -719,6 +747,69 @@ class Instance
         }
     }
 
+    /// Fills the transport input with the position of sendPosition(), if one is waiting.
+    void writeTimeBlock()
+    {
+        if (m_timeIndex < 0)
+        {
+            return;
+        }
+        auto* sequence = reinterpret_cast<LV2_Atom_Sequence*>(m_timeBuffer.data());
+        uint8_t* const start = reinterpret_cast<uint8_t*>(m_timeBuffer.data()) + sizeof(LV2_Atom_Sequence);
+        uint8_t* cursor = start;
+        if (m_position)
+        {
+            auto* event = reinterpret_cast<LV2_Atom_Event*>(cursor);
+            auto* object = reinterpret_cast<LV2_Atom_Object_Body*>(cursor + sizeof(LV2_Atom_Event));
+            event->time.frames = 0;
+            object->id = 0;
+            object->otype = mapUri(this, LV2_TIME__Position);
+            cursor += sizeof(LV2_Atom_Event) + sizeof(LV2_Atom_Object_Body);
+            const auto add = [this, &cursor](const char* key, const char* type, const auto value)
+            {
+                auto* property = reinterpret_cast<LV2_Atom_Property_Body*>(cursor);
+                property->key = mapUri(this, key);
+                property->context = 0;
+                property->value.size = static_cast<uint32_t>(sizeof(value));
+                property->value.type = mapUri(this, type);
+                std::memcpy(cursor + sizeof(LV2_Atom_Property_Body), &value, sizeof(value));
+                cursor += sizeof(LV2_Atom_Property_Body) + ((sizeof(value) + 7u) & ~size_t{7});
+            };
+            const TransportPosition& p = *m_position;
+            if (p.speed)
+            {
+                add(LV2_TIME__speed, LV2_ATOM__Float, *p.speed);
+            }
+            if (p.frame)
+            {
+                add(LV2_TIME__frame, LV2_ATOM__Long, *p.frame);
+            }
+            if (p.bar)
+            {
+                add(LV2_TIME__bar, LV2_ATOM__Long, *p.bar);
+            }
+            if (p.barBeat)
+            {
+                add(LV2_TIME__barBeat, LV2_ATOM__Float, static_cast<float>(*p.barBeat));
+            }
+            if (p.beatsPerBar)
+            {
+                add(LV2_TIME__beatsPerBar, LV2_ATOM__Float, *p.beatsPerBar);
+            }
+            if (p.beatsPerMinute)
+            {
+                add(LV2_TIME__beatsPerMinute, LV2_ATOM__Float, *p.beatsPerMinute);
+            }
+            event->body.type = mapUri(this, LV2_ATOM__Object);
+            event->body.size = static_cast<uint32_t>(cursor - reinterpret_cast<uint8_t*>(object));
+            m_position.reset();
+        }
+        sequence->atom.type = mapUri(this, LV2_ATOM__Sequence);
+        sequence->atom.size = static_cast<uint32_t>(cursor - reinterpret_cast<uint8_t*>(&sequence->body));
+        sequence->body.unit = 0;
+        sequence->body.pad = 0;
+    }
+
     /// An output sequence arrives with its capacity in the atom size and no type, as in a host.
     void prepareMidiOut()
     {
@@ -841,6 +932,9 @@ class Instance
     std::vector<uint64_t> m_midiBuffer; ///< 8-byte aligned storage of the atom sequence
     std::vector<QueuedEvent> m_midiQueue;
     std::vector<uint64_t> m_midiOutBuffer;
+    std::vector<uint64_t> m_timeBuffer = std::vector<uint64_t>(64, 0);
+    std::optional<TransportPosition> m_position;
+    int64_t m_timeIndex{-1};
     std::vector<MidiMessage> m_midiOutMessages;
     std::vector<SysexMessage> m_sysexOutMessages;
     int64_t m_midiIndex{-1};

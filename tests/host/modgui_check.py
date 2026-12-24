@@ -59,10 +59,12 @@ def jacks_of(plugin_ttl):
         types = [match.split(", ") for match in re.findall(r"\ba ([^;\[\]]*Port) ;", plugin_ttl)]
         return sum(1 for found in types if kind in found and f"lv2:{direction}Port" in found)
     desc = {}
+    # a jack is drawn for MIDI ports only, not for the transport input
+    midi = re.findall(r"\[[^\[\]]*atom:supports midi:MidiEvent[^\[\]]*\]", plugin_ttl)
     for direction, port in (("in", "Input"), ("out", "Output")):
         desc[f"audio-ports-{direction}"] = [None] * count("lv2:AudioPort", port)
         desc[f"cv-ports-{direction}"] = [None] * count("lv2:CVPort", port)
-        desc[f"midi-{direction}"] = count("atom:AtomPort", port) > 0
+        desc[f"midi-{direction}"] = any(f"lv2:{port}Port" in block for block in midi)
     return desc
 
 

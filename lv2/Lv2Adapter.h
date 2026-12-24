@@ -17,6 +17,7 @@
 #include "lv2/core/lv2.h"
 #include "lv2/core/lv2_util.h"
 #include "lv2/midi/midi.h"
+#include "lv2/time/time.h"
 #include "lv2/urid/urid.h"
 #include "lv2/worker/worker.h"
 
@@ -79,6 +80,21 @@ struct PortsSilenceTail<Ports, std::void_t<decltype(Ports::c_silenceTail)>>
     static constexpr float value{Ports::c_silenceTail};
 };
 
+/// The transport input of a plugin: Ports::c_timeInput and c_timeIndex, none if the port table has no such member.
+template <typename Ports, typename = void>
+struct PortsTime
+{
+    static constexpr bool c_input{false};
+    static constexpr uint32_t c_index{0};
+};
+
+template <typename Ports>
+struct PortsTime<Ports, std::void_t<decltype(Ports::c_timeInput), decltype(Ports::c_timeIndex)>>
+{
+    static constexpr bool c_input{Ports::c_timeInput};
+    static constexpr uint32_t c_index{Ports::c_timeIndex};
+};
+
 /// The control voltage ports of a plugin: Ports::c_cvInputs and c_cvOutputs, 0 if the port table has none.
 template <typename Ports, typename = void>
 struct PortsCv
@@ -121,9 +137,11 @@ struct HasSilenceTail<Pedal, std::void_t<decltype(std::declval<const Pedal&>().s
  *   static constexpr bool c_midiOutput;        whether the plugin has a MIDI output
  *   static constexpr uint32_t c_midiOutIndex;  its port index (only used if c_midiOutput)
  *   static constexpr bool c_worker;            whether the plugin uses the host's worker thread
+ *   static constexpr bool c_timeInput;         whether the plugin has a transport input (may be left out)
+ *   static constexpr uint32_t c_timeIndex;     its port index (only used if c_timeInput)
  * Port indices are audio inputs, audio outputs, CV inputs, CV outputs (c_cvInputs, c_cvOutputs, 0 if absent), then
- * the control inputs, then the control outputs, each in table order, then the MIDI input, then the MIDI output
- * (checked at compile time).
+ * the control inputs, then the control outputs, each in table order, then the MIDI input, then the MIDI output, then
+ * the transport input (checked at compile time).
  *
  * A control voltage port is a buffer like an audio port. process() sees the CV inputs after the audio inputs in one
  * array and the CV outputs after the audio outputs, and its signature follows these totals. The silence gate looks
@@ -162,6 +180,12 @@ struct HasSilenceTail<Pedal, std::void_t<decltype(std::declval<const Pedal&>().s
  * ask the host to change that control (the optional feature of lv2/ControlInputPortChangeRequest.h). The host writes
  * the port, so the setter is then called with the value the pedal asked for: it must accept that without acting twice.
  *
+ * A plugin with a transport input (an atom sequence port that supports time:Position) needs
+ * transport(const TransportPosition&). Every position event of the block is passed on in order, after the controls and
+ * before any audio of the block, whatever its frame (mod-host writes it at frame 0). A host sends an event when the
+ * transport changes, mod-host in every block while the transport rolls, so a pedal keeps what it was told last.
+ * Numbers of any of the four atom number types are read; other properties and other objects are ignored.
+ *
  * A plugin with c_worker (the host feature work:schedule is required, instantiate() fails without it) needs
  * setWorkScheduler(WorkScheduler&), called once after construction, work(const void* data, uint32_t size,
  * WorkResponder&) and workResponse(const void* data, uint32_t size). work() runs on the host's worker thread at
@@ -193,7 +217,7 @@ struct HasSilenceTail<Pedal, std::void_t<decltype(std::declval<const Pedal&>().s
  * clears the DSP state and snaps smoothed parameters to the host's values instead of gliding from the constructor
  * defaults. After process() every connected control output receives its getter's value (block rate, which is
  * what hosts read anyway). No extension data; the only required feature is urid:map, and only for a
- * plugin with a MIDI input (instantiate() fails without it).
+ * plugin with a MIDI or transport port (instantiate() fails without it).
  */
 template <typename Ports>
 class Lv2Adapter
@@ -215,6 +239,8 @@ class Lv2Adapter
     static constexpr bool c_midiOutput{Ports::c_midiOutput};
     static constexpr uint32_t c_midiOutIndex{Ports::c_midiOutIndex};
     static constexpr bool c_worker{Ports::c_worker};
+    static constexpr bool c_timeInput{detail::PortsTime<Ports>::c_input};
+    static constexpr uint32_t c_timeIndex{detail::PortsTime<Ports>::c_index};
     static constexpr bool c_silenceGated{
         c_audioInputs > 0 && c_audioOutputs > 0 &&
         (detail::PortsSilenceTail<Ports>::value > 0.0f || detail::HasSilenceTail<Pedal>::value)};
@@ -250,8 +276,47 @@ class Lv2Adapter
                   "the MIDI input follows the control outputs");
     static_assert(!c_midiOutput || c_midiOutIndex == c_firstOutput + c_outputCount + (c_midiInput ? 1u : 0u),
                   "the MIDI output follows the MIDI input");
+    static_assert(!c_timeInput ||
+                      c_timeIndex == c_firstOutput + c_outputCount + (c_midiInput ? 1u : 0u) + (c_midiOutput ? 1u : 0u),
+                  "the transport input is the last port");
     static_assert(c_outputs > 0 || c_midiOutput, "a pedal has audio, CV or MIDI outputs");
     static_assert(!c_silenceGated || c_cvOutputs == 0, "the silence gate cannot stop a CV output");
+
+    /// The URIDs a transport input is read with.
+    struct TimeUrids
+    {
+        LV2_URID object{0};
+        LV2_URID blank{0};
+        LV2_URID floating{0};
+        LV2_URID doubled{0};
+        LV2_URID integer{0};
+        LV2_URID longer{0};
+        LV2_URID position{0};
+        LV2_URID speed{0};
+        LV2_URID frame{0};
+        LV2_URID bar{0};
+        LV2_URID barBeat{0};
+        LV2_URID beatsPerBar{0};
+        LV2_URID beatsPerMinute{0};
+
+        void map(const LV2_URID_Map& host) noexcept
+        {
+            const auto id = [&host](const char* uri) { return host.map(host.handle, uri); };
+            object = id(LV2_ATOM__Object);
+            blank = id(LV2_ATOM__Blank);
+            floating = id(LV2_ATOM__Float);
+            doubled = id(LV2_ATOM__Double);
+            integer = id(LV2_ATOM__Int);
+            longer = id(LV2_ATOM__Long);
+            position = id(LV2_TIME__Position);
+            speed = id(LV2_TIME__speed);
+            frame = id(LV2_TIME__frame);
+            bar = id(LV2_TIME__bar);
+            barBeat = id(LV2_TIME__barBeat);
+            beatsPerBar = id(LV2_TIME__beatsPerBar);
+            beatsPerMinute = id(LV2_TIME__beatsPerMinute);
+        }
+    };
 
     /// What instantiate() takes from the host's features.
     struct HostFeatures
@@ -261,11 +326,13 @@ class Lv2Adapter
         const LV2_Worker_Schedule* schedule{nullptr};
         const char* bundlePath{""};
         const LV2_ControlInputPort_Change_Request* controlRequest{nullptr};
+        TimeUrids time;
     };
 
     explicit Lv2Adapter(const double sampleRate, const HostFeatures& features)
         : m_midiEventUrid(features.midiEvent)
         , m_sequenceUrid(features.sequence)
+        , m_time(features.time)
     {
         if constexpr (detail::WantsBundlePath<Pedal>::value)
         {
@@ -300,7 +367,7 @@ class Lv2Adapter
     {
         HostFeatures host;
         host.bundlePath = bundlePath != nullptr ? bundlePath : "";
-        if constexpr (c_midiInput || c_midiOutput)
+        if constexpr (c_midiInput || c_midiOutput || c_timeInput)
         {
             const auto* map = static_cast<const LV2_URID_Map*>(lv2_features_data(features, LV2_URID__map));
             if (map == nullptr || map->map == nullptr)
@@ -309,6 +376,10 @@ class Lv2Adapter
             }
             host.midiEvent = map->map(map->handle, LV2_MIDI__MidiEvent);
             host.sequence = map->map(map->handle, LV2_ATOM__Sequence);
+            if constexpr (c_timeInput)
+            {
+                host.time.map(*map);
+            }
         }
         if constexpr (c_worker)
         {
@@ -349,6 +420,10 @@ class Lv2Adapter
         else if (c_midiOutput && port == c_midiOutIndex)
         {
             self.m_midiOutPort = static_cast<LV2_Atom_Sequence*>(data);
+        }
+        else if (c_timeInput && port == c_timeIndex)
+        {
+            self.m_timeIn = static_cast<const LV2_Atom_Sequence*>(data);
         }
     }
 
@@ -407,6 +482,10 @@ class Lv2Adapter
         }
         const ScopedFlushDenormals flushDenormals;
         self.applyControls();
+        if constexpr (c_timeInput)
+        {
+            self.readTransport();
+        }
         if constexpr (c_silenceGated)
         {
             if constexpr (detail::HasSilenceTail<Pedal>::value)
@@ -469,6 +548,105 @@ class Lv2Adapter
     static LV2_Worker_Status endRun(LV2_Handle /*instance*/) noexcept
     {
         return LV2_WORKER_SUCCESS;
+    }
+
+    /// The value of a number atom of any width; empty for anything else.
+    [[nodiscard]] std::optional<double> numberOf(const LV2_Atom& atom) const noexcept
+    {
+        const void* body = LV2_ATOM_BODY_CONST(&atom);
+        const auto read = [body](auto value)
+        {
+            std::memcpy(&value, body, sizeof(value));
+            return static_cast<double>(value);
+        };
+        if (atom.type == m_time.floating && atom.size >= sizeof(float))
+        {
+            return read(float{});
+        }
+        if (atom.type == m_time.doubled && atom.size >= sizeof(double))
+        {
+            return read(double{});
+        }
+        if (atom.type == m_time.integer && atom.size >= sizeof(int32_t))
+        {
+            return read(int32_t{});
+        }
+        if (atom.type == m_time.longer && atom.size >= sizeof(int64_t))
+        {
+            return read(int64_t{});
+        }
+        return std::nullopt;
+    }
+
+    /// One property of a position object into position.
+    void readProperty(const LV2_Atom_Property_Body& property, TransportPosition& position) const noexcept
+    {
+        const std::optional<double> value = numberOf(property.value);
+        if (!value || !isFinite(*value))
+        {
+            return;
+        }
+        if (property.key == m_time.speed)
+        {
+            position.speed = static_cast<float>(*value);
+        }
+        else if (property.key == m_time.frame)
+        {
+            position.frame = static_cast<int64_t>(*value);
+        }
+        else if (property.key == m_time.bar)
+        {
+            position.bar = static_cast<int64_t>(*value);
+        }
+        else if (property.key == m_time.barBeat)
+        {
+            position.barBeat = *value;
+        }
+        else if (property.key == m_time.beatsPerBar)
+        {
+            position.beatsPerBar = static_cast<float>(*value);
+        }
+        else if (property.key == m_time.beatsPerMinute)
+        {
+            position.beatsPerMinute = static_cast<float>(*value);
+        }
+    }
+
+    /// Every position object of the transport input to the pedal.
+    void readTransport() noexcept
+    {
+        static_assert(c_timeInput);
+        if (m_timeIn == nullptr)
+        {
+            return;
+        }
+        LV2_ATOM_SEQUENCE_FOREACH(m_timeIn, event)
+        {
+            if (event->body.type != m_time.object && event->body.type != m_time.blank)
+            {
+                continue;
+            }
+            const auto* object = reinterpret_cast<const LV2_Atom_Object*>(&event->body);
+            if (object->body.otype != m_time.position)
+            {
+                continue;
+            }
+            TransportPosition position;
+            LV2_ATOM_OBJECT_FOREACH(object, property)
+            {
+                readProperty(*property, position);
+            }
+            m_pedal.transport(position);
+        }
+    }
+
+    /// Finite and small enough for any of the integer fields; tested on the bit pattern, so it holds under -ffast-math.
+    [[nodiscard]] static bool isFinite(const double value) noexcept
+    {
+        uint64_t bits;
+        std::memcpy(&bits, &value, sizeof(bits));
+        constexpr uint64_t c_limit{0x4340000000000000ull}; // 2^53
+        return (bits & 0x7fffffffffffffffull) <= c_limit;
     }
 
     /// Runs the pedal over the frames [offset, offset + count) of the block, or passes the input on while the
@@ -686,12 +864,14 @@ class Lv2Adapter
     std::array<float*, c_outputCount> m_reports{};
     const LV2_Atom_Sequence* m_midiIn{nullptr};
     LV2_Atom_Sequence* m_midiOutPort{nullptr};
+    const LV2_Atom_Sequence* m_timeIn{nullptr};
     MidiOutput m_midiOut;
     SilenceGate m_gate;
     WorkScheduler m_scheduler;
     ControlRequest m_controlRequest;
     LV2_URID m_midiEventUrid{0};
     LV2_URID m_sequenceUrid{0};
+    TimeUrids m_time;
 };
 
 }

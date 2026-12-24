@@ -23,6 +23,7 @@ reference of every field; `plugins/shipahoy/shipahoy.json` is a complete example
 | `midi-out` | no | `true` adds a MIDI output, see below. Default `false`. |
 | `worker` | no | `true` makes the host's worker thread available to the pedal, see below. Default `false`. |
 | `presets` | no | List of presets, see below. |
+| `time-position` | no | `true`: an atom input for the host's transport position, see below. |
 | `switch` | no | Symbol of a toggled control that gets a labelled Start/Stop button on the face, see below. |
 | `CPP` | yes | `{"CLASS_NAME": "jp::ShipAhoyPedal", "INCLUDE": "plugins/shipahoy/ShipAhoyPedal.h"}`: the pedal class and its header, relative to the repository root. |
 | `color` | yes | Plugin colour (the accent: acrylic rim, value arc, footswitch ring, brand lines; the casing is milky for every plugin): a name from `COLORS` in `jpgen.py` (e.g. `Filter`, `Delay`, `Reverb`) or `#rrggbb`. The named colours keep the hues of the old table at HLS saturation 1, lightness 0.4 (`Wah` is grey). |
@@ -87,6 +88,13 @@ the control is 0 and a lit ring, a stop square and "STOP" while it is 1; the scr
 There is one switch per face at most, and only on the 280 px face (five or six knobs), where both fit. mod-ui switches
 the port through its `switch` widget (class `on` or `off` on the element, `generator/templates/modgui/switch.css`).
 
+## Transport position
+
+`"time-position": true` gives the plugin an atom input `timeIn` for the host's `time:Position` (LV2 time extension):
+position in bars and beats, tempo and whether the transport rolls. It is the last port, after the MIDI output, and no
+jack. The pedal needs `transport(const TransportPosition&)` (`lv2/PedalServices.h`); the plugin requires `urid:map`.
+For a single value such as the tempo, a control with `designation` is enough (see "Controls").
+
 ## MIDI input
 
 `"midi-in": true` adds one input port after the control outputs: an LV2 atom sequence port that
@@ -149,7 +157,7 @@ presets go into one `presets.ttl`, listed in `manifest.ttl`.
 | `modgui/face.png`, `screenshot.png`, `thumbnail.png`, `knobs/boxy/white.png`, `pedals/onoff_white.png`, with `switch` also `pedals/switch_white.png` | same | with `JP_GRAPHICS`, by `generator/graphics.py` |
 
 Port indices: audio inputs first, then audio outputs, then the control inputs, then the control
-outputs, each in JSON order, then the MIDI input, then the MIDI output.
+outputs, each in JSON order, then the MIDI input, then the MIDI output, then the transport input.
 Files are rewritten only when their content changes; CMake re-runs the generator when the
 JSON, `jpgen.py` or a template changes, and `graphics.py` also when a shared image changes.
 

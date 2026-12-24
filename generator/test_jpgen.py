@@ -676,6 +676,51 @@ def with_switch():
     return desc
 
 
+class TimePositionTest(unittest.TestCase):
+    """time-position: an atom input for the host's transport, after all other ports."""
+
+    def with_time(self, **keys):
+        desc = shipahoy()
+        desc.update(keys)
+        desc["time-position"] = True
+        return jpgen.validate(desc)
+
+    def test_the_port_is_the_last_one(self):
+        desc = self.with_time(**{"midi-in": True, "midi-out": True})
+        files = jpgen.generate(desc, "x.json")
+        ttl = files["bundle/shipahoy.ttl"]
+        index = (len(desc["audio-ports-in"]) + len(desc["audio-ports-out"]) + len(desc["ports-control"])
+                 + len(desc.get("ports-control-out", [])) + 2)
+        self.assertIn(f'a atom:AtomPort, lv2:InputPort ;\n        lv2:index {index} ;\n'
+                      '        lv2:symbol "timeIn" ;\n        lv2:name "Transport" ;\n'
+                      '        atom:bufferType atom:Sequence ;\n        atom:supports time:Position ;', ttl)
+        self.assertIn("lv2:requiredFeature urid:map", ttl)
+        header = files["header/ports.h"]
+        self.assertIn("c_timeInput{true}", header)
+        self.assertIn(f"c_timeIndex{{{index}}}", header)
+
+    def test_alone_it_needs_urid_map(self):
+        ttl = jpgen.generate(self.with_time(), "x.json")["bundle/shipahoy.ttl"]
+        self.assertIn("lv2:requiredFeature urid:map", ttl)
+
+    def test_without_it_there_is_no_port(self):
+        files = jpgen.generate(shipahoy(), "x.json")
+        self.assertNotIn("time:Position", files["bundle/shipahoy.ttl"])
+        self.assertIn("c_timeInput{false}", files["header/ports.h"])
+
+    def test_it_is_a_boolean_and_reserves_the_symbol(self):
+        desc = shipahoy()
+        desc["time-position"] = 1
+        with self.assertRaises(jpgen.ValidationError):
+            jpgen.validate(desc)
+        desc = shipahoy()
+        desc["time-position"] = True
+        desc["ports-control"][0]["symbol"] = "timeIn"
+        desc.pop("presets", None)
+        with self.assertRaises(jpgen.ValidationError):
+            jpgen.validate(desc)
+
+
 class SwitchTest(unittest.TestCase):
     """switch: a labelled button for a toggled control beside the bypass footswitch."""
 

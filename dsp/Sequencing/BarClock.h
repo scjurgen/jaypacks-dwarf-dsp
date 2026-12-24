@@ -33,6 +33,10 @@ struct BarClick
  * position, one that lies no more than 0.001 clicks behind included. release() goes back to free running from the
  * current position, with the bar lines kept.
  *
+ * A join can land just before a click that has already sounded (mod-host computes its position anew when the tempo
+ * changes and loses the fraction of the beat): the first click after a join is left out if the last one sounded less
+ * than half a click ago.
+ *
  * Real-time safe: no allocation, constant time per call.
  */
 class BarClock
@@ -87,6 +91,8 @@ class BarClock
         m_samples = 0;
         m_nextClick = 0;
         m_barStart = 0;
+        m_joined = false;
+        m_sinceClick = c_longAgo;
         updateIncrement();
     }
 
@@ -100,6 +106,7 @@ class BarClock
         if (!correction)
         {
             m_nextClick = static_cast<int64_t>(std::ceil(host - c_lateClicks));
+            m_joined = true;
         }
         m_following = true;
     }
@@ -120,11 +127,19 @@ class BarClock
     {
         const double now = position();
         ++m_samples;
+        ++m_sinceClick;
         if (now < static_cast<double>(m_nextClick) - c_roundingClicks)
         {
             return false;
         }
         const int64_t number = m_nextClick++;
+        const bool repeated = m_joined && static_cast<double>(m_sinceClick) * m_increment < 0.5;
+        m_joined = false;
+        if (repeated)
+        {
+            return false;
+        }
+        m_sinceClick = 0;
         if (!m_following && number - m_barStart >= static_cast<int64_t>(clicksPerBar(meterAt(m_meter))))
         {
             adopt(number);
@@ -143,6 +158,7 @@ class BarClock
   private:
     // a position that should be a whole number of clicks may come out a little below it
     static constexpr double c_roundingClicks{1e-7};
+    static constexpr uint64_t c_longAgo{uint64_t{1} << 62};
 
     [[nodiscard]] static int64_t modulo(const int64_t value, const int64_t length) noexcept
     {
@@ -209,6 +225,8 @@ class BarClock
     size_t m_meter{2};
     size_t m_pending{2};
     bool m_following{false};
+    bool m_joined{false};
+    uint64_t m_sinceClick{c_longAgo};
 };
 
 }

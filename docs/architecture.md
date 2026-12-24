@@ -26,7 +26,7 @@ Three layers, each testable on its own:
    It knows nothing about LV2: `setSampleRate()`, `reset()`, one setter per control input
    (`set<Symbol>(float)`, port units), one const getter per control output
    (`get<Symbol>()`) and `process()`, for a plugin with a MIDI input also `midi()`, with a MIDI output
-   `setMidiOutput()`, with the host's worker thread `setWorkScheduler()`, `work()` and `workResponse()`
+   `setMidiOutput()`, with a transport input `transport()`, with the host's worker thread `setWorkScheduler()`, `work()` and `workResponse()`
    (`lv2/PedalServices.h`, below). Smoothing of
    parameters happens here, per sample.
 3. **LV2 adapter** (`lv2/Lv2Adapter.h`): one hand-written template for every plugin,
@@ -39,7 +39,7 @@ Three layers, each testable on its own:
 
 | Output | Content |
 |---|---|
-| `<build>/gen/<name>/ports.h` | `jp::generated::PluginPorts`: URI, version, audio port counts, `c_controlInputs` (index, symbol, range, default, setter, trigger), `c_controlOutputs` (index, symbol, getter), `c_midiInput` and `c_midiIndex`, `c_midiOutput` and `c_midiOutIndex`, `c_worker` |
+| `<build>/gen/<name>/ports.h` | `jp::generated::PluginPorts`: URI, version, audio port counts, `c_controlInputs` (index, symbol, range, default, setter, trigger), `c_controlOutputs` (index, symbol, getter), `c_midiInput` and `c_midiIndex`, `c_midiOutput` and `c_midiOutIndex`, `c_worker`, `c_timeInput` and `c_timeIndex` |
 | `<build>/lv2/jaypacks-<name>.lv2/manifest.ttl` | Plugin URI, binary, presets, `rdfs:seeAlso` of the other files |
 | `.../<name>.ttl` | Plugin description and ports |
 | `.../presets.ttl` | Presets, if the JSON has any |
@@ -81,7 +81,8 @@ The build adds the number of commits that touched the plugin's sources (`plugins
 the TTL has the JSON's `micro`.
 
 Port indices: audio inputs, audio outputs, CV inputs, CV outputs, control inputs, control outputs, each in JSON
-order, then the MIDI input and the MIDI output if the plugin has them. The adapter checks this order at compile time.
+order, then the MIDI input, the MIDI output and the transport input if the plugin has them. The adapter checks this
+order at compile time.
 
 A control voltage port is a buffer like an audio port: `process()` sees the CV inputs after the audio inputs in one
 array and the CV outputs after the audio outputs, and its signature follows these totals (a plugin with two CV outputs
@@ -120,6 +121,11 @@ ports only, and a plugin with CV outputs cannot be gated.
   the last one written is raised to it and a frame past the block lowered to the last sample (the sequence is always
   in order and inside the block); a message that does not fit, has another size or has no connected port is dropped
   and counted (`dropped()`), never blocking.
+- A plugin with a transport input (`"time-position": true`) needs `transport(const TransportPosition&)`
+  (`lv2/PedalServices.h`: speed, frame, bar, beat in the bar, beats per bar, tempo; a value the event lacks is empty).
+  Every `time:Position` object of the block is passed on after the controls and before any audio. mod-host sends one
+  in every block while the transport rolls and otherwise only on a change (`docs/device.md`), so a pedal keeps what it
+  was told last.
 - A plugin that uses the host's worker thread (`"worker": true`) gets a `WorkScheduler&` once through
   `setWorkScheduler()` and schedules jobs from `process()` and `midi()` (`schedule(data, size)`, false if the host
   refused). The host calls `work(data, size, WorkResponder&)` on its worker thread, concurrently with `run()` (the
@@ -135,7 +141,7 @@ ports only, and a plugin with CV outputs cannot be gated.
   trigger may sound without any input (the spring kick of Jays Twin). `midi()`, `sysex()`, the control setters and the control outputs run while the
   gate is closed. Details and measurements: `documentation/SilenceGate/`.
 - No allocation, locks, I/O or exceptions in `run()` (and `workResponse()`). The required features are `urid:map`
-  for a plugin with a MIDI input or output and `work:schedule` for a plugin with a worker (`instantiate()` fails
+  for a plugin with a MIDI or transport port and `work:schedule` for a plugin with a worker (`instantiate()` fails
   without them); the only extension data is `work:interface` for a worker plugin.
 
 ## Builds
@@ -167,7 +173,7 @@ in `docs/device.md`; the test plugins and the measurement protocol in
 | `plugins/<name>/` | JSON and pedal class per plugin (`shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysgate`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`; test plugins `probe`, `siggen`, `meter`, `lab`) |
 | `lv2/` | Adapter, port table types, entry point, denormal guard |
 | `generator/` | `jpgen.py`, `graphics.py`, `style.py`, templates, assets (jack images, Inter font), their tests |
-| `third_party/lv2/` | LV2 core, urid, atom, midi and worker headers (ISC) |
+| `third_party/lv2/` | LV2 core, urid, atom, midi, time and worker headers (ISC) |
 | `third_party/lua/` | Lua 5.4.8 as released (MIT), built as `jp_lua` |
 | `third_party/pffft/` | PFFFT, float transforms, unmodified (BSD-like) |
 | `scripting/` | Scripting core shared by plugins (`docs/scripting.md`) |

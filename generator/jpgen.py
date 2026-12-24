@@ -208,9 +208,10 @@ KNOB_CLASSES = ["mod-no-knobs", "mod-one-knob", "mod-two-knobs", "mod-three-knob
 TOP_KEYS = {"name", "displayname", "status", "plugintype", "color", "major", "minor", "micro",
             "shortdescription", "description", "audio-ports-in", "audio-ports-out", "ports-control",
             "ports-control-out", "presets", "CPP", "midi-in", "midi-out", "worker", "silence-tail", "cv-ports-in",
-            "cv-ports-out", "meter", "switch"}
+            "cv-ports-out", "meter", "switch", "time-position"}
 TOP_REQUIRED = TOP_KEYS - {"presets", "status", "ports-control-out", "midi-in", "midi-out", "worker",
-                           "silence-tail", "cv-ports-in", "cv-ports-out", "meter", "switch"}
+                           "silence-tail", "cv-ports-in", "cv-ports-out", "meter", "switch",
+                           "time-position"}
 MAX_SILENCE_TAIL = 10.0  # seconds
 # the MIDI input port (an atom sequence that supports midi:MidiEvent) comes after the control outputs, the MIDI
 # output port after it
@@ -218,6 +219,9 @@ MIDI_SYMBOL = "midiIn"
 MIDI_NAME = "MIDI In"
 MIDI_OUT_SYMBOL = "midiOut"
 MIDI_OUT_NAME = "MIDI Out"
+# the transport input (an atom sequence that supports time:Position) is the last port; it is no jack
+TIME_SYMBOL = "timeIn"
+TIME_NAME = "Transport"
 AUDIO_KEYS = {"name", "symbol"}
 # control voltage ports carry the range of their signal in volts
 CV_KEYS = {"name", "symbol", "minimum", "maximum"}
@@ -336,6 +340,11 @@ def validate(desc):
                 raise ValidationError(f"{key}: true or false")
             if desc[key]:
                 symbols.add(symbol)
+    if "time-position" in desc:
+        if desc["time-position"] is not True and desc["time-position"] is not False:
+            raise ValidationError("time-position: true or false")
+        if desc["time-position"]:
+            symbols.add(TIME_SYMBOL)
     if "worker" in desc and desc["worker"] is not True and desc["worker"] is not False:
         raise ValidationError("worker: true or false")
     if "silence-tail" in desc:
@@ -677,6 +686,12 @@ def modgui_files(desc, json_path):
     return files
 
 
+def time_port_ttl(index):
+    return (f'[\n        a atom:AtomPort, lv2:InputPort ;\n        lv2:index {index} ;\n'
+            f'        lv2:symbol "{TIME_SYMBOL}" ;\n        lv2:name "{TIME_NAME}" ;\n'
+            f'        atom:bufferType atom:Sequence ;\n        atom:supports time:Position ;\n    ]')
+
+
 def generate(desc, json_path, modgui=False, build_count=0):
     """Return {relative output name: text} for the bundle and the header; with modgui also
     the modgui text files (the images come from graphics.py)."""
@@ -721,8 +736,13 @@ def generate(desc, json_path, modgui=False, build_count=0):
     if midi_out:
         ports.append(midi_port_ttl(index, output=True))
         index += 1
+    time_input = bool(desc.get("time-position", False))
+    time_index = index
+    if time_input:
+        ports.append(time_port_ttl(index))
+        index += 1
     worker = bool(desc.get("worker", False))
-    features = (["urid:map"] if midi_in or midi_out else []) + (["work:schedule"] if worker else [])
+    features = (["urid:map"] if midi_in or midi_out or time_input else []) + (["work:schedule"] if worker else [])
 
     comment = "\n".join(desc["description"])
     files = {}
@@ -770,6 +790,7 @@ def generate(desc, json_path, modgui=False, build_count=0):
         output_count=len(outputs), outputs="\n".join(output_entries),
         midi_input="true" if midi_in else "false", midi_index=midi_index if midi_in else 0,
         midi_output="true" if midi_out else "false", midi_out_index=midi_out_index if midi_out else 0,
+        time_input="true" if time_input else "false", time_index=time_index if time_input else 0,
         worker="true" if worker else "false", silence_tail=f"{float(desc.get('silence-tail', 0))!r}f")
     if modgui:
         files.update(modgui_files(desc, json_path))

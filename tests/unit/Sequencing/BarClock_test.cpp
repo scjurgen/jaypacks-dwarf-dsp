@@ -238,6 +238,54 @@ TEST(BarClock, ARelocationJoinsAgain)
     EXPECT_EQ(places(hits), "1S ");
 }
 
+TEST(BarClock, AJumpOfTheHostDoesNotRepeatAClickJustHeard)
+{
+    // {where the host says it is after clicks 0 to 3, beats run since click 3, the clicks that follow}
+    struct Jump
+    {
+        double to;
+        double since;
+        const char* places;
+        std::vector<size_t> after;
+    };
+    // mod-host after a tempo change: back to the start of the current beat
+    for (const Jump& jump : {Jump{3.0, 0.2, "1S ", {24000}},      // click 4 was just heard: on to the next bar
+                             Jump{3.0, 0.8, "4 1S ", {0, 24000}}, // long enough ago: the beat grid moved
+                             Jump{5.0, 0.2, "3M ", {24000}},      // forward, too close to the last click
+                             Jump{5.0, 0.8, "2 3M ", {0, 24000}}})
+    {
+        BarClock clock = freeClock("4/4", 120.0);
+        std::vector<Hit> hits;
+        size_t frame = 0;
+        clock.sync(0.0);
+        run(clock, frame, static_cast<size_t>((3.0 + jump.since) * 24000), hits);
+        ASSERT_EQ(places(hits), "1S 2 3M 4 ");
+        hits.clear();
+        const size_t jumped = frame;
+        clock.sync(jump.to);
+        run(clock, frame, 36000, hits);
+        EXPECT_EQ(places(hits), jump.places) << jump.to << " after " << jump.since;
+        ASSERT_EQ(hits.size(), jump.after.size());
+        for (size_t i = 0; i < hits.size(); ++i)
+        {
+            EXPECT_EQ(hits[i].frame - jumped, jump.after[i]) << jump.to << " after " << jump.since;
+        }
+    }
+}
+
+TEST(BarClock, AfterStartTheFirstClickAlwaysSounds)
+{
+    BarClock clock = freeClock("4/4", 120.0);
+    std::vector<Hit> hits;
+    size_t frame = 0;
+    clock.sync(0.0);
+    run(clock, frame, 100, hits);
+    clock.start();
+    clock.sync(0.0);
+    run(clock, frame, 100, hits);
+    EXPECT_EQ(places(hits), "1S 1S ");
+}
+
 TEST(BarClock, EighthMetersLieOverTheHostsBeatsAsTriplets)
 {
     BarClock clock = freeClock("12/8", 120.0);

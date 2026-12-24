@@ -31,6 +31,8 @@ ${outputs}
     static constexpr bool c_midiOutput{${midi_output}};
     static constexpr uint32_t c_midiOutIndex{${midi_out_index}};
     static constexpr bool c_worker{${worker}};
+    static constexpr bool c_timeInput{${time_input}};
+    static constexpr uint32_t c_timeIndex{${time_index}};
     static constexpr float c_silenceTail{${silence_tail}};
 };
 

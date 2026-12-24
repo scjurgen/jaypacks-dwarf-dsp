@@ -25,6 +25,7 @@
 #include "lv2/atom/atom.h"
 #include "lv2/core/lv2.h"
 #include "lv2/midi/midi.h"
+#include "lv2/time/time.h"
 #include "lv2/urid/urid.h"
 #include "lv2/worker/worker.h"
 #include "ports.h"
@@ -167,10 +168,61 @@ void operator delete[](void* pointer, size_t, std::align_val_t) noexcept
 }
 
 // A plugin with a MIDI input gets urid:map and a sequence of two events per block (a note on
-// and a note off), so the allocation check covers the MIDI path of run() as well.
+// and a note off), so the allocation check covers the MIDI path of run() as well; a plugin with a
+// transport input gets a rolling position in every block.
 LV2_URID mapUri(LV2_URID_Map_Handle /*handle*/, const char* uri)
 {
-    return std::strcmp(uri, LV2_MIDI__MidiEvent) == 0 ? 1u : 2u;
+    // the URIs are string literals, so their addresses can be kept without allocating
+    static std::array<const char*, 64> uris{LV2_MIDI__MidiEvent};
+    for (size_t i = 0; i < uris.size(); ++i)
+    {
+        if (uris[i] == nullptr)
+        {
+            uris[i] = uri;
+        }
+        if (std::strcmp(uris[i], uri) == 0)
+        {
+            return static_cast<LV2_URID>(i + 1);
+        }
+    }
+    return 0;
+}
+
+struct TimeEvent
+{
+    LV2_Atom_Sequence sequence;
+    LV2_Atom_Event header;
+    LV2_Atom_Object_Body object;
+    struct Property
+    {
+        LV2_Atom_Property_Body header;
+        float value;
+        float padding;
+    } speed, bar, barBeat, beatsPerBar, beatsPerMinute;
+};
+
+void property(TimeEvent::Property& entry, const char* key, const float value)
+{
+    entry.header.key = mapUri(nullptr, key);
+    entry.header.value.size = sizeof(float);
+    entry.header.value.type = mapUri(nullptr, LV2_ATOM__Float);
+    entry.value = value;
+}
+
+/// A 4/4 transport at 120 bpm, block by block.
+void roll(TimeEvent& time, const size_t block, const size_t frames, const double sampleRate)
+{
+    const double beats = static_cast<double>(block * frames) * 120.0 / (60.0 * sampleRate);
+    time.sequence.atom.type = mapUri(nullptr, LV2_ATOM__Sequence);
+    time.sequence.atom.size = static_cast<uint32_t>(sizeof(TimeEvent) - sizeof(LV2_Atom));
+    time.header.body.type = mapUri(nullptr, LV2_ATOM__Object);
+    time.header.body.size = static_cast<uint32_t>(sizeof(TimeEvent) - offsetof(TimeEvent, object));
+    time.object.otype = mapUri(nullptr, LV2_TIME__Position);
+    property(time.speed, LV2_TIME__speed, 1.0f);
+    property(time.bar, LV2_TIME__bar, static_cast<float>(static_cast<size_t>(beats / 4.0)));
+    property(time.barBeat, LV2_TIME__barBeat, static_cast<float>(std::fmod(beats, 4.0)));
+    property(time.beatsPerBar, LV2_TIME__beatsPerBar, 4.0f);
+    property(time.beatsPerMinute, LV2_TIME__beatsPerMinute, 120.0f);
 }
 
 // The host's worker: jobs are kept in fixed storage (no allocation in run()), worked after the run() that
@@ -244,16 +296,19 @@ int main(const int argc, const char* const* argv)
     constexpr uint32_t firstCv = Ports::c_audioInputs + Ports::c_audioOutputs;
     constexpr uint32_t audio = firstCv + Ports::c_cvInputs + Ports::c_cvOutputs;
     constexpr uint32_t controlPorts = audio + Ports::c_controlInputs.size() + Ports::c_controlOutputs.size();
-    constexpr uint32_t portCount = controlPorts + (Ports::c_midiInput ? 1u : 0u) + (Ports::c_midiOutput ? 1u : 0u);
+    constexpr uint32_t portCount = controlPorts + (Ports::c_midiInput ? 1u : 0u) + (Ports::c_midiOutput ? 1u : 0u) +
+                                   (Ports::c_timeInput ? 1u : 0u);
     MidiOut midiOut{};
     MidiEvents midi{};
-    midi.sequence.atom.type = 3u;
+    TimeEvent time{};
+    size_t blockNumber = 0;
+    midi.sequence.atom.type = mapUri(nullptr, LV2_ATOM__Sequence);
     midi.sequence.atom.size = sizeof(LV2_Atom_Sequence_Body) + sizeof(midi.events);
     for (size_t i = 0; i < 2; ++i)
     {
         auto& event = midi.events[i];
         event.header.time.frames = i == 0 ? 10 : 60;
-        event.header.body.type = 1u;
+        event.header.body.type = mapUri(nullptr, LV2_MIDI__MidiEvent);
         event.header.body.size = 3;
         event.message[0] = i == 0 ? 0x90 : 0x80;
         event.message[1] = 60;
@@ -284,6 +339,11 @@ int main(const int argc, const char* const* argv)
         if (Ports::c_midiOutput && i == Ports::c_midiOutIndex)
         {
             descriptor->connect_port(handle, i, &midiOut);
+            continue;
+        }
+        if (Ports::c_timeInput && i == Ports::c_timeIndex)
+        {
+            descriptor->connect_port(handle, i, &time);
             continue;
         }
         descriptor->connect_port(handle, i, i < audio ? buffers[i].data() : &controls[i]);
@@ -324,6 +384,7 @@ int main(const int argc, const char* const* argv)
                 worker->work_response(handle, g_work.answerSizes[k], g_work.answers[k]);
             }
             g_work.answerCount = 0;
+            roll(time, blockNumber++, c_block, c_sampleRate);
             descriptor->run(handle, static_cast<uint32_t>(c_block));
             // the host's worker thread: allocation is allowed here and counted apart
             g_counter.inWorker = true;

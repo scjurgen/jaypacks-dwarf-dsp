@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <optional>
 
 #include "lv2/ControlInputPortChangeRequest.h"
 #include "lv2/atom/atom.h"
@@ -10,6 +11,22 @@
 
 namespace jp
 {
+
+/**
+ * @brief What a time:Position event of the host says about its transport (LV2 time extension).
+ *
+ * A value the event does not carry is empty. speed is 0 while the transport is stopped, bar counts from 0, barBeat is
+ * the position within the bar in beats, frame the transport's position in samples.
+ */
+struct TransportPosition
+{
+    std::optional<float> speed;
+    std::optional<int64_t> frame;
+    std::optional<int64_t> bar;
+    std::optional<double> barBeat;
+    std::optional<float> beatsPerBar;
+    std::optional<float> beatsPerMinute;
+};
 
 /**
  * @brief The MIDI output port of a plugin, as the pedal sees it: a sink for messages of 1 to 3 bytes and for

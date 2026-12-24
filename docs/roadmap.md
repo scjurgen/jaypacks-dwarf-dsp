@@ -560,8 +560,8 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 
 | Step | Content | Status |
 |---|---|---|
-| 1 | Probe what mod-host sends on a `time:Position` input | open (needs the Dwarf) |
-| 2 | Transport position in the generator and the adapter | open |
+| 1 | Probe what mod-host sends on a `time:Position` input | open (needs the Dwarf); when it sends was measured before (`docs/device.md`), bar and beat values and a tempo change were not |
+| 2 | Transport position in the generator and the adapter | done |
 | 3 | Labelled Start/Stop switch on the face, beside the bypass (blueprint key `switch`) | done; web UI check open |
 | 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
 | 5 | DSP: bar clock, WAV reader, round robin voices | done |
