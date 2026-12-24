@@ -52,7 +52,11 @@ def probe_memory(name, build_dir=BUILD_TESTS):
     when run() allocates or cleanup() leaks: the probe's --check."""
     target = f"jaypacks-{name}-memprobe"
     subprocess.run(["cmake", "--build", str(build_dir), "--target", target], check=True, capture_output=True)
-    result = subprocess.run([str(build_dir / "memprobe" / target), "--check"], capture_output=True, text=True)
+    bundle = build_dir / "lv2" / f"jaypacks-{name}.lv2"
+    command = [str(build_dir / "memprobe" / target), "--check"]
+    if (bundle / "samples").is_dir():  # sounds the plugin reads at instantiation
+        command.append(str(bundle))
+    result = subprocess.run(command, capture_output=True, text=True)
     if result.returncode != 0:
         raise RuntimeError(f"{target}: {result.stderr.strip()}")
     data = json.loads(result.stdout)

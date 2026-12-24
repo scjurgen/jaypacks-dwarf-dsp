@@ -277,7 +277,8 @@ in that executable and counts what passes through them. It instantiates the plug
 48 kHz, activates it, runs 2 s of noise in blocks of 128 (defaults, every control at its
 minimum, at its maximum, defaults), cleans up, and prints the bytes live after
 `instantiate()` and `activate()` (the plugin's memory; a plugin with a MIDI input gets `urid:map`
-and a note on and a note off in every block), the peak, the allocations during
+and a note on and a note off in every block, one with a transport input a rolling position, and one with samples is
+given its bundle folder), the peak, the allocations during
 `run()` and what `cleanup()` left. A plugin with a MIDI output gets a buffer for it, a plugin with a worker
 the host's worker (jobs in fixed storage, worked after the `run()` that scheduled them, their allocations counted
 apart as `workerAllocations`, since allocating there is allowed). ctest runs every probe as `host.memory.<name>` with

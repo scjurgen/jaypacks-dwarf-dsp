@@ -374,6 +374,12 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jayshorsekick is silent until Start, and then follows a transport this test does not send:
+        // tests/host/JaysHorsekick_test.cpp checks every control
+        if (m_bundle.uri.find("/jayshorsekick") != std::string::npos)
+        {
+            continue;
+        }
         const bool useMinimum = port.defaultValue - port.minimum > port.maximum - port.defaultValue;
         Instance instance(m_library->descriptor(), m_bundle, 48000.0);
         instance.setControl(port.symbol, useMinimum ? port.minimum : port.maximum);

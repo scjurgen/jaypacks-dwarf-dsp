@@ -37,6 +37,7 @@ set(JP_PLUGINS
     lab
     jaysdrive
     jaysgate
+    jayshorsekick
 )
 # plugins with Lua scripts: they link the scripting core, ship plugins/<name>/scripts/ in the bundle and have a
 # ScriptDoc.cpp that writes API.md and constants.lua there
@@ -192,6 +193,25 @@ function(jp_add_plugin name)
         )
         list(APPEND gen_stamps ${graphics_stamp})
     endif()
+    # the sounds a plugin ships; part of the -gen target, so that the device bundle takes them from the Mac one
+    if(IS_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/${name}/samples)
+        file(
+            GLOB sample_files
+            CONFIGURE_DEPENDS
+            ${CMAKE_CURRENT_SOURCE_DIR}/${name}/samples/*.wav
+        )
+        set(samples_stamp ${gen_dir}/samples.stamp)
+        add_custom_command(
+            OUTPUT ${samples_stamp}
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${bundle_dir}/samples
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different ${sample_files} ${bundle_dir}/samples
+            COMMAND ${CMAKE_COMMAND} -E touch ${samples_stamp}
+            DEPENDS ${sample_files}
+            COMMENT "samples of ${name}"
+            VERBATIM
+        )
+        list(APPEND gen_stamps ${samples_stamp})
+    endif()
     add_custom_target(${target}-gen DEPENDS ${gen_stamps})
 
     add_library(${target} MODULE ${PROJECT_SOURCE_DIR}/lv2/PluginEntry.cpp)
@@ -318,7 +338,12 @@ function(jp_add_plugin name)
         if(name IN_LIST fft_plugins)
             target_link_libraries(${target}-memprobe PRIVATE jp_pffft)
         endif()
-        add_test(NAME host.memory.${name} COMMAND ${target}-memprobe --check)
+        # a plugin with samples reads them from its bundle folder; the others are probed without one, as before
+        set(probe_bundle "")
+        if(IS_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/${name}/samples)
+            set(probe_bundle ${bundle_dir})
+        endif()
+        add_test(NAME host.memory.${name} COMMAND ${target}-memprobe --check ${probe_bundle})
     endif()
 endfunction()
 

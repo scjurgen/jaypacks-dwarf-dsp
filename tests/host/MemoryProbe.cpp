@@ -10,7 +10,8 @@
 //   runAllocations, runBytes   operator new calls and bytes during all run() calls (must be 0)
 //   leakedBytes      still live after cleanup()
 //   workerAllocations   operator new calls inside work() (the host's worker thread; allocation is allowed there)
-// With --check the exit code is 1 when run() allocates or cleanup leaves memory behind.
+// With --check the exit code is 1 when run() allocates or cleanup leaves memory behind. A further argument is the
+// bundle folder, for a plugin that reads sounds from it at instantiation (default ".").
 // std::malloc called directly is not counted (the plugins do not call it).
 
 #include <array>
@@ -283,6 +284,7 @@ int main(const int argc, const char* const* argv)
 {
     using Ports = jp::generated::PluginPorts;
     const bool check = argc > 1 && std::strcmp(argv[1], "--check") == 0;
+    const char* bundle = argc > (check ? 2 : 1) ? argv[check ? 2 : 1] : ".";
     constexpr double c_sampleRate{48000.0};
     constexpr size_t c_block{128};
     const LV2_Descriptor* descriptor = lv2_descriptor(0);
@@ -323,7 +325,7 @@ int main(const int argc, const char* const* argv)
 
     g_counter = Counter{};
     g_counter.active = true;
-    LV2_Handle handle = descriptor->instantiate(descriptor, c_sampleRate, ".", features);
+    LV2_Handle handle = descriptor->instantiate(descriptor, c_sampleRate, bundle, features);
     if (handle == nullptr)
     {
         std::fprintf(stderr, "instantiate failed\n");

@@ -565,7 +565,7 @@ is stopped; in every x/8 meter the BPM is the dotted quarter.
 | 3 | Labelled Start/Stop switch on the face, beside the bypass (blueprint key `switch`) | done; web UI check open |
 | 4 | The takes prepared: `tools/prepare_horsekick_samples.py`, `plugins/jayshorsekick/samples/` | done; listening open |
 | 5 | DSP: bar clock, WAV reader, round robin voices | done |
-| 6 | Pedal, blueprint, host tests | open |
+| 6 | Pedal, blueprint, host tests | done |
 | 7 | `documentation/JaysHorsekick/` | open |
 | 8 | Face, snapshot, docs | open |
 | 9 | Dwarf: build, device test, performance | open |
