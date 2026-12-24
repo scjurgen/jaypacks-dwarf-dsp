@@ -159,8 +159,10 @@ output is in `build-dwarf/scratch/perf.log`.
 points per reading, and part of the repository: the Dwarf's hardware does not change. They are measured the same way
 as the readings (unlike the figures of `tools/jp.py perf`). A run never changes one, it only adds the baseline of a
 reading that has none (seen in `git diff`); after a MOD OS update or a change to a plugin that moves its figure, edit
-the number. A reading more than 30 % and more than 1 point above its baseline is marked on the page; "highest seen"
-is over the readings kept on this machine.
+the number. **After an optimisation session, reset the baselines of the plugins involved** (every reading of theirs,
+graph readings included) to a reading taken after it, and drop the older readings of those keys from the history file.
+A reading more than 30 % and more than 1 point above its baseline is marked on the page; "highest seen" is over the
+readings kept on this machine.
 
 **Which part of a device test to run.** While developing, a test with steps runs only the named ones:
 the tests on the `twinsplit.py` bench and `test_morphexsynth.py` take `--steps`. A partial run on the bench adds the

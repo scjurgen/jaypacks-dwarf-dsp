@@ -115,11 +115,11 @@ def check_stereo(bench):
     for instance in (TANK_L, TANK_R):
         graph.set(instance, dict(tank_defaults, length=LENGTHS[instance]))
     graph.reader.poll(twinsplit.SETTLE)
-    bench.cpu_of_graph("of the stereo graph (both tanks High, defaults)")
+    bench.cpu_of_graph("Complete Twin Reverb Stereo Graph (both tanks High, defaults)")
     for instance in (TANK_L, TANK_R):
         graph.set(instance, {"quality": 1})
     graph.reader.poll(twinsplit.SETTLE)
-    bench.cpu_of_graph("of the stereo graph (both tanks Econ)")
+    bench.cpu_of_graph("Complete Twin Reverb Stereo Graph (both tanks Econ)")
     for instance in (TANK_L, TANK_R):
         graph.set(instance, dict(tank_defaults, length=LENGTHS[instance]))
     graph.set("siggen", {"waveform": SILENCE, "on": 0})
