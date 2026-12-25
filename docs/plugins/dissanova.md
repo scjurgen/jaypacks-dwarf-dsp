@@ -99,7 +99,8 @@ multiplier, lowpasses) never know the family. A new family is one new source.
 - **Phase reset** (`ResetPhase()`): the carrier starts its cycle on the next sample; from `OnNewPitch` it gives every note
   the same attack (the phase after each reset is the same).
 - **Aliasing.** The bank limits the carrier to 0.3 of the sample rate, so a sine up to 0.2 of the sample rate times an Odd
-  or Full carrier cannot fold: the largest aliased component is at least 99.8 dB below the strongest sideband (spec: 60 dB).
+  or Full carrier cannot fold: the largest component that does not belong there (an image of
+  the table reading) is at least 76.7 dB below the strongest sideband (spec: 60 dB).
   Not covered, and measured in `documentation/Dissanova/`: a 5 % pulse (edges of two samples) is -95 dB at 100 Hz, -45 dB at
   250 Hz, -29 dB at 1 kHz and about -5 dB above 5 kHz; a bright input at 0.4 of the sample rate against a square is -27 dB at
   250 Hz and 0 dB above 5 kHz. Aliasing left in is a sound. With a whole number of samples per period a folded harmonic of
@@ -221,7 +222,7 @@ end
 
 Common to every plugin (the LV2 adapter, `lv2/Lv2Adapter.h`): any host block size, flush-to-zero for denormal floats while
 `run()` executes (`lv2/FlushDenormals.h`), NaN control values ignored, no allocation, locks or I/O in `run()` (the memory
-probe: the 656 kB wavetable bank and the tables of the Pulse source are built when the plugin is created).
+probe: the 377 kB wavetable bank and the tables of the Pulse source are built when the plugin is created).
 
 ## Controls
 
@@ -249,20 +250,20 @@ Measured on the Dwarf with `tools/jp.py perf dissanova`; the tables below are re
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| defaults | 3.4 | 3.4 to 3.5 |
-| preset Pentatonic Hop | 3.5 | 3.4 to 3.8 |
-| preset Interval fifth | 4.0 | 4.0 to 4.1 |
-| preset Pentatonic Follow | 5.4 | 5.2 to 5.6 |
-| preset Noise Breath | 3.8 | 3.8 to 4.0 |
-| preset Texture | 4.8 | 4.3 to 5.4 |
-| preset Siren | 5.4 | 5.2 to 5.5 |
-| preset Dive | 4.3 | 4.2 to 4.3 |
-| preset Gate | 3.6 | 3.6 to 3.9 |
-| silent input, defaults | 3.4 | 3.4 to 3.5 |
+| defaults | 3.4 | 3.2 to 3.4 |
+| preset Pentatonic Hop | 3.5 | 3.4 to 3.7 |
+| preset Interval fifth | 4.1 | 3.9 to 4.2 |
+| preset Pentatonic Follow | 4.6 | 4.4 to 4.8 |
+| preset Noise Breath | 3.8 | 3.8 to 3.9 |
+| preset Texture | 4.3 | 4.0 to 4.7 |
+| preset Siren | 4.3 | 4.0 to 4.5 |
+| preset Dive | 3.9 | 3.6 to 4.0 |
+| preset Gate | 3.8 | 3.5 to 3.8 |
+| silent input, defaults | 2.9 | 2.7 to 3.2 |
 
-Memory: the plugin allocates 772 kB when it is created (at 48 kHz, peak 996 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 415 kB. Xruns while processing: 0.
+Memory: the plugin allocates 500 kB when it is created (at 48 kHz, peak 723 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 419 kB. Xruns while processing: 0.
 
-Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.0, commit a1beeec+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.1, commit dfb45e7+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input siggen white noise at -12 dBFS; median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 More, with `tools/device_tests/perf_dissanova_extra.py` (the same method, 3 cycles of 6 s, 2026-10-24, no xruns in any window):

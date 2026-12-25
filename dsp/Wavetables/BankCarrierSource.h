@@ -65,13 +65,14 @@ class BankCarrierSource
                 double sumA = 0.0;
                 double sumB = 0.0;
                 double sumC = 0.0;
-                for (size_t n = 0; n < c_waveTableSize; ++n)
+                const size_t tableSize = m_sets[segment]->tables[level].size();
+                for (size_t n = 0; n < tableSize; ++n)
                 {
                     sumA += static_cast<double>(a[n]) * static_cast<double>(a[n]);
                     sumB += static_cast<double>(b[n]) * static_cast<double>(b[n]);
                     sumC += static_cast<double>(a[n]) * static_cast<double>(b[n]);
                 }
-                const double size = static_cast<double>(c_waveTableSize);
+                const double size = static_cast<double>(tableSize);
                 m_power[segment * m_levelCount + level] = {sumA / size, sumB / size, sumC / size};
             }
         }
@@ -123,7 +124,8 @@ class BankCarrierSource
         }
         const float* a = m_sets[m_segment]->tables[m_level].data.data();
         const float* b = m_sets[m_segment + 1]->tables[m_level].data.data();
-        const double position = phase * static_cast<double>(c_waveTableSize);
+        // a level has the same size in every waveform
+        const double position = phase * static_cast<double>(m_sets[m_segment]->tables[m_level].size());
         const auto index = static_cast<size_t>(position);
         const auto fraction = static_cast<float>(position - static_cast<double>(index));
         const float va = a[index] + (a[index + 1] - a[index]) * fraction;
@@ -166,7 +168,7 @@ class BankCarrierSource
                 break;
         }
         float peak = 1e-6f;
-        for (size_t n = 0; n < c_waveTableSize; ++n)
+        for (size_t n = 0; n < set.tables[0].size(); ++n)
         {
             peak = std::max(peak, std::abs(set.tables[0].data[n]));
         }

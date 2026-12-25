@@ -42,7 +42,7 @@ for the narrowest pulse at 2 kHz (2.2e-4): see Aliasing.
 
 The weights of the old and the new family move linearly in 15 ms on one shared phase: the carrier changes from the triangle-to-square
 mix of the Odd row to the rounded-saw-to-saw mix of the Full row without a jump. The largest step during and after the change is
-0.2397, exactly the largest step of the steady carriers (1.0 x; the spec allows 1.5 x).
+0.2393, exactly the largest step of the steady carriers (1.0 x; the spec allows 1.5 x).
 
 ## Sum and difference lines
 
@@ -65,8 +65,9 @@ Offset 0 is the ring carrier (a square of RMS 0.57, plateaus at +-0.57), offset 
 
 A sine at 0.2 of the sample rate (9.6 kHz) times a carrier of the family at 100 Hz to 7 kHz; the largest component more than 40 bins
 (29 Hz of a 65536-point Hann FFT) away from every line f_in +- h f_c, h up to the carrier's harmonics (0.3 fs / f_c at most), in dB re the strongest line. The bank
-limits the carrier to 0.3 of the sample rate, so 0.2 + 0.3 = 0.5: nothing folds. Odd (triangle, square) and Full (saw): -99.8 dB or
-lower at every carrier frequency (spec: -60 dB); the floor of the measurement is about -106 dB. Not covered by the claim, and measured:
+limits the carrier to 0.3 of the sample rate, so 0.2 + 0.3 = 0.5: nothing folds. What is left are the images of the interpolation
+between table samples: Odd (triangle, square) and Full (saw) -76.7 dB or lower at every carrier frequency (spec: -60 dB); the floor of the
+measurement is about -106 dB. Not covered by the claim, and measured:
 a 5 % pulse (the edge is two samples wide, its harmonics reach past Nyquist): -95 dB at 100 Hz, -45 dB at 250 Hz, -34 dB at 500 Hz,
 -29 dB at 1 kHz, -19 dB at 1.7 kHz, -11 to -5 dB above 2.5 kHz; a bright input at 0.4 fs against a square: -94 dB at 100 Hz, -27 dB at 250 Hz,
 -14 dB at 1 kHz, 0 dB above 5 kHz. A narrow pulse or a bright input that aliases is a sound the script author may choose.

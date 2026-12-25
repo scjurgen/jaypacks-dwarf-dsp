@@ -208,6 +208,45 @@ TEST(WaveTableOscillator, ABlockCutAnywhereGivesTheSameSamples)
     }
 }
 
+TEST(WaveTableOscillator, ReadingOneSampleAtATimeAndFourGiveTheSame)
+{
+    // blocks of 1 never use the vector path; pitches on small and large tables, everything still and moving
+    for (const float frequency : {41.0f, 330.0f, 5000.0f})
+    {
+        for (const bool pulse : {false, true})
+        {
+            for (const bool noise : {false, true})
+            {
+                std::vector<float> reference;
+                for (const size_t blockSize : {1u, 3u, 16u, 37u, 128u})
+                {
+                    WaveTableOscillator oscillator(c_sampleRate, bank(), 5u);
+                    oscillator.setWaveset(0, BasicWave::Saw);
+                    oscillator.setWaveset(1, BasicWave::Square);
+                    oscillator.setWaveset(2, noise ? BasicWave::White : BasicWave::Triangle);
+                    oscillator.setFrequency(frequency);
+                    oscillator.setPwmMode(pulse ? WaveTableOscillator::PwmMode::Strong
+                                                : WaveTableOscillator::PwmMode::Off);
+                    std::vector<float> out;
+                    for (const float position : {0.0f, 0.3f, 0.9f, 1.0f, 0.5f, 0.1f})
+                    {
+                        // 700 samples: the moves take 480, the rest stands still
+                        oscillator.setMorph(position);
+                        oscillator.setPwm(0.4f + 0.6f * position);
+                        const auto part = render(oscillator, 700, blockSize);
+                        out.insert(out.end(), part.begin(), part.end());
+                    }
+                    if (reference.empty())
+                    {
+                        reference = out;
+                    }
+                    EXPECT_EQ(out, reference) << frequency << " Hz, block size " << blockSize;
+                }
+            }
+        }
+    }
+}
+
 TEST(WaveTableOscillator, PulseWidthOffsetOneHalfLeavesOnlyOddHarmonicsOfASaw)
 {
     WaveTableOscillator oscillator(c_sampleRate, bank());

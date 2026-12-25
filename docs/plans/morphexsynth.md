@@ -255,9 +255,10 @@ Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/d
 
 ## Morphexsynth CPU
 
-Two plans of 2026-12-25: calculations whose inputs have not changed are left out, with the same samples (steps 1 to 3,
+Plans of 2026-12-25: calculations whose inputs have not changed are left out, with the same samples (steps 1 to 3,
 `.claude/done/done-morphexsynth-same-samples-speedup.md`), and a lighter phaser and chorus (steps 4 to 6,
-`.claude/done/done-morphexsynth-lighter-phaser-chorus.md`). A profile of 12 held notes of Section Brass on the Dwarf put 13 to 15 % of the
+`.claude/done/done-morphexsynth-lighter-phaser-chorus.md`). A third one makes the wavetable oscillators faster (steps 7 to 9,
+`.claude/done/done-morphexsynth-faster-wavetables.md`). A profile of 12 held notes of Section Brass on the Dwarf put 13 to 15 % of the
 time into the search for the wavetable level alone.
 
 | Step | Content | Status |
@@ -268,6 +269,12 @@ time into the search for the wavetable level alone.
 | 4 | Phaser without its `atan`, feedback limited to 0.95 (it would oscillate from 1.03 on), which changes the sound slightly. With the Phaser knob at 100 % the difference is -26 dB re the signal at most with 12 loud notes (Cutting Lead, +0.14 dB), -46 dB with one | done |
 | 5 | The chorus calculates the cosine of its sweep once per 16 samples (same samples), since then as the polynomial `remezFullCosP6` (the read position moves by at most 0.21 samples at full depth) | done |
 | 6 | Phaser and chorus are skipped while their mix is 0, the default of the Phaser and Chorus settings (same samples) | done |
+| 7 | `WaveTableOscillator` decides about pulse width, noise and morph before the loop and not per sample | done |
+| 8 | Its samples are read four at a time with NEON, the morph and the noise included; the phase is a 64 bit integer, so that the output does not depend on how the blocks are cut (difference to before: -119 dB or lower) | done |
+| 9 | A wavetable level has 256 to 2048 samples, at least 16 per harmonic, instead of 2048 (difference -81 dB or lower; also in Dissanova and Chronochroma). Images of a saw above 160 Hz at -65 to -87 dB instead of below -80 dB. 32 per harmonic would be 12 dB cleaner and take 768 us instead of 706 | done |
+
+Steps 7 to 9 on the idle Dwarf, 12 notes, mean of the ten patches, us per 128 frames, three rounds in changing order: 928
+before, 805 with NEON, 706 with the smaller tables as well. With one note 167 before and 154 after.
 
 Steps 4 to 6 on the idle Dwarf, mean of the ten patches, us per 128 frames, old and new in turn, three rounds:
 
@@ -295,16 +302,16 @@ Steps 1 and 2: time in `process()` with 12 held notes, us per 128 frames (2667 u
 
 In mod-ui's DSP load (`tools/jp.py perf`, points; Phaser and Chorus at 0 %, the default):
 
-| Settings | Before | Steps 1 and 2 | Steps 4 to 6 |
-|---|---|---|---|
-| 1 note, Retro Poly | 14.3 | 13.6 | 8.8 |
-| 12 notes, Retro Poly | 46.9 | 37.7 | 33.2 |
-| 12 notes, Cutting Lead | 45.2 | 36.5 | 30.9 |
-| 12 notes, Airy Pad | 42.5 | 41.0 | 36.3 |
-| 12 notes, Section Brass | 49.4 | 39.7 | 34.1 |
-| 12 notes, Warm Bass | 45.4 | 43.4 | 38.4 |
+| Settings | Before | Steps 1 and 2 | Steps 4 to 6 | Steps 7 to 9 |
+|---|---|---|---|---|
+| 1 note, Retro Poly | 14.3 | 13.6 | 8.8 | 8.7 |
+| 12 notes, Retro Poly | 46.9 | 37.7 | 33.2 | 28.2 |
+| 12 notes, Cutting Lead | 45.2 | 36.5 | 30.9 | 27.1 |
+| 12 notes, Airy Pad | 42.5 | 41.0 | 36.3 | 28.8 |
+| 12 notes, Section Brass | 49.4 | 39.7 | 34.1 | 28.5 |
+| 12 notes, Warm Bass | 45.4 | 43.4 | 38.4 | 32.0 |
 
-The device test passes on both versions (185 checks).
+The device test passes on every version (185 checks).
 
 Tried and left out: skipping oscillators at level zero (no gain with the factory patches) and an integer oscillator phase
 (another 5 to 9 %, but other samples).

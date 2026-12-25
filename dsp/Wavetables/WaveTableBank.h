@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -31,15 +30,20 @@ enum class BasicWave
     Last
 };
 
-/// Samples of one cycle in a table (a power of two).
+/// Samples of one cycle in the largest tables (a power of two).
 constexpr size_t c_waveTableSize{2048};
 
 /// One mipmap level: a band-limited cycle and the phase increment it may be played up to.
 struct WaveTable
 {
-    float topFreq{}; ///< in cycles per sample; the level serves increments below it
-    std::array<float, c_waveTableSize + 1>
-        data{}; ///< one cycle plus a copy of the first sample, so interpolation needs no wrap test
+    float topFreq{};         ///< in cycles per sample; the level serves increments below it
+    int sizeBits{};          ///< the cycle has 2^sizeBits samples
+    std::vector<float> data; ///< one cycle plus a copy of the first sample, so interpolation needs no wrap test
+
+    [[nodiscard]] size_t size() const noexcept
+    {
+        return size_t{1} << sizeBits;
+    }
 };
 
 /// All mipmap levels of one waveform, ordered by increasing topFreq.
@@ -80,9 +84,15 @@ struct WaveTableSet
  * slowly after a 4 % rise); the 20 % is a starting point for the ear and sits between the sine and the saw in a row
  * that morphs from one to the other.
  *
+ * A level has as many samples as its harmonics need: the smallest power of two with at least c_samplesPerHarmonic for
+ * the highest one, from 256 to c_waveTableSize. That is 2048 down to 90 harmonics, 1024 for 60 and 40, 512 for 27 and
+ * 18, 256 below. Small tables stay in the processor's cache while many voices sound. The images of the linear
+ * interpolation of a saw lie at -61 dB re the total power at 40 Hz and below about -64 dB above that (with
+ * 2048 samples in every level those above 160 Hz would lie below -80 dB).
+ *
  * Building allocates and takes an FFT per waveform and level: do it when the plugin is created, never in the audio
- * callback. All eleven waveforms (before RoundedSaw) build in 2.6 ms on an Apple M-series core. Memory: 8200 bytes
- * per level, 131200 per waveform, 1443200 for all eleven, 1574400 for all twelve. The tables are shared by any number
+ * callback. All eleven waveforms (before RoundedSaw) build in 2.6 ms on an Apple M-series core. Memory: 75328 bytes
+ * per waveform, 903936 for all twelve. The tables are shared by any number
  * of oscillators, which keep a pointer.
  * @see https://www.earlevel.com/main/2012/05/04/a-wavetable-oscillator-part-1/
  */
@@ -92,6 +102,8 @@ class WaveTableBank
     static constexpr float c_firstTopFreq{0.6f}; ///< topFreq of a level is this divided by its harmonic count
     static constexpr float c_tonalRms{0.5f};
     static constexpr float c_noisePeak{1e-5f};
+    static constexpr size_t c_samplesPerHarmonic{16};
+    static constexpr int c_smallestTableBits{8};
 
     /// Builds every waveform (twelve with RoundedSaw).
     WaveTableBank()
@@ -131,13 +143,16 @@ class WaveTableBank
         return nullptr;
     }
 
-    /// Bytes of table data.
+    /// Bytes of the tables.
     [[nodiscard]] size_t memoryBytes() const noexcept
     {
         size_t bytes = 0;
         for (const WaveTableSet& set : m_sets)
         {
-            bytes += set.tables.size() * sizeof(WaveTable);
+            for (const WaveTable& table : set.tables)
+            {
+                bytes += sizeof(WaveTable) + table.data.size() * sizeof(float);
+            }
         }
         return bytes;
     }
@@ -282,6 +297,7 @@ class WaveTableBank
         // one level per harmonic count, from every harmonic down to two
         std::vector<std::vector<double>> levels;
         std::vector<float> topFreqs;
+        std::vector<size_t> harmonicCounts;
         size_t harmonics = c_waveTableSize / 2;
         while (harmonics > 1)
         {
@@ -297,6 +313,7 @@ class WaveTableBank
             fft(re, im, true, twiddles);
             levels.push_back(std::move(re));
             topFreqs.push_back(c_firstTopFreq / static_cast<float>(harmonics));
+            harmonicCounts.push_back(harmonics);
             const size_t next = (4 * harmonics + 3) / 6; // floor(2 / 3 harmonics + 1 / 2)
             if (next == harmonics)
             {
@@ -324,11 +341,19 @@ class WaveTableBank
         {
             WaveTable& table = set.tables[level];
             table.topFreq = topFreqs[level];
-            for (size_t n = 0; n < c_waveTableSize; ++n)
+            table.sizeBits = c_smallestTableBits;
+            while (table.size() < c_waveTableSize && table.size() < c_samplesPerHarmonic * harmonicCounts[level])
             {
-                table.data[n] = static_cast<float>(levels[level][n] * gain);
+                ++table.sizeBits;
             }
-            table.data[c_waveTableSize] = table.data[0];
+            // every so many samples of the band-limited cycle are the same cycle in a smaller table
+            const size_t stride = c_waveTableSize / table.size();
+            table.data.resize(table.size() + 1);
+            for (size_t n = 0; n < table.size(); ++n)
+            {
+                table.data[n] = static_cast<float>(levels[level][n * stride] * gain);
+            }
+            table.data.back() = table.data.front();
         }
         return set;
     }

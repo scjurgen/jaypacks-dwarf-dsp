@@ -13,6 +13,7 @@ namespace jp::test
 namespace
 {
 constexpr size_t c_harmonics[]{1024, 683, 455, 303, 202, 135, 90, 60, 40, 27, 18, 12, 8, 5, 3, 2};
+constexpr size_t c_sizes[]{2048, 2048, 2048, 2048, 2048, 2048, 2048, 1024, 1024, 512, 512, 256, 256, 256, 256, 256};
 constexpr BasicWave c_tonal[]{BasicWave::Sine,      BasicWave::Triangle,      BasicWave::Saw,
                               BasicWave::SharkFin,  BasicWave::Square,        BasicWave::Pulse,
                               BasicWave::Pulse1,    BasicWave::RectifiedSine, BasicWave::RectifiedTriangle,
@@ -28,21 +29,21 @@ const WaveTableBank& allWaves()
 double rms(const WaveTable& table)
 {
     double sum = 0.0;
-    for (size_t n = 0; n < c_waveTableSize; ++n)
+    for (size_t n = 0; n < table.size(); ++n)
     {
         sum += static_cast<double>(table.data[n]) * static_cast<double>(table.data[n]);
     }
-    return std::sqrt(sum / static_cast<double>(c_waveTableSize));
+    return std::sqrt(sum / static_cast<double>(table.size()));
 }
 
 double mean(const WaveTable& table)
 {
     double sum = 0.0;
-    for (size_t n = 0; n < c_waveTableSize; ++n)
+    for (size_t n = 0; n < table.size(); ++n)
     {
         sum += static_cast<double>(table.data[n]);
     }
-    return sum / static_cast<double>(c_waveTableSize);
+    return sum / static_cast<double>(table.size());
 }
 
 /// |X_k| / N * 2 of one cycle: the amplitude of harmonic k.
@@ -50,13 +51,12 @@ double harmonicAmplitude(const WaveTable& table, const size_t k)
 {
     constexpr double twoPi{6.283185307179586};
     std::complex<double> sum{};
-    for (size_t n = 0; n < c_waveTableSize; ++n)
+    for (size_t n = 0; n < table.size(); ++n)
     {
-        const double angle =
-            -twoPi * static_cast<double>((k * n) % c_waveTableSize) / static_cast<double>(c_waveTableSize);
+        const double angle = -twoPi * static_cast<double>((k * n) % table.size()) / static_cast<double>(table.size());
         sum += static_cast<double>(table.data[n]) * std::complex<double>(std::cos(angle), std::sin(angle));
     }
-    return 2.0 * std::abs(sum) / static_cast<double>(c_waveTableSize);
+    return 2.0 * std::abs(sum) / static_cast<double>(table.size());
 }
 }
 
@@ -70,6 +70,8 @@ TEST(WaveTableBank, EveryWaveformHasSixteenLevelsWithTheHarmonicCountsOfTheDesig
         for (size_t level = 0; level < set->tables.size(); ++level)
         {
             EXPECT_FLOAT_EQ(set->tables[level].topFreq, 0.6f / static_cast<float>(c_harmonics[level])) << level;
+            EXPECT_EQ(set->tables[level].size(), c_sizes[level]) << level;
+            EXPECT_EQ(set->tables[level].data.size(), c_sizes[level] + 1) << level;
         }
     }
 }
@@ -81,7 +83,7 @@ TEST(WaveTableBank, TopFrequenciesIncreaseAndTheWrapSampleCopiesTheFirst)
         const WaveTableSet* set = allWaves().find(static_cast<BasicWave>(wave));
         for (size_t level = 0; level < set->tables.size(); ++level)
         {
-            EXPECT_EQ(set->tables[level].data[c_waveTableSize], set->tables[level].data[0]);
+            EXPECT_EQ(set->tables[level].data.back(), set->tables[level].data.front());
             if (level > 0)
             {
                 EXPECT_GT(set->tables[level].topFreq, set->tables[level - 1].topFreq);
@@ -206,9 +208,10 @@ TEST(WaveTableBank, ASineIsTheSameInEveryLevel)
     const WaveTableSet& set = *allWaves().find(BasicWave::Sine);
     for (size_t level = 1; level < set.tables.size(); ++level)
     {
-        for (size_t n = 0; n < c_waveTableSize; n += 17)
+        const size_t stride = set.tables[0].size() / set.tables[level].size();
+        for (size_t n = 0; n < set.tables[level].size(); ++n)
         {
-            EXPECT_NEAR(set.tables[level].data[n], set.tables[0].data[n], 2e-6f);
+            EXPECT_NEAR(set.tables[level].data[n], set.tables[0].data[n * stride], 2e-6f);
         }
     }
     EXPECT_NEAR(harmonicAmplitude(set.tables[0], 1), 0.5 * std::sqrt(2.0), 1e-6);
@@ -239,13 +242,17 @@ TEST(WaveTableBank, OnlyTheListedWaveformsAreBuilt)
     EXPECT_FALSE(bank.contains(BasicWave::Sine));
     EXPECT_EQ(bank.find(BasicWave::Triangle), nullptr);
     EXPECT_EQ(bank.find(BasicWave::Last), nullptr);
-    EXPECT_EQ(bank.memoryBytes(), 2u * std::size(c_harmonics) * sizeof(WaveTable));
+    size_t bytesPerWave = 0;
+    for (const size_t size : c_sizes)
+    {
+        bytesPerWave += sizeof(WaveTable) + (size + 1) * sizeof(float);
+    }
+    EXPECT_EQ(bank.memoryBytes(), 2u * bytesPerWave);
     const auto start = std::chrono::steady_clock::now();
     const WaveTableBank everything;
     const double milliseconds =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    EXPECT_EQ(everything.memoryBytes(),
-              static_cast<size_t>(BasicWave::Last) * std::size(c_harmonics) * sizeof(WaveTable));
+    EXPECT_EQ(everything.memoryBytes(), static_cast<size_t>(BasicWave::Last) * bytesPerWave);
     std::cout << "[ memory   ] " << bank.memoryBytes() / 2 << " bytes per waveform, " << everything.memoryBytes()
               << " bytes for all waveforms, built in " << milliseconds << " ms\n";
 }

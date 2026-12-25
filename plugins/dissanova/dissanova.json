@@ -6,7 +6,7 @@
   "color": "Ringmod",
   "major": 0,
   "minor": 1,
-  "micro": 0,
+  "micro": 1,
   "shortdescription": "Ring modulator whose carrier a Lua script steers: metallic sidebands, intervals that follow what you play, stutter and tremolo from the same engine",
   "worker": true,
   "description": [

@@ -92,7 +92,7 @@ TEST(BankCarrierSource, ASegmentMixesNeighboursInEqualPartsAtAQuarter)
     double a = 0.0;
     double b = 0.0;
     double c = 0.0;
-    for (size_t n = 0; n < c_waveTableSize; ++n)
+    for (size_t n = 0; n < sine.tables[level].size(); ++n)
     {
         const double x = static_cast<double>(sine.tables[level].data[n]);
         const double y = static_cast<double>(rounded.tables[level].data[n]);
@@ -100,11 +100,11 @@ TEST(BankCarrierSource, ASegmentMixesNeighboursInEqualPartsAtAQuarter)
         b += y * y;
         c += x * y;
     }
-    const double size = static_cast<double>(c_waveTableSize);
+    const double size = static_cast<double>(sine.tables[level].size());
     // independent of the source: the power of the equal mix is a / 4 + b / 4 + c / 2
     const double gain = c_rms / std::sqrt((a + b + 2.0 * c) / 4.0 / size);
     source.setShape(0.25f);
-    for (size_t n = 0; n < c_waveTableSize; n += 37)
+    for (size_t n = 0; n < sine.tables[level].size(); n += 37)
     {
         const double expected =
             gain * 0.5 *
@@ -151,11 +151,11 @@ TEST(BankCarrierSource, WithoutTheGainTheLevelWouldVary)
     for (const size_t level : {size_t{5}, size_t{13}})
     {
         double sum = 0.0;
-        for (size_t n = 0; n < c_waveTableSize; ++n)
+        for (size_t n = 0; n < saw.tables[level].size(); ++n)
         {
             sum += static_cast<double>(saw.tables[level].data[n]) * static_cast<double>(saw.tables[level].data[n]);
         }
-        (level == 5 ? first : last) = std::sqrt(sum / static_cast<double>(c_waveTableSize));
+        (level == 5 ? first : last) = std::sqrt(sum / static_cast<double>(saw.tables[level].size()));
     }
     EXPECT_GT(20.0 * std::log10(first / last), 0.3);
 }

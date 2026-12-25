@@ -36,13 +36,12 @@ double harmonicAmplitude(const jp::WaveTable& table, const size_t k)
 {
     constexpr double twoPi{6.283185307179586};
     std::complex<double> sum{};
-    for (size_t n = 0; n < jp::c_waveTableSize; ++n)
+    for (size_t n = 0; n < table.size(); ++n)
     {
-        const double angle =
-            -twoPi * static_cast<double>((k * n) % jp::c_waveTableSize) / static_cast<double>(jp::c_waveTableSize);
+        const double angle = -twoPi * static_cast<double>((k * n) % table.size()) / static_cast<double>(table.size());
         sum += static_cast<double>(table.data[n]) * std::complex<double>(std::cos(angle), std::sin(angle));
     }
-    return 2.0 * std::abs(sum) / static_cast<double>(jp::c_waveTableSize);
+    return 2.0 * std::abs(sum) / static_cast<double>(table.size());
 }
 
 double toDb(const double amplitude)
@@ -60,7 +59,7 @@ std::vector<float> renderWithLevel(const jp::WaveTableSet& set, const size_t lev
     double phase = 0.0;
     for (float& sample : out)
     {
-        const double position = phase * static_cast<double>(jp::c_waveTableSize);
+        const double position = phase * static_cast<double>(set.tables[level].size());
         const auto index = static_cast<size_t>(position);
         const auto fraction = static_cast<float>(position - static_cast<double>(index));
         sample = data[index] + (data[index + 1] - data[index]) * fraction;
@@ -234,7 +233,12 @@ int main(const int argc, const char* const* argv)
     const jp::WaveTableBank bank({jp::BasicWave::Triangle, jp::BasicWave::SharkFin, jp::BasicWave::Saw,
                                   jp::BasicWave::RoundedSaw, jp::BasicWave::Square});
     std::ofstream summary(dir + "/summary.txt");
-    summary << "bank of 5 waveforms: " << bank.memoryBytes() << " bytes\n";
+    summary << "bank of 5 waveforms: " << bank.memoryBytes() << " bytes; samples per level:";
+    for (const auto& table : bank.find(jp::BasicWave::Saw)->tables)
+    {
+        summary << " " << table.size();
+    }
+    summary << "\n";
     {
         std::ofstream out(dir + "/wt_shapes.txt");
         writeShapes(out, bank);

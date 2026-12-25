@@ -10,9 +10,9 @@ in `generated/`, rendering in `plots.sh`).
 
 ## Differences from the AbacDsp version
 
-- The oscillator reads one waveform, not a morph over three; the tables are shared and read-only
-  (AbacDsp copies three sets of 131 kB into every oscillator).
-- The phase is a double; the pulse-width ramp is per sample and takes 10 ms (in AbacDsp the ramp
+- The tables are shared and read-only (AbacDsp copies three sets of 131 kB into every oscillator), and a level has as many
+  samples as its harmonics need (AbacDsp: 2048 in every level).
+- The phase is a 64 bit integer and the samples are read four at a time with NEON; the pulse-width ramp is per sample and takes 10 ms (in AbacDsp the ramp
   was advanced once per block, so it took 480 blocks).
 - The tables keep the direction of the shapes (AbacDsp ran two forward FFTs, which reverses a
   shape in time, a rising ramp comes out falling, checked with numpy; the magnitude spectrum is the same).
@@ -46,11 +46,15 @@ numpy gives the same -56.28 dB.
 What is left of a saw's power once its harmonics (3 bins each, the pitch on a bin centre) are
 taken out is aliasing and interpolation images. With the level chosen by the oscillator the
 worst case from 40 Hz to 12 kHz is -60.9 dB (at the lowest pitch, where the 2048-point table is
-read with 2.3 table samples per output sample and the jump of the saw is interpolated linearly);
-most of the range lies below -80 dB, and from 1 kHz up below -100 dB (the curve leaves the chart).
+read with 1.7 table samples per output sample and the jump of the saw is interpolated linearly).
+Above that it stays between about -65 and -87 dB, because a level has only as many samples as its harmonics need: at
+least 16 for the highest one and 256 in all. That keeps the tables in the processor's cache (12 notes of Morphexsynth
+take 706 instead of 805 us per block of 128 frames on the Dwarf). With 2048 samples in every level the range above
+160 Hz would lie below -80 dB; with 32 samples per harmonic the figures are about 12 dB lower and the same notes take
+768 us.
 With one table of 1024 harmonics for every pitch the figure rises from -35 dB at 40 Hz to -6 dB at 8 kHz:
-that is what the mipmap levels remove. The dips of the blue curve are chance coincidences of
-aliased harmonics with true ones.
+that is what the mipmap levels remove. The dips of both curves are chance coincidences of
+aliased harmonics or images with true ones.
 
 ## Pitch-bend headroom
 
@@ -80,7 +84,8 @@ From `generated/summary.txt` (48 kHz):
 
 | Quantity | Value |
 |---|---|
-| Memory | 8200 bytes per level, 16 levels, 131200 bytes per waveform (4 waveforms: 524800) |
+| Samples per level | 2048 (levels 0 to 6), 1024 (7, 8), 512 (9, 10), 256 (11 to 15) |
+| Memory | 75328 bytes per waveform, 16 levels (5 waveforms: 376640) |
 | Pitch error of the oscillator | below 1e-4 cent, 20 Hz to 12 kHz (unit test) |
 | Non-harmonic power, saw, level chosen, 40 Hz to 12 kHz | at most -60.9 dB re total |
 | The same with the first level only | -35 dB at 40 Hz rising to -6.2 dB at 8 kHz |

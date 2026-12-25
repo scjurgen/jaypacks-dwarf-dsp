@@ -61,7 +61,7 @@ the dry signal is taken), 25 new tests, a counting `operator new` shows that `ne
 (1 kHz times 300 Hz): lines at 700 and 1300 Hz of 0.17678 each, everything else 96.1 dB below (spec 80 dB); Mix 0 % gives the input bit for bit;
 open lowpasses leave the product bit-identical; Mix 50 % output power 0.051970 against 0.051977; a pre lowpass sweep from open to 200 Hz in 100
 ms on a guitar-like chord makes steps of 0.73 x the steady ones, and on bare sines an instant change makes 3.7 x those of the glide. A family
-change makes no step beyond the steady ones (1.0 x). Aliasing of a sine at 0.2 fs: Odd, Full and triangle -99.8 dB or lower (spec -60 dB); 5 %
+change makes no step beyond the steady ones (1.0 x). Aliasing of a sine at 0.2 fs: Odd, Full and triangle -76.7 dB or lower (spec -60 dB; -99.8 dB before the smaller wavetables of 2026-12-25); 5 %
 pulse -45 dB at 250 Hz and -29 dB at 1 kHz, bright input at 0.4 fs against a square -27 dB at 250 Hz (allowed and documented). **Decision from the
 measurement:** the carrier RMS is 0.57, not the bank's 0.5, so that the gate (offset 1) and the ring modulator (offset 0) are equally loud on average
 (Odd and Full: -0.90 to +1.84 dB, mean 0.004 dB; at 0.5 the gate was 1.14 dB louder). **Open for the author:** the carrier spec asks for a mean below

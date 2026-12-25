@@ -6,7 +6,7 @@
   "color": "Delay",
   "major": 0,
   "minor": 2,
-  "micro": 0,
+  "micro": 1,
   "shortdescription": "Tempo delay with four taps, each coloured by a filter, a ring modulator or a tuned comb",
   "description": [
     "A delay with four taps whose times are note values at the board tempo (1/32 triplet to 1/1, dotted and triplet values), each counted from the tap before it, so the taps always come in order. Each tap has a level, a pan and a colour module tuned to a note: Filter (a 24 dB lowpass with its resonance on the note), Ring (a ring modulator whose carrier morphs from sine to square), Comb (a resonator that rings at the note and its harmonics) or Comb Odd (the odd harmonics only, a hollow tone).",

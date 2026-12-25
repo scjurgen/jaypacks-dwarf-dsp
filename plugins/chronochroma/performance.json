@@ -1,8 +1,8 @@
 {
   "plugin": "chronochroma",
-  "version": "0.2.0",
-  "date": "2026-12-24",
-  "commit": "f7c248c",
+  "version": "0.2.1",
+  "date": "2026-12-25",
+  "commit": "dfb45e7+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,52 +13,52 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 4.55,
-      "min": 4.18,
-      "max": 4.7
+      "median": 4.8,
+      "min": 4.53,
+      "max": 4.88
     },
     {
       "settings": "preset Dotted ladder",
-      "median": 6.48,
-      "min": 6.08,
-      "max": 6.85
+      "median": 6.25,
+      "min": 6.2,
+      "max": 6.6
     },
     {
       "settings": "preset Ring cascade",
-      "median": 11.55,
-      "min": 11.47,
-      "max": 11.8
+      "median": 8.07,
+      "min": 7.73,
+      "max": 8.07
     },
     {
       "settings": "preset Comb chord",
-      "median": 6.7,
-      "min": 6.43,
-      "max": 6.75
+      "median": 6.58,
+      "min": 6.57,
+      "max": 6.77
     },
     {
       "settings": "preset Triplet wash",
-      "median": 6.12,
-      "min": 5.95,
-      "max": 6.43
+      "median": 6.23,
+      "min": 6.18,
+      "max": 6.5
     },
     {
       "settings": "preset Odd bells",
       "median": 5.72,
-      "min": 5.25,
-      "max": 5.73
+      "min": 5.43,
+      "max": 5.8
     },
     {
       "settings": "silent input, defaults",
-      "median": 1.53,
-      "min": 1.24,
-      "max": 1.72
+      "median": 1.48,
+      "min": 1.25,
+      "max": 1.53
     }
   ],
   "memory_kb": {
-    "allocated": 5018.5,
-    "peak": 5018.5,
-    "counted": "2026-12-24",
-    "binary": 70
+    "allocated": 4909.4,
+    "peak": 4909.4,
+    "counted": "2026-12-25",
+    "binary": 74
   },
   "xruns": 0
 }

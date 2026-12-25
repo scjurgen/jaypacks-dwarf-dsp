@@ -21,7 +21,7 @@ flowchart TB
 ```
 
 - **Voice** (`dsp/Synthesizer/MorphexsynthVoice.h`). Three oscillators read band-limited
-  wavetables (triangle, shark fin, saw, square, white noise; 16 mipmap levels each, built once and
+  wavetables (triangle, shark fin, saw, square, white noise; 16 mipmap levels each, with 256 to 2048 samples, built once and
   shared by the voices) with detune, a frequency factor and pulse width by phase distortion; the sum goes
   through the filter (four one-pole stages with a band-pass feedback tap and a saturator, the
   filter of AbacDsp's voice, with the preset table of shipahoy), the amplitude envelope, an optional
@@ -47,7 +47,7 @@ flowchart TB
 
 | Technique | Where | Charts and theory |
 |---|---|---|
-| Band-limited wavetable oscillator: 16 mipmap levels by inverse FFT, level chosen by the phase increment, pulse width by phase distortion, a morph over three waveforms (two tables read per sample, each at its own level) | `dsp/Wavetables/` | `documentation/Wavetables/` |
+| Band-limited wavetable oscillator: 16 mipmap levels by inverse FFT, level chosen by the phase increment, pulse width by phase distortion, a morph over three waveforms (two tables read per sample, each at its own level), four samples at a time with NEON | `dsp/Wavetables/` | `documentation/Wavetables/` |
 | Pole-mixing filter with a band-pass feedback tap, saturated loop, fitted cutoff warp and critical resonance | `dsp/Filters/PoleMixingBandpassFilter.h`, `PoleMixingCorrections.h` | https://electricdruid.net/multimode-filters-part-2-pole-mixing-filters |
 | Envelope with curved segments, LFO with eight waveforms, brown noise | `dsp/Generators/` | |
 | Waveshaper tables by interpolated control points | `dsp/NonLinear/WaveShaperTables.h` | |
@@ -138,10 +138,10 @@ from the same table that checks the calls, so it is always what the plugin does)
   without a morph (bit for bit, tested), a position that is a slot reads that slot alone, a noise slot adds its noise in
   proportion to its weight. A note starts in the position the patch has, not in the middle of a move made while the
   voice was silent. The crossfade reads two tables per sample, each at the level that is safe for the pitch: the
-  inharmonic power of morphs of saw, square and shark fin from 55 Hz to 11 kHz is at most -64.3 dB re total (the plain waves:
-  -67.2 dB). On the Dwarf (2026-12-25), 8 notes of 3 oscillators take 621 us per 128 frames with no morph, 625 us
-  with the morph on a slot (one table, as without) and 739 us with all 24 oscillators crossfading: the second table read
-  costs about 4 % of the period (2667 us). An example:
+  inharmonic power of morphs of saw, square and shark fin from 55 Hz to 11 kHz is at most -63.3 dB re total (the plain waves:
+  -66.8 dB). On the Dwarf (2026-12-25), the 36 oscillators of 12 notes take 71 us per 128
+  frames without a morph, 117 us crossfading between two slots and 355 us while the position moves all the time (one
+  block is 2667 us). An example:
 
   ```lua
   SetOscillator(0, { waveform = OscWaveform.Saw, level = 0.5 })
@@ -227,18 +227,18 @@ The effects bus (phaser, chorus, reverb) stops while no voice sounds and the voi
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 1.1 | 1.1 to 1.2 |
-| 1 note, Retro Poly | 8.8 | 8.7 to 8.9 |
-| 4 notes, Retro Poly | 14.5 | 14.4 to 14.7 |
-| 12 notes, Retro Poly | 33.2 | 32.6 to 33.5 |
-| 12 notes, Cutting Lead | 30.9 | 30.8 to 31.2 |
-| 12 notes, Airy Pad | 36.3 | 36.0 to 36.3 |
-| 12 notes, Section Brass | 34.1 | 34.0 to 34.4 |
-| 12 notes, Warm Bass | 38.4 | 37.7 to 39.2 |
+| idle (no note) | 1.3 | 0.9 to 1.5 |
+| 1 note, Retro Poly | 8.7 | 8.5 to 8.8 |
+| 4 notes, Retro Poly | 14.1 | 13.5 to 14.3 |
+| 12 notes, Retro Poly | 28.2 | 28.0 to 28.3 |
+| 12 notes, Cutting Lead | 27.1 | 26.9 to 27.2 |
+| 12 notes, Airy Pad | 28.8 | 28.5 to 29.1 |
+| 12 notes, Section Brass | 28.5 | 27.9 to 28.8 |
+| 12 notes, Warm Bass | 32.0 | 31.8 to 32.1 |
 
-Memory: the plugin allocates 2499 kB when it is created (at 48 kHz, peak 2502 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 521 kB. Xruns while processing: 0.
+Memory: the plugin allocates 2226 kB when it is created (at 48 kHz, peak 2229 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 525 kB. Xruns while processing: 0.
 
-Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.3, commit c15cc35+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.4, commit dfb45e7+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test). On the Dwarf an idle plugin costs little, because
