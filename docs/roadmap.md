@@ -40,7 +40,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
 | Long device run | (all) | done | below |
-| Jays Organ | jaysorgan | step 3 of 10 done | below |
+| Jays Organ | jaysorgan | step 4 of 10 done | below |
 
 ## Active plans
 
@@ -57,8 +57,8 @@ oscillators and the key click are written in AbacDsp first.
 | 1 | Benchmark on the Dwarf: shared bank against oscillators per voice | done |
 | 2 | Research: drawbars, foldback, contacts, percussion; targets for the tests | done |
 | 3 | AbacDsp: the tonewheel bank, tests, charts | done |
-| 4 | AbacDsp: key click and percussion decay, tests, charts | next |
-| 5 | Port to `dsp/` | |
+| 4 | AbacDsp: key click and percussion decay, tests, charts | done |
+| 5 | Port to `dsp/` | next |
 | 6 | The pedal: areas, contacts, pedals, levels | |
 | 7 | Lua: commands, `OnControl`, factory scripts | |
 | 8 | Blueprint, host tests, listening build on the Dwarf | |
@@ -74,7 +74,8 @@ Found in step 2 (sources in `docs/references.md`): the wheel of a drawbar is a f
 wheels 13 to 91), checked against all 549 contacts of a measured C-3; its level is the wheel's level divided by the taper
 resistor, within about 1.5 dB on four organs. Single contact bounces last about 0.1 ms, too short for gain ramps of 16
 samples, so the click is a noise burst of its own. The author's recordings fit the Hammond gear ratios to 0.07 cent; the
-percussion decays with 247 ms (slow) and 61 ms (fast).
+percussion falls as exp(-(t / T)^1.75) with T = 0.31 s (slow) and 0.10 s (fast), slow at first and then faster, as a tube
+driven into cut-off does.
 
 ### Long device run
 
