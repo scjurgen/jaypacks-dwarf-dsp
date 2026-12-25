@@ -41,6 +41,10 @@ namespace jp
  * that is not reduced by the mix. A size or decay change fades over the tank's fade time (50 ms) instead of AbacDsp's
  * glide of the read heads.
  *
+ * While the mix of the phaser or the chorus is 0 and has arrived there, the effect is skipped; its sweep goes on. The
+ * chorus still takes its input in, so that it comes back as if it had run; the phaser starts again from cleared filters
+ * (settled within milliseconds, under the fade of the mix).
+ *
  * The block size is the tank's. No allocation in process(); the constructor allocates the tank and the chorus lines.
  */
 template <size_t BlockSize>
@@ -216,9 +220,22 @@ class MorphexsynthEffects
     }
 
   private:
+    [[nodiscard]] static bool isOff(const OnePoleSmoother& mix) noexcept
+    {
+        return mix.isSettled() && mix.getTarget() == 0.0f;
+    }
+
     void processPhaser(float* left, float* right) noexcept
     {
         const float lfo = m_phaserLfo.step();
+        if (isOff(m_phaserMix))
+        {
+            for (auto& stage : m_phaser)
+            {
+                stage.reset();
+            }
+            return;
+        }
         const float logMin = std::log(c_phaserMinHz);
         const float logMax = std::log(c_phaserMaxHz);
         const float halfRange = 0.5f * (logMax - logMin) * m_phaserDepth;
@@ -246,6 +263,12 @@ class MorphexsynthEffects
 
     void processChorus(float* left, float* right) noexcept
     {
+        if (isOff(m_chorusMix))
+        {
+            m_chorus[0].skip(left, BlockSize);
+            m_chorus[1].skip(right, BlockSize);
+            return;
+        }
         for (size_t s = 0; s < BlockSize; ++s)
         {
             const float wetLeft = m_chorus[0].process(left[s]);

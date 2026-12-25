@@ -183,6 +183,54 @@ TEST(MorphexsynthEffects, AMixThatMovesHasNoStep)
     }
 }
 
+TEST(MorphexsynthEffects, AnEffectThatWasOffComesBackAsIfItHadRun)
+{
+    for (const bool chorus : {true, false})
+    {
+        // a mix of 1e-20 changes no sample but keeps the effect running: the reference
+        auto skipped = makeEffects();
+        auto running = makeEffects();
+        const auto set = [chorus](Effects& effects, const float mix)
+        {
+            effects.setReverbMix(-200.0f);
+            if (chorus)
+            {
+                effects.setChorus(0.6f, 0.5f, mix);
+            }
+            else
+            {
+                effects.setPhaser(0.6f, 0.5f, 0.2f, mix);
+            }
+        };
+        size_t start = 0;
+        const auto input = [&start](const size_t n, int) { return sine(start + n, 700.0f); };
+        for (int round = 0; round < 3; ++round)
+        {
+            set(*skipped, 0.0f);
+            set(*running, 1e-20f);
+            const auto offSkipped = run(*skipped, 96000, input);
+            const auto offRunning = run(*running, 96000, input);
+            start += 96000;
+            set(*skipped, 0.6f);
+            set(*running, 0.6f);
+            const auto onSkipped = run(*skipped, 9600, input);
+            const auto onRunning = run(*running, 9600, input);
+            start += 9600;
+            for (size_t n = 0; n < onRunning.left.size(); ++n)
+            {
+                // the phaser's cleared filters are allowed to settle for 20 ms
+                const float tolerance = chorus || n > 960 ? 1e-5f : 0.02f;
+                ASSERT_NEAR(onSkipped.left[n], onRunning.left[n], tolerance) << n << (chorus ? " chorus" : " phaser");
+                ASSERT_NEAR(onSkipped.right[n], onRunning.right[n], tolerance) << n;
+            }
+            for (size_t n = 0; n < offRunning.left.size(); ++n)
+            {
+                ASSERT_NEAR(offSkipped.left[n], offRunning.left[n], 1e-6f) << n;
+            }
+        }
+    }
+}
+
 TEST(MorphexsynthEffects, ReverbTailDecaysByTheSetT60)
 {
     auto effects = makeEffects();

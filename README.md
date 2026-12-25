@@ -514,7 +514,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `lab` | 0.1.0 | 7 % (Tones) | 64 kB | 527 kB |
 | `meter` | 0.1.0 | 5 % (defaults) | 3.6 kB | 26 kB |
 | `midiscript` | 0.1.0 | 5 % (Arpeggiator, 8 keys held) | 50 kB | 367 kB |
-| `morphexsynth` | 0.1.2 | 44 % (12 notes, Warm Bass) | 2499 kB | 521 kB |
+| `morphexsynth` | 0.1.3 | 39 % (12 notes, Warm Bass) | 2499 kB | 521 kB |
 | `particklelay` | 0.1.0 | 35 % (defaults, 64 taps, filters on) | 3116 kB | 367 kB |
 | `probe` | 0.2.0 | 9 % (defaults) | 4.6 kB | 22 kB |
 | `rotary` | 0.1.0 | 9 % (defaults, everything on, Speed Fast) | 3.8 kB | 26 kB |

@@ -69,16 +69,34 @@ TEST(Phaser24, ANotchLiesNearTheCutoff)
     EXPECT_LT(deepest, -20.0);
 }
 
-TEST(Phaser24, TheInputIsSaturatedByAtan)
+TEST(Phaser24, ThePhaserIsLinear)
 {
-    // at DC the mix of settled stages is the feed itself: atan(x)
-    auto filter = makeFilter(1000.0f);
-    float y = 0.0f;
-    for (int i = 0; i < 48000; ++i)
+    auto quiet = makeFilter(1000.0f, 0.2f);
+    auto loud = makeFilter(1000.0f, 0.2f);
+    for (int i = 0; i < 4800; ++i)
     {
-        y = filter.process(3.0f);
+        const float x = std::sin(0.05f * static_cast<float>(i));
+        ASSERT_EQ(loud.process(4.0f * x), 4.0f * quiet.process(x)) << i;
     }
-    EXPECT_NEAR(y, std::atan(3.0f), 1e-4f);
+}
+
+TEST(Phaser24, RingsOutAtEveryResonanceAScriptCanAskFor)
+{
+    for (const float cutoff : {200.0f, 632.0f, 2000.0f})
+    {
+        for (const float resonance : {0.5f, 0.95f, 1.1f})
+        {
+            auto filter = makeFilter(cutoff, resonance);
+            float late = 0.0f;
+            for (int i = 0; i < 96000; ++i)
+            {
+                const float y = filter.process(i < 100 ? 1.0f : 0.0f);
+                ASSERT_LT(std::abs(y), 64.0f);
+                late = i >= 95000 ? std::max(late, std::abs(y)) : late;
+            }
+            EXPECT_LT(late, 1e-4f) << cutoff << " Hz, resonance " << resonance;
+        }
+    }
 }
 
 TEST(Phaser24, ResonanceTakesAwayTheLowEndRaisesTheCutoffAndStaysBounded)

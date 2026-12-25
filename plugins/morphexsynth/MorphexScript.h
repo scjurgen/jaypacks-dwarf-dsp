@@ -232,7 +232,7 @@ inline constexpr std::array<ValueSpec, 3> c_zoneArgs{{
 inline constexpr std::array<ValueSpec, 4> c_phaserFields{{
     {"rateHz", ValueKind::Number, 0.01, 10.0, 0.3, "sweep rate in Hz"},
     {"depth", ValueKind::Number, 0.0, 1.0, 0.5, "how far the sweep spans 200 Hz to 2 kHz"},
-    {"feedback", ValueKind::Number, 0.0, 1.1, 0.0, "resonance around the allpass chain"},
+    {"feedback", ValueKind::Number, 0.0, 1.1, 0.0, "resonance around the four stages, above 0.95 it stays at 0.95"},
     {"mix", ValueKind::Number, 0.0, 1.0, 0.5, "0 dry, 1 fully phased"},
 }};
 

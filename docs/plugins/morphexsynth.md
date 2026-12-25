@@ -65,8 +65,8 @@ flowchart TB
 | Attack | -500 to +2000 ms | 0 | Pedal face; added to the attack of the patch's amplitude envelope (at least 1 ms remain; a patch with a 2 ms attack can be given a slow swell, an 800 ms attack shortened) |
 | Release | -1000 to +3000 ms | 0 | Pedal face; added to the release of the patch's amplitude envelope (at least 1 ms remain); the filter envelope keeps the patch's times |
 | Reverb | -60 to +12 dB | -10 | Pedal face; added to the reverb mix of the patch, the lowest value switches the reverb off |
-| Chorus | 0 to 200 % | 0 | Settings only; scales the chorus mix of the patch (0: off, 100: as the patch) |
-| Phaser | 0 to 200 % | 0 | Settings only; scales the phaser mix of the patch (0: off, 100: as the patch) |
+| Chorus | 0 to 200 % | 0 | Settings only; scales the chorus mix of the patch (0: off and not calculated, 100: as the patch) |
+| Phaser | 0 to 200 % | 0 | Settings only; scales the phaser mix of the patch (0: off and not calculated, 100: as the patch) |
 | Patch | ten patches | Retro Poly | Settings only; changing it releases all notes and applies the patch completely; ignored while Script is above 0 |
 | Script | Patch menu, User 1 to User 8 | Patch menu | Settings only; User n runs `user-<n>.lua` from the scripts folder (below); a program change moves it |
 | Script status (output) | 0 to 6 | | 0 nothing loaded, 1 ok, 2 file missing, 3 compile error, 4 runtime error, 5 over the instruction or time budget, 6 out of memory |
@@ -227,18 +227,18 @@ The effects bus (phaser, chorus, reverb) stops while no voice sounds and the voi
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 1.3 | 1.3 to 1.3 |
-| 1 note, Retro Poly | 13.6 | 13.4 to 13.7 |
-| 4 notes, Retro Poly | 19.6 | 19.4 to 20.1 |
-| 12 notes, Retro Poly | 37.7 | 37.5 to 39.5 |
-| 12 notes, Cutting Lead | 36.5 | 36.3 to 37.2 |
-| 12 notes, Airy Pad | 41.0 | 40.8 to 42.7 |
-| 12 notes, Section Brass | 39.7 | 39.5 to 40.8 |
-| 12 notes, Warm Bass | 43.4 | 43.4 to 45.9 |
+| idle (no note) | 1.1 | 1.1 to 1.2 |
+| 1 note, Retro Poly | 8.8 | 8.7 to 8.9 |
+| 4 notes, Retro Poly | 14.5 | 14.4 to 14.7 |
+| 12 notes, Retro Poly | 33.2 | 32.6 to 33.5 |
+| 12 notes, Cutting Lead | 30.9 | 30.8 to 31.2 |
+| 12 notes, Airy Pad | 36.3 | 36.0 to 36.3 |
+| 12 notes, Section Brass | 34.1 | 34.0 to 34.4 |
+| 12 notes, Warm Bass | 38.4 | 37.7 to 39.2 |
 
 Memory: the plugin allocates 2499 kB when it is created (at 48 kHz, peak 2502 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 521 kB. Xruns while processing: 0.
 
-Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.2, commit a1beeec+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.3, commit c15cc35+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test). On the Dwarf an idle plugin costs little, because

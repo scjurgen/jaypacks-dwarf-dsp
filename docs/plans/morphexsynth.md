@@ -99,12 +99,12 @@ source compiled alongside: phaser at four sample rates and three ramp lengths wi
 speeds and four depths with a depth change; largest difference 0). 30 new unit tests (640 in all), clean under
 ASan and UBSan, no warnings with GCC 9.4. On the Dwarf the bus (block 16, order-32 tank, everything on; the order was set to 16 on 2026-10-17, see step 8) costs 267 to
 290 us per 128 frames (10 %: phaser 4 stages 34 us, two chorus lines 43 us, the rest the tank), so 12 voices and the
-bus come to about 1.2 ms (46 % of 2667 us); the bus is not cheaper with everything off, since it still runs.
+bus come to about 1.2 ms (46 % of 2667 us); the phaser and the chorus are skipped while their mix is 0 (since 2026-12-25, below).
 Findings: the chorus delay moves in steps once per 16 samples (the sweep phase is held between ticks), up to 0.31
 samples at 1 Hz and a depth of 300 samples; a per-sample phase would make it smooth and is the first change to
 try if the chorus is heard to zipper. The first chorus depth set (and a depth of 0) only arrives after one full sweep
-period (1.67 s at the default rate), a quirk of AbacDsp kept for the sake of the comparison. The phaser saturates
-its input with an atan and its feedback is negative, so resonance takes away the low end (-5 dB at 20 Hz for 0.2).
+period (1.67 s at the default rate), a quirk of AbacDsp kept for the sake of the comparison. The phaser's
+feedback is negative, so resonance takes away the low end (-5 dB at 20 Hz for 0.2).
 The tank replaces AbacDsp's glide of the read heads with the crossfade of `FdnTank`; wet and dry gains are smoothed by a
 one-pole of 3 ms instead of a linear ramp of 10 ms.
 
@@ -255,8 +255,9 @@ Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/d
 
 ## Morphexsynth CPU
 
-Lower CPU with the same samples (plan of 2026-12-25, `.claude/done/done-morphexsynth-same-samples-speedup.md`): calculations
-whose inputs have not changed are left out. A profile of 12 held notes of Section Brass on the Dwarf put 13 to 15 % of the
+Two plans of 2026-12-25: calculations whose inputs have not changed are left out, with the same samples (steps 1 to 3,
+`.claude/done/done-morphexsynth-same-samples-speedup.md`), and a lighter phaser and chorus (steps 4 to 6,
+`.claude/done/done-morphexsynth-lighter-phaser-chorus.md`). A profile of 12 held notes of Section Brass on the Dwarf put 13 to 15 % of the
 time into the search for the wavetable level alone.
 
 | Step | Content | Status |
@@ -264,8 +265,20 @@ time into the search for the wavetable level alone.
 | 1 | `WaveTableOscillator` searches the levels only when the pitch leaves the range in which they hold | done |
 | 2 | `ValueConnector` calls its formula, `PoleMixingBandpassFilter` its fits and the voice its cutoff only when a value changed | done |
 | 3 | Old and new code compared: Morphexsynth (ten patches, 1 and 12 notes, both channels, with bends, pressure, controllers, glide, knobs and patch changes), Dissanova (nine scripts) and Jays Wah (five types) give the same samples bit for bit on the Mac and on the Dwarf | done |
+| 4 | Phaser without its `atan`, feedback limited to 0.95 (it would oscillate from 1.03 on): the only step that changes the sound. With the Phaser knob at 100 % the difference is -26 dB re the signal at most with 12 loud notes (Cutting Lead, +0.14 dB), -46 dB with one | done |
+| 5 | The chorus calculates the cosine of its sweep once per 16 samples (same samples) | done |
+| 6 | Phaser and chorus are skipped while their mix is 0, the default of the Phaser and Chorus settings (same samples) | done |
 
-Time in `process()` with 12 held notes, us per 128 frames (2667 us), old and new in one session on the idle Dwarf:
+Steps 4 to 6 on the idle Dwarf, mean of the ten patches, us per 128 frames, old and new in turn, three rounds:
+
+| Phaser and Chorus | Notes | Old | New |
+|---|---|---|---|
+| 0 % (default) | 1 | 302 | 164 (-46 %) |
+| 0 % (default) | 12 | 1042 | 868 (-17 %) |
+| 100 % | 1 | 304 | 216 (-29 %) |
+| 100 % | 12 | 1031 | 945 (-8 %) |
+
+Steps 1 and 2: time in `process()` with 12 held notes, us per 128 frames (2667 us), old and new in one session on the idle Dwarf:
 
 | Patch | Old | New |
 |---|---|---|
@@ -280,9 +293,18 @@ Time in `process()` with 12 held notes, us per 128 frames (2667 us), old and new
 | Section Brass | 1255 | 951 (-24 %) |
 | Warm Bass | 1121 | 1079 (-4 %) |
 
-In mod-ui's DSP load (`tools/jp.py perf`, 2026-12-24 and 2026-12-25): 12 notes of Section Brass 49.4 to 39.7 points, Retro
-Poly 46.9 to 37.7, Cutting Lead 45.2 to 36.5, Warm Bass 45.4 to 43.4. The device
-test passes (185 checks).
+In mod-ui's DSP load (`tools/jp.py perf`, points; Phaser and Chorus at 0 %, the default):
+
+| Settings | Before | Steps 1 and 2 | Steps 4 to 6 |
+|---|---|---|---|
+| 1 note, Retro Poly | 14.3 | 13.6 | 8.8 |
+| 12 notes, Retro Poly | 46.9 | 37.7 | 33.2 |
+| 12 notes, Cutting Lead | 45.2 | 36.5 | 30.9 |
+| 12 notes, Airy Pad | 42.5 | 41.0 | 36.3 |
+| 12 notes, Section Brass | 49.4 | 39.7 | 34.1 |
+| 12 notes, Warm Bass | 45.4 | 43.4 | 38.4 |
+
+The device test passes on both versions (185 checks).
 
 Tried and left out: skipping oscillators at level zero (no gain with the factory patches) and an integer oscillator phase
 (another 5 to 9 %, but other samples).

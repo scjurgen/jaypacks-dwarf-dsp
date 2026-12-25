@@ -113,6 +113,22 @@ TEST(ModulationDelay, TheDelayMovesInStepsOncePerTickAndEachStepIsSmall)
     EXPECT_GT(largestStep, 0.29f);
 }
 
+TEST(ModulationDelay, TheSweepIsTheCosineOfThePhaseOfTheLastTick)
+{
+    Delay delay(c_sampleRate);
+    delay.setWidthSamples(864);
+    delay.setModSpeed(2.0f);
+    delay.setModDepth(0.6f);
+    const auto delays = delaysOfRamp(delay, 72000);
+    // the phase passes 0 every 24000 samples; the depth is in from the first pass on
+    for (size_t n = 30000; n < delays.size(); ++n)
+    {
+        const double phase = 2.0 * 2.0 * static_cast<double>((n + 1) / 16 * 16) / 48000.0;
+        const double sweep = 0.5 * (1.0 - std::cos(3.14159265358979323846 * phase));
+        ASSERT_NEAR(static_cast<double>(delays[n]), 863.0 - 300.0 * sweep, 0.05) << n;
+    }
+}
+
 TEST(ModulationDelay, ANewDepthWaitsForTheZeroOfTheSweepAndDoesNotStep)
 {
     Delay delay(c_sampleRate);
@@ -131,6 +147,37 @@ TEST(ModulationDelay, ANewDepthWaitsForTheZeroOfTheSweepAndDoesNotStep)
         << "the steps of a 2 Hz sweep of 300 samples (0.63), no larger one when the depth arrives";
     const auto [low, high] = std::minmax_element(more.begin() + 100000, more.end());
     EXPECT_NEAR(*high - *low, 300.0f, 1.0f);
+}
+
+TEST(ModulationDelay, AfterASkipItGoesOnAsIfItHadRun)
+{
+    Delay skipping(c_sampleRate);
+    Delay running(c_sampleRate);
+    for (auto* delay : {&skipping, &running})
+    {
+        delay->setWidthSamples(864);
+        delay->setModSpeed(3.0f);
+        delay->setModDepth(0.6f);
+    }
+    std::vector<float> in(37); // not a whole tick
+    size_t n = 0;
+    for (int block = 0; block < 4000; ++block)
+    {
+        for (auto& x : in)
+        {
+            x = std::sin(0.03f * static_cast<float>(n++));
+        }
+        std::vector<float> expected(in.size());
+        running.process(in.data(), expected.data(), in.size());
+        if ((block / 300) % 2 == 1)
+        {
+            skipping.skip(in.data(), in.size());
+            continue;
+        }
+        std::vector<float> out(in.size());
+        skipping.process(in.data(), out.data(), in.size());
+        ASSERT_EQ(out, expected) << block;
+    }
 }
 
 TEST(ModulationDelay, ResetClearsTheLine)

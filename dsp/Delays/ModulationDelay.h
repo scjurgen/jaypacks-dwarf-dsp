@@ -93,9 +93,27 @@ class ModulationDelay
         {
             m_tick = 0;
             sweepTick();
+            updateSweep();
         }
         write(in);
         return read();
+    }
+
+    /// Takes a block in without an output, for a caller that would not use it: process() then goes on with the same
+    /// samples as if it had run all the time.
+    void skip(const float* in, const size_t numSamples) noexcept
+    {
+        for (size_t i = 0; i < numSamples; ++i)
+        {
+            if (++m_tick == c_tickSamples)
+            {
+                m_tick = 0;
+                sweepTick();
+            }
+            write(in[i]);
+            advanceRead();
+        }
+        updateSweep();
     }
 
     void process(const float* in, float* out, const size_t numSamples) noexcept
@@ -116,6 +134,20 @@ class ModulationDelay
             m_modWidthPending = false;
         }
         m_phase = nextPhase >= 1.0f ? nextPhase - 2.0f : nextPhase;
+    }
+
+    void updateSweep() noexcept
+    {
+        m_sweep = 0.5f * (1.0f - std::cos(3.14159265358979323846f * m_phase));
+    }
+
+    void advanceRead() noexcept
+    {
+        m_headRead += 1.0f;
+        if (m_headRead >= static_cast<float>(MaxSize))
+        {
+            m_headRead -= static_cast<float>(MaxSize);
+        }
     }
 
     void write(const float in) noexcept
@@ -139,8 +171,7 @@ class ModulationDelay
         {
             const float maxSafe = std::max(0.0f, static_cast<float>(m_width) - c_safetyMarginSamples);
             const float width = std::clamp(m_modWidth, -maxSafe, maxSafe);
-            const float shaped = 0.5f * (1.0f - std::cos(3.14159265358979323846f * m_phase));
-            position += width * shaped + 1.0f;
+            position += width * m_sweep + 1.0f;
             if (position >= static_cast<float>(MaxSize))
             {
                 position -= static_cast<float>(MaxSize);
@@ -153,11 +184,7 @@ class ModulationDelay
         {
             value = m_buffer[static_cast<size_t>(position)];
         }
-        m_headRead += 1.0f;
-        if (m_headRead >= static_cast<float>(MaxSize))
-        {
-            m_headRead -= static_cast<float>(MaxSize);
-        }
+        advanceRead();
         return value;
     }
 
@@ -168,6 +195,7 @@ class ModulationDelay
     size_t m_width{MaxSize / 8};
     size_t m_tick{0};
     float m_phase{0.0f};
+    float m_sweep{0.0f}; // the shaped phase, 0 to 1; changes with it, once per tick
     float m_phaseAdvance{0.01f};
     float m_modWidth{0.1f};
     float m_newModWidth{0.0f};

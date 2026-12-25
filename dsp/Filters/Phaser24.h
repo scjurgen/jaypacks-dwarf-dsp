@@ -12,12 +12,13 @@ namespace jp
  * @brief Four cascaded one-pole lowpass stages with fixed mixing weights {1, -4, 12, -16, 8}: eight poles of phase
  * shift summed with the dry signal, the 4-pole "Phaser" mix of the pole-mixing family (Dixon's double notch).
  *
- * The loop input is f = atan(x - r v4) with v4 the output of stage 4 from the previous sample and r four times the
- * resonance value; the atan saturates the input even without resonance (x = 1 leaves at 0.785), and bounds the loop
- * above unity feedback. The output is f - 4 v1 + 12 v2 - 16 v3 + 8 v4. Without resonance the gain is 1 at DC and
- * passes through notches (for a cutoff of 1 kHz at 48 kHz: -8 dB at 300 Hz, -10.6 dB at 3 kHz, -2.8 dB at 8 kHz, small
- * signal); the feedback is negative and takes the gain away at low frequencies (-5 dB at 20 Hz for a resonance value
- * of 0.2) while it raises the response around the cutoff (+1.7 dB at 1 kHz for 0.2).
+ * The loop input is f = x - r v4 with v4 the output of stage 4 from the previous sample and r four times the
+ * resonance value. The phaser is linear: AbacDsp's atan on the loop input is left out, so nothing bounds a loop that
+ * oscillates, which it does from a resonance value of 1.03 on (cutoff 200 Hz at 48 kHz, higher for higher cutoffs);
+ * the value is therefore limited to c_maxResonance. The output is f - 4 v1 + 12 v2 - 16 v3 + 8 v4. Without resonance
+ * the gain is 1 at DC and passes through notches (for a cutoff of 1 kHz at 48 kHz: -8 dB at 300 Hz, -10.6 dB at 3 kHz,
+ * -2.8 dB at 8 kHz); the feedback is negative and takes the gain away at low frequencies (-5 dB at 20 Hz for a
+ * resonance value of 0.2) while it raises the response around the cutoff (+1.7 dB at 1 kHz for 0.2).
  *
  * The cutoff is warped onto the frequency the discrete cascade actually responds at (a cubic, fitted by AbacDsp for
  * 44.1, 48, 96, 192 and 384 kHz; every other rate is not corrected) and limited to [10 Hz, 22 kHz]. A cutoff change
@@ -29,6 +30,8 @@ namespace jp
 class Phaser24
 {
   public:
+    static constexpr float c_maxResonance{0.95f};
+
     explicit Phaser24(const float sampleRate) noexcept
         : m_sampleRate(sampleRate)
     {
@@ -43,10 +46,10 @@ class Phaser24
         m_smoothingSteps = steps;
     }
 
-    /// Feedback amount; 0 none, the loop gain is four times this value.
+    /// Feedback amount, 0 (none) to c_maxResonance; the loop gain is four times this value.
     void setResonance(const float value) noexcept
     {
-        m_resonance = value * 4.0f;
+        m_resonance = std::clamp(value, 0.0f, c_maxResonance) * 4.0f;
     }
 
     void setCutoff(const float cutoffHz) noexcept
@@ -81,7 +84,7 @@ class Phaser24
 
     [[nodiscard]] float process(const float in) noexcept
     {
-        const float feed = std::atan(in - m_v[3] * m_resonance);
+        const float feed = in - m_v[3] * m_resonance;
         m_v[0] = feed + m_pole * (m_v[0] - feed);
         m_v[1] = m_v[0] + m_pole * (m_v[1] - m_v[0]);
         m_v[2] = m_v[1] + m_pole * (m_v[2] - m_v[1]);
