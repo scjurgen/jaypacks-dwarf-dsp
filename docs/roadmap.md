@@ -14,7 +14,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Twin (eight sections: drive, spring reverb, cabinets, reverb quality, tank speedup, split, power stage speedup) | jaystwin, jaystwinpreamp, jaysspringtank, jaystwincab | done; the author's listening to the split plugins, to the faster power stage and cabinet step 7 open | `plans/jays-twin.md` |
 | Jays Bman (with the compressor) | jaysbman | done; listening with a bass open | `plans/jays-bman.md` |
 | Eigenghost (refinements, stereo input, Strangers Ghost) | eigenghost, strangersghost | done; listening open | `plans/eigenghost.md` |
-| Morphexsynth (five sections) | morphexsynth | done; sounds and program change have open items | `plans/morphexsynth.md` |
+| Morphexsynth (six sections) | morphexsynth | done; sounds and program change have open items | `plans/morphexsynth.md` |
 | Lua scripting | the scripting core, morphexsynth, midiscript | done (steps 1 to 10); candidates in `docs/outlook-lua.md` | `plans/lua-scripting.md` |
 | Ship Ahoy scripting | shipahoy | done except step 6 | `plans/ship-ahoy.md` |
 | Dissanova | dissanova | done; listening open | `plans/dissanova.md` |

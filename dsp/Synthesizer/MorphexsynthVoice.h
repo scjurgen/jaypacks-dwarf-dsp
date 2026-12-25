@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <string_view>
 
 #include "dsp/Filters/OnePoleLowpass.h"
@@ -878,7 +879,11 @@ class MorphexsynthVoice
         const float cf = m_connectors.filterCutoff.getSmoothed();
         m_connectors.filterCutoff.set(CtrlSource::Lfo, lfoValue * m_lfoFilterModulationDepth * 12.0f);
         m_connectors.pitchBend.set(CtrlSource::Lfo, lfoValue * m_lfoOscModulationDepth * 12.0f);
-        m_filter.setCutoffFrequency(noteToFrequency(cf));
+        if (cf != m_cutoffNote)
+        {
+            m_cutoffNote = cf;
+            m_filter.setCutoffFrequency(noteToFrequency(cf));
+        }
         m_filter.setResonance(std::clamp(m_connectors.filterResonance.getSmoothed(), 0.0f, 2.0f));
 
         if (!m_envPitch.isDone() || m_connectors.oscFrequency.hasChangedValue())
@@ -997,6 +1002,7 @@ class MorphexsynthVoice
     Envelope<2> m_envGlide;
 
     PoleMixingBandpassFilter m_filter;
+    float m_cutoffNote{std::numeric_limits<float>::quiet_NaN()}; // the note m_filter has its cutoff from
     size_t m_filterIndex{0};
     size_t m_lp4Index{0};
     OnePoleLowpass m_lowpassStage;

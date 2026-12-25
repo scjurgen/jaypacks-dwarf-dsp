@@ -139,9 +139,9 @@ from the same table that checks the calls, so it is always what the plugin does)
   proportion to its weight. A note starts in the position the patch has, not in the middle of a move made while the
   voice was silent. The crossfade reads two tables per sample, each at the level that is safe for the pitch: the
   inharmonic power of morphs of saw, square and shark fin from 55 Hz to 11 kHz is at most -64.3 dB re total (the plain waves:
-  -67.2 dB). On the Dwarf (2026-10-18), 8 notes of 3 oscillators: 41.7 points of mod-ui's DSP load with no morph, 42.2
-  with the morph on a slot (one table, as without), 46.3 with all 24 oscillators crossfading (+4.6): the second table read
-  costs about a tenth of the voice. An example:
+  -67.2 dB). On the Dwarf (2026-12-25), 8 notes of 3 oscillators take 621 us per 128 frames with no morph, 625 us
+  with the morph on a slot (one table, as without) and 739 us with all 24 oscillators crossfading: the second table read
+  costs about 4 % of the period (2667 us). An example:
 
   ```lua
   SetOscillator(0, { waveform = OscWaveform.Saw, level = 0.5 })
@@ -227,25 +227,24 @@ The effects bus (phaser, chorus, reverb) stops while no voice sounds and the voi
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 1.5 | 0.9 to 1.8 |
-| 1 note, Retro Poly | 14.3 | 14.0 to 14.7 |
-| 4 notes, Retro Poly | 22.0 | 21.4 to 22.3 |
-| 12 notes, Retro Poly | 46.9 | 46.5 to 48.6 |
-| 12 notes, Cutting Lead | 45.2 | 44.2 to 47.2 |
-| 12 notes, Airy Pad | 42.5 | 42.1 to 42.7 |
-| 12 notes, Section Brass | 49.4 | 48.0 to 50.8 |
-| 12 notes, Warm Bass | 45.4 | 45.4 to 45.5 |
+| idle (no note) | 1.3 | 1.3 to 1.3 |
+| 1 note, Retro Poly | 13.6 | 13.4 to 13.7 |
+| 4 notes, Retro Poly | 19.6 | 19.4 to 20.1 |
+| 12 notes, Retro Poly | 37.7 | 37.5 to 39.5 |
+| 12 notes, Cutting Lead | 36.5 | 36.3 to 37.2 |
+| 12 notes, Airy Pad | 41.0 | 40.8 to 42.7 |
+| 12 notes, Section Brass | 39.7 | 39.5 to 40.8 |
+| 12 notes, Warm Bass | 43.4 | 43.4 to 45.9 |
 
-Memory: the plugin allocates 2498 kB when it is created (at 48 kHz, peak 2501 kB, nothing while it runs; counted by its memory probe on 2026-12-24); the binary is 521 kB. Xruns while processing: 0.
+Memory: the plugin allocates 2499 kB when it is created (at 48 kHz, peak 2502 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 521 kB. Xruns while processing: 0.
 
-Measured 2026-12-24 with tools/jp.py perf: plugin 0.1.2, commit f7c248c+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.2, commit a1beeec+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
-On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test), on the Dwarf an idle plugin (the bus runs
-all the time) costs about 10 points, one note about 4 points more and twelve notes of Retro Poly about 36 points
-more; the voices and the bus together measured 46 % of the period in the isolated benchmark with the tank of 32
-lines, before it was cut to 16 (`docs/plans/morphexsynth.md`, Morphexsynth steps 5, 6 and 8). Scripts cost nothing measurable
-(compared when the script host was added); a user script that defines no hook sends the worker no event.
+On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test). On the Dwarf an idle plugin costs little, because
+the effects bus stops with the last tail; the first note starts it. What was done to lower the cost per note is in
+`docs/plans/morphexsynth.md`, "Morphexsynth CPU". Scripts cost nothing measurable (compared when the script host was
+added); a user script that defines no hook sends the worker no event.
 
 ## Tests
 

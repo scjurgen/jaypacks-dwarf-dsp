@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 
 #include "dsp/Numbers/Random.h"
 #include "dsp/Wavetables/WaveTableBank.h"
@@ -18,7 +19,8 @@ namespace jp
  * The phase is a double in [0, 1), so the pitch is exact to rounding (worst error 1e-4 cent from 20 Hz to 12 kHz;
  * a float phase would drift by about 0.3 cent at 20 Hz). The output reads, with linear interpolation, the level of
  * the bank's set that is safe for the pitch, chosen from twice the phase increment (headroom in the bank's brief).
- * The level is chosen when the frequency or the waveform is set, not per sample. The frequency is limited to
+ * The level is chosen when the frequency or the waveform is set, not per sample, and a new frequency searches the
+ * levels only when it leaves the range in which those of all slots hold. The frequency is limited to
  * [0, sampleRate / 2]; a negative or NaN value stops the oscillator. The harmonics of saw, square and shark fin
  * from 55 Hz to 11 kHz are free of aliasing: everything that is not a harmonic (interpolation images) stays below
  * -67 dB relative to the total power, and the RMS of a tonal wave at 100 Hz is 0.5 (0.499 for saw and square,
@@ -142,7 +144,11 @@ class WaveTableOscillator
         // a negative or NaN frequency stops the oscillator
         m_phaseIncrement =
             frequency > 0.0f ? std::min(static_cast<double>(frequency) / static_cast<double>(m_sampleRate), 0.5) : 0.0;
-        updateLevel();
+        const float headroom = levelIncrement();
+        if (headroom < m_levelsFrom || headroom >= m_levelsTo)
+        {
+            updateLevel();
+        }
     }
 
     void setPwmMode(const PwmMode mode) noexcept
@@ -306,14 +312,35 @@ class WaveTableOscillator
         return data[index] + (data[index + 1] - data[index]) * fraction;
     }
 
+    /// The increment the levels are chosen by: twice that of the phase.
+    [[nodiscard]] float levelIncrement() const noexcept
+    {
+        return static_cast<float>(2.0 * m_phaseIncrement);
+    }
+
+    /// Chooses the level of every slot and the range of increments, [from, to), in which all of them stay the same.
     void updateLevel() noexcept
     {
-        if (m_set != nullptr)
+        if (m_set == nullptr)
         {
-            m_level = m_set->levelFor(static_cast<float>(2.0 * m_phaseIncrement));
-            for (size_t slot = 0; slot < c_slotCount; ++slot)
+            return;
+        }
+        const float increment = levelIncrement();
+        m_level = m_set->levelFor(increment);
+        m_levelsFrom = 0.0f;
+        m_levelsTo = std::numeric_limits<float>::infinity();
+        for (size_t slot = 0; slot < c_slotCount; ++slot)
+        {
+            const auto& tables = setOf(slot)->tables;
+            const size_t level = setOf(slot)->levelFor(increment);
+            m_slotLevels[slot] = level;
+            if (level > 0)
             {
-                m_slotLevels[slot] = setOf(slot)->levelFor(static_cast<float>(2.0 * m_phaseIncrement));
+                m_levelsFrom = std::max(m_levelsFrom, tables[level - 1].topFreq);
+            }
+            if (level + 1 < tables.size())
+            {
+                m_levelsTo = std::min(m_levelsTo, tables[level].topFreq);
             }
         }
     }
@@ -322,6 +349,8 @@ class WaveTableOscillator
     const WaveTableBank* m_bank;
     const WaveTableSet* m_set{nullptr};
     size_t m_level{0};
+    float m_levelsFrom{0.0f}; // an empty range: the first frequency searches
+    float m_levelsTo{0.0f};
     double m_phase{0.0};
     double m_phaseIncrement{0.0};
     float m_frequency{0.0f};

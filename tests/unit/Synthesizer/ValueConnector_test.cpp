@@ -73,6 +73,42 @@ TEST(ValueConnector, TheFormulaIsEvaluatedWithAllStoredValues)
     EXPECT_FLOAT_EQ(sut.get(), 2.25f);
 }
 
+TEST(ValueConnector, AnUnchangedValueRestartsTheRampWithoutCallingTheFormula)
+{
+    using Sut = ValueConnector<4, Source, Source::FixValue, Source::Lfo>;
+    static int calls;
+    calls = 0;
+    Sut sut{[](const Sut::Values& v)
+            {
+                ++calls;
+                return v[0] + v[1] + 1.0f;
+            }};
+    sut.set(Source::Lfo, 0.0f); // the stored value from the start, but the formula has not run yet
+    EXPECT_EQ(calls, 1);
+    EXPECT_FLOAT_EQ(sut.get(), 0.25f);
+    sut.set(Source::Lfo, 0.0f);
+    EXPECT_EQ(calls, 1);
+    EXPECT_FLOAT_EQ(sut.get(), 0.25f + 0.75f * 0.25f) << "four new steps from where the ramp was";
+    sut.set(Source::Lfo, 1.0f);
+    EXPECT_EQ(calls, 2);
+}
+
+TEST(ValueConnector, SetAfterSetForcedAndTheOtherWayRoundReachTheFormulasValue)
+{
+    using Sut = ValueConnector<1, Source, Source::FixValue, Source::Lfo>;
+    Sut sut{[](const Sut::Values& v) { return 10.0f * v[0] + v[1]; }};
+    sut.set(Source::FixValue, 1.0f);
+    EXPECT_EQ(sut.get(), 10.0f);
+    sut.setForced(Source::Lfo, 2.0f);
+    EXPECT_EQ(sut.get(), 12.0f);
+    sut.set(Source::Lfo, 2.0f);
+    EXPECT_EQ(sut.get(), 12.0f);
+    sut.setForced(Source::FixValue, 1.0f);
+    EXPECT_EQ(sut.get(), 12.0f);
+    sut.set(Source::FixValue, 3.0f);
+    EXPECT_EQ(sut.get(), 32.0f);
+}
+
 TEST(ValueConnectorWithPreset, PresetFastEvaluatesBothPartsAndJumps)
 {
     using Sut = ValueConnectorWithPreset<128, Source, Source::FixValue, Source::Key, Source::DimensionX,

@@ -611,6 +611,47 @@ TEST(WaveTableOscillatorMorph, ANoiseSlotAddsItsNoiseInProportionToItsWeight)
     EXPECT_NEAR(levels[2], std::sqrt(1.3333), 0.03) << "the noise alone";
 }
 
+TEST(WaveTableOscillatorMorph, EveryPitchReadsTheLevelsAFreshSearchWouldChoose)
+{
+    // a waveform that is set again searches the levels, whatever the pitch did before
+    std::vector<float> frequencies;
+    for (float f = 15.0f; f < 30000.0f; f *= 1.013f)
+    {
+        frequencies.push_back(f);
+    }
+    for (const auto& table : bank().find(BasicWave::Saw)->tables)
+    {
+        const float limit = 0.5f * table.topFreq * c_sampleRate;
+        frequencies.push_back(std::nextafter(limit, 0.0f));
+        frequencies.push_back(limit);
+        frequencies.push_back(std::nextafter(limit, 1e9f));
+    }
+    const std::vector<float> up = frequencies;
+    frequencies.insert(frequencies.end(), up.rbegin(), up.rend());
+    Random random(7);
+    for (int i = 0; i < 500; ++i)
+    {
+        frequencies.push_back(20000.0f * random.uniform());
+    }
+    frequencies.push_back(-1.0f);
+    frequencies.push_back(440.0f);
+
+    for (const float position : {0.0f, 0.3f, 0.5f, 0.8f, 1.0f})
+    {
+        auto oscillator = morphing(BasicWave::Saw, BasicWave::Square, BasicWave::SharkFin, 440.0f);
+        auto searching = oscillator;
+        oscillator.setMorph(position);
+        searching.setMorph(position);
+        for (const float f : frequencies)
+        {
+            oscillator.setFrequency(f);
+            searching.setFrequency(f);
+            searching.setWaveset(0, BasicWave::Saw);
+            ASSERT_EQ(render(oscillator, 64), render(searching, 64)) << f << " Hz, morph " << position;
+        }
+    }
+}
+
 TEST(WaveTableOscillatorMorph, RandomMorphingStaysFinite)
 {
     Random random(11u);

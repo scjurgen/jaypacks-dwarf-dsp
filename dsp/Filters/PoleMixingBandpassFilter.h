@@ -72,15 +72,21 @@ class PoleMixingBandpassFilter
     void setResonance(const float normalized) noexcept
     {
         m_normalizedResonance = normalized;
-        m_targetResonance = normalized * criticalResonanceForRawCutoff(m_rawCutoff);
+        m_targetResonance = normalized * m_criticalResonance;
     }
 
-    /// Frequency of the resonance peak in Hz.
+    /// Frequency of the resonance peak in Hz. The value already set costs nothing.
     void setCutoffFrequency(const float cutoffHz) noexcept
     {
-        m_rawCutoff = correctedRawCutoffForTargetFrequency(cutoffHz);
-        m_targetPole = onePoleLowpassPole(m_rawCutoff, m_sampleRate);
-        m_targetResonance = m_normalizedResonance * criticalResonanceForRawCutoff(m_rawCutoff);
+        if (cutoffHz == m_cutoffHz)
+        {
+            return;
+        }
+        m_cutoffHz = cutoffHz;
+        const float rawCutoff = correctedRawCutoffForTargetFrequency(cutoffHz);
+        m_targetPole = onePoleLowpassPole(rawCutoff, m_sampleRate);
+        m_criticalResonance = criticalResonanceForRawCutoff(rawCutoff);
+        m_targetResonance = m_normalizedResonance * m_criticalResonance;
     }
 
     /// Clears the stages and puts pole and resonance at their targets.
@@ -128,7 +134,8 @@ class PoleMixingBandpassFilter
     std::array<float, 5> m_weights{};
     size_t m_presetIndex{0};
     float m_smoothingAlpha{0.01f};
-    float m_rawCutoff{1000.0f};
+    float m_cutoffHz{0.0f}; // differs from the first value the constructor sets
+    float m_criticalResonance{0.0f};
     float m_targetPole{0.0f};
     float m_pole{0.0f};
     float m_normalizedResonance{0.0f};

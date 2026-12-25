@@ -252,3 +252,37 @@ Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/d
 | 1 | Program change 0 to 7 selects User 1 to 8 (`c_requestedControl`); the Script setting follows through the host's change request (`ControlRequest` in `lv2/PedalServices.h`, any pedal can use it for one control) | done |
 | 2 | Chorus and Phaser default to 0 % | done |
 | 3 | Cutoff and Resonance felt slow in the web UI. Measured on the Dwarf: mod-ui passes each step of a drag on within 30 ms, with and without hardware knob assignments, and nothing queues up before the synth; by the code a dial change reaches the filter at once (3 ms smoothing). Nothing changed: the author looks for the patch and settings where it happens | open |
+
+## Morphexsynth CPU
+
+Lower CPU with the same samples (plan of 2026-12-25, `.claude/done/done-morphexsynth-same-samples-speedup.md`): calculations
+whose inputs have not changed are left out. A profile of 12 held notes of Section Brass on the Dwarf put 13 to 15 % of the
+time into the search for the wavetable level alone.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | `WaveTableOscillator` searches the levels only when the pitch leaves the range in which they hold | done |
+| 2 | `ValueConnector` calls its formula, `PoleMixingBandpassFilter` its fits and the voice its cutoff only when a value changed | done |
+| 3 | Old and new code compared: Morphexsynth (ten patches, 1 and 12 notes, both channels, with bends, pressure, controllers, glide, knobs and patch changes), Dissanova (nine scripts) and Jays Wah (five types) give the same samples bit for bit on the Mac and on the Dwarf | done |
+
+Time in `process()` with 12 held notes, us per 128 frames (2667 us), old and new in one session on the idle Dwarf:
+
+| Patch | Old | New |
+|---|---|---|
+| 4 Ever Mini | 1564 | 1146 (-27 %) |
+| Airy Pad | 1132 | 1022 (-10 %) |
+| Crystal Bells | 1098 | 934 (-15 %) |
+| Cutting Lead | 1242 | 877 (-29 %) |
+| Grand Stage | 1208 | 1179 (-2 %) |
+| Harp Pluck | 1147 | 1125 (-2 %) |
+| Kick Punch | 1066 | 955 (-10 %) |
+| Retro Poly | 1223 | 925 (-24 %) |
+| Section Brass | 1255 | 951 (-24 %) |
+| Warm Bass | 1121 | 1079 (-4 %) |
+
+In mod-ui's DSP load (`tools/jp.py perf`, 2026-12-24 and 2026-12-25): 12 notes of Section Brass 49.4 to 39.7 points, Retro
+Poly 46.9 to 37.7, Cutting Lead 45.2 to 36.5, Warm Bass 45.4 to 43.4. The device
+test passes (185 checks).
+
+Tried and left out: skipping oscillators at level zero (no gain with the factory patches) and an integer oscillator phase
+(another 5 to 9 %, but other samples).

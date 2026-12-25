@@ -66,8 +66,9 @@ class SourceIndex
  * ignore any other enumerator. The formula is a plain function that reads the source values as a fixed-size
  * array in the order of Ids, not in the order of the enumerators' values. set() re-evaluates and ramps to the
  * result in NumSteps calls of get() (a continuous controller moving while a voice sounds); setForced() jumps
- * (a note trigger). The formula is a function pointer, so a captureless lambda with the exact signature does,
- * and nothing is allocated. Real-time safe.
+ * (a note trigger). The formula must depend on the values alone: set() with the value already stored restarts the
+ * ramp with the last result and does not call it. It is a function pointer, so a captureless lambda with the exact
+ * signature does, and nothing is allocated. Real-time safe.
  */
 template <size_t NumSteps, typename IdType, IdType... Ids>
 class ValueConnector : public FixedSmoothing<NumSteps>
@@ -89,7 +90,7 @@ class ValueConnector : public FixedSmoothing<NumSteps>
     {
         if (store(id, value))
         {
-            FixedSmoothing<NumSteps>::setTarget(m_evalFunction(m_values));
+            FixedSmoothing<NumSteps>::setTarget(m_result);
         }
     }
 
@@ -97,7 +98,7 @@ class ValueConnector : public FixedSmoothing<NumSteps>
     {
         if (store(id, value))
         {
-            FixedSmoothing<NumSteps>::forceTarget(m_evalFunction(m_values));
+            FixedSmoothing<NumSteps>::forceTarget(m_result);
         }
     }
 
@@ -112,6 +113,7 @@ class ValueConnector : public FixedSmoothing<NumSteps>
     }
 
   private:
+    /// Stores the value of a listed source and brings the result up to date; false for one that is not listed.
     [[nodiscard]] bool store(const IdType id, const float value) noexcept
     {
         const size_t position = m_index.of(id);
@@ -119,12 +121,19 @@ class ValueConnector : public FixedSmoothing<NumSteps>
         {
             return false;
         }
-        m_values[position] = value;
+        if (!m_hasResult || m_values[position] != value)
+        {
+            m_values[position] = value;
+            m_result = m_evalFunction(m_values);
+            m_hasResult = true;
+        }
         return true;
     }
 
     Eval m_evalFunction;
     Values m_values{};
+    float m_result{0.0f};
+    bool m_hasResult{false};
     Index m_index;
 };
 

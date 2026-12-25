@@ -153,4 +153,27 @@ TEST(PoleMixingBandpassFilter, BlockProcessingEqualsSampleProcessing)
     }
 }
 
+TEST(PoleMixingBandpassFilter, ACutoffThatIsSetAgainOrChangedGivesTheSamplesOfAFreshCalculation)
+{
+    PoleMixingBandpassFilter filter(c_sampleRate);
+    PoleMixingBandpassFilter calculating(c_sampleRate);
+    float in = 0.3f;
+    for (int i = 0; i < 4000; ++i)
+    {
+        const float cutoff = 1000.0f + 400.0f * static_cast<float>((i / 50) % 5); // each value 50 times, 1000 Hz first
+        const float resonance = 0.1f * static_cast<float>((i / 7) % 12);
+        const auto setResonance = [resonance](PoleMixingBandpassFilter& f) { f.setResonance(resonance); };
+        if (i % 3 == 0)
+        {
+            setResonance(filter);
+            setResonance(calculating);
+        }
+        filter.setCutoffFrequency(cutoff);
+        calculating.setCutoffFrequency(cutoff + 1.0f); // another value in between, so that this one is calculated
+        calculating.setCutoffFrequency(cutoff);
+        in = i % 64 == 0 ? -in : in;
+        ASSERT_EQ(filter.process(in), calculating.process(in)) << i;
+    }
+}
+
 }

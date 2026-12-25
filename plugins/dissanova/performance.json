@@ -1,8 +1,8 @@
 {
   "plugin": "dissanova",
   "version": "0.1.0",
-  "date": "2026-12-24",
-  "commit": "f7c248c+changes",
+  "date": "2026-12-25",
+  "commit": "a1beeec+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,69 +13,69 @@
   "cpu_points": [
     {
       "settings": "defaults",
-      "median": 3.3,
-      "min": 3.15,
-      "max": 3.64
+      "median": 3.38,
+      "min": 3.35,
+      "max": 3.55
     },
     {
       "settings": "preset Pentatonic Hop",
-      "median": 3.39,
-      "min": 3.28,
-      "max": 3.62
+      "median": 3.54,
+      "min": 3.43,
+      "max": 3.75
     },
     {
       "settings": "preset Interval fifth",
-      "median": 3.97,
-      "min": 3.75,
-      "max": 4.18
+      "median": 4.02,
+      "min": 4.02,
+      "max": 4.12
     },
     {
       "settings": "preset Pentatonic Follow",
-      "median": 5.93,
-      "min": 5.9,
-      "max": 5.99
+      "median": 5.4,
+      "min": 5.25,
+      "max": 5.58
     },
     {
       "settings": "preset Noise Breath",
-      "median": 3.72,
-      "min": 3.65,
-      "max": 3.85
+      "median": 3.77,
+      "min": 3.75,
+      "max": 4.03
     },
     {
       "settings": "preset Texture",
-      "median": 4.8,
-      "min": 4.23,
-      "max": 4.89
+      "median": 4.77,
+      "min": 4.32,
+      "max": 5.37
     },
     {
       "settings": "preset Siren",
-      "median": 5.85,
-      "min": 5.77,
-      "max": 5.92
+      "median": 5.4,
+      "min": 5.22,
+      "max": 5.55
     },
     {
       "settings": "preset Dive",
-      "median": 4.12,
-      "min": 4.0,
-      "max": 4.17
+      "median": 4.27,
+      "min": 4.22,
+      "max": 4.35
     },
     {
       "settings": "preset Gate",
-      "median": 3.64,
-      "min": 3.3,
-      "max": 3.65
+      "median": 3.65,
+      "min": 3.63,
+      "max": 3.9
     },
     {
       "settings": "silent input, defaults",
-      "median": 3.39,
-      "min": 3.37,
-      "max": 3.47
+      "median": 3.43,
+      "min": 3.43,
+      "max": 3.53
     }
   ],
   "memory_kb": {
     "allocated": 772.3,
     "peak": 995.8,
-    "counted": "2026-12-24",
+    "counted": "2026-12-25",
     "binary": 415
   },
   "xruns": 0
