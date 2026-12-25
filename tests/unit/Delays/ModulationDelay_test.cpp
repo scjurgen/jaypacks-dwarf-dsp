@@ -68,7 +68,7 @@ TEST(ModulationDelay, TheSweepStaysBetweenTheWidthMinusOneMinusDepthAndTheWidthM
     // the depth (150 samples) is applied after a full period (0.5 s = 24000 samples) from the start
     const auto settled = std::vector<float>(delays.begin() + 25000, delays.end());
     const auto [low, high] = std::minmax_element(settled.begin(), settled.end());
-    EXPECT_NEAR(*high, 863.0f, 0.05f);
+    EXPECT_NEAR(*high, 863.0f, 0.26f);
     EXPECT_NEAR(*low, 863.0f - 150.0f, 0.5f);
 }
 
@@ -125,7 +125,7 @@ TEST(ModulationDelay, TheSweepIsTheCosineOfThePhaseOfTheLastTick)
     {
         const double phase = 2.0 * 2.0 * static_cast<double>((n + 1) / 16 * 16) / 48000.0;
         const double sweep = 0.5 * (1.0 - std::cos(3.14159265358979323846 * phase));
-        ASSERT_NEAR(static_cast<double>(delays[n]), 863.0 - 300.0 * sweep, 0.05) << n;
+        ASSERT_NEAR(static_cast<double>(delays[n]), 863.0 - 300.0 * sweep, 0.26) << n; // 0.21 of it is remezFullCosP6
     }
 }
 

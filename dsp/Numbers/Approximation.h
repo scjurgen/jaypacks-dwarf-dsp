@@ -39,16 +39,24 @@
  * Use when the phase is already in a unit range, e.g. a phasor oscillator
  * producing values in [-1, 1]. Avoids an explicit multiply by pi at the call site.
  *
- * ## Error budget summary (approximate, post-rounding)
- * | Function                              | Max error  |
- * |---------------------------------------|------------|
- * | remezSinP3 / remezCosP4               | ~4e-3      |
- * | remezSinP5 / remezCosP6               | ~7e-5      |
- * | remezFullSinP5 / remezFullCosP6       | ~2e-3      |
- * | remezFullSinP7 / remezFullCosP8       | ~2e-5      |
- * | remezFullSinP9 / remezFullCosP10      | ~2e-7      |
- * | remezFullCosAbsFoldP4                 | ~2e-4      |
- * | remezFullCosAbsFoldP6                 | ~2e-7      |
+ * ## Max error, with the coefficients as rounded here
+ * The `// Max error` at each function is that of the fit before its coefficients were rounded.
+ * Measured by AbacDsp over 2 million inputs (documentation/Numbers/README.md there).
+ *
+ * | Function                | Radian input | Input -1 to 1 |
+ * |-------------------------|--------------|---------------|
+ * | remezSinP3              | 4.49e-3      | 4.49e-3       |
+ * | remezCosP4              | 5.97e-4      | 5.97e-4       |
+ * | remezSinP5              | 6.78e-5      | 6.78e-5       |
+ * | remezCosP6              | 6.82e-6      | 6.79e-6       |
+ * | remezFullSinP5          | 6.85e-3      | 6.85e-3       |
+ * | remezFullCosP6          | 1.39e-3      | 1.39e-3       |
+ * | remezFullSinP7          | 2.50e-4      | 2.50e-4       |
+ * | remezFullCosP8          | 4.18e-5      | 4.05e-5       |
+ * | remezFullSinP9          | 9.83e-6      | 6.20e-6       |
+ * | remezFullCosP10         | 2.52e-5      | 1.25e-6       |
+ * | remezFullCosAbsFoldP4   | 4.49e-3      | 4.49e-3       |
+ * | remezFullCosAbsFoldP6   | 6.81e-5      | 6.80e-5       |
  */
 #pragma once
 

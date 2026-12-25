@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <vector>
 
+#include "dsp/Numbers/Approximation.h"
 #include "dsp/Numbers/Interpolation.h"
 
 namespace jp
@@ -18,13 +19,14 @@ namespace jp
  * by up to the modulation width, so the delay runs between width - 1 - modulation width and width - 1 samples.
  * The sweep is a sawtooth phase in [-1, 1) stepped every 16 samples (2 speed 16 / fs per tick, between ticks the
  * phase holds) shaped as 0.5 (1 - cos(pi phase)): 0 at the wrap, 1 at the edges, with no kink at the turning
- * points. The delay therefore moves in steps once per tick, of at most modulation width * pi / 2 * 2 speed 16 / fs
- * (0.31 samples for 300 samples of sweep at 1 Hz, 0.63 at 2 Hz), not continuously. The read is linear between two
- * samples. A new modulation depth (setModDepth(), depth 1 is 500 samples) waits for the phase to pass 0 on its way up,
- * where the sweep is at its zero, so it is applied without a step; the first depth set is applied after one full period
- * from the start (the phase starts at 0, runs to 1, wraps to -1 and reaches 0 again; before that the width is 0.1
- * sample). The sweep is limited to the width minus 8 samples. With a modulation width below 1e-7 the read is
- * whole-sample, without interpolation and without the extra sample of delay.
+ * points; the cosine is a polynomial (remezFullCosP6), which moves the read position by at most 0.0007 of the
+ * modulation width (0.21 samples of 300). The delay therefore moves in steps once per tick, of at most modulation width
+ * * pi / 2 * 2 speed 16 / fs (0.31 samples for 300 samples of sweep at 1 Hz, 0.63 at 2 Hz), not continuously. The read
+ * is linear between two samples. A new modulation depth (setModDepth(), depth 1 is 500 samples) waits for the phase to
+ * pass 0 on its way up, where the sweep is at its zero, so it is applied without a step; the first depth set is applied
+ * after one full period from the start (the phase starts at 0, runs to 1, wraps to -1 and reaches 0 again; before that
+ * the width is 0.1 sample). The sweep is limited to the width minus 8 samples. With a modulation width below 1e-7 the
+ * read is whole-sample, without interpolation and without the extra sample of delay.
  *
  * What AbacDsp's ModulationDelayNoFeedback does beyond this (a width change by crossfade or by a glide of the
  * read rate, a second read head, tap reads) is not ported; the width is set once. The tick rate follows the sample
@@ -138,7 +140,7 @@ class ModulationDelay
 
     void updateSweep() noexcept
     {
-        m_sweep = 0.5f * (1.0f - std::cos(3.14159265358979323846f * m_phase));
+        m_sweep = 0.5f * (1.0f - Approximation::remezFullCosP6<Approximation::DomainMinusOneToOne>(m_phase));
     }
 
     void advanceRead() noexcept

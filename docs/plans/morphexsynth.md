@@ -265,8 +265,8 @@ time into the search for the wavetable level alone.
 | 1 | `WaveTableOscillator` searches the levels only when the pitch leaves the range in which they hold | done |
 | 2 | `ValueConnector` calls its formula, `PoleMixingBandpassFilter` its fits and the voice its cutoff only when a value changed | done |
 | 3 | Old and new code compared: Morphexsynth (ten patches, 1 and 12 notes, both channels, with bends, pressure, controllers, glide, knobs and patch changes), Dissanova (nine scripts) and Jays Wah (five types) give the same samples bit for bit on the Mac and on the Dwarf | done |
-| 4 | Phaser without its `atan`, feedback limited to 0.95 (it would oscillate from 1.03 on): the only step that changes the sound. With the Phaser knob at 100 % the difference is -26 dB re the signal at most with 12 loud notes (Cutting Lead, +0.14 dB), -46 dB with one | done |
-| 5 | The chorus calculates the cosine of its sweep once per 16 samples (same samples) | done |
+| 4 | Phaser without its `atan`, feedback limited to 0.95 (it would oscillate from 1.03 on), which changes the sound slightly. With the Phaser knob at 100 % the difference is -26 dB re the signal at most with 12 loud notes (Cutting Lead, +0.14 dB), -46 dB with one | done |
+| 5 | The chorus calculates the cosine of its sweep once per 16 samples (same samples), since then as the polynomial `remezFullCosP6` (the read position moves by at most 0.21 samples at full depth) | done |
 | 6 | Phaser and chorus are skipped while their mix is 0, the default of the Phaser and Chorus settings (same samples) | done |
 
 Steps 4 to 6 on the idle Dwarf, mean of the ten patches, us per 128 frames, old and new in turn, three rounds:
