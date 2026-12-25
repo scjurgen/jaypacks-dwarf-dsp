@@ -1,0 +1,561 @@
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <gtest/gtest.h>
+#include <memory>
+#include <vector>
+
+#include "plugins/jaysorgan/JaysOrganEngine.h"
+#include "tests/unit/TestHelpers.h"
+
+namespace jp::test
+{
+
+namespace
+{
+constexpr float c_rate{48000.0f};
+constexpr size_t c_settle{960};
+constexpr size_t c_window{24000};
+
+/// An organ without click whose three areas have one full 8' drawbar each.
+class Organ
+{
+  public:
+    explicit Organ(const float sampleRate = c_rate)
+        : m_engine(std::make_unique<JaysOrganEngine>())
+    {
+        m_engine->setSampleRate(sampleRate);
+        for (const auto area : {OrganArea::Upper, OrganArea::Lower, OrganArea::Pedal})
+        {
+            registration(area, {{0, 8.0f}});
+        }
+        m_engine->setClickLevel(0.0f);
+        m_engine->reset();
+    }
+
+    struct Bar
+    {
+        int semitones;
+        float position;
+    };
+
+    void registration(const OrganArea area, const std::vector<Bar>& bars)
+    {
+        for (size_t i = 0; i < JaysOrganEngine::c_drawbars; ++i)
+        {
+            const Bar bar = i < bars.size() ? bars[i] : Bar{0, 0.0f};
+            m_engine->setDrawbar(area, i, bar.semitones, bar.position);
+        }
+    }
+
+    JaysOrganEngine& engine()
+    {
+        return *m_engine;
+    }
+
+    void midi(const int status, const int data1, const int data2)
+    {
+        const std::array<uint8_t, 3> message{static_cast<uint8_t>(status), static_cast<uint8_t>(data1),
+                                             static_cast<uint8_t>(data2)};
+        m_engine->midi(message.data(), 3);
+    }
+
+    void on(const int note)
+    {
+        midi(0x90, note, 100);
+    }
+
+    void off(const int note)
+    {
+        midi(0x80, note, 64);
+    }
+
+    std::vector<float> render(const size_t numSamples, const size_t blockSize = 128)
+    {
+        std::vector<float> out(numSamples);
+        for (size_t pos = 0; pos < numSamples; pos += blockSize)
+        {
+            m_engine->process(out.data() + pos, std::min(blockSize, numSamples - pos));
+        }
+        return out;
+    }
+
+    /// Level of a wheel in dB against a full 8' drawbar at middle C, over half a second.
+    double wheelDb(const int wheel)
+    {
+        return levelDb(render(c_window), wheel);
+    }
+
+    static double levelDb(const std::vector<float>& signal, const int wheel)
+    {
+        return toDb(std::abs(toneAmplitude(signal, Tonewheel::frequency(wheel), static_cast<double>(c_rate))) /
+                    static_cast<double>(JaysOrganEngine::c_outputGain));
+    }
+
+  private:
+    std::unique_ptr<JaysOrganEngine> m_engine;
+};
+
+float peak(const std::vector<float>& x)
+{
+    float largest = 0.0f;
+    for (const float v : x)
+    {
+        largest = std::max(largest, std::fabs(v));
+    }
+    return largest;
+}
+
+double largestStep(const std::vector<float>& x)
+{
+    double largest = 0.0;
+    for (size_t n = 1; n < x.size(); ++n)
+    {
+        largest = std::max(largest, static_cast<double>(std::fabs(x[n] - x[n - 1])));
+    }
+    return largest;
+}
+}
+
+TEST(JaysOrganEngineTest, SilentUntilPlayedAndExactlySilentAfterwards)
+{
+    Organ organ;
+    EXPECT_EQ(peak(organ.render(4800)), 0.0f);
+    organ.on(60);
+    EXPECT_GT(peak(organ.render(4800)), 0.05f);
+    organ.off(60);
+    organ.render(c_settle);
+    EXPECT_EQ(peak(organ.render(4800)), 0.0f);
+    EXPECT_EQ(organ.engine().activeKeys(), 0u);
+}
+
+TEST(JaysOrganEngineTest, MiddleCIsWheel37AndA4Is440)
+{
+    Organ organ;
+    organ.on(60);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.05);
+    organ.off(60);
+    organ.on(69);
+    organ.render(c_settle);
+    const auto signal = organ.render(c_window);
+    EXPECT_NEAR(toDb(std::abs(toneAmplitude(signal, 440.0, 48000.0)) / 0.08), toDb(Tonewheel::contactGain(2, 34)),
+                0.05);
+}
+
+TEST(JaysOrganEngineTest, EveryContactHasTheLevelOfTheInstrument)
+{
+    // Every drawbar the areas can hold, at both ends and in the middle of a manual, foldback included.
+    for (const int key : {1, 13, 25, 40, 61})
+    {
+        for (size_t d = 0; d < Tonewheel::c_drawbarOffsets.size(); ++d)
+        {
+            Organ organ;
+            const int offset = Tonewheel::c_drawbarOffsets[d];
+            organ.engine().setSplits(0, 0);
+            organ.registration(OrganArea::Upper, {{offset, 8.0f}});
+            organ.engine().reset();
+            organ.on(key + 35);
+            organ.render(c_settle);
+            EXPECT_NEAR(organ.wheelDb(Tonewheel::wheelOf(key, offset)), toDb(Tonewheel::contactGain(d, key)), 0.1)
+                << key << " drawbar " << d + 1;
+        }
+    }
+}
+
+TEST(JaysOrganEngineTest, SplitsDivideTheKeyboard)
+{
+    Organ organ;
+    organ.engine().setSplits(40, 60);
+    organ.registration(OrganArea::Pedal, {{-12, 8.0f}});
+    organ.registration(OrganArea::Lower, {{12, 8.0f}});
+    organ.registration(OrganArea::Upper, {{24, 8.0f}});
+    organ.engine().reset();
+    struct Case
+    {
+        int note;
+        int wheel;
+    };
+    // The pedal reaches the wheels below 13, the manuals do not.
+    constexpr std::array<Case, 5> c_cases{{{28, 5}, {39, 4}, {40, 29}, {59, 48}, {60, 61}}};
+    for (const auto& [note, wheel] : c_cases)
+    {
+        organ.on(note);
+        organ.render(c_settle);
+        EXPECT_GT(organ.wheelDb(wheel), -12.0) << note;
+        organ.off(note);
+        organ.render(c_settle);
+    }
+}
+
+TEST(JaysOrganEngineTest, AKeyKeepsItsAreaWhenTheSplitMoves)
+{
+    Organ organ;
+    organ.registration(OrganArea::Lower, {{12, 8.0f}});
+    organ.engine().reset();
+    organ.on(62);
+    organ.render(c_settle);
+    organ.engine().setSplits(36, 72);
+    EXPECT_GT(organ.wheelDb(39), -3.0);
+    organ.off(62);
+    organ.render(c_settle);
+    EXPECT_EQ(peak(organ.render(480)), 0.0f);
+    organ.on(62);
+    organ.render(c_settle);
+    EXPECT_GT(organ.wheelDb(51), -10.0);
+}
+
+TEST(JaysOrganEngineTest, AKeyStruckAgainInAnotherAreaWhileItFadesLeavesNothingBehind)
+{
+    Organ organ;
+    organ.on(62);
+    organ.render(c_settle);
+    organ.off(62);
+    organ.render(16);
+    organ.engine().setSplits(36, 72);
+    organ.on(62);
+    organ.render(c_settle);
+    organ.off(62);
+    organ.render(c_settle);
+    EXPECT_EQ(peak(organ.render(4800)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, DrawbarsStepByThreeDecibelAndGlide)
+{
+    Organ organ;
+    organ.on(60);
+    organ.render(c_settle);
+    const auto held = organ.render(4800);
+    organ.registration(OrganArea::Upper, {{0, 4.0f}});
+    const auto moving = organ.render(2400);
+    EXPECT_NEAR(organ.wheelDb(37), -12.0, 0.05);
+    EXPECT_LT(largestStep(moving), 1.05 * largestStep(held));
+    organ.registration(OrganArea::Upper, {{0, 0.0f}});
+    organ.render(2400);
+    EXPECT_EQ(peak(organ.render(480)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, ANewDistanceFadesOutAndIn)
+{
+    Organ organ;
+    organ.on(60);
+    organ.render(c_settle);
+    organ.registration(OrganArea::Upper, {{12, 8.0f}});
+    const auto moving = organ.render(4800);
+    // The steepest slope of the new wheel, at its own level.
+    const double slope =
+        2.0 * c_pi * Tonewheel::frequency(49) / 48000.0 * 0.08 * static_cast<double>(Tonewheel::contactGain(3, 25));
+    EXPECT_LT(largestStep(moving), 1.3 * slope);
+    const auto after = organ.render(c_window);
+    EXPECT_NEAR(Organ::levelDb(after, 49), toDb(Tonewheel::contactGain(3, 25)), 0.05);
+    EXPECT_LT(Organ::levelDb(after, 37), -50.0);
+}
+
+TEST(JaysOrganEngineTest, KeysOnOneWheelAddInPhase)
+{
+    // 8' of C5 and 4' of C4 are both wheel 49.
+    Organ organ;
+    organ.registration(OrganArea::Upper, {{0, 8.0f}, {12, 8.0f}});
+    organ.engine().reset();
+    organ.on(60);
+    organ.on(72);
+    organ.render(c_settle);
+    // The second overtone of wheel 37 (-33 dB) sounds on wheel 49 too.
+    const double sum = static_cast<double>(Tonewheel::contactGain(3, 25) + Tonewheel::contactGain(2, 37)) +
+                       std::pow(10.0, -33.0 / 20.0);
+    EXPECT_NEAR(organ.wheelDb(49), toDb(sum), 0.1);
+}
+
+TEST(JaysOrganEngineTest, KeysStartWithinSevenMillisecondsAndEndWithoutAClick)
+{
+    Organ organ;
+    organ.on(48);
+    organ.render(static_cast<size_t>(0.0075f * c_rate));
+    const auto held = organ.render(4800);
+    EXPECT_NEAR(peak(held), peak(organ.render(4800)), 1e-3f);
+    organ.off(48);
+    EXPECT_LT(largestStep(organ.render(480)), 1.2 * largestStep(held));
+    EXPECT_EQ(peak(organ.render(480)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, SustainPedalHoldsAndReleases)
+{
+    Organ organ;
+    organ.midi(0xB0, 64, 127);
+    organ.on(60);
+    organ.off(60);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.05);
+    EXPECT_EQ(organ.engine().activeKeys(), 1u);
+    organ.midi(0xB0, 64, 63);
+    organ.render(c_settle);
+    EXPECT_EQ(peak(organ.render(480)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, AllNotesOffAndAllSoundOffEndEverything)
+{
+    for (const int controller : {120, 123})
+    {
+        Organ organ;
+        organ.engine().setPercussionOn(true);
+        organ.midi(0xB0, 64, 127);
+        for (int note = 0; note < 128; ++note)
+        {
+            organ.on(note);
+        }
+        organ.render(c_settle);
+        EXPECT_EQ(organ.engine().activeKeys(), 128u);
+        organ.midi(0xB0, controller, 0);
+        organ.render(c_settle);
+        EXPECT_EQ(peak(organ.render(480)), 0.0f) << controller;
+        EXPECT_EQ(organ.engine().activeKeys(), 0u);
+    }
+}
+
+TEST(JaysOrganEngineTest, NoteOnWithVelocityZeroIsNoteOffAndVelocityDoesNothing)
+{
+    Organ soft;
+    Organ loud;
+    soft.midi(0x90, 60, 1);
+    loud.midi(0x90, 60, 127);
+    EXPECT_EQ(soft.render(4800), loud.render(4800));
+    soft.midi(0x90, 60, 0);
+    soft.render(c_settle);
+    EXPECT_EQ(peak(soft.render(480)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, PitchBendMovesEveryWheelByTwoSemitones)
+{
+    struct Case
+    {
+        int lsb;
+        int msb;
+        double semitones;
+    };
+    constexpr std::array<Case, 3> c_cases{{{127, 127, 2.0}, {0, 0, -2.0}, {0, 64, 0.0}}};
+    for (const auto& [lsb, msb, semitones] : c_cases)
+    {
+        Organ organ;
+        organ.on(60);
+        organ.midi(0xE0, lsb, msb);
+        organ.render(c_settle);
+        const double hz = Tonewheel::frequency(37) * std::exp2(semitones / 12.0);
+        EXPECT_NEAR(toDb(std::abs(toneAmplitude(organ.render(c_window), hz, 48000.0)) / 0.08), 0.0, 0.05) << semitones;
+    }
+}
+
+TEST(JaysOrganEngineTest, PercussionFollowsItsDecay)
+{
+    Organ organ;
+    organ.registration(OrganArea::Upper, {});
+    organ.engine().setPercussionOn(true);
+    organ.engine().setPercussionHarmonic(19);
+    organ.engine().setPercussionTime(0.31f);
+    organ.engine().reset();
+    organ.on(60);
+    const auto out = organ.render(48000);
+    // Windows of 20 ms, the level of the wheel in the middle of each against law and drawbar.
+    constexpr size_t c_short{960};
+    for (const size_t start : {size_t{960}, size_t{7200}, size_t{14400}})
+    {
+        const std::vector<float> part(out.begin() + static_cast<std::ptrdiff_t>(start),
+                                      out.begin() + static_cast<std::ptrdiff_t>(start + c_short));
+        const double t = static_cast<double>(start + c_short / 2) / 48000.0;
+        const double law = -8.686 * std::pow(t / 0.31, 1.75);
+        EXPECT_NEAR(Organ::levelDb(part, 56), toDb(Tonewheel::contactGain(4, 25)) + 5.5 + law, 0.2) << t;
+    }
+    // -100 dB after 4 T, 1.25 s.
+    organ.render(14400);
+    EXPECT_EQ(peak(organ.render(4800)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, PercussionAttackIsQuick)
+{
+    Organ organ;
+    organ.registration(OrganArea::Upper, {});
+    organ.engine().setPercussionOn(true);
+    organ.engine().setPercussionTime(1.0f);
+    organ.engine().reset();
+    organ.on(84);
+    const float early = peak(organ.render(static_cast<size_t>(0.003f * c_rate)));
+    EXPECT_GT(early, 0.9f * peak(organ.render(2400)));
+}
+
+TEST(JaysOrganEngineTest, PercussionOnlyFromAllKeysUp)
+{
+    // Peak of the second key's percussion while the first key is held, released, or in another area.
+    const auto secondKey = [](const bool isEveryKey, const int firstNote, const bool isReleased)
+    {
+        Organ organ;
+        for (const auto area : {OrganArea::Upper, OrganArea::Lower, OrganArea::Pedal})
+        {
+            organ.registration(area, {});
+        }
+        organ.engine().setPercussionOn(true);
+        organ.engine().setPercussionOnEveryKey(isEveryKey);
+        organ.engine().reset();
+        organ.on(firstNote);
+        organ.render(48000);
+        if (isReleased)
+        {
+            organ.off(firstNote);
+        }
+        organ.on(67);
+        return peak(organ.render(2400));
+    };
+    EXPECT_EQ(secondKey(false, 60, false), 0.0f);
+    EXPECT_GT(secondKey(false, 60, true), 0.05f);
+    EXPECT_GT(secondKey(false, 48, false), 0.05f);
+    EXPECT_GT(secondKey(true, 60, false), 0.05f);
+}
+
+TEST(JaysOrganEngineTest, ALateKeyJoinsTheSharedDecay)
+{
+    Organ organ;
+    organ.registration(OrganArea::Upper, {});
+    organ.engine().setPercussionOn(true);
+    organ.engine().setPercussionTime(0.31f);
+    organ.engine().reset();
+    organ.on(60);
+    organ.render(14400);
+    organ.on(67);
+    const auto out = organ.render(960);
+    const double law = -8.686 * std::pow((0.3 + 0.01) / 0.31, 1.75);
+    EXPECT_NEAR(Organ::levelDb(out, 56), toDb(Tonewheel::contactGain(3, 32)) + 5.5 + law, 1.5);
+}
+
+TEST(JaysOrganEngineTest, OtherAreasHaveNoPercussion)
+{
+    Organ organ;
+    organ.registration(OrganArea::Lower, {});
+    organ.registration(OrganArea::Pedal, {});
+    organ.engine().setPercussionOn(true);
+    organ.engine().reset();
+    organ.on(48);
+    organ.on(30);
+    EXPECT_EQ(peak(organ.render(4800)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, ClickComesAndGoesWithTheDrawbarsAndOnlyAtKeyDown)
+{
+    Organ with;
+    Organ without;
+    with.engine().setClickLevel(JaysOrganEngine::c_defaultClick);
+    with.on(60);
+    without.on(60);
+    auto a = with.render(4800);
+    const auto b = without.render(4800);
+    std::vector<float> click(a.size());
+    std::transform(a.begin(), a.end(), b.begin(), click.begin(), std::minus<float>{});
+    const std::vector<float> start(click.begin(), click.begin() + 960);
+    const std::vector<float> rest(click.begin() + 2400, click.end());
+    EXPECT_GT(peak(start), 0.001f);
+    EXPECT_LT(peak(start), 0.05f);
+    EXPECT_LT(peak(rest), 1e-6f);
+    with.off(60);
+    without.off(60);
+    a = with.render(960);
+    const auto c = without.render(960);
+    for (size_t n = 0; n < a.size(); ++n)
+    {
+        ASSERT_NEAR(a[n], c[n], 1e-6f);
+    }
+    with.registration(OrganArea::Upper, {});
+    with.engine().reset();
+    with.on(60);
+    EXPECT_EQ(peak(with.render(960)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, VolumeIsSmoothedAndLoudChordsStayBelowOne)
+{
+    Organ organ;
+    organ.on(60);
+    organ.render(c_settle);
+    organ.engine().setVolume(-20.0f);
+    organ.render(24000);
+    EXPECT_NEAR(organ.wheelDb(37), -20.0, 0.05);
+    organ.engine().setVolume(12.0f);
+    organ.engine().setSplits(0, 0);
+    organ.registration(OrganArea::Upper, {{-12, 8.0f}, {0, 8.0f}, {12, 8.0f}, {24, 8.0f}});
+    for (int note = 36; note < 97; ++note)
+    {
+        organ.on(note);
+    }
+    const float loudest = peak(organ.render(48000));
+    EXPECT_LE(loudest, 1.0f);
+    EXPECT_GT(loudest, 0.95f);
+}
+
+TEST(JaysOrganEngineTest, HostBlockSizeDoesNotMatter)
+{
+    const auto play = [](const size_t blockSize)
+    {
+        Organ organ;
+        organ.engine().setClickLevel(0.2f);
+        organ.engine().setPercussionOn(true);
+        organ.on(60);
+        auto out = organ.render(3360, blockSize);
+        organ.on(64);
+        organ.off(60);
+        organ.registration(OrganArea::Upper, {{12, 5.0f}});
+        const auto more = organ.render(6720, blockSize);
+        out.insert(out.end(), more.begin(), more.end());
+        return out;
+    };
+    const auto reference = play(128);
+    for (const size_t blockSize : {size_t{1}, size_t{7}, size_t{16}, size_t{64}, size_t{1024}})
+    {
+        EXPECT_EQ(play(blockSize), reference) << blockSize;
+    }
+}
+
+TEST(JaysOrganEngineTest, ResetRepeatsTheOutput)
+{
+    Organ organ;
+    organ.engine().setClickLevel(0.2f);
+    organ.engine().setPercussionOn(true);
+    const auto play = [&organ]
+    {
+        organ.engine().reset();
+        organ.on(60);
+        organ.on(40);
+        return organ.render(9600);
+    };
+    const auto first = play();
+    organ.midi(0xE0, 0, 100);
+    organ.midi(0xB0, 64, 127);
+    EXPECT_EQ(play(), first);
+}
+
+TEST(JaysOrganEngineTest, AnyInputStaysFiniteAndEndsSilent)
+{
+    for (const float rate : {44100.0f, 48000.0f, 96000.0f})
+    {
+        Organ organ{rate};
+        Random random{11};
+        organ.engine().setClickLevel(1.0f);
+        organ.engine().setPercussionOn(true);
+        const auto below = [&random](const int limit)
+        { return static_cast<int>(random.uniform() * static_cast<float>(limit)); };
+        for (size_t i = 0; i < 4000; ++i)
+        {
+            organ.midi(0x80 | below(128), below(128), below(128));
+            organ.engine().setDrawbar(static_cast<OrganArea>(below(3)), static_cast<size_t>(below(10)),
+                                      below(400) - 200, static_cast<float>(below(20) - 5));
+            organ.engine().setSplits(below(200) - 40, below(200) - 40);
+            organ.engine().setPercussionOnEveryKey(below(2) == 0);
+            organ.engine().setPercussionHarmonic(below(400) - 200);
+            organ.engine().setPercussionTime(static_cast<float>(below(3)) - 1.0f);
+            for (const float x : organ.render(48))
+            {
+                ASSERT_LE(std::fabs(x), 1.0f) << "step " << i;
+            }
+        }
+        organ.midi(0xB0, 123, 0);
+        organ.render(static_cast<size_t>(rate) / 10);
+        EXPECT_EQ(peak(organ.render(480)), 0.0f) << rate;
+        EXPECT_EQ(organ.engine().activeKeys(), 0u);
+    }
+}
+
+}

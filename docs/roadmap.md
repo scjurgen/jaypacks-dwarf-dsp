@@ -59,8 +59,8 @@ oscillators and the key click are written in AbacDsp first.
 | 3 | AbacDsp: the tonewheel bank, tests, charts | done |
 | 4 | AbacDsp: key click and percussion decay, tests, charts | done |
 | 5 | Port to `dsp/` | done |
-| 6 | The pedal: areas, contacts, pedals, levels | next |
-| 7 | Lua: commands, `OnControl`, factory scripts | |
+| 6 | The engine: areas, contacts, sustain pedal, percussion rule, levels | done |
+| 7 | Lua: commands, `OnControl`, factory scripts | next |
 | 8 | Blueprint, host tests, listening build on the Dwarf | |
 | 9 | Device test, performance, documents, snapshot | |
 | 10 | Listening | |
@@ -81,6 +81,13 @@ Measured in step 5 (Dwarf, empty graph, us per 128 frames): the bank with overto
 and the percussion 175 (6.6 %; the bare prototype of step 1 took 135), with every gain moving 266, with pitch bend on top 294
 (11 %), silent 31. The key click of three manuals 25 while it rings, 49 with 33 keys struck in one block; a percussion decay
 under 1, on 32 keys 21. The worst case of all of it is about 365 (14 %).
+
+Step 6 is `plugins/jaysorgan/JaysOrganEngine.h`, the sound without ports and script (24 tests,
+`tests/unit/Plugins/JaysOrganEngine_test.cpp`). A key sounds fully within 7 ms (contacts close at random moments over 3 ms, each
+within 4 ms) and ends within 4 ms; the level of every contact is that of the instrument within 0.1 dB. The output is
+linear up to 0.7 and then bends towards 1. Measured on the Dwarf (empty graph, us per 128 frames, eight drawbars): no key 37 (1.4 %),
+10 keys held 210 (7.9 %), 10 keys struck again every 11 ms 219, with all drawbars moving 325 (12 %), 32 keys with everything
+moving at once 448 (17 %).
 
 ### Long device run
 
