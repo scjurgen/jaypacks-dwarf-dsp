@@ -49,5 +49,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 `tests/unit/Analysis/SignalAnalysis_test.cpp`). `dsp/Parameters/ParameterSmoothing.h` has no chart of its own yet; it is exercised through
 `ShipAhoyEngine.h` (smoothed controls) and its unit tests. `dsp/Generators/CutoffTrajectory.h` (the glide) is included by
 `ShipAhoyEngine.h`, so the `ShipAhoy/` glide chart (`sa_glide.png`) covers it; its exact endpoints are in
-`tests/unit/Generators/CutoffTrajectory_test.cpp`.
+`tests/unit/Generators/CutoffTrajectory_test.cpp`. `dsp/Generators/TonewheelBank.h`, `KeyClick.h` and `PercussionDecay.h` have no
+chart here yet: AbacDsp `documentation/Generators/` has them, and the ports give the same output bit for bit. The folder of the
+Jays Organ plugin will include them.
 | `plugins/jaysdrive/JaysDrivePedal.h` (with `JaysDriveCircuit.h`, `dsp/Circuit/LinearNetwork.h`, `DiodePort.h`, `DiodeClosedForm.h`, `dsp/Numbers/FastExp.h`, `WrightOmega.h`, `dsp/Filters/HalfbandFir.h`, `dsp/Parameters/ParameterSmoothing.h`) | `JaysDrive/JaysDriveExplore.cpp`, `JaysDrive/JaysDriveBench.cpp` (also `dsp/Numbers/Random.h`), `JaysDrive/JaysDriveQuality.cpp` | `JaysDriveExplore`, `JaysDriveBench`, `JaysDriveQuality` |

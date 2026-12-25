@@ -58,8 +58,8 @@ oscillators and the key click are written in AbacDsp first.
 | 2 | Research: drawbars, foldback, contacts, percussion; targets for the tests | done |
 | 3 | AbacDsp: the tonewheel bank, tests, charts | done |
 | 4 | AbacDsp: key click and percussion decay, tests, charts | done |
-| 5 | Port to `dsp/` | next |
-| 6 | The pedal: areas, contacts, pedals, levels | |
+| 5 | Port to `dsp/` | done |
+| 6 | The pedal: areas, contacts, pedals, levels | next |
 | 7 | Lua: commands, `OnControl`, factory scripts | |
 | 8 | Blueprint, host tests, listening build on the Dwarf | |
 | 9 | Device test, performance, documents, snapshot | |
@@ -76,6 +76,11 @@ resistor, within about 1.5 dB on four organs. Single contact bounces last about 
 samples, so the click is a noise burst of its own. The author's recordings fit the Hammond gear ratios to 0.07 cent; the
 percussion falls as exp(-(t / T)^1.75) with T = 0.31 s (slow) and 0.10 s (fast), slow at first and then faster, as a tube
 driven into cut-off does.
+
+Measured in step 5 (Dwarf, empty graph, us per 128 frames): the bank with overtones and leakage, all wheels into three manuals
+and the percussion 175 (6.6 %; the bare prototype of step 1 took 135), with every gain moving 266, with pitch bend on top 294
+(11 %), silent 31. The key click of three manuals 25 while it rings, 49 with 33 keys struck in one block; a percussion decay
+under 1, on 32 keys 21. The worst case of all of it is about 365 (14 %).
 
 ### Long device run
 
