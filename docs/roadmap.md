@@ -40,7 +40,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
 | Long device run | (all) | done | below |
-| Jays Organ | jaysorgan | step 2 of 10 done | below |
+| Jays Organ | jaysorgan | step 3 of 10 done | below |
 
 ## Active plans
 
@@ -56,8 +56,8 @@ oscillators and the key click are written in AbacDsp first.
 |---|---|---|
 | 1 | Benchmark on the Dwarf: shared bank against oscillators per voice | done |
 | 2 | Research: drawbars, foldback, contacts, percussion; targets for the tests | done |
-| 3 | AbacDsp: the tonewheel bank, tests, charts | next |
-| 4 | AbacDsp: key click and percussion decay, tests, charts | |
+| 3 | AbacDsp: the tonewheel bank, tests, charts | done |
+| 4 | AbacDsp: key click and percussion decay, tests, charts | next |
 | 5 | Port to `dsp/` | |
 | 6 | The pedal: areas, contacts, pedals, levels | |
 | 7 | Lua: commands, `OnControl`, factory scripts | |
