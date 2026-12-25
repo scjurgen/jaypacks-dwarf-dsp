@@ -40,8 +40,35 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
 | Long device run | (all) | done | below |
+| Jays Organ | jaysorgan | step 1 of 10 done | below |
 
 ## Active plans
+
+### Jays Organ
+
+A tonewheel organ with drawbars, key click and percussion, three keyboard areas (pedal, lower, upper) and five User knobs
+driven by Lua (plan of 2026-12-25, `.claude/tonewheel-organ.md`). No rotary speaker and no reverb: other plugins do that.
+Decisions of the author (2026-12-25): one bank of free-running wheels shared by all keys, so drawbars sit on semitones;
+percussion on the first key of a legato phrase, with a script option for every key; two split points on one keyboard. The
+oscillators and the key click are written in AbacDsp first.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | Benchmark on the Dwarf: shared bank against oscillators per voice | done |
+| 2 | Research: drawbars, foldback, contacts, percussion; targets for the tests | next |
+| 3 | AbacDsp: the tonewheel bank, tests, charts | |
+| 4 | AbacDsp: key click and percussion decay, tests, charts | |
+| 5 | Port to `dsp/` | |
+| 6 | The pedal: areas, contacts, pedals, levels | |
+| 7 | Lua: commands, `OnControl`, factory scripts | |
+| 8 | Blueprint, host tests, listening build on the Dwarf | |
+| 9 | Device test, performance, documents, snapshot | |
+| 10 | Listening | |
+
+Measured in step 1 (Dwarf, empty graph, us per 128 frames, one block is 2667 us): 96 wheels into three manuals 115 (4.3 %),
+with a fourth output for the percussion 135; with silent wheels skipped 51 for 32 sounding wheels and 18 for none. Voices of eight
+oscillators cost 81 for 12 notes, 106 for 16 and 209 for 32, so the bank is dearer below about 17 notes but has a limit.
+Contacts of 32 keys closing at once add 47.
 
 ### Long device run
 
