@@ -513,7 +513,8 @@ class MorphexsynthVoice
     /// oscillators and its LFO at phase 0, so that a note sounds the same on every voice and notes of one pitch that
     /// overlap add up the same way whichever voices they land in (an idle voice would keep the phases where it stopped,
     /// and two notes of one pitch would add or cancel at random: up to 5.7 dB of level in Retro Poly). A voice that is
-    /// still sounding (a steal) keeps its phases, so its waveform does not jump. (An idea for later: start phases
+    /// still sounding keeps its phases, but its filter is cleared and its gain jumps, which clicks: to steal a voice,
+    /// call silence() first and let its old sound fade out elsewhere (StealFade). (An idea for later: start phases
     /// spread in a controlled range, e.g. +-30 degrees, taking turns, as a round robin; docs/roadmap.md, "Next".)
     void triggerVoice(const int note, const int velocity, const int lastNote) noexcept
     {
@@ -622,11 +623,37 @@ class MorphexsynthVoice
         m_envFilter.release();
     }
 
-    /// Fast release (voice stealing, panic).
+    /// Fast release (panic).
     void emergencyStop(const float releaseTimeMs) noexcept
     {
         m_envAmplitude.emergencyRelease(releaseTimeMs);
         m_envFilter.emergencyRelease(releaseTimeMs);
+    }
+
+    /// Ends the voice at once, whatever it plays: the next trigger finds a silent voice and starts from zero. The sound
+    /// breaks off, so a caller that steals the voice first takes what it would have played next (StealFade).
+    void silence() noexcept
+    {
+        m_envAmplitude.stop();
+        m_envFilter.stop();
+        m_envPitch.stop();
+        m_lastEnvelopeAmplitude = 0.0f;
+        // the cutoff where a release that has run out leaves it, in the filter too: the next note glides from there
+        m_connectors.filterCutoff.set(CtrlSource::EnvelopeFilter, 0.0f);
+        m_connectors.filterCutoff.set(CtrlSource::Lfo, 0.0f);
+        m_connectors.filterCutoff.presetFast();
+        m_cutoffNote = m_connectors.filterCutoff.get();
+        m_filter.setCutoffFrequency(noteToFrequency(m_cutoffNote));
+        m_connectors.pitchBend.setForced(CtrlSource::Lfo, 0.0f);
+        m_filter.reset();
+        m_lowpassStage.reset();
+        m_tmp.fill(0.0f);
+    }
+
+    /// True while the voice plays the release of its note.
+    [[nodiscard]] bool isReleasing() const noexcept
+    {
+        return m_envAmplitude.isReleasing();
     }
 
     /// True from a trigger until the amplitude envelope has finished its release.

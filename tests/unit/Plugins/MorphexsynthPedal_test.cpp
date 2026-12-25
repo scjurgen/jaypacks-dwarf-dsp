@@ -379,6 +379,105 @@ TEST(MorphexsynthPedal, ThePoolHasTwelveVoicesAndStealsTheOldest)
     EXPECT_TRUE(finiteAndBounded(out, 4.0f));
 }
 
+TEST(MorphexsynthPedal, AStealMakesNoClick)
+{
+    // the third difference of the output shows a step or a corner far better than the output itself; at a steal it may
+    // not stand out from the 100 ms before (it did by 11 to 35000 times while the filter was cleared under the sound)
+    const std::array<int, 20> notes{48, 52, 55, 59, 60, 64, 67, 71, 72, 76, 79, 83, 50, 53, 57, 62, 65, 69, 74, 77};
+    const std::array<int, 20> velocities{100, 60, 127, 80, 110, 50,  127, 90,  70, 120,
+                                         100, 64, 127, 40, 100, 127, 60,  110, 90, 127};
+    const auto corner = [](const std::vector<float>& x, const size_t from, const size_t to)
+    {
+        float largest = 0.0f;
+        for (size_t i = from; i < to; ++i)
+        {
+            largest = std::max(largest, std::abs(x[i] - 3.0f * x[i - 1] + 3.0f * x[i - 2] - x[i - 3]));
+        }
+        return largest;
+    };
+    for (const int patch : {0, 1, 3, 7, 8, 9})
+    {
+        Player player;
+        player.effectsOff();
+        player.pedal().setPatch(static_cast<float>(patch));
+        std::vector<float> out = player.render(12800).left;
+        for (size_t i = 0; i < notes.size(); ++i)
+        {
+            const size_t at = out.size();
+            player.noteOn(1, notes[i], velocities[i]);
+            const auto next = player.render(12800).left;
+            out.insert(out.end(), next.begin(), next.end());
+            if (i >= MorphexsynthPedal::c_voices)
+            {
+                EXPECT_LT(corner(out, at, at + 40), 2.0f * corner(out, at - 4800, at))
+                    << "patch " << patch << ", note " << i;
+            }
+        }
+        EXPECT_EQ(player.pedal().activeVoices(), 12u);
+    }
+}
+
+TEST(MorphexsynthPedal, AStolenNoteSoundsLikeOneOnAFreeVoiceOverTheFadingOldOne)
+{
+    // out(12 notes and the 13th) = out(12 notes) - old voice + its fade + the 13th note alone, so what is left after
+    // subtracting the two others is the fade's loss: nothing at first, all of the old voice after 256 samples
+    const auto play = [](const bool twelve, const bool another)
+    {
+        Player player;
+        player.effectsOff();
+        player.pedal().setPatch(static_cast<float>(c_airyPad));
+        (void) player.render(1280);
+        for (int i = 0; i < 12 && twelve; ++i)
+        {
+            player.noteOn(1, 40 + 3 * i);
+        }
+        (void) player.render(48000);
+        if (another)
+        {
+            player.noteOn(1, 81);
+        }
+        return player.render(4800).left;
+    };
+    const auto both = play(true, true);
+    const auto held = play(true, false);
+    const auto alone = play(false, true);
+    std::vector<float> rest(both.size());
+    for (size_t i = 0; i < rest.size(); ++i)
+    {
+        rest[i] = both[i] - held[i] - alone[i];
+    }
+    const double level = rms(held, 0, held.size());
+    EXPECT_LT(rms(rest, 0, 16), 0.01 * level) << "the old voice goes on";
+    EXPECT_GT(rms(rest, 1000, 4800), 0.05 * level) << "and is gone after the fade";
+}
+
+TEST(MorphexsynthPedal, ANoteInItsReleaseIsStolenBeforeAHeldOne)
+{
+    Player player;
+    player.effectsOff();
+    player.pedal().setPatch(static_cast<float>(c_airyPad));
+    player.pedal().setRelease(3000.0f);
+    player.noteOn(1, 45); // the oldest, held
+    for (int i = 0; i < 11; ++i)
+    {
+        player.noteOn(1, 60 + i);
+    }
+    (void) player.render(48000);
+    player.noteOff(1, 65);
+    (void) player.render(4800);
+    player.noteOn(1, 90);
+    (void) player.render(48000);
+    for (int i = 0; i < 11; ++i)
+    {
+        player.noteOff(1, 60 + i);
+    }
+    player.noteOff(1, 90);
+    (void) player.render(5 * 48000);
+    EXPECT_EQ(player.pedal().activeVoices(), 1u) << "the held bass note still sounds";
+    const auto out = player.render(24000);
+    EXPECT_GT(rms(out.left, 0, out.left.size()), 1e-3);
+}
+
 TEST(MorphexsynthPedal, TheOutputDoesNotDependOnHowTheBlocksAreCut)
 {
     const auto run = [](const size_t blockSize)
@@ -394,11 +493,16 @@ TEST(MorphexsynthPedal, TheOutputDoesNotDependOnHowTheBlocksAreCut)
             size_t at;
             uint8_t status, d1, d2;
         };
-        const std::array<Event, 5> events{{{0, 0x91, 60, 100},
-                                           {301, 0x92, 67, 90},
-                                           {2000, 0xE1, 0x00, 0x60},
-                                           {5001, 0x81, 60, 64},
-                                           {9000, 0xB2, 74, 100}}};
+        std::vector<Event> events{{0, 0x91, 60, 100},
+                                  {301, 0x92, 67, 90},
+                                  {2000, 0xE1, 0x00, 0x60},
+                                  {5001, 0x81, 60, 64},
+                                  {9000, 0xB2, 74, 100}};
+        // and more notes than voices: the last ones steal, two of them within one fade
+        for (uint8_t i = 0; i < 14; ++i)
+        {
+            events.push_back({10000u + 101u * i, 0x93, static_cast<uint8_t>(50 + 2 * i), 100});
+        }
         size_t position = 0;
         size_t next = 0;
         while (position < out.left.size())

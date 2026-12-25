@@ -32,6 +32,7 @@ change to a header shows which charts to regenerate. Idea from AbacDsp
 | `dsp/Numbers/Taper.h`, `dsp/Filters/PoleMixingBandpassFilter.h` (with `PoleMixingFilter.h`, `PoleMixingCorrections.h`), `dsp/Numbers/Random.h`, `plugins/jayswah/JaysWahPedal.h`, `plugins/jayscomp/JaysCompPedal.h` | `JaysWah/JaysWahExplore.cpp` | `JaysWahExplore` |
 | `dsp/Graph/` (`GraphCompiler.h`, `Nodes/StandardNodes.h`, with `dsp/Generators/SynthLfo.h`, `dsp/Analysis/EnvelopeFollower.h`, `dsp/Numbers/Random.h`) | `Lab/LabExplore.cpp` | `LabExplore` |
 | `dsp/Analysis/SilenceGate.h`, `plugins/jaysbman/JaysBmanPedal.h`, `plugins/eigenghost/EigenghostPedal.h` (on `plugins/ghostparts/GhostReverb.h`), `dsp/Numbers/Random.h` | `SilenceGate/SilenceGateExplore.cpp` | `SilenceGateExplore` |
+| `dsp/Synthesizer/StealFade.h`, `MorphexsynthVoice.h` | `VoiceSteal/VoiceStealExplore.cpp` | `VoiceStealExplore` |
 | `dsp/Wavetables/WaveTableBank.h`, `WaveTableOscillator.h` | `Wavetables/WavetablesExplore.cpp` | `WavetablesExplore` |
 | `dsp/Delays/MultiTapDelay.h` (also `clear()`), `dsp/Numbers/NoteValue.h`, `dsp/Filters/TunedComb.h`, `dsp/Wavetables/BankCarrierSource.h` and `WaveTableBank.h` (also in the Dissanova and Wavetables rows), `plugins/chronochroma/ChronochromaPedal.h` (also `midi()`) | `Chronochroma/ChronochromaExplore.cpp` | `ChronochromaExplore` |
 | `dsp/Spectral/PhaseVocoderPitchShifter.h`, `dsp/Analysis/ToneFit.h`, `tests/unit/TestHelpers.h` | `PhaseVocoder/PhaseVocoderExplore.cpp` | `PhaseVocoderExplore` |

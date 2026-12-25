@@ -1,8 +1,8 @@
 {
   "plugin": "morphexsynth",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "date": "2026-12-25",
-  "commit": "dfb45e7+changes",
+  "commit": "34d0746+changes",
   "device": {
     "firmware": "MOD OS v1.13.5.3315",
     "jack": "48000 Hz, 128 frames"
@@ -13,58 +13,58 @@
   "cpu_points": [
     {
       "settings": "idle (no note)",
-      "median": 1.33,
-      "min": 0.9,
-      "max": 1.48
+      "median": 1.32,
+      "min": 1.23,
+      "max": 1.33
     },
     {
       "settings": "1 note, Retro Poly",
-      "median": 8.73,
-      "min": 8.47,
-      "max": 8.75
+      "median": 8.77,
+      "min": 8.48,
+      "max": 8.78
     },
     {
       "settings": "4 notes, Retro Poly",
-      "median": 14.12,
-      "min": 13.47,
-      "max": 14.27
+      "median": 14.0,
+      "min": 13.88,
+      "max": 14.08
     },
     {
       "settings": "12 notes, Retro Poly",
-      "median": 28.2,
-      "min": 28.03,
-      "max": 28.3
+      "median": 29.1,
+      "min": 28.88,
+      "max": 29.32
     },
     {
       "settings": "12 notes, Cutting Lead",
-      "median": 27.05,
-      "min": 26.93,
-      "max": 27.2
+      "median": 27.5,
+      "min": 26.92,
+      "max": 27.62
     },
     {
       "settings": "12 notes, Airy Pad",
-      "median": 28.82,
-      "min": 28.51,
-      "max": 29.07
+      "median": 30.08,
+      "min": 29.38,
+      "max": 30.17
     },
     {
       "settings": "12 notes, Section Brass",
-      "median": 28.53,
-      "min": 27.88,
-      "max": 28.75
+      "median": 28.97,
+      "min": 28.88,
+      "max": 29.48
     },
     {
       "settings": "12 notes, Warm Bass",
-      "median": 32.05,
-      "min": 31.75,
-      "max": 32.12
+      "median": 32.5,
+      "min": 32.38,
+      "max": 33.23
     }
   ],
   "memory_kb": {
-    "allocated": 2225.6,
-    "peak": 2228.8,
+    "allocated": 2228.6,
+    "peak": 2231.8,
     "counted": "2026-12-25",
-    "binary": 525
+    "binary": 529
   },
   "xruns": 0
 }

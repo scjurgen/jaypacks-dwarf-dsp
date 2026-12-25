@@ -168,7 +168,7 @@ readings kept on this machine.
 the tests on the `twinsplit.py` bench and `test_morphexsynth.py` take `--steps`. A partial run on the bench adds the
 plugin without the CPU comparison. `test_morphexsynth.py` runs only the steps named with `--steps` (comma separated; `tools/jp.py test-device morphexsynth
 --steps zone,envelope`), in the order of the full run. The steps are `cpu`, `silence`, `tones`, `zone`, `envelope`,
-`extremes`, `patches`, `scripts` and `morph`; the xrun and journal checks and the board for playing are always part of
+`steal`, `extremes`, `patches`, `scripts` and `morph`; the xrun and journal checks and the board for playing are always part of
 the run, and a partial run says so at its end. The synth under test also plays on the audio outputs, so that a dropout can
 be heard (`--mute` stops that; `extremes` gets loud; a gap where a step replaces the instance is no dropout).
 
@@ -176,6 +176,7 @@ be heard (`--mute` stops that; `extremes` gets loud; a gap where a step replaces
 |---|---|
 | A sound (a Lua script) | none: the script's log and listening |
 | MIDI handling | `zone`, and the step with the check of the new behaviour (CC 2 is in `tones`) |
+| The voice pool, voice stealing | `steal` and `tones` |
 | Voice or oscillator code | `tones`, and `morph` if the wavetable morph changed (only `tones` compares the sound with the Mac's) |
 | The Attack and Release knobs, factory patches | `envelope` (it tests the two knobs on Warm Bass, not a sound of your own) |
 | Script handling | `scripts` |

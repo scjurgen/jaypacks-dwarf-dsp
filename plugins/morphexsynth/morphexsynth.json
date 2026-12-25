@@ -5,7 +5,7 @@
   "color": "Synth",
   "major": 0,
   "minor": 1,
-  "micro": 4,
+  "micro": 5,
   "shortdescription": "MPE subtractive synth, 12 voices, with phaser, chorus and reverb",
   "description": [
     "An MPE-capable subtractive synth after the Morphexsynth of AbacDsp, played from MIDI (no audio input).",

@@ -19,6 +19,8 @@ the graph and builds
   - a soft and a hard note (velocity 40 and 127) against the Mac,
   - the zone ports (a channel outside the zone is silent), the sustain pedal (CC 64), Attack and Release (a
     release offset of 3 s keeps a released note sounding 1.5 s later, the patch's own release does not),
+  - voice stealing: chords of 1, 6 and 12 notes that take over voices which are all sounding (each steal renders
+    256 samples of the old voice at once), without a non-finite or a denormal sample,
   - scripts: the bundle ships the ten factory scripts and API.md, a user script written over ssh is loaded and
     changes the level by the decibels it sets, an edited file is reloaded within 1.2 s, a broken one is
     rejected (status 3, the log says so, the sound stays), a missing one reports status 2, a hook acts and
@@ -58,7 +60,7 @@ SYNTH_JSON = REPO_DIR / "plugins" / SYNTH / f"{SYNTH}.json"
 SETTLE = 3.0
 WINDOW = 1.0
 # the steps of the run, in this order; --steps picks some of them (docs/testing.md says which for which change)
-STEPS = ("cpu", "silence", "tones", "zone", "envelope", "extremes", "patches", "scripts", "morph")
+STEPS = ("cpu", "silence", "tones", "zone", "envelope", "steal", "extremes", "patches", "scripts", "morph")
 audible = True  # the synth under test plays on the audio outputs too, so dropouts can be heard; --mute stops that
 CPU_WINDOW = 5.0
 LEVEL_TOLERANCE_DB = 0.3
@@ -284,6 +286,30 @@ def check_envelope_offsets(graph, check):
             check.below("Warm Bass released 1.5 s ago with its own release: peak (dB)", peak, -90.0)
         all_notes_off()
         graph.reader.poll(3.5)
+
+
+def check_steal(graph, check):
+    """Chords on a pool whose 12 voices are all busy: every note steals a voice. The dropouts, if any, are in the
+    xrun count of the run, which names the step."""
+    fresh_synth(graph)
+    graph.set(SYNTH, {"patch": 8, "release": 3000})
+    graph.set("meter", {"window": 6.0})
+    graph.reader.poll(0.5)
+    modui.midi_send(note_messages(CHORD))
+    graph.reader.poll(0.5)
+    messages = []
+    for i, size in enumerate((1, 6, 12) * 4):
+        at = 300 + 400 * i
+        messages += [(at, [NOTE_ON, 37 + i % 3 + 4 * n, 100]) for n in range(size)]
+        messages += [(at + 200, [NOTE_OFF, 37 + i % 3 + 4 * n, 64]) for n in range(size)]
+    measure_id = graph.start_measure()
+    modui.midi_send(messages)
+    graph.wait_result(measure_id, 8.0)
+    no_bad_samples(check, graph, "chords of 1, 6 and 12 notes that steal their voices")
+    check.above("rms while voices are stolen (dB)", graph.out("meter", "rms"), -60.0)
+    all_notes_off()
+    graph.set("meter", {"window": WINDOW})
+    graph.reader.poll(4.0)
 
 
 def check_extremes(graph, check, ranges, defaults):
@@ -580,6 +606,7 @@ def run(restore, selected):
                 "tones": lambda: check_tones(graph, check),
                 "zone": lambda: check_zone_and_pedal(graph, check),
                 "envelope": lambda: check_envelope_offsets(graph, check),
+                "steal": lambda: check_steal(graph, check),
                 "extremes": lambda: check_extremes(graph, check, ranges, defaults),
                 "patches": lambda: check_patch_sweep(graph, check),
                 "scripts": lambda: check_user_scripts(graph, check),

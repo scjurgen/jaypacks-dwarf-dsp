@@ -279,6 +279,14 @@ class Envelope
         triggerFrom(m_currentSegment.currentGain());
     }
 
+    /// Ends at once: gain 0 and done, as after a release that has run out.
+    void stop() noexcept
+    {
+        m_currentSegment.reset(0.0f);
+        m_currentIndex = SegmentCount - 1;
+        m_isDone = true;
+    }
+
     void release() noexcept
     {
         if (m_oneshot || m_sustainIndex >= SegmentCount - 1)
@@ -326,6 +334,12 @@ class Envelope
     [[nodiscard]] bool isDone() const noexcept
     {
         return m_isDone;
+    }
+
+    /// True from the release (or emergency release) until it has run out; never for an envelope without a sustain.
+    [[nodiscard]] bool isReleasing() const noexcept
+    {
+        return !m_isDone && !m_oneshot && m_sustainIndex < SegmentCount && m_currentIndex > m_sustainIndex;
     }
 
     [[nodiscard]] size_t currentSegmentIndex() const noexcept

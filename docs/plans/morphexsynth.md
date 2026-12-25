@@ -111,8 +111,8 @@ one-pole of 3 ms instead of a linear ramp of 10 ms.
 Measured in step 7: 38 new tests (678 in all; 26 specific to the plugin and 12 generic ones for the new bundle): 19 on the pedal (notes, the zone, bend per channel by a spectral peak
 within 8 cent, the value before the note on, sustain, 12 voices and the steal, blocks cut at 1 to 24000 samples give
 the same output bit for bit, the ports), 7 on the bundle (MIDI through the `.so`, every patch different and bounded,
-the bend of one channel, 12 voices for 10 s of audio in 0.2 s on the Mac, the steal without a click: the largest step
-around it is 0.045 against 0.076 before it, the zone ports), and the generic tests now play notes for a plugin with a
+the bend of one channel, 12 voices for 10 s of audio in 0.2 s on the Mac, a steal on Airy Pad, which let a click through,
+see "Morphexsynth voice stealing", the zone ports), and the generic tests now play notes for a plugin with a
 MIDI input (a synth is silent without them). The memory probe: 3.95 MB allocated in `setSampleRate()`, nothing in
 `run()`, nothing leaked (the preset table of the distortion is no longer a function-local static, which the probe
 counted as a leak). Clean under ASan and UBSan, no warnings, GCC 9.4 syntax check clean.
@@ -208,7 +208,7 @@ bent and the velocity did nothing audible).
 | Step | Content | Status |
 |---|---|---|
 | 1 | Voice default velocity range 0.15 (12 dB from velocity 30 to 127, was 2 dB); in the ten scripts and in the oracle table: a pitch bend slot in the four patches that had none, a Z slot in the six that had none, a velocity slot in nine (bipolar around 64: the sound at velocity 64 is as before); tests `MorphexsynthPedal.EveryPatch*` (pressure, velocity, bend per patch), a voice test of the default, a device check of a soft and a hard note; the patches page rewritten | done |
-| 2 | A voice that is silent starts its oscillators and its LFO at phase 0 (`MorphexsynthVoice::triggerVoice()`); a voice that still sounds keeps its phases (a steal does not jump) | done |
+| 2 | A voice that is silent starts its oscillators and its LFO at phase 0 (`MorphexsynthVoice::triggerVoice()`); a voice that still sounds keeps its phases (since 0.1.5 the pedal silences a stolen voice first, so its notes start at phase 0 too) | done |
 
 Measured in step 1 (Mac, Dwarf 2026-10-18): 913 tests, clean under ASan and UBSan, 0 warnings; device test 174 checks passed
 (velocity 40 and 127 of Warm Bass within 0.01 dB of the Mac); `perf` unchanged (12 notes of Section Brass 47.8 points against
@@ -252,6 +252,37 @@ Switching sounds from the keyboard while playing (plan of 2026-12-14, `.claude/d
 | 1 | Program change 0 to 7 selects User 1 to 8 (`c_requestedControl`); the Script setting follows through the host's change request (`ControlRequest` in `lv2/PedalServices.h`, any pedal can use it for one control) | done |
 | 2 | Chorus and Phaser default to 0 % | done |
 | 3 | Cutoff and Resonance felt slow in the web UI. Measured on the Dwarf: mod-ui passes each step of a drag on within 30 ms, with and without hardware knob assignments, and nothing queues up before the synth; by the code a dial change reaches the filter at once (3 ms smoothing). Nothing changed: the author looks for the patch and settings where it happens | open |
+
+## Morphexsynth voice stealing
+
+A steal clicked (the author's recording of 2026-12-25, a step of 0.045 in the output): a voice that was triggered while it
+sounded cleared its filter and took the gain of the new velocity at once. The host test had let it through, with a limit of
+three times the usual step. Plan `.claude/done/done-morphexsynth-voice-steal-fade.md`, morphexsynth 0.1.5.
+
+| Step | Content | Status |
+|---|---|---|
+| 1 | The stolen voice renders its next 256 samples with a fade into a ring buffer that plays like one more voice (`StealFade`, the author's technique), then starts the new note from zero (`MorphexsynthVoice::silence()`) | done |
+| 2 | A voice in its release is stolen before a held one (`VoiceAllocator`) | done |
+| 3 | Length of the fade: 128, 256 and 512 samples compared on a low bass note (`documentation/VoiceSteal/`) | done, 256 |
+
+Measured on the Mac with 12 held notes and 8 more, six patches: the sharpest corner of the output at a steal (its third
+difference) was 11 to 35000 times that of the 100 ms before, now 0.6 to 1.1 times. Notes that steal nothing give the same
+samples as before in all ten patches.
+
+Cost on the Dwarf: the fade is rendered in the block in which the note arrives. Time of that block (2667 us) with 12
+notes sounding, medians over Retro Poly, Section Brass and Warm Bass in two to three rounds, us:
+
+| Fade | no steal | 1 | 6 | 12 |
+|---|---|---|---|---|
+| none (before) | 695 to 810 | 833 to 892 | 861 to 1000 | 897 to 1027 |
+| 128 samples | 720 to 1053 | 912 to 1005 | 1273 to 1438 | 1688 to 2005 |
+| 256 samples (chosen) | 697 to 833 | 930 to 1153 | 1570 to 2044 | 2396 to 2878 |
+| 512 samples | 753 to 916 | 1118 to 1192 | 2375 to 2787 | 3776 to 3989 |
+
+At 256 samples one steal costs about 250 us and each of 12 in one block about 150 us. A chord of 12 notes that arrives
+in one block and steals every voice takes the whole block or a little more, so an xrun is possible there. The device test
+plays chords of 1, 6 and 12 notes that steal and had no xrun (its notes come through the MIDI sequencer, so they need not
+all fall into one block). Held notes cost the same as before (`docs/plugins/morphexsynth.md`).
 
 ## Morphexsynth CPU
 

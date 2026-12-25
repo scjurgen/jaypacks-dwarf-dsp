@@ -201,7 +201,7 @@ TEST_F(Morphexsynth, AThirteenthNoteStealsAVoiceWithoutAClick)
     const auto out = synth->process(silence(120000), 128);
     const float before = largestStep(out, 80000, 96000);
     const float around = largestStep(out, 96000, 96480);
-    EXPECT_LT(around, 3.0f * before) << "before " << before << ", around the steal " << around;
+    EXPECT_LT(around, 1.5f * before) << "before " << before << ", around the steal " << around;
 }
 
 TEST_F(Morphexsynth, TheBreathControllerBendsANoteUpByTwoSemitones)

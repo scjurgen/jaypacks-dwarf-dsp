@@ -1,5 +1,6 @@
 #include <array>
 #include <gtest/gtest.h>
+#include <tuple>
 #include <vector>
 
 #include "dsp/Synthesizer/VoiceAllocator.h"
@@ -14,6 +15,7 @@ struct Pool
 {
     VoiceAllocator<N> allocator;
     std::array<bool, N> silent;
+    std::array<bool, N> releasing{};
 
     Pool()
     {
@@ -22,8 +24,12 @@ struct Pool
 
     VoiceAssignment play(const int channel, const int note)
     {
-        const auto assignment = allocator.allocate(channel, note, [this](const size_t i) { return silent[i]; });
+        const auto assignment = allocator.allocate(
+            channel, note, [this](const size_t i) { return silent[i]; },
+            [this](const size_t i) { return releasing[i]; });
+        EXPECT_EQ(assignment.stolen, !silent[assignment.voice]);
         silent[assignment.voice] = false;
+        releasing[assignment.voice] = false;
         return assignment;
     }
 };
@@ -51,13 +57,23 @@ TEST(VoiceAllocator, WithEveryVoiceBusyTheOneAssignedLongestAgoIsStolen)
     EXPECT_EQ(pool.play(0, 66).voice, 0u);
 }
 
-TEST(VoiceAllocator, AVoiceInItsReleaseIsNotFree)
+TEST(VoiceAllocator, AVoiceInItsReleaseIsStolenBeforeAHeldOneButAfterASilentOne)
 {
-    // the caller reports silence only when the release tail has ended
-    Pool<2> pool;
-    EXPECT_EQ(pool.play(0, 60).voice, 0u);
-    EXPECT_EQ(pool.play(0, 61).voice, 1u);
-    EXPECT_EQ(pool.play(0, 62).voice, 0u) << "both busy: steal the oldest, not a voice in release";
+    Pool<4> pool;
+    for (int note = 60; note < 64; ++note)
+    {
+        std::ignore = pool.play(0, note);
+    }
+    pool.releasing[1] = true;
+    pool.releasing[3] = true;
+    EXPECT_EQ(pool.play(0, 64).voice, 1u) << "the older of the two in release, not the oldest of all";
+    EXPECT_EQ(pool.play(0, 65).voice, 3u) << "the other one in release";
+    EXPECT_EQ(pool.play(0, 66).voice, 0u) << "all held: the oldest";
+    pool.releasing[1] = true;
+    pool.silent[2] = true;
+    const auto free = pool.play(0, 67);
+    EXPECT_EQ(free.voice, 2u) << "a silent voice first";
+    EXPECT_FALSE(free.stolen);
 }
 
 TEST(VoiceAllocator, ThePreviousNoteStartsAtSixtyAndFollowsTheLastAllocation)

@@ -595,6 +595,64 @@ TEST(MorphexsynthVoice, ARetriggerDoesNotJumpToZero)
     EXPECT_TRUE(voice.isPlaying());
 }
 
+TEST(MorphexsynthVoice, IsReleasingFromTheNoteOffToTheEndOfTheRelease)
+{
+    auto voice = makeVoice();
+    tonePatch(voice);
+    EXPECT_FALSE(voice.isReleasing());
+    voice.triggerVoice(60, 127, 60);
+    std::ignore = render(voice, 4800);
+    EXPECT_FALSE(voice.isReleasing());
+    voice.stopVoice();
+    std::ignore = render(voice, 480);
+    EXPECT_TRUE(voice.isReleasing());
+    EXPECT_TRUE(voice.isPlaying());
+    std::ignore = render(voice, 4800);
+    EXPECT_FALSE(voice.isReleasing());
+    EXPECT_FALSE(voice.isPlaying());
+}
+
+TEST(MorphexsynthVoice, ANoteAfterSilenceSoundsLikeOneOnAVoiceThatHasEnded)
+{
+    // resonant, not the 4-pole lowpass (so the extra lowpass runs), every envelope in use
+    const auto play = [](const bool silenced)
+    {
+        auto voice = makeVoice();
+        tonePatch(voice);
+        voice.setFilterType("2 pole lp");
+        voice.setCutoff(60.0f);
+        voice.setResonance(0.4f);
+        voice.setContourF(2.0f);
+        voice.setEnvelopeAttack(20.0f);
+        voice.setEnvelopeAttackFilter(30.0f);
+        voice.setPitchEnvelopeDepth(3.0f);
+        voice.setPitchAttack(40.0f);
+        voice.setPitchDecay(40.0f);
+        voice.triggerVoice(40, 127, 40);
+        std::ignore = render(voice, 4800);
+        if (silenced)
+        {
+            voice.silence();
+        }
+        else
+        {
+            voice.stopVoice();
+            std::ignore = render(voice, 48000);
+        }
+        EXPECT_FALSE(voice.isPlaying());
+        voice.triggerVoice(64, 90, 64);
+        return render(voice, 9600);
+    };
+    const auto fresh = play(false);
+    const auto stolen = play(true);
+    float largest = 0.0f;
+    for (size_t i = 0; i < fresh.left.size(); ++i)
+    {
+        largest = std::max(largest, std::abs(fresh.left[i] - stolen.left[i]));
+    }
+    EXPECT_LT(largest, 0.003f * peakIn(fresh.left, 0, fresh.left.size()));
+}
+
 TEST(MorphexsynthVoice, EmergencyStopEndsTheVoiceWithinTheGivenTime)
 {
     auto voice = makeVoice();

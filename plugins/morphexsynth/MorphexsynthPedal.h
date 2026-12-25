@@ -21,6 +21,7 @@
 #include "dsp/Synthesizer/MorphexsynthVoice.h"
 #include "dsp/Synthesizer/MpeCurve.h"
 #include "dsp/Synthesizer/MpeZone.h"
+#include "dsp/Synthesizer/StealFade.h"
 #include "dsp/Synthesizer/VoiceAllocator.h"
 #include "dsp/Wavetables/WaveTableBank.h"
 #include "lv2/PedalServices.h"
@@ -51,15 +52,16 @@ namespace jp
  * MIDI (midi()): channel voice messages on the master channel and on the member channels of the MPE zone (ports
  * MPE master, lower, upper; default 1, 2 and 16) play and control; others are ignored. Note on (velocity 0 is a note
  * off) and note off go through a sustain pedal handler (CC 64, 64 and above is down); the voices come from a pool of
- * 12 (a silent voice, else the one assigned longest ago); CC 74 and CC 1 are the per-note Y, channel pressure the Z
- * (poly pressure too, for the one note it names; CC 11 too, like channel pressure), pitch bend (14 bit, centre 8192)
- * the X of the notes of their channel, which the patch routes to pitch, cutoff, resonance, pan, oscillator levels and
- * others. CC 2 writes X as well, upwards only: 0 is the centre, 127 the bend 9557, which is 2 semitones at the Bend
- * range of 12 (it follows that setting like any bend). Where two messages write one value, the last one wins. A 7-bit
- * value is widened by mpeValueFrom7Bit(): 64 is the centre, 127 the full scale. CC 123 releases all notes. A value of
- * X, Y or Z that arrives before the note on of its channel (an MPE controller sends the bend of a touch first) is kept
- * per channel and applied to the next note on that channel, where AbacDsp lets the first note start without it (poly
- * pressure is not kept: it belongs to one note).
+ * 12 (a silent voice, else the oldest in its release, else the oldest); a voice that is taken away from a note starts
+ * the new one from zero, while what it was playing fades out within c_stealFadeSamples (StealFade); CC 74 and CC 1 are
+ * the per-note Y, channel pressure the Z (poly pressure too, for the one note it names; CC 11 too, like channel
+ * pressure), pitch bend (14 bit, centre 8192) the X of the notes of their channel, which the patch routes to pitch,
+ * cutoff, resonance, pan, oscillator levels and others. CC 2 writes X as well, upwards only: 0 is the centre, 127 the
+ * bend 9557, which is 2 semitones at the Bend range of 12 (it follows that setting like any bend). Where two messages
+ * write one value, the last one wins. A 7-bit value is widened by mpeValueFrom7Bit(): 64 is the centre, 127 the full
+ * scale. CC 123 releases all notes. A value of X, Y or Z that arrives before the note on of its channel (an MPE
+ * controller sends the bend of a touch first) is kept per channel and applied to the next note on that channel, where
+ * AbacDsp lets the first note start without it (poly pressure is not kept: it belongs to one note).
  *
  * Program change 0 to 7 (on a channel of the zone) selects user-1.lua to user-8.lua, as the Script port does; the last
  * of the two wins. A selected slot is left as it is, so its notes go on. The message reaches neither the voices nor the
@@ -90,6 +92,8 @@ class MorphexsynthPedal
     static constexpr size_t c_voices{12};
     static constexpr size_t c_blockSize{16};
     static constexpr size_t c_maxHeldNotes{64};
+    /// How long a stolen voice goes on, 5.3 ms at 48 kHz. All of it is rendered at the note on that steals.
+    static constexpr size_t c_stealFadeSamples{256};
     static constexpr float c_reverbOffMinDb{-60.0f};
     static constexpr float c_volumeSmoothingMs{5.0f};
     static constexpr float c_dcBlockerHz{20.0f};
@@ -446,6 +450,7 @@ class MorphexsynthPedal
             {
                 blocker.reset();
             }
+            m_stealFade.reset();
             m_effects.reset();
             m_position = c_blockSize;
             applyEverything(settings);
@@ -703,9 +708,15 @@ class MorphexsynthPedal
 
         void noteOn(const int channel, const int note, const int velocity) override
         {
-            const VoiceAssignment assignment = m_allocator.allocate(channel, note, [this](const size_t index)
-                                                                    { return !m_voices[index]->isPlaying(); });
+            const VoiceAssignment assignment = m_allocator.allocate(
+                channel, note, [this](const size_t index) { return !m_voices[index]->isPlaying(); },
+                [this](const size_t index) { return m_voices[index]->isReleasing(); });
             Voice& voice = *m_voices[assignment.voice];
+            if (assignment.stolen)
+            {
+                m_stealFade.add([&voice](float* left, float* right) { voice.processBlock(left, right, c_blockSize); });
+                voice.silence();
+            }
             voice.triggerVoice(note, velocity, assignment.previousNote);
             const ChannelState& state = m_channels[static_cast<size_t>(channel)];
             if (state.x >= 0)
@@ -931,6 +942,8 @@ class MorphexsynthPedal
                     m_outRight[i] += voiceRight[i];
                 }
             }
+            sounding = sounding || m_stealFade.isActive();
+            m_stealFade.play(m_outLeft.data(), m_outRight.data());
             for (size_t i = 0; i < c_blockSize; ++i)
             {
                 m_outLeft[i] = m_dcBlocker[0].process(m_outLeft[i]);
@@ -951,6 +964,7 @@ class MorphexsynthPedal
         WaveShaperTableStore m_shaperTables;
         std::array<std::unique_ptr<Voice>, c_voices> m_voices;
         VoiceAllocator<c_voices> m_allocator;
+        StealFade<c_blockSize, c_stealFadeSamples> m_stealFade;
         SustainPedalHandler<c_maxHeldNotes> m_sustain;
         MpeZone m_zone;
         std::array<ChannelState, 16> m_channels{};

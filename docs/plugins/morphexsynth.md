@@ -32,9 +32,11 @@ flowchart TB
   cutoff, resonance, pan, oscillator frequency and level, sustain, times, distortion).
 - **MPE.** Per-note controllers arrive on the channel of their note: pitch bend (14 bit, or CC 2) is X, CC 74
   and the mod wheel are Y, channel pressure (or CC 11) is Z. Notes are given to voices from a pool of 12
-  (a silent voice first, else the one that began longest ago). A bend, CC 74 or pressure value that
+  (a silent voice first, else the oldest one in its release, else the oldest one held). A bend, CC 74 or pressure value that
   arrives before the note on of its channel is kept and applied to the next note on that channel (an
   MPE controller sends the bend of a touch first; AbacDsp lets the first note ignore it).
+- **Voice stealing** (`dsp/Synthesizer/StealFade.h`). A voice that is taken away from a note starts the new one from zero,
+  like a free voice; what it was playing goes on in a buffer and fades out within 256 samples (5.3 ms).
 - **Bus** (`dsp/Synthesizer/MorphexsynthEffects.h`). A phaser of two four-pole stages per channel
   on one shared sweep (200 to 2000 Hz), a chorus (18 ms, one modulated delay per channel, the right
   channel half a period later) and a reverb on `jp::FdnTank` (16 lines, mono in, the stereo taps of the tank
@@ -53,6 +55,7 @@ flowchart TB
 | Waveshaper tables by interpolated control points | `dsp/NonLinear/WaveShaperTables.h` | |
 | Routing matrix with curves and one-pole smoothing | `dsp/Synthesizer/ValueConnector.h`, `MpeCurve.h`, `MpeRouting.h` | |
 | MPE zone, voice allocation, sustain pedal | `dsp/Synthesizer/MpeZone.h`, `VoiceAllocator.h`, `dsp/SynthHandling/SustainPedalHandler.h` | |
+| Voice stealing with a fade of the old sound | `dsp/Synthesizer/StealFade.h` | `documentation/VoiceSteal/` |
 | Four-pole phaser (the Dixon notch mix), modulated delay, FDN reverb | `dsp/Filters/Phaser24.h`, `dsp/Delays/ModulationDelay.h`, `dsp/Reverbs/FdnTank.h` | |
 
 ## Controls
@@ -187,6 +190,8 @@ Suggestions, not measurements:
   phaser it was made with.
 - Cutoff and resonance follow the controllers, the envelopes and the knobs within about 5 ms (AbacDsp's
   voice took 43 ms and more); the chorus and phaser mixes follow their knobs over 10 ms.
+- Notes in their release use up voices too: with Release turned far up, 12 quick notes are enough for a steal, even if
+  only a few keys are held. Held notes are the last to be taken.
 - Several slots on one target add: Cutting Lead sends both Y and Z to the cutoff, and the cutoff is the sum of the two
   (AbacDsp set it to whichever message came last, which made the cutoff jump between the two values on a controller that
   sends both, as a LinnStrument does).
@@ -220,25 +225,25 @@ cable carries about 1000 messages a second; a recording that is denser arrives l
 
 ## Silence gate
 
-The effects bus (phaser, chorus, reverb) stops while no voice sounds and the voice sum and the bus output have been at or below -80 dBFS for the longest line of the bus (the chorus' 50 ms or the tank's longest line at the current size, at most 0.5 s) plus 0.1 s. A note-on opens it at once, before its first audible sample, and the reverb tail keeps it open until it is below -80 dBFS. The chorus and phaser LFOs stand still while it is closed (`documentation/SilenceGate/`).
+The effects bus (phaser, chorus, reverb) stops while no voice sounds (nor the end of a stolen one) and the voice sum and the bus output have been at or below -80 dBFS for the longest line of the bus (the chorus' 50 ms or the tank's longest line at the current size, at most 0.5 s) plus 0.1 s. A note-on opens it at once, before its first audible sample, and the reverb tail keeps it open until it is below -80 dBFS. The chorus and phaser LFOs stand still while it is closed (`documentation/SilenceGate/`).
 
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
 | Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
 |---|---|---|
-| idle (no note) | 1.3 | 0.9 to 1.5 |
-| 1 note, Retro Poly | 8.7 | 8.5 to 8.8 |
-| 4 notes, Retro Poly | 14.1 | 13.5 to 14.3 |
-| 12 notes, Retro Poly | 28.2 | 28.0 to 28.3 |
-| 12 notes, Cutting Lead | 27.1 | 26.9 to 27.2 |
-| 12 notes, Airy Pad | 28.8 | 28.5 to 29.1 |
-| 12 notes, Section Brass | 28.5 | 27.9 to 28.8 |
-| 12 notes, Warm Bass | 32.0 | 31.8 to 32.1 |
+| idle (no note) | 1.3 | 1.2 to 1.3 |
+| 1 note, Retro Poly | 8.8 | 8.5 to 8.8 |
+| 4 notes, Retro Poly | 14.0 | 13.9 to 14.1 |
+| 12 notes, Retro Poly | 29.1 | 28.9 to 29.3 |
+| 12 notes, Cutting Lead | 27.5 | 26.9 to 27.6 |
+| 12 notes, Airy Pad | 30.1 | 29.4 to 30.2 |
+| 12 notes, Section Brass | 29.0 | 28.9 to 29.5 |
+| 12 notes, Warm Bass | 32.5 | 32.4 to 33.2 |
 
-Memory: the plugin allocates 2226 kB when it is created (at 48 kHz, peak 2229 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 525 kB. Xruns while processing: 0.
+Memory: the plugin allocates 2229 kB when it is created (at 48 kHz, peak 2232 kB, nothing while it runs; counted by its memory probe on 2026-12-25); the binary is 529 kB. Xruns while processing: 0.
 
-Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.4, commit dfb45e7+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
+Measured 2026-12-25 with tools/jp.py perf: plugin 0.1.5, commit 34d0746+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 On the Mac: 12 voices for 10 s of audio take about 0.2 s (host test). On the Dwarf an idle plugin costs little, because
@@ -249,7 +254,7 @@ added); a user script that defines no hook sends the worker no event.
 ## Tests
 
 `tests/unit/Plugins/MorphexsynthPedal_test.cpp` (the pedal: notes, the zone, bend per channel, the value before the note on,
-sustain, 12 voices and the steal, blocks cut at 1 to 24000 samples give the same output bit for bit, the ports),
+sustain, 12 voices and the steal (no click, the order, the old sound under the new note), blocks cut at 1 to 24000 samples give the same output bit for bit, the ports),
 `tests/unit/Plugins/MorphexScript_test.cpp` (the commands with AbacDsp's ranges and defaults, the constants with its
 numbers, the filter type names, the hooks, the ten factory scripts against the compiled patches),
 `tests/unit/Plugins/MorphexsynthScript_test.cpp` (user scripts in the pedal: every file of `scripts/examples/` sounds and survives its hooks, takeover, reload, a broken file, hooks, the
@@ -261,7 +266,7 @@ the unit tests of the DSP blocks (`tests/unit/Synthesizer/`, `Wavetables/`, `Gen
 every patch, the bend of one channel, 12 voices for 10 s, the steal without a click, the zone ports), and on the
 device `tools/jp.py test-device morphexsynth` (MIDI from the ALSA sequencer like a USB controller; level of both channels
 against the same pedal on the Mac within 0.06 dB, the zero-crossing frequency of single notes and of the bends within
-0.2 %, the zone ports, the sustain pedal, every control at its extremes and all patches in turn without a non-finite
+0.2 %, the zone ports, the sustain pedal, chords that steal up to 12 voices at once, every control at its extremes and all patches in turn without a non-finite
 or denormal sample, user scripts and program change with the Script setting following, CPU, xruns, journal).
 
 ## Sources
