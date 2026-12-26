@@ -436,6 +436,172 @@ TEST(JaysOrganEngineTest, OtherAreasHaveNoPercussion)
     EXPECT_EQ(peak(organ.render(4800)), 0.0f);
 }
 
+TEST(JaysOrganEngineTest, PressureMovesOnlyTheDrawbarsOfItsOwnKey)
+{
+    // MPE: C4 on channel 2, E4 on channel 3; the 4' drawbar (wheels 49 and 53) comes with pressure.
+    Organ organ;
+    organ.engine().setMpe(true);
+    organ.registration(OrganArea::Upper, {{0, 8.0f}, {12, 0.0f}});
+    organ.engine().setDrawbarExpression(OrganArea::Upper, 1, 8.0f, 0.0f);
+    organ.engine().reset();
+    organ.midi(0x91, 60, 100);
+    organ.midi(0x92, 64, 100);
+    organ.render(c_settle);
+    EXPECT_LT(organ.wheelDb(53), -35.0);
+    organ.midi(0xD2, 127, 0);
+    organ.render(2 * c_settle);
+    const auto out = organ.render(c_window);
+    EXPECT_NEAR(Organ::levelDb(out, 53), toDb(static_cast<double>(Tonewheel::contactGain(3, 29)) + 0.018), 0.3);
+    EXPECT_LT(Organ::levelDb(out, 49), -30.0);
+    organ.midi(0xD2, 0, 0);
+    organ.render(2 * c_settle);
+    EXPECT_LT(organ.wheelDb(53), -35.0);
+}
+
+TEST(JaysOrganEngineTest, ExpressionAddsPositions)
+{
+    // From position 2, pressure 64 of 127 (half) adds 4 of 8, Y at full takes 3 away: 2, 6, 3; clamped at 0 and 8.
+    struct Case
+    {
+        int pressure;
+        int slide;
+        double db;
+    };
+    constexpr std::array<Case, 4> c_cases{{{0, 0, -18.0}, {64, 0, -6.0}, {64, 127, -15.0}, {127, 0, 0.0}}};
+    for (const auto& [pressure, slide, db] : c_cases)
+    {
+        Organ organ;
+        organ.registration(OrganArea::Upper, {{0, 2.0f}});
+        organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 8.0f, -3.0f);
+        organ.engine().reset();
+        organ.on(60);
+        organ.midi(0xD0, pressure, 0);
+        organ.midi(0xB0, 74, slide);
+        organ.render(2 * c_settle);
+        EXPECT_NEAR(organ.wheelDb(37), db, 0.05) << pressure << " " << slide;
+    }
+}
+
+TEST(JaysOrganEngineTest, ADrawbarBelowZeroWaitsForItsPressure)
+{
+    // Position -8 with 16 on pressure: silent up to 64 of 127 (one half), full at 127.
+    struct Case
+    {
+        int pressure;
+        double db;
+    };
+    constexpr std::array<Case, 3> c_cases{{{50, -240.0}, {96, -11.9}, {127, 0.0}}};
+    for (const auto& [pressure, db] : c_cases)
+    {
+        Organ organ;
+        organ.registration(OrganArea::Upper, {{0, -8.0f}});
+        organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 16.0f, 0.0f);
+        organ.engine().reset();
+        organ.on(60);
+        organ.midi(0xD0, pressure, 0);
+        organ.render(2 * c_settle);
+        EXPECT_NEAR(organ.wheelDb(37), db, 0.3) << pressure;
+    }
+}
+
+TEST(JaysOrganEngineTest, WithoutMpeChannelsAreOneKeyboardAndPolyPressureIsPerKey)
+{
+    Organ organ;
+    organ.registration(OrganArea::Upper, {{0, 2.0f}});
+    organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 6.0f, 6.0f);
+    organ.engine().reset();
+    organ.midi(0x94, 60, 100);
+    organ.midi(0x94, 67, 100);
+    organ.midi(0xA4, 67, 127);
+    organ.render(2 * c_settle);
+    auto out = organ.render(c_window);
+    EXPECT_NEAR(Organ::levelDb(out, 37), -18.0, 0.1);
+    EXPECT_NEAR(Organ::levelDb(out, 44), toDb(Tonewheel::contactGain(2, 32)), 0.1);
+    organ.midi(0xB7, 1, 127);
+    organ.render(2 * c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.1);
+    organ.midi(0x81, 60, 0);
+    organ.midi(0x81, 67, 0);
+    organ.render(c_settle);
+    EXPECT_EQ(peak(organ.render(480)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, MpeMasterMovesAllKeysAndAloneBends)
+{
+    Organ organ;
+    organ.engine().setMpe(true);
+    organ.registration(OrganArea::Upper, {{0, 2.0f}});
+    organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 0.0f, 6.0f);
+    organ.engine().reset();
+    organ.midi(0x91, 60, 100);
+    organ.midi(0xE1, 0, 0);
+    organ.midi(0xB0, 1, 127);
+    organ.render(2 * c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.05);
+    organ.midi(0xE0, 127, 127);
+    organ.render(c_settle);
+    EXPECT_LT(organ.wheelDb(37), -30.0);
+}
+
+TEST(JaysOrganEngineTest, ASustainedMpeKeyKeepsItsValuesWhenTheChannelIsUsedAgain)
+{
+    Organ organ;
+    organ.engine().setMpe(true);
+    organ.registration(OrganArea::Upper, {{0, 2.0f}});
+    organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 6.0f, 0.0f);
+    organ.engine().reset();
+    organ.midi(0xB0, 64, 127);
+    organ.midi(0x91, 60, 100);
+    organ.midi(0xD1, 127, 0);
+    organ.render(2 * c_settle);
+    organ.midi(0x81, 60, 0);
+    organ.midi(0xD1, 0, 0);
+    organ.midi(0x91, 67, 100);
+    organ.render(2 * c_settle);
+    const auto out = organ.render(c_window);
+    EXPECT_NEAR(Organ::levelDb(out, 37), 0.0, 0.1);
+    EXPECT_NEAR(Organ::levelDb(out, 44), toDb(Tonewheel::contactGain(2, 32)) - 18.0, 0.1);
+}
+
+TEST(JaysOrganEngineTest, OneNoteOnTwoMpeChannelsIsTwoKeys)
+{
+    Organ organ;
+    organ.engine().setMpe(true);
+    organ.midi(0x91, 60, 100);
+    organ.midi(0x92, 60, 100);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 6.02, 0.05);
+    organ.midi(0x81, 60, 0);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.05);
+    organ.engine().setMpe(false);
+    organ.render(c_settle);
+    EXPECT_EQ(peak(organ.render(480)), 0.0f);
+}
+
+TEST(JaysOrganEngineTest, SteppedExpressionIsSmooth)
+{
+    Organ organ;
+    organ.registration(OrganArea::Upper, {{0, 0.0f}});
+    organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 8.0f, 0.0f);
+    organ.engine().reset();
+    organ.on(48);
+    organ.engine().setSplits(0, 0);
+    organ.engine().reset();
+    organ.on(48);
+    organ.midi(0xD0, 127, 0);
+    organ.render(2 * c_settle);
+    const double held = largestStep(organ.render(4800));
+    std::vector<float> all;
+    for (const int pressure : {0, 127, 64, 65, 20, 1, 0})
+    {
+        organ.midi(0xD0, pressure, 0);
+        const auto part = organ.render(1600);
+        all.insert(all.end(), part.begin(), part.end());
+    }
+    EXPECT_LT(largestStep(all), 1.3 * held);
+}
+
 TEST(JaysOrganEngineTest, ClickComesAndGoesWithTheDrawbarsAndOnlyAtKeyDown)
 {
     Organ with;
@@ -543,6 +709,12 @@ TEST(JaysOrganEngineTest, AnyInputStaysFiniteAndEndsSilent)
             organ.engine().setDrawbar(static_cast<OrganArea>(below(3)), static_cast<size_t>(below(10)),
                                       below(400) - 200, static_cast<float>(below(20) - 5));
             organ.engine().setSplits(below(200) - 40, below(200) - 40);
+            organ.engine().setDrawbarExpression(static_cast<OrganArea>(below(3)), static_cast<size_t>(below(10)),
+                                                static_cast<float>(below(40) - 20), static_cast<float>(below(40) - 20));
+            if (below(100) == 0)
+            {
+                organ.engine().setMpe(below(2) == 0);
+            }
             organ.engine().setPercussionOnEveryKey(below(2) == 0);
             organ.engine().setPercussionHarmonic(below(400) - 200);
             organ.engine().setPercussionTime(static_cast<float>(below(3)) - 1.0f);

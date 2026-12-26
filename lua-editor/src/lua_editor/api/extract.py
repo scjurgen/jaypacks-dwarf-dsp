@@ -47,6 +47,7 @@ PLUGINS: dict[str, Plugin] = {
         filter_types="dsp/Filters/PoleMixingFilter.h",
     ),
     "midiscript": Plugin("plugins/midiscript/MidiScript.h"),
+    "jaysorgan": Plugin("plugins/jaysorgan/JaysOrganScript.h"),
     "shipahoy": Plugin("plugins/shipahoy/ShipAhoyScript.h"),
     "particklelay": Plugin("plugins/particklelay/ParticklelayScript.h"),
     # its MIDI commands take the argument tables of MIDI Script

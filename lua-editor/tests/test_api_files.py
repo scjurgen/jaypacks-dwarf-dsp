@@ -36,6 +36,7 @@ COUNTS = {
     "morphexsynth": {"commands": 14, "fields": 45, "hooks": 6, "enums": 6, "members": 44, "libraries": 0},
     "midiscript": {"commands": 10, "fields": 19, "hooks": 11, "enums": 1, "members": 8, "libraries": 3},
     "shipahoy": {"commands": 9, "fields": 11, "hooks": 9, "enums": 2, "members": 24, "libraries": 1},
+    "jaysorgan": {"commands": 15, "fields": 43, "hooks": 6, "enums": 2, "members": 9, "libraries": 1},
     "particklelay": {"commands": 4, "fields": 9, "hooks": 2, "enums": 0, "members": 0, "libraries": 0},
     "lab": {"commands": 36, "fields": 64, "hooks": 9, "enums": 3, "members": 20, "libraries": 0},
 }
@@ -169,7 +170,11 @@ def test_the_example_scripts_fit_the_tables(plugin: str) -> None:
                     elif re.fullmatch(r"-?\d+(\.\d+)?", raw) and "min" in fields[key]:
                         if not fields[key]["min"] <= float(raw) <= fields[key]["max"]:
                             problems.append(f"{path.name}: {name}.{key} = {raw} is out of range")
-                positional = [a for a in split_top(arguments.split("{")[0]) if a]
+                positional = [a for a in split_top(arguments) if a]
+                # the table of fields comes last, written out or as an expression (a local, a function call)
+                if positional and command["fields"]:
+                    if positional[-1].startswith("{") or len(positional) == len(command["args"]) + 1:
+                        positional.pop()
                 if len(positional) != len(command["args"]):
                     problems.append(f"{path.name}: {name} takes {len(command['args'])} values")
             elif name not in hooks | libraries | {"Log"} and not re.search(rf"function\s+{name}\b", text):

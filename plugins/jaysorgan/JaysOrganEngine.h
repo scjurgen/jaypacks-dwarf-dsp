@@ -14,6 +14,7 @@
 #include "dsp/Numbers/Random.h"
 #include "dsp/Parameters/ParameterSmoothing.h"
 #include "dsp/SynthHandling/SustainPedalHandler.h"
+#include "dsp/Synthesizer/MpeCurve.h"
 
 namespace jp
 {
@@ -30,13 +31,19 @@ enum class OrganArea : size_t
  * @brief The sound of Jays Organ, without ports and script: MIDI in, one channel out.
  *
  * Areas: two split points divide one keyboard into pedal, lower and upper. A key belongs to the area it was struck in
- * until it is released. All MIDI channels are one keyboard.
+ * until it is released.
  *
  * Contacts: every area has eight drawbars, each a distance in semitones and a position of 0 to 8. A key closes one
  * contact per drawbar, each at its own moment within c_contactSpread, over c_contactSeconds; it opens them together,
  * over the same time, without a click. The level of a contact follows the taper of the nearest real drawbar
  * (Tonewheel::taperOhms). The pedal has no taper table and is the only area that reaches wheels 1 to 12. Velocity does
  * nothing, as on the instrument.
+ *
+ * Expression: pressure and Y (CC 74 or the mod wheel), 0 to 1 each, move the drawbars of a single key: every drawbar
+ * has an amount for each, in positions, added to its own position. Without MPE all channels are one keyboard and only
+ * poly pressure is per key. With MPE a key follows its own channel, or channel 1 (the master of the lower zone) where
+ * that is higher; a key whose finger is up under the sustain pedal keeps the values it had. Pitch bend turns the shaft,
+ * so it cannot be per key: with MPE only that of channel 1 counts.
  *
  * Percussion: a further contact of the upper area on a bus of its own with a decaying gain. It starts with a key only
  * if no other key of the area sounds, and all keys share the decay, as on the instrument; or with every key, each with
@@ -45,14 +52,16 @@ enum class OrganArea : size_t
  * Click: one KeyClick for all areas. A strike is as loud as the drawbars of its area together, so a key without
  * drawbars has no click.
  *
- * Changes: drawbars move at most by their full range in c_drawbarSeconds; a drawbar that gets another distance first
- * goes to 0. Contacts are only computed for areas in which something moves. The output is linear up to c_knee and then
- * bends towards 1, because many keys on one wheel add up in phase.
+ * Changes: drawbars and expression move at most by their full range in c_drawbarSeconds; a drawbar that gets another
+ * distance first goes to 0. Between 0 and 1 a drawbar fades in linearly, so that it does not jump to -21 dB. Contacts
+ * are only computed for areas in which something moves. The output is linear up to c_knee and then bends towards 1,
+ * because many keys on one wheel add up in phase.
  *
  * Rendered in blocks of 16 samples that do not depend on the host's block size. setSampleRate() must come first.
  * Everything but setSampleRate() is real-time safe.
  * @see https://doi.org/10.1121/1.5003796 (contact order and times)
  * @see https://archive.org/details/HSM4952016 (percussion)
+ * @see https://midi.org/mpe-midi-polyphonic-expression
  * @see https://ccrma.stanford.edu/~jos/pasp/Soft_Clipping.html
  */
 class JaysOrganEngine : private NoteListener
@@ -74,6 +83,7 @@ class JaysOrganEngine : private NoteListener
     static constexpr float c_outputGain{0.08f};
     /// The percussion against a full drawbar in the recordings (docs/references.md, "Tonewheel organ").
     static constexpr float c_defaultPercussionDb{5.5f};
+    static constexpr int c_defaultPercussionHarmonic{12};
     /// Strike against a full drawbar; chosen so that the click is about 30 dB below the tone above 3 kHz.
     static constexpr float c_defaultClick{0.1f};
 
@@ -82,6 +92,17 @@ class JaysOrganEngine : private NoteListener
         , m_random(seedValue)
     {
         fillTables();
+        setDefaults();
+        m_volume.snapTo(1.0f);
+        setSampleRate(48000.0f);
+    }
+
+    JaysOrganEngine(const JaysOrganEngine&) = delete;
+    JaysOrganEngine& operator=(const JaysOrganEngine&) = delete;
+
+    /// The registration, splits, percussion and click of a new organ; the volume, MPE and the keys stay as they are.
+    void setDefaults() noexcept
+    {
         constexpr std::array<int, c_drawbars> c_distances{-12, 7, 0, 12, 19, 24, 28, 36};
         constexpr std::array<std::array<float, c_drawbars>, c_areas> c_positions{
             {{8.0f, 8.0f, 8.0f}, {0.0f, 0.0f, 8.0f, 4.0f}, {8.0f, 0.0f, 5.0f}}};
@@ -90,14 +111,19 @@ class JaysOrganEngine : private NoteListener
             for (size_t i = 0; i < c_drawbars; ++i)
             {
                 setDrawbar(static_cast<OrganArea>(area), i, c_distances[i], c_positions[area][i]);
+                setDrawbarExpression(static_cast<OrganArea>(area), i, 0.0f, 0.0f);
             }
         }
-        m_volume.snapTo(1.0f);
-        setSampleRate(48000.0f);
+        setSplits(c_defaultPedalSplit, c_defaultLowerSplit);
+        setPercussionOn(false);
+        setPercussionHarmonic(c_defaultPercussionHarmonic);
+        setPercussionLevel(c_defaultPercussionDb);
+        setPercussionTime(PercussionDecay::c_fastSeconds);
+        setPercussionOnEveryKey(false);
+        setClickLevel(c_defaultClick);
+        setClickLength(KeyClick::c_defaultSeconds);
+        setClickBrightness(KeyClick::c_defaultBrightness);
     }
-
-    JaysOrganEngine(const JaysOrganEngine&) = delete;
-    JaysOrganEngine& operator=(const JaysOrganEngine&) = delete;
 
     void setSampleRate(const float sampleRate)
     {
@@ -127,21 +153,23 @@ class JaysOrganEngine : private NoteListener
         m_sustain.allNotesOff();
         for (Key& key : m_keys)
         {
-            key.contacts = {};
-            key.percussion = 0.0f;
             key.isDown = false;
             key.isSounding = false;
+            key.contacts = {};
+            key.percussion = 0.0f;
+            key.percussionGain = 0.0f;
             key.decay.reset();
         }
+        m_channels = {};
         m_keysDown = {};
         m_sharedDecay.reset();
         for (auto& area : m_drawbars)
         {
             for (Drawbar& drawbar : area)
             {
-                drawbar.semitones = drawbar.wantedSemitones;
-                drawbar.taper = nearestDrawbar(drawbar.semitones);
-                drawbar.gain = drawbar.wantedGain;
+                drawbar.now = drawbar.wanted;
+                drawbar.fade = 1.0f;
+                drawbar.taper = nearestDrawbar(drawbar.now.semitones);
             }
         }
         m_volume.snapTo(m_volume.getTarget());
@@ -161,7 +189,8 @@ class JaysOrganEngine : private NoteListener
         m_lowerSplit = lowerSplit;
     }
 
-    /// Distance from the key in semitones and position 0 (off) to 8 (full), 3 dB per step.
+    /// Distance from the key in semitones and position 0 (off) to 8 (full), 3 dB per step. Down to -8 it is off as well
+    /// and expression has to lift it to 0 first.
     void setDrawbar(const OrganArea area, const size_t index, const int semitones, const float position) noexcept
     {
         if (index >= c_drawbars)
@@ -169,10 +198,34 @@ class JaysOrganEngine : private NoteListener
             return;
         }
         Drawbar& drawbar = m_drawbars[static_cast<size_t>(area)][index];
-        drawbar.wantedSemitones = std::clamp(semitones, -c_farthest, c_farthest);
-        drawbar.wantedGain =
-            Tonewheel::drawbarGain(std::clamp(position, 0.0f, static_cast<float>(Tonewheel::c_fullDrawbar)));
+        drawbar.wanted.semitones = std::clamp(semitones, -c_farthest, c_farthest);
+        drawbar.wanted.position = std::clamp(position, -c_fullPosition, c_fullPosition);
         m_isMoving[static_cast<size_t>(area)] = true;
+    }
+
+    /// Positions that full pressure and full Y add to a drawbar for the key they belong to, -16 to 16.
+    void setDrawbarExpression(const OrganArea area, const size_t index, const float pressure,
+                              const float slide) noexcept
+    {
+        if (index >= c_drawbars)
+        {
+            return;
+        }
+        Drawbar& drawbar = m_drawbars[static_cast<size_t>(area)][index];
+        drawbar.wanted.pressure = std::clamp(pressure, -c_farthestTravel, c_farthestTravel);
+        drawbar.wanted.slide = std::clamp(slide, -c_farthestTravel, c_farthestTravel);
+        m_isMoving[static_cast<size_t>(area)] = true;
+    }
+
+    /// Whether every key follows the pressure and Y of its own MIDI channel. A change releases all keys.
+    void setMpe(const bool isMpe) noexcept
+    {
+        if (isMpe != m_isMpe)
+        {
+            m_sustain.allNotesOff();
+            m_channels = {};
+            m_isMpe = isMpe;
+        }
     }
 
     void setPercussionOn(const bool isOn) noexcept
@@ -212,13 +265,19 @@ class JaysOrganEngine : private NoteListener
     void setClickLength(const float seconds) noexcept
     {
         m_clickSeconds = seconds;
-        m_click->setLength(seconds);
+        if (m_click)
+        {
+            m_click->setLength(seconds);
+        }
     }
 
     void setClickBrightness(const float hz) noexcept
     {
         m_clickHz = hz;
-        m_click->setBrightness(hz);
+        if (m_click)
+        {
+            m_click->setBrightness(hz);
+        }
     }
 
     void setVolume(const float decibels) noexcept
@@ -226,30 +285,48 @@ class JaysOrganEngine : private NoteListener
         m_volume.setTarget(dbToGain(decibels));
     }
 
-    /// Notes, sustain pedal (CC 64), pitch bend, all sound off (CC 120) and all notes off (CC 123), on any channel.
+    /// Notes, sustain pedal (CC 64), pitch bend, pressure (poly and channel), Y (CC 74, CC 1), all sound off (CC 120)
+    /// and all notes off (CC 123).
     void midi(const uint8_t* msg, const uint32_t size) noexcept
     {
+        const int status = size >= 2 ? msg[0] & 0xF0 : 0;
+        const int channel = m_isMpe ? msg[0] & 0x0F : 0;
+        if (status == 0xD0)
+        {
+            setPressure(channel, toUnit(msg[1]));
+        }
         if (size < 3)
         {
             return;
         }
-        switch (msg[0] & 0xF0)
+        switch (status)
         {
             case 0x90:
                 if (msg[2] > 0)
                 {
-                    m_sustain.noteOn(0, msg[1] & 0x7F, msg[2]);
+                    m_sustain.noteOn(channel, msg[1] & 0x7F, msg[2]);
                     break;
                 }
                 [[fallthrough]];
             case 0x80:
-                m_sustain.noteOff(0, msg[1] & 0x7F, msg[2]);
+                liftFinger(channel, msg[1] & 0x7F);
+                m_sustain.noteOff(channel, msg[1] & 0x7F, msg[2]);
+                break;
+            case 0xA0:
+                if (Key* key = findKey(channel, msg[1] & 0x7F))
+                {
+                    key->polyPressure = toUnit(msg[2]);
+                    m_isMoving[static_cast<size_t>(key->area)] = true;
+                }
                 break;
             case 0xB0:
-                controller(msg[1], msg[2]);
+                controller(channel, msg[1], msg[2]);
                 break;
             case 0xE0:
-                bend((static_cast<int>(msg[2]) << 7) | msg[1]);
+                if (channel == c_masterChannel)
+                {
+                    bend((static_cast<int>(msg[2]) << 7) | msg[1]);
+                }
                 break;
             default:
                 break;
@@ -269,6 +346,37 @@ class JaysOrganEngine : private NoteListener
         }
     }
 
+    struct DrawbarSetting
+    {
+        int semitones{0};
+        float position{0.0f};
+        /// Positions that full pressure and full Y add.
+        float pressure{0.0f};
+        float slide{0.0f};
+    };
+
+    /// What a drawbar was last set to (it may still be on its way there).
+    [[nodiscard]] const DrawbarSetting& getDrawbar(const OrganArea area, const size_t index) const noexcept
+    {
+        return m_drawbars[static_cast<size_t>(area)][index].wanted;
+    }
+
+    /// The area a key struck now would belong to.
+    [[nodiscard]] OrganArea areaOf(const int note) const noexcept
+    {
+        if (note < m_pedalSplit)
+        {
+            return OrganArea::Pedal;
+        }
+        return note < m_lowerSplit ? OrganArea::Lower : OrganArea::Upper;
+    }
+
+    /// Keys of an area that are down or held by the sustain pedal.
+    [[nodiscard]] int keysDown(const OrganArea area) const noexcept
+    {
+        return m_keysDown[static_cast<size_t>(area)];
+    }
+
     /// Keys that are down or held by the sustain pedal.
     [[nodiscard]] size_t activeKeys() const noexcept
     {
@@ -284,17 +392,30 @@ class JaysOrganEngine : private NoteListener
     static constexpr uint8_t c_ccSustainPedal{64};
     static constexpr uint8_t c_ccAllSoundOff{120};
     static constexpr uint8_t c_ccAllNotesOff{123};
+    static constexpr uint8_t c_ccModWheel{1};
+    static constexpr uint8_t c_ccTimbre{74};
     static constexpr int c_bendCentre{8192};
+    static constexpr int c_masterChannel{0};
+    static constexpr size_t c_channels{16};
+    static constexpr float c_fullPosition{static_cast<float>(Tonewheel::c_fullDrawbar)};
+    static constexpr float c_farthestTravel{2.0f * c_fullPosition};
+    static constexpr size_t c_stepsPerPosition{32};
 
     using Bank = TonewheelBank<c_blockSize, c_areas + 1>;
 
+    struct Expression
+    {
+        float pressure{0.0f};
+        float slide{0.0f};
+    };
+
     struct Drawbar
     {
-        int semitones{0};
-        int wantedSemitones{0};
+        DrawbarSetting now{};
+        DrawbarSetting wanted{};
+        /// Goes to 0 and back while the distance changes.
+        float fade{1.0f};
         size_t taper{0};
-        float gain{0.0f};
-        float wantedGain{0.0f};
     };
 
     struct Key
@@ -302,9 +423,16 @@ class JaysOrganEngine : private NoteListener
         /// Per drawbar how far the contact is closed, 0 to 1; negative while it waits.
         std::array<float, c_drawbars> contacts{};
         OrganArea area{OrganArea::Upper};
+        int channel{0};
+        int note{0};
         bool isDown{false};
         bool isSounding{false};
+        bool isFingerUp{false};
         bool hasOwnDecay{false};
+        /// The last values of the key's channel, and where the smoothed ones are.
+        Expression own{};
+        Expression expression{};
+        float polyPressure{0.0f};
         float percussion{0.0f};
         float percussionGain{0.0f};
         int percussionWheel{1};
@@ -325,15 +453,6 @@ class JaysOrganEngine : private NoteListener
         }
         constexpr float c_room{1.0f - c_knee};
         return std::copysign(c_knee + c_room * std::tanh((size - c_knee) / c_room), x);
-    }
-
-    [[nodiscard]] OrganArea areaOf(const int note) const noexcept
-    {
-        if (note < m_pedalSplit)
-        {
-            return OrganArea::Pedal;
-        }
-        return note < m_lowerSplit ? OrganArea::Lower : OrganArea::Upper;
     }
 
     [[nodiscard]] static int wheelOf(const OrganArea area, const int note, const int semitones) noexcept
@@ -372,6 +491,12 @@ class JaysOrganEngine : private NoteListener
         {
             m_wheelGain[wheel] = Tonewheel::wheelGain(static_cast<int>(wheel));
         }
+        for (size_t i = 0; i < m_positionGain.size(); ++i)
+        {
+            const float position = static_cast<float>(i) / static_cast<float>(c_stepsPerPosition);
+            m_positionGain[i] =
+                position < 1.0f ? position * Tonewheel::drawbarGain(1.0f) : Tonewheel::drawbarGain(position);
+        }
         constexpr float c_referenceOhms = Tonewheel::taperOhms(2, 25);
         for (size_t row = 0; row < m_taperGain.size(); ++row)
         {
@@ -390,7 +515,98 @@ class JaysOrganEngine : private NoteListener
         return area == OrganArea::Pedal ? level : level * m_taperGain[taper][note];
     }
 
-    void controller(const uint8_t number, const uint8_t value) noexcept
+    [[nodiscard]] static float toUnit(const uint8_t value) noexcept
+    {
+        return static_cast<float>(mpeValueFrom7Bit(value)) / static_cast<float>(c_mpeMaxValue);
+    }
+
+    /// Gain of a drawbar at any position.
+    [[nodiscard]] float positionGain(const float position) const noexcept
+    {
+        const float at = std::clamp(position, 0.0f, c_fullPosition) * static_cast<float>(c_stepsPerPosition);
+        const size_t index = std::min(static_cast<size_t>(at), m_positionGain.size() - 2);
+        const float low = m_positionGain[index];
+        return low + (m_positionGain[index + 1] - low) * (at - static_cast<float>(index));
+    }
+
+    [[nodiscard]] float gainFor(const DrawbarSetting& drawbar, const Expression& expression) const noexcept
+    {
+        return positionGain(drawbar.position + drawbar.pressure * expression.pressure +
+                            drawbar.slide * expression.slide);
+    }
+
+    [[nodiscard]] Expression wantedExpression(const Key& key) const noexcept
+    {
+        const Expression& master = m_channels[c_masterChannel];
+        return {std::max({key.polyPressure, key.own.pressure, master.pressure}), std::max(key.own.slide, master.slide)};
+    }
+
+    [[nodiscard]] Key* findKey(const int channel, const int note) noexcept
+    {
+        for (Key& key : m_keys)
+        {
+            if (key.isDown && key.channel == channel && key.note == note)
+            {
+                return &key;
+            }
+        }
+        return nullptr;
+    }
+
+    /// The slot of the same key if it still fades, else a free one, else one that fades: at most c_notes are down.
+    [[nodiscard]] Key& slotFor(const int channel, const int note) noexcept
+    {
+        Key* best = nullptr;
+        for (Key& key : m_keys)
+        {
+            if (key.isDown)
+            {
+                continue;
+            }
+            if (key.isSounding && key.channel == channel && key.note == note)
+            {
+                return key;
+            }
+            if (best == nullptr || (best->isSounding && !key.isSounding))
+            {
+                best = &key;
+            }
+        }
+        return *best;
+    }
+
+    /// From now on the channel belongs to other fingers; a key that the sustain pedal holds keeps its values.
+    void liftFinger(const int channel, const int note) noexcept
+    {
+        Key* key = findKey(channel, note);
+        if (key != nullptr && m_isMpe)
+        {
+            key->isFingerUp = true;
+        }
+    }
+
+    void updateChannel(const int channel) noexcept
+    {
+        for (Key& key : m_keys)
+        {
+            if (key.isDown && !key.isFingerUp && key.channel == channel)
+            {
+                key.own = m_channels[static_cast<size_t>(channel)];
+            }
+        }
+        for (size_t area = 0; area < c_areas; ++area)
+        {
+            m_isMoving[area] = m_isMoving[area] || hasExpression(area);
+        }
+    }
+
+    void setPressure(const int channel, const float pressure) noexcept
+    {
+        m_channels[static_cast<size_t>(channel)].pressure = pressure;
+        updateChannel(channel);
+    }
+
+    void controller(const int channel, const uint8_t number, const uint8_t value) noexcept
     {
         if (number == c_ccSustainPedal)
         {
@@ -400,6 +616,21 @@ class JaysOrganEngine : private NoteListener
         {
             m_sustain.allNotesOff();
         }
+        else if (number == c_ccModWheel || number == c_ccTimbre)
+        {
+            m_channels[static_cast<size_t>(channel)].slide = toUnit(value);
+            updateChannel(channel);
+        }
+    }
+
+    [[nodiscard]] bool hasExpression(const size_t area) const noexcept
+    {
+        return std::any_of(m_drawbars[area].begin(), m_drawbars[area].end(),
+                           [](const Drawbar& drawbar)
+                           {
+                               return drawbar.now.pressure != 0.0f || drawbar.now.slide != 0.0f ||
+                                      drawbar.wanted.pressure != 0.0f || drawbar.wanted.slide != 0.0f;
+                           });
     }
 
     void bend(const int value) noexcept
@@ -409,16 +640,22 @@ class JaysOrganEngine : private NoteListener
         m_bank->setTuning(noteIntervalToRatio(position * c_bendSemitones));
     }
 
-    void noteOn(const int /*channel*/, const int note, const int /*velocity*/) noexcept override
+    void noteOn(const int channel, const int note, const int /*velocity*/) noexcept override
     {
-        Key& key = m_keys[static_cast<size_t>(note)];
+        Key& key = slotFor(channel, note);
         const OrganArea area = areaOf(note);
-        if (key.isSounding && key.area != area)
+        if (key.isSounding && (key.area != area || key.note != note))
         {
-            // The key still fades in its old area: that bus drops it within one block.
+            // The slot still fades as another contact: its bus drops that within one block.
             m_isMoving[static_cast<size_t>(key.area)] = true;
             key.contacts = {};
         }
+        key.channel = channel;
+        key.note = note;
+        key.isFingerUp = false;
+        key.polyPressure = 0.0f;
+        key.own = m_channels[static_cast<size_t>(channel)];
+        key.expression = wantedExpression(key);
         key.area = area;
         key.isDown = true;
         key.isSounding = true;
@@ -437,15 +674,17 @@ class JaysOrganEngine : private NoteListener
             startPercussion(key, note, isFirst);
         }
         m_isMoving[static_cast<size_t>(area)] = true;
-        strikeClick(area);
+        strikeClick(key);
     }
 
-    void noteOff(const int /*channel*/, const int note, const int /*velocity*/) noexcept override
+    void noteOff(const int channel, const int note, const int /*velocity*/) noexcept override
     {
-        Key& key = m_keys[static_cast<size_t>(note)];
-        key.isDown = false;
-        --m_keysDown[static_cast<size_t>(key.area)];
-        m_isMoving[static_cast<size_t>(key.area)] = true;
+        if (Key* key = findKey(channel, note))
+        {
+            key->isDown = false;
+            --m_keysDown[static_cast<size_t>(key->area)];
+            m_isMoving[static_cast<size_t>(key->area)] = true;
+        }
     }
 
     void startPercussion(Key& key, const int note, const bool isFirst) noexcept
@@ -463,12 +702,14 @@ class JaysOrganEngine : private NoteListener
         m_isPercussionOpen = true;
     }
 
-    void strikeClick(const OrganArea area) noexcept
+    void strikeClick(const Key& key) noexcept
     {
+        const OrganArea area = key.area;
         float power = 0.0f;
         for (const Drawbar& drawbar : m_drawbars[static_cast<size_t>(area)])
         {
-            power += drawbar.wantedGain * drawbar.wantedGain;
+            const float gain = gainFor(drawbar.wanted, key.expression);
+            power += gain * gain;
         }
         if (area == OrganArea::Upper && m_isPercussionOn)
         {
@@ -483,19 +724,39 @@ class JaysOrganEngine : private NoteListener
     /// Moves the drawbars of an area by one block; true while one is on its way.
     bool moveDrawbars(const size_t area) noexcept
     {
+        const float step = m_drawbarStep * c_fullPosition;
         bool isMoving = false;
         for (Drawbar& drawbar : m_drawbars[area])
         {
-            if (drawbar.semitones != drawbar.wantedSemitones && drawbar.gain == 0.0f)
+            DrawbarSetting& now = drawbar.now;
+            const DrawbarSetting& wanted = drawbar.wanted;
+            if (now.semitones != wanted.semitones)
             {
-                drawbar.semitones = drawbar.wantedSemitones;
-                drawbar.taper = nearestDrawbar(drawbar.semitones);
+                drawbar.fade = approach(drawbar.fade, 0.0f, m_drawbarStep);
+                if (drawbar.fade == 0.0f)
+                {
+                    now = wanted;
+                    drawbar.taper = nearestDrawbar(now.semitones);
+                }
+                isMoving = true;
+                continue;
             }
-            const float target = drawbar.semitones == drawbar.wantedSemitones ? drawbar.wantedGain : 0.0f;
-            drawbar.gain = approach(drawbar.gain, target, m_drawbarStep);
-            isMoving |= drawbar.gain != drawbar.wantedGain || drawbar.semitones != drawbar.wantedSemitones;
+            drawbar.fade = approach(drawbar.fade, 1.0f, m_drawbarStep);
+            now.position = approach(now.position, wanted.position, step);
+            now.pressure = approach(now.pressure, wanted.pressure, step);
+            now.slide = approach(now.slide, wanted.slide, step);
+            isMoving |= drawbar.fade != 1.0f || now.position != wanted.position || now.pressure != wanted.pressure ||
+                        now.slide != wanted.slide;
         }
         return isMoving;
+    }
+
+    bool moveExpression(Key& key) const noexcept
+    {
+        const Expression wanted = wantedExpression(key);
+        key.expression.pressure = approach(key.expression.pressure, wanted.pressure, m_drawbarStep);
+        key.expression.slide = approach(key.expression.slide, wanted.slide, m_drawbarStep);
+        return key.expression.pressure != wanted.pressure || key.expression.slide != wanted.slide;
     }
 
     /// Moves the contacts of a key by one block; true while one is on its way.
@@ -519,21 +780,37 @@ class JaysOrganEngine : private NoteListener
         bool isMoving = moveDrawbars(area);
         m_bank->clearContacts(area);
         const auto& drawbars = m_drawbars[area];
-        for (size_t note = 0; note < c_notes; ++note)
+        const bool isExpressive = hasExpression(area);
+        std::array<float, c_drawbars> gains{};
+        const auto fillGains = [&](const Expression& expression)
         {
-            Key& key = m_keys[note];
+            for (size_t i = 0; i < c_drawbars; ++i)
+            {
+                gains[i] = drawbars[i].fade * gainFor(drawbars[i].now, expression);
+            }
+        };
+        fillGains(Expression{});
+        for (Key& key : m_keys)
+        {
             if (!key.isSounding || key.area != static_cast<OrganArea>(area))
             {
                 continue;
             }
             isMoving |= moveContacts(key);
+            isMoving |= moveExpression(key);
+            if (isExpressive)
+            {
+                fillGains(key.expression);
+            }
             for (size_t i = 0; i < c_drawbars; ++i)
             {
-                const float level = std::max(key.contacts[i], 0.0f) * drawbars[i].gain;
+                const float level = std::max(key.contacts[i], 0.0f) * gains[i];
                 if (level > 0.0f)
                 {
-                    const int wheel = wheelOf(key.area, static_cast<int>(note), drawbars[i].semitones);
-                    m_bank->addContact(area, wheel, level * contactGain(key.area, note, wheel, drawbars[i].taper));
+                    const int wheel = wheelOf(key.area, key.note, drawbars[i].now.semitones);
+                    m_bank->addContact(
+                        area, wheel,
+                        level * contactGain(key.area, static_cast<size_t>(key.note), wheel, drawbars[i].taper));
                 }
             }
         }
@@ -605,9 +882,13 @@ class JaysOrganEngine : private NoteListener
     SustainPedalHandler<c_notes> m_sustain;
     std::array<Key, c_notes> m_keys{};
     std::array<int, c_areas> m_keysDown{};
+    /// Pressure and Y per channel; without MPE only the first is used.
+    std::array<Expression, c_channels> m_channels{};
+    bool m_isMpe{false};
     std::array<std::array<Drawbar, c_drawbars>, c_areas> m_drawbars{};
     std::array<bool, c_areas> m_isMoving{};
     std::array<float, Tonewheel::c_wheels + 1> m_wheelGain{};
+    std::array<float, static_cast<size_t>(Tonewheel::c_fullDrawbar) * c_stepsPerPosition + 1> m_positionGain{};
     std::array<std::array<float, c_notes>, Tonewheel::c_drawbarOffsets.size()> m_taperGain{};
     PercussionDecay m_sharedDecay{48000.0f};
     OnePoleSmoother m_volume;
@@ -620,7 +901,7 @@ class JaysOrganEngine : private NoteListener
     bool m_isPercussionOn{false};
     bool m_isPercussionOnEveryKey{false};
     bool m_isPercussionOpen{false};
-    int m_percussionSemitones{12};
+    int m_percussionSemitones{c_defaultPercussionHarmonic};
     float m_percussionGain{dbToGain(c_defaultPercussionDb)};
     float m_percussionSeconds{PercussionDecay::c_fastSeconds};
     float m_clickGain{c_defaultClick};

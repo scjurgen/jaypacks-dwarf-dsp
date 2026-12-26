@@ -1,0 +1,1325 @@
+{
+  "schema": 1,
+  "plugin": "jaysorgan",
+  "title": "Jays Organ",
+  "lua": "5.4.8",
+  "limits": {
+    "textMaxLength": 31,
+    "scriptMaxBytes": 262144,
+    "memoryBytes": 1048576,
+    "handlerInstructions": 100000,
+    "loadInstructions": 2000000,
+    "handlerMillis": 20,
+    "loadMillis": 250
+  },
+  "sandbox": {
+    "libraries": [
+      "base",
+      "math",
+      "table",
+      "string"
+    ],
+    "removedGlobals": [
+      "dofile",
+      "loadfile",
+      "load",
+      "collectgarbage",
+      "warn",
+      "print"
+    ],
+    "removedFields": {
+      "string": [
+        "dump"
+      ]
+    },
+    "runtimeGlobals": [
+      "Log",
+      "print",
+      "clamp",
+      "lerp",
+      "import"
+    ]
+  },
+  "noopImports": [
+    "constants"
+  ],
+  "commands": [
+    {
+      "name": "SetDrawbars",
+      "doc": "Moves the drawbars of an area. A field left out keeps its value, the default below is not applied. They glide, 20 ms over the full range, so repeated calls give a smooth movement.",
+      "args": [
+        {
+          "name": "area",
+          "kind": "integer",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "doc": "the area of the keyboard",
+          "enum": "Area"
+        }
+      ],
+      "fields": [
+        {
+          "name": "d1",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "position of drawbar 1 (16'), 0 off to 8 full, 3 dB per step; below 0 it is off too and pressure or slide must lift it to 0 before it sounds"
+        },
+        {
+          "name": "d2",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 2 (5 1/3')"
+        },
+        {
+          "name": "d3",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 3 (8')"
+        },
+        {
+          "name": "d4",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 4 (4')"
+        },
+        {
+          "name": "d5",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 5 (2 2/3')"
+        },
+        {
+          "name": "d6",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 6 (2')"
+        },
+        {
+          "name": "d7",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 7 (1 3/5')"
+        },
+        {
+          "name": "d8",
+          "kind": "number",
+          "min": -8,
+          "max": 8,
+          "default": 0,
+          "doc": "drawbar 8 (1')"
+        }
+      ]
+    },
+    {
+      "name": "SetHarmonics",
+      "doc": "Gives drawbars of an area another distance from the key; a field left out keeps its value (the default below is that of a new script). A changed drawbar fades out and in again, so this is not for continuous movement.",
+      "args": [
+        {
+          "name": "area",
+          "kind": "integer",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "doc": "the area of the keyboard",
+          "enum": "Area"
+        }
+      ],
+      "fields": [
+        {
+          "name": "d1",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": -12,
+          "doc": "semitones from the key to the tone of drawbar 1"
+        },
+        {
+          "name": "d2",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 7,
+          "doc": "drawbar 2"
+        },
+        {
+          "name": "d3",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 0,
+          "doc": "drawbar 3"
+        },
+        {
+          "name": "d4",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 12,
+          "doc": "drawbar 4"
+        },
+        {
+          "name": "d5",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 19,
+          "doc": "drawbar 5"
+        },
+        {
+          "name": "d6",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 24,
+          "doc": "drawbar 6"
+        },
+        {
+          "name": "d7",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 28,
+          "doc": "drawbar 7"
+        },
+        {
+          "name": "d8",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 36,
+          "doc": "drawbar 8"
+        }
+      ]
+    },
+    {
+      "name": "SetPressure",
+      "doc": "How far the pressure on a key moves each drawbar for that key: poly pressure, channel pressure, with MPE the pressure of the finger. A field left out keeps its value.",
+      "args": [
+        {
+          "name": "area",
+          "kind": "integer",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "doc": "the area of the keyboard",
+          "enum": "Area"
+        }
+      ],
+      "fields": [
+        {
+          "name": "d1",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "positions added to drawbar 1 at full travel, negative takes away"
+        },
+        {
+          "name": "d2",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 2"
+        },
+        {
+          "name": "d3",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 3"
+        },
+        {
+          "name": "d4",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 4"
+        },
+        {
+          "name": "d5",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 5"
+        },
+        {
+          "name": "d6",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 6"
+        },
+        {
+          "name": "d7",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 7"
+        },
+        {
+          "name": "d8",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 8"
+        }
+      ]
+    },
+    {
+      "name": "SetSlide",
+      "doc": "How far Y moves each drawbar: CC 74 or the mod wheel, with MPE the Y of the finger, for its own key. A field left out keeps its value.",
+      "args": [
+        {
+          "name": "area",
+          "kind": "integer",
+          "min": 0,
+          "max": 2,
+          "default": 0,
+          "doc": "the area of the keyboard",
+          "enum": "Area"
+        }
+      ],
+      "fields": [
+        {
+          "name": "d1",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "positions added to drawbar 1 at full travel, negative takes away"
+        },
+        {
+          "name": "d2",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 2"
+        },
+        {
+          "name": "d3",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 3"
+        },
+        {
+          "name": "d4",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 4"
+        },
+        {
+          "name": "d5",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 5"
+        },
+        {
+          "name": "d6",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 6"
+        },
+        {
+          "name": "d7",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 7"
+        },
+        {
+          "name": "d8",
+          "kind": "number",
+          "min": -16,
+          "max": 16,
+          "default": 0,
+          "doc": "drawbar 8"
+        }
+      ]
+    },
+    {
+      "name": "SetPercussion",
+      "doc": "Sets the percussion of the upper area, from the next key on. A field left out keeps its value (the default below is that of a new script).",
+      "args": [],
+      "fields": [
+        {
+          "name": "on",
+          "kind": "flag",
+          "default": false,
+          "doc": "percussion on or off"
+        },
+        {
+          "name": "harmonic",
+          "kind": "integer",
+          "min": -48,
+          "max": 48,
+          "default": 12,
+          "doc": "semitones from the key: 12 the 2nd, 19 the 3rd harmonic"
+        },
+        {
+          "name": "level",
+          "kind": "number",
+          "min": -40,
+          "max": 12,
+          "default": 5.5,
+          "doc": "dB against a full drawbar"
+        },
+        {
+          "name": "ms",
+          "kind": "number",
+          "min": 20,
+          "max": 2000,
+          "default": 100,
+          "doc": "decay: the time to 1/e, -60 dB after 3 times as long; 100 is fast, 310 slow"
+        },
+        {
+          "name": "everyKey",
+          "kind": "flag",
+          "default": false,
+          "doc": "true: every key starts it; false: only a key struck while no other key of the upper area sounds"
+        }
+      ]
+    },
+    {
+      "name": "SetClick",
+      "doc": "Sets the key click. A field left out keeps its value (the default below is that of a new script).",
+      "args": [],
+      "fields": [
+        {
+          "name": "level",
+          "kind": "number",
+          "min": 0,
+          "max": 1000,
+          "default": 100,
+          "doc": "percent, 100 as recorded from an organ, 0 none"
+        },
+        {
+          "name": "ms",
+          "kind": "number",
+          "min": 1,
+          "max": 50,
+          "default": 8,
+          "doc": "length"
+        },
+        {
+          "name": "brightness",
+          "kind": "number",
+          "min": 200,
+          "max": 16000,
+          "default": 3200,
+          "doc": "corner of the lowpass in Hz"
+        }
+      ]
+    },
+    {
+      "name": "SetSplits",
+      "doc": "Divides the keyboard into pedal, lower and upper area. Keys that are down keep their area.",
+      "args": [
+        {
+          "name": "pedal",
+          "kind": "integer",
+          "min": 0,
+          "max": 128,
+          "default": 36,
+          "doc": "notes below this one play the pedal (0: no pedal)"
+        },
+        {
+          "name": "lower",
+          "kind": "integer",
+          "min": 0,
+          "max": 128,
+          "default": 60,
+          "doc": "notes from pedal up to below this one play the lower area"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "LinkManuals",
+      "doc": "Links the lower area to the upper: it takes over the drawbars, harmonics, pressure and slide of the upper area now and with every later change. Commands to the lower area still work and hold until the next change of the upper.",
+      "args": [
+        {
+          "name": "on",
+          "kind": "flag",
+          "default": false,
+          "doc": "true: the lower area takes over what the upper gets"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "SetTimer",
+      "doc": "Starts (or restarts) a timer; its hook OnTimer(id) is called when it is due. The delay is the length of ms and ticks together and is fixed when the timer is set. It counts from the event whose hook sets it.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "integer",
+          "min": 0,
+          "max": 7,
+          "default": 0,
+          "doc": "which timer, 0 to 7"
+        }
+      ],
+      "fields": [
+        {
+          "name": "ms",
+          "kind": "number",
+          "min": 0,
+          "max": 600000,
+          "default": 0,
+          "doc": "delay in milliseconds"
+        },
+        {
+          "name": "ticks",
+          "kind": "number",
+          "min": 0,
+          "max": 100000,
+          "default": 0,
+          "doc": "delay in clock ticks, added to ms (the length of a tick at the present tempo)"
+        },
+        {
+          "name": "repeating",
+          "kind": "flag",
+          "default": false,
+          "doc": "fire again and again after the same delay"
+        }
+      ]
+    },
+    {
+      "name": "StopTimer",
+      "doc": "Stops a timer.",
+      "args": [
+        {
+          "name": "id",
+          "kind": "integer",
+          "min": 0,
+          "max": 7,
+          "default": 0,
+          "doc": "which timer, 0 to 7"
+        }
+      ],
+      "fields": []
+    },
+    {
+      "name": "GetUser1",
+      "doc": "The knob User 1, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetUser2",
+      "doc": "The knob User 2, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetUser3",
+      "doc": "The knob User 3, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetUser4",
+      "doc": "The knob User 4, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    },
+    {
+      "name": "GetUser5",
+      "doc": "The knob User 5, whose meaning the script decides. Returns a number from 0 to 100.",
+      "args": [],
+      "fields": []
+    }
+  ],
+  "hooks": [
+    {
+      "name": "OnStart",
+      "doc": "Runs once after the script is loaded.",
+      "args": []
+    },
+    {
+      "name": "OnControl",
+      "doc": "A User knob was moved: knob 1 to 5, value 0 to 100, at most once per knob and audio block. Not called at the start: read the knobs with GetUser1() to GetUser5() in OnStart.",
+      "args": [
+        "knob",
+        "value"
+      ]
+    },
+    {
+      "name": "OnNoteOn",
+      "doc": "A key was struck; keys is the number of keys of its area that sound, this one included.",
+      "args": [
+        "area",
+        "note",
+        "keys"
+      ]
+    },
+    {
+      "name": "OnNoteOff",
+      "doc": "A key was released; keys is the number of keys of its area that still sound (the sustain pedal holds them).",
+      "args": [
+        "area",
+        "note",
+        "keys"
+      ]
+    },
+    {
+      "name": "OnTick",
+      "doc": "A tick of the clock, 96 per quarter note at the tempo of the board; tick counts from 0.",
+      "args": [
+        "tick"
+      ]
+    },
+    {
+      "name": "OnTimer",
+      "doc": "A timer set with SetTimer is due.",
+      "args": [
+        "id"
+      ]
+    }
+  ],
+  "enums": [
+    {
+      "name": "Area",
+      "doc": "The areas of the keyboard.",
+      "entries": [
+        {
+          "name": "Upper",
+          "value": 0
+        },
+        {
+          "name": "Lower",
+          "value": 1
+        },
+        {
+          "name": "Pedal",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "Ticks",
+      "doc": "Lengths of notes in ticks of the clock (96 per quarter note).",
+      "entries": [
+        {
+          "name": "Whole",
+          "value": 384
+        },
+        {
+          "name": "Half",
+          "value": 192
+        },
+        {
+          "name": "Quarter",
+          "value": 96
+        },
+        {
+          "name": "Eighth",
+          "value": 48
+        },
+        {
+          "name": "EighthTriplet",
+          "value": 32
+        },
+        {
+          "name": "Sixteenth",
+          "value": 24
+        }
+      ]
+    }
+  ],
+  "libraries": [
+    {
+      "import_name": "organ",
+      "global_name": "Organ",
+      "file": "organ.lua",
+      "summary": "registrations as text, and what the scripts do with them.",
+      "members": [
+        {
+          "name": "parse",
+          "kind": "function",
+          "params": [
+            "text"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "\"88 8000 008\" (nine digits as on an organ, spaces are ignored) as positions, a table { d1 = 8, ... d8 = 8 } for SetDrawbars, and as second result the distances for SetHarmonics. There are eight drawbars: the 7th digit (1 3/5') and the 8th (1 1/3') share drawbar 7, the larger one gets it."
+        },
+        {
+          "name": "set",
+          "kind": "function",
+          "params": [
+            "area",
+            "text"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "parses the text and sets both; returns the positions"
+        },
+        {
+          "name": "level",
+          "kind": "function",
+          "params": [
+            "bars",
+            "knob"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "the positions louder or softer: knob 50 as they are, 0 off, 100 all sounding ones full"
+        },
+        {
+          "name": "mix",
+          "kind": "function",
+          "params": [
+            "a",
+            "b",
+            "x"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "between two sets of positions, x from 0 (a) to 1 (b)"
+        },
+        {
+          "name": "click",
+          "kind": "function",
+          "params": [
+            "knob"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "key click: 50 as recorded from an organ, 0 none, 100 four times (12 dB more)"
+        },
+        {
+          "name": "brightness",
+          "kind": "function",
+          "params": [
+            "knob"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "brightness of the click: 50 is 3200 Hz, 25 on the knob is an octave"
+        },
+        {
+          "name": "bass",
+          "kind": "function",
+          "params": [
+            "bars",
+            "knob"
+          ],
+          "method": false,
+          "value": "",
+          "doc": "the pedal with these positions at this level"
+        },
+        {
+          "name": "names",
+          "kind": "value",
+          "params": null,
+          "method": false,
+          "value": "names",
+          "doc": ""
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "01-smallest",
+      "file": "examples/01-smallest.lua",
+      "title": "The smallest script",
+      "summary": "One registration for the upper area, everything else as it comes. Change the numbers: 0 is off, 8 is full.",
+      "code": "-- The smallest script\n-- One registration for the upper area, everything else as it comes. Change the numbers: 0 is off, 8 is full.\nSetDrawbars(Area.Upper, {\n    d1 = 8, d2 = 0, d3 = 8, d4 = 4,\n    d5 = 0, d6 = 0, d7 = 0, d8 = 2,\n})\n",
+      "uses": [
+        "SetDrawbars",
+        "Area"
+      ]
+    },
+    {
+      "id": "02-knobs",
+      "file": "examples/02-knobs.lua",
+      "title": "Knobs that do something",
+      "summary": "User 1 moves the 4' drawbar, User 2 the click. OnControl is not called at the start, so OnStart reads the knobs.",
+      "code": "-- Knobs that do something\n-- User 1 moves the 4' drawbar, User 2 the click. OnControl is not called at the start, so OnStart reads the knobs.\nlocal function apply()\n    SetDrawbars(Area.Upper, {d4 = GetUser1() * 8 / 100})\n    SetClick({level = GetUser2() * 2})\nend\n\nfunction OnStart()\n    apply()\nend\n\nfunction OnControl(knob, value)\n    apply()\nend\n",
+      "uses": [
+        "SetDrawbars",
+        "Area",
+        "GetUser1",
+        "SetClick",
+        "GetUser2",
+        "OnStart",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "03-registration-text",
+      "file": "examples/03-registration-text.lua",
+      "title": "Registrations as nine digits",
+      "summary": "The library organ turns the usual notation into drawbars. Change the text of each area.",
+      "code": "-- Registrations as nine digits\n-- The library organ turns the usual notation into drawbars. Change the text of each area.\nimport \"organ\"\n\nOrgan.set(Area.Upper, \"88 8000 008\")\nOrgan.set(Area.Lower, \"00 8765 000\")\nOrgan.set(Area.Pedal, \"80 5000 000\")\n",
+      "uses": [
+        "Organ",
+        "Area"
+      ]
+    },
+    {
+      "id": "04-morph",
+      "file": "examples/04-morph.lua",
+      "title": "Morph between two sounds",
+      "summary": "User 1 blends the positions of a and b. Keep the distances of both equal: only positions glide.",
+      "code": "-- Morph between two sounds\n-- User 1 blends the positions of a and b. Keep the distances of both equal: only positions glide.\nimport \"organ\"\n\nlocal a = Organ.parse(\"80 0000 008\")\nlocal b = Organ.parse(\"88 8888 000\")\nLinkManuals(true)\n\nlocal function morph()\n    SetDrawbars(Area.Upper, Organ.mix(a, b, GetUser1() / 100))\nend\n\nfunction OnStart()\n    morph()\nend\n\nfunction OnControl(knob, value)\n    morph()\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "SetDrawbars",
+        "Area",
+        "GetUser1",
+        "OnStart",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "05-clock-steps",
+      "file": "examples/05-clock-steps.lua",
+      "title": "Steps in time",
+      "summary": "Every eighth note the next drawbar comes out. The clock follows the tempo of the board.",
+      "code": "-- Steps in time\n-- Every eighth note the next drawbar comes out. The clock follows the tempo of the board.\nlocal names = {\"d4\", \"d5\", \"d6\", \"d7\", \"d8\"}\n\nfunction OnTick(tick)\n    if tick % Ticks.Eighth == 0 then\n        local step = tick // Ticks.Eighth % #names + 1\n        local bars = {}\n        for i, name in ipairs(names) do\n            bars[name] = i == step and 7 or 0\n        end\n        SetDrawbars(Area.Upper, bars)\n    end\nend\n",
+      "uses": [
+        "OnTick",
+        "Ticks",
+        "SetDrawbars",
+        "Area"
+      ]
+    },
+    {
+      "id": "06-first-key",
+      "file": "examples/06-first-key.lua",
+      "title": "React to keys",
+      "summary": "A chord makes the sound softer: the more keys of the upper area are down, the less 4' and 2' there is.",
+      "code": "-- React to keys\n-- A chord makes the sound softer: the more keys of the upper area are down, the less 4' and 2' there is.\nlocal function sound(area, keys)\n    if area == Area.Upper then\n        local x = math.max(0, 7 - keys)\n        SetDrawbars(Area.Upper, {d4 = x, d6 = x})\n    end\nend\n\nfunction OnNoteOn(area, note, keys)\n    sound(area, keys)\nend\n\nfunction OnNoteOff(area, note, keys)\n    sound(area, keys)\nend\n",
+      "uses": [
+        "Area",
+        "SetDrawbars",
+        "OnNoteOn",
+        "OnNoteOff"
+      ]
+    },
+    {
+      "id": "07-touch",
+      "file": "examples/07-touch.lua",
+      "title": "Pressure and Y for every key",
+      "summary": "Pressure brings in 4' and 2 2/3', Y (mod wheel, CC 74) takes away the 16'. The plugin applies it to each key by itself.",
+      "code": "-- Pressure and Y for every key\n-- Pressure brings in 4' and 2 2/3', Y (mod wheel, CC 74) takes away the 16'. The plugin\n-- applies it to each key by itself.\nSetDrawbars(Area.Upper, {d1 = 8, d2 = 0, d3 = 8, d4 = 0, d5 = 0})\nSetPressure(Area.Upper, {d4 = 8, d5 = 6})\nSetSlide(Area.Upper, {d1 = -8})\n",
+      "uses": [
+        "SetDrawbars",
+        "Area",
+        "SetPressure",
+        "SetSlide"
+      ]
+    }
+  ],
+  "scripts": [
+    {
+      "id": "ballad",
+      "file": "ballad.lua",
+      "title": "Ballad: a soft 16' and 8' with a shimmer of high drawbars, no click",
+      "summary": "User 1: shimmer, the drawbars from 1 1/3' up, 0 none to 100 full User 2: warmth, 8' and 4', 0 none to 100 full User 3: key click, 0 none, 50 a trace, 100 as recorded User 4: left hand, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Ballad: a soft 16' and 8' with a shimmer of high drawbars, no click.\n-- User 1: shimmer, the drawbars from 1 1/3' up, 0 none to 100 full\n-- User 2: warmth, 8' and 4', 0 none to 100 full\n-- User 3: key click, 0 none, 50 a trace, 100 as recorded\n-- User 4: left hand, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nOrgan.set(Area.Upper, \"80 0000 056\")\nlocal lower = Organ.set(Area.Lower, \"00 7400 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 2000 000\")\n\nlocal knobs = {\n    function(value) SetDrawbars(Area.Upper, {d7 = value * 0.07, d8 = value * 0.08}) end,\n    function(value) SetDrawbars(Area.Upper, {d3 = value * 0.08, d4 = value * 0.04}) end,\n    function(value) SetClick({level = 100 * (value / 100) ^ 2}) end,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "SetDrawbars",
+        "SetClick",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "bell-touch",
+      "file": "bell-touch.lua",
+      "title": "Bell touch: pressure fades in drawbars at sevenths, ninths and tritones above the key, so a pressed key turns",
+      "summary": "to metal. User 1: metal, how much pressure brings in, 0 none to 100 full User 2: air, how much Y brings in of the high octave, 0 none to 100 full User 3: strike, a percussion on every key at the same odd distance, 0 none User 4: body at rest, 16' and 4' beside the 8', 0 none to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Bell touch: pressure fades in drawbars at sevenths, ninths and tritones above the key, so a pressed key turns\n-- to metal.\n-- User 1: metal, how much pressure brings in, 0 none to 100 full\n-- User 2: air, how much Y brings in of the high octave, 0 none to 100 full\n-- User 3: strike, a percussion on every key at the same odd distance, 0 none\n-- User 4: body at rest, 16' and 4' beside the 8', 0 none to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nSetHarmonics(Area.Upper, {d1 = -12, d2 = 11, d3 = 0, d4 = 12, d5 = 18, d6 = 26, d7 = 34, d8 = 36})\nSetPercussion({harmonic = 34, ms = 700, everyKey = true})\nSetClick({level = 30})\nSetDrawbars(Area.Upper, {d2 = 0, d3 = 8, d5 = 0, d6 = 0, d7 = 0, d8 = 0})\nLinkManuals(true)\nlocal bass = Organ.set(Area.Pedal, \"80 4000 000\")\n\nlocal knobs = {\n    function(value)\n        local x = value / 100\n        SetPressure(Area.Upper, {d2 = 5 * x, d5 = 7 * x, d6 = 7 * x, d7 = 6 * x})\n    end,\n    function(value) SetSlide(Area.Upper, {d8 = value * 0.08}) end,\n    function(value) SetPercussion({on = value > 0, level = -8 + (value - 50) * 0.24}) end,\n    function(value) SetDrawbars(Area.Upper, {d1 = value * 0.06, d4 = value * 0.05}) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "SetHarmonics",
+        "Area",
+        "SetPercussion",
+        "SetClick",
+        "SetDrawbars",
+        "LinkManuals",
+        "SetPressure",
+        "SetSlide",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "drawbar-steps",
+      "file": "drawbar-steps.lua",
+      "title": "Drawbar steps: a pattern moves the drawbars of the upper area in time with the board's tempo while chords are held",
+      "summary": "User 1: pattern, four of them from left to right User 2: length of a step, 1/4, 1/8, 1/8 triplet, 1/16 from left to right User 3: depth, 0 no movement, 100 the full pattern User 4: left hand, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Drawbar steps: a pattern moves the drawbars of the upper area in time with the board's tempo while chords are held.\n-- User 1: pattern, four of them from left to right\n-- User 2: length of a step, 1/4, 1/8, 1/8 triplet, 1/16 from left to right\n-- User 3: depth, 0 no movement, 100 the full pattern\n-- User 4: left hand, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nlocal base = Organ.parse(\"80 8000 000\")\nlocal lower = Organ.set(Area.Lower, \"00 8400 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\nlocal patterns = {\n    {\"80 8000 000\", \"80 8800 000\", \"80 8080 000\", \"80 8008 000\",\n     \"80 8000 800\", \"80 8008 000\", \"80 8080 000\", \"80 8800 000\"},\n    {\"88 8000 000\", \"00 0008 008\", \"80 8000 000\", \"00 0080 800\"},\n    {\"80 8888 808\", \"80 2000 000\", \"80 5000 000\", \"80 8880 000\",\n     \"80 2000 000\", \"80 8888 000\", \"80 3000 000\", \"80 5500 000\"},\n    {\"00 8000 000\", \"80 0000 000\", \"00 0800 000\", \"00 0008 000\", \"00 0000 008\"},\n}\nfor _, pattern in ipairs(patterns) do\n    for i, text in ipairs(pattern) do\n        pattern[i] = Organ.parse(text)\n    end\nend\nlocal lengths = {Ticks.Quarter, Ticks.Eighth, Ticks.EighthTriplet, Ticks.Sixteenth}\nlocal step = 0\n\nlocal function choice(list, value)\n    return list[math.min(#list, math.floor(value * #list / 100) + 1)]\nend\n\nlocal function sound()\n    local pattern = choice(patterns, GetUser1())\n    SetDrawbars(Area.Upper, Organ.mix(base, pattern[step % #pattern + 1], GetUser3() / 100))\nend\n\nfunction OnTick(tick)\n    if tick % choice(lengths, GetUser2()) == 0 then\n        step = step + 1\n        sound()\n    end\nend\n\nlocal knobs = {\n    sound,\n    function() end,\n    sound,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "Ticks",
+        "GetUser1",
+        "SetDrawbars",
+        "GetUser3",
+        "OnTick",
+        "GetUser2",
+        "OnStart",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "drawbars",
+      "file": "drawbars.lua",
+      "title": "Plain manual control: the drawbars of the upper and lower area in five groups. Pedal: 16' and 8'",
+      "summary": "User 1: 16' and 5 1/3', 0 off to 100 full User 2: 8' User 3: 4' and 2 2/3' User 4: 2' and 1 3/5' User 5: 1'",
+      "code": "-- Plain manual control: the drawbars of the upper and lower area in five groups. Pedal: 16' and 8'.\n-- User 1: 16' and 5 1/3', 0 off to 100 full\n-- User 2: 8'\n-- User 3: 4' and 2 2/3'\n-- User 4: 2' and 1 3/5'\n-- User 5: 1'\nLinkManuals(true)\nSetDrawbars(Area.Pedal, {d1 = 8, d3 = 5})\n\nlocal groups = {{\"d1\", \"d2\"}, {\"d3\"}, {\"d4\", \"d5\"}, {\"d6\", \"d7\"}, {\"d8\"}}\n\nlocal function move(knob, value)\n    local bars = {}\n    for _, name in ipairs(groups[knob]) do\n        bars[name] = value * 8 / 100\n    end\n    SetDrawbars(Area.Upper, bars)\nend\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        move(knob, value)\n    end\nend\n\nfunction OnControl(knob, value)\n    move(knob, value)\nend\n",
+      "uses": [
+        "LinkManuals",
+        "SetDrawbars",
+        "Area",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "four-corners",
+      "file": "four-corners.lua",
+      "title": "Four corners: pressure and Y move every key between four sounds: flute at rest, reed with pressure, whistle with Y,",
+      "summary": "all with both. User 1: reed, how much pressure brings in, 0 none to 100 full User 2: whistle, how much Y brings in, 0 none to 100 full User 3: key click, 50 as recorded, 0 none User 4: flute at rest, 0 thin (8' alone), 100 with 4' and 2' User 5: bass, 0 off to 100 full",
+      "code": "-- Four corners: pressure and Y move every key between four sounds: flute at rest, reed with pressure, whistle with Y,\n-- all with both.\n-- User 1: reed, how much pressure brings in, 0 none to 100 full\n-- User 2: whistle, how much Y brings in, 0 none to 100 full\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: flute at rest, 0 thin (8' alone), 100 with 4' and 2'\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nLinkManuals(true)\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\nlocal knobs = {\n    function(value)\n        local x = value / 100\n        SetPressure(Area.Upper, {d2 = 5 * x, d4 = 4 * x, d5 = 8 * x, d7 = 7 * x})\n    end,\n    function(value)\n        local x = value / 100\n        SetSlide(Area.Upper, {d1 = 6 * x, d3 = -5 * x, d6 = 5 * x, d8 = 8 * x})\n    end,\n    Organ.click,\n    function(value)\n        SetDrawbars(Area.Upper, {d1 = 0, d2 = 0, d3 = 8, d4 = value * 0.06, d5 = 0, d6 = value * 0.03, d7 = 0, d8 = 0})\n    end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "Area",
+        "SetPressure",
+        "SetSlide",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "full-organ",
+      "file": "full-organ.lua",
+      "title": "Full organ: every drawbar out on both manuals, in groups. 50 is 6 steps, 100 is 8",
+      "summary": "User 1: low, 16' and 5 1/3' User 2: middle, 8' and 4' User 3: high, 2 2/3' to 1' User 4: key click, 50 as recorded, 0 none User 5: bass, 0 off to 100 full",
+      "code": "-- Full organ: every drawbar out on both manuals, in groups. 50 is 6 steps, 100 is 8.\n-- User 1: low, 16' and 5 1/3'\n-- User 2: middle, 8' and 4'\n-- User 3: high, 2 2/3' to 1'\n-- User 4: key click, 50 as recorded, 0 none\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nLinkManuals(true)\nlocal bass = Organ.set(Area.Pedal, \"88 8800 000\")\n\nlocal function group(names)\n    return function(value)\n        local at = value <= 50 and value * 6 / 50 or 6 + (value - 50) / 25\n        local bars = {}\n        for _, name in ipairs(names) do\n            bars[name] = at\n        end\n        SetDrawbars(Area.Upper, bars)\n    end\nend\n\nlocal knobs = {\n    group({\"d1\", \"d2\"}),\n    group({\"d3\", \"d4\"}),\n    group({\"d5\", \"d6\", \"d7\", \"d8\"}),\n    Organ.click,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "Area",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "gospel",
+      "file": "gospel.lua",
+      "title": "Gospel: from 80 0000 008 up to the full organ with one knob",
+      "summary": "User 1: build-up, 0 whistle and rumble, 50 88 8000 008, 100 everything User 2: the 1' on top, 50 follows the build-up, 0 none, 100 full User 3: key click, 50 as recorded, 0 none User 4: left hand, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Gospel: from 80 0000 008 up to the full organ with one knob.\n-- User 1: build-up, 0 whistle and rumble, 50 88 8000 008, 100 everything\n-- User 2: the 1' on top, 50 follows the build-up, 0 none, 100 full\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: left hand, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nlocal quiet = Organ.parse(\"80 0000 008\")\nlocal middle = Organ.parse(\"88 8000 008\")\nlocal full = Organ.parse(\"88 8888 808\")\nlocal lower = Organ.set(Area.Lower, \"00 8654 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 8000 000\")\n\nlocal function build()\n    local x = GetUser1() / 50\n    local bars = x <= 1 and Organ.mix(quiet, middle, x) or Organ.mix(middle, full, x - 1)\n    local top = GetUser2()\n    bars.d8 = Organ.level({d8 = bars.d8}, top).d8\n    SetDrawbars(Area.Upper, bars)\nend\n\nlocal knobs = {\n    build,\n    build,\n    Organ.click,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "GetUser1",
+        "GetUser2",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "jazz",
+      "file": "jazz.lua",
+      "title": "Jazz: 88 8000 000 with a short percussion on the 3rd harmonic, a soft left hand and a round bass",
+      "summary": "User 1: level of the percussion, 0 off, 50 as on the instrument, 100 6 dB more User 2: its decay, 50 fast (0.1 s), 100 slow (0.4 s) User 3: key click, 50 as recorded, 0 none User 4: left hand, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Jazz: 88 8000 000 with a short percussion on the 3rd harmonic, a soft left hand and a round bass.\n-- User 1: level of the percussion, 0 off, 50 as on the instrument, 100 6 dB more\n-- User 2: its decay, 50 fast (0.1 s), 100 slow (0.4 s)\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: left hand, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nOrgan.set(Area.Upper, \"88 8000 000\")\nlocal lower = Organ.set(Area.Lower, \"00 8300 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 5000 000\")\nSetPercussion({harmonic = 19})\n\nlocal knobs = {\n    function(value) SetPercussion({on = value > 0, level = 5.5 + (value - 50) * 0.12}) end,\n    function(value) SetPercussion({ms = 100 * 2 ^ ((value - 50) / 25)}) end,\n    Organ.click,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "SetPercussion",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "morph-ab",
+      "file": "morph-ab.lua",
+      "title": "Morph A-B: one knob fades between two registrations, a hollow one and a bright one, on both manuals",
+      "summary": "User 1: morph, 0 hollow (80 8080 000), 100 bright (00 8888 808) User 2: 16' on top of both, 0 none, 50 as the registrations have it, 100 full User 3: key click, 50 as recorded, 0 none User 4: percussion on the 3rd harmonic, up to 50 off, then louder User 5: bass, 0 off to 100 full",
+      "code": "-- Morph A-B: one knob fades between two registrations, a hollow one and a bright one, on both manuals.\n-- User 1: morph, 0 hollow (80 8080 000), 100 bright (00 8888 808)\n-- User 2: 16' on top of both, 0 none, 50 as the registrations have it, 100 full\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: percussion on the 3rd harmonic, up to 50 off, then louder\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nlocal a = Organ.parse(\"80 8080 000\")\nlocal b = Organ.parse(\"00 8888 808\")\nLinkManuals(true)\nSetPercussion({harmonic = 19})\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\nlocal function morph()\n    local bars = Organ.mix(a, b, GetUser1() / 100)\n    local low = GetUser2()\n    bars.d1 = low <= 50 and bars.d1 * low / 50 or bars.d1 + (8 - bars.d1) * (low - 50) / 50\n    SetDrawbars(Area.Upper, bars)\nend\n\nlocal knobs = {\n    morph,\n    morph,\n    Organ.click,\n    function(value) SetPercussion({on = value > 50, level = 5.5 + (value - 75) * 0.24}) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "SetPercussion",
+        "Area",
+        "GetUser1",
+        "GetUser2",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "morph-square",
+      "file": "morph-square.lua",
+      "title": "Morph square: two knobs move between four sounds in the corners of a square, on both manuals",
+      "summary": "User 1: from left (flute, brass) to right (clarinet, whistle) User 2: from bottom (flute, clarinet) to top (brass, whistle) User 3: key click, 50 as recorded, 0 none User 4: level of the whole registration, 50 as it is, 0 off, 100 every sounding drawbar full User 5: bass, 0 off to 100 full",
+      "code": "-- Morph square: two knobs move between four sounds in the corners of a square, on both manuals.\n-- User 1: from left (flute, brass) to right (clarinet, whistle)\n-- User 2: from bottom (flute, clarinet) to top (brass, whistle)\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: level of the whole registration, 50 as it is, 0 off, 100 every sounding drawbar full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nlocal flute = Organ.parse(\"00 8400 000\")\nlocal clarinet = Organ.parse(\"00 8080 800\")\nlocal brass = Organ.parse(\"04 7878 600\")\nlocal whistle = Organ.parse(\"80 0008 008\")\nLinkManuals(true)\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\nlocal function morph()\n    local x, y = GetUser1() / 100, GetUser2() / 100\n    local bars = Organ.mix(Organ.mix(flute, clarinet, x), Organ.mix(brass, whistle, x), y)\n    SetDrawbars(Area.Upper, Organ.level(bars, GetUser4()))\nend\n\nlocal knobs = {\n    morph,\n    morph,\n    Organ.click,\n    morph,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "Area",
+        "GetUser1",
+        "GetUser2",
+        "SetDrawbars",
+        "GetUser4",
+        "OnStart",
+        "GetUser3",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "odd-intervals",
+      "file": "odd-intervals.lua",
+      "title": "Odd intervals: drawbars on distances no organ has, fourths, sevenths and ninths, for glass and bell sounds",
+      "summary": "User 1: fourths and sevenths, 0 none to 100 full User 2: glass, the high ninth and eleventh, 0 none to 100 full User 3: strike, a percussion two octaves and a major seventh up, on every key; 0 none User 4: left hand, plain fifths, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Odd intervals: drawbars on distances no organ has, fourths, sevenths and ninths, for glass and bell sounds.\n-- User 1: fourths and sevenths, 0 none to 100 full\n-- User 2: glass, the high ninth and eleventh, 0 none to 100 full\n-- User 3: strike, a percussion two octaves and a major seventh up, on every key; 0 none\n-- User 4: left hand, plain fifths, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nSetHarmonics(Area.Upper, {d1 = -12, d2 = 5, d3 = 0, d4 = 10, d5 = 17, d6 = 26, d7 = 30, d8 = 35})\nSetDrawbars(Area.Upper, {d1 = 3, d2 = 0, d3 = 8, d4 = 0, d5 = 0, d6 = 0, d7 = 0, d8 = 0})\nSetPercussion({harmonic = 35, ms = 500, everyKey = true})\nSetClick({level = 40})\nlocal lower = Organ.set(Area.Lower, \"06 7000 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 4000 000\")\n\nlocal knobs = {\n    function(value) SetDrawbars(Area.Upper, {d2 = value * 0.05, d4 = value * 0.08, d5 = value * 0.06}) end,\n    function(value) SetDrawbars(Area.Upper, {d6 = value * 0.08, d7 = value * 0.07, d8 = value * 0.05}) end,\n    function(value) SetPercussion({on = value > 0, level = -6 + (value - 50) * 0.24}) end,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "SetHarmonics",
+        "Area",
+        "SetDrawbars",
+        "SetPercussion",
+        "SetClick",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "pressure-swell",
+      "file": "pressure-swell.lua",
+      "title": "Pressure swell: a light touch gives 8' alone, pressing brings in the harmonics one after another, for each key",
+      "summary": "Best with an MPE controller (setting MPE on); channel or poly pressure of any keyboard works too. User 1: how far pressure opens, 0 not at all, 100 to the full organ User 2: order, 0 all harmonics together, 100 one after another User 3: key click, 50 as recorded, 0 none User 4: 16' that is always there, 0 none to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Pressure swell: a light touch gives 8' alone, pressing brings in the harmonics one after another, for each key.\n-- Best with an MPE controller (setting MPE on); channel or poly pressure of any keyboard works too.\n-- User 1: how far pressure opens, 0 not at all, 100 to the full organ\n-- User 2: order, 0 all harmonics together, 100 one after another\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: 16' that is always there, 0 none to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nLinkManuals(true)\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\n-- the order in which the drawbars come, 0 first to 1 last\nlocal order = {d4 = 0, d2 = 0.2, d5 = 0.4, d6 = 0.6, d7 = 0.8, d8 = 1}\n\nlocal function sound()\n    local amount = GetUser1() * 0.08\n    local bars, pressure = {d3 = 8}, {}\n    for name, rank in pairs(order) do\n        -- silent up to the pressure `start` (at most half), then a straight way to `amount` at full pressure\n        local start = rank * GetUser2() / 200\n        bars[name] = -amount * start / (1 - start)\n        pressure[name] = amount / (1 - start)\n    end\n    SetDrawbars(Area.Upper, bars)\n    SetPressure(Area.Upper, pressure)\nend\n\nlocal knobs = {\n    sound,\n    sound,\n    Organ.click,\n    function(value) SetDrawbars(Area.Upper, {d1 = value * 0.08}) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "Area",
+        "GetUser1",
+        "GetUser2",
+        "SetDrawbars",
+        "SetPressure",
+        "OnStart",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "rock",
+      "file": "rock.lua",
+      "title": "Rock: 77 8600 000 with a hard click, for an overdriven amplifier behind it",
+      "summary": "User 1: bite, brings in 2 2/3' and 2'; 0 none, 50 a little, 100 full User 2: body, 16' and 5 1/3', 0 off to 100 full User 3: key click, 50 twice the recorded one, 0 none User 4: percussion on the 2nd harmonic, up to 25 off, then louder User 5: bass, 0 off to 100 full",
+      "code": "-- Rock: 77 8600 000 with a hard click, for an overdriven amplifier behind it.\n-- User 1: bite, brings in 2 2/3' and 2'; 0 none, 50 a little, 100 full\n-- User 2: body, 16' and 5 1/3', 0 off to 100 full\n-- User 3: key click, 50 twice the recorded one, 0 none\n-- User 4: percussion on the 2nd harmonic, up to 25 off, then louder\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nOrgan.set(Area.Upper, \"77 8600 000\")\nLinkManuals(true)\nSetClick({brightness = 5000})\nSetPercussion({harmonic = 12, ms = 200})\nlocal bass = Organ.set(Area.Pedal, \"85 8000 000\")\n\nlocal knobs = {\n    function(value) SetDrawbars(Area.Upper, {d5 = value * 0.08, d6 = value * 0.06}) end,\n    function(value)\n        local low = Organ.level({d1 = 7, d2 = 7}, value)\n        SetDrawbars(Area.Upper, {d1 = low.d1, d2 = low.d2})\n    end,\n    function(value) SetClick({level = 200 * (value / 50) ^ 2}) end,\n    function(value) SetPercussion({on = value > 25, level = 5.5 + (value - 75) * 0.2}) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "LinkManuals",
+        "SetClick",
+        "SetPercussion",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "slow-drift",
+      "file": "slow-drift.lua",
+      "title": "Slow drift: the drawbars of the upper area wander on their own, each at its own pace, never the same twice",
+      "summary": "User 1: speed, 0 stands still, 50 about 12 s per round, 100 about 3 s User 2: depth, 0 none, 100 the full way of the drawbars User 3: colour the drift moves around, 0 dark, 100 bright User 4: left hand, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Slow drift: the drawbars of the upper area wander on their own, each at its own pace, never the same twice.\n-- User 1: speed, 0 stands still, 50 about 12 s per round, 100 about 3 s\n-- User 2: depth, 0 none, 100 the full way of the drawbars\n-- User 3: colour the drift moves around, 0 dark, 100 bright\n-- User 4: left hand, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nlocal dark = Organ.parse(\"88 8300 000\")\nlocal bright = Organ.parse(\"40 8788 707\")\nlocal lower = Organ.set(Area.Lower, \"00 8400 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\n-- one phase and one pace per drawbar; no two paces have a simple ratio\nlocal phase = {0.0, 0.31, 0.72, 0.13, 0.55, 0.89, 0.42, 0.64}\nlocal pace = {0.61, 0.83, 0.47, 1.0, 1.21, 1.37, 1.53, 1.71}\nlocal c_stepSeconds = 0.03\n\nlocal function sound()\n    local center = Organ.mix(dark, bright, GetUser3() / 100)\n    local depth = GetUser2() * 0.08 / 2\n    local bars = {}\n    for i, name in ipairs(Organ.names) do\n        bars[name] = math.max(0, math.min(8, center[name] + depth * math.sin(2 * math.pi * phase[i])))\n    end\n    SetDrawbars(Area.Upper, bars)\nend\n\nfunction OnTimer(id)\n    local knob = GetUser1()\n    if knob > 0 then\n        local rounds = 4 ^ ((knob - 50) / 50) / 12\n        for i = 1, 8 do\n            phase[i] = (phase[i] + rounds * pace[i] * c_stepSeconds) % 1\n        end\n        sound()\n    end\nend\n\nSetTimer(0, {ms = c_stepSeconds * 1000, repeating = true})\n\nlocal knobs = {\n    sound,\n    sound,\n    sound,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "GetUser3",
+        "GetUser2",
+        "SetDrawbars",
+        "OnTimer",
+        "GetUser1",
+        "SetTimer",
+        "OnStart",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "swell-in",
+      "file": "swell-in.lua",
+      "title": "Swell in: every phrase starts dark and opens up while keys of the upper area are held; it starts",
+      "summary": "again when all are up. User 1: time to open, 0 0.2 s, 50 1.3 s, 100 8 s User 2: where it ends, 0 stays dark, 100 full organ User 3: key click, 50 as recorded, 0 none User 4: left hand, 0 off to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Swell in: every phrase starts dark and opens up while keys of the upper area are held; it starts\n-- again when all are up.\n-- User 1: time to open, 0 0.2 s, 50 1.3 s, 100 8 s\n-- User 2: where it ends, 0 stays dark, 100 full organ\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: left hand, 0 off to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nlocal dark = Organ.parse(\"80 3000 000\")\nlocal open = Organ.parse(\"88 8888 808\")\nlocal lower = Organ.set(Area.Lower, \"00 8400 000\")\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\nlocal position = 0\n\nlocal function sound()\n    SetDrawbars(Area.Upper, Organ.mix(dark, open, position * GetUser2() / 100))\nend\n\nfunction OnNoteOn(area, note, keys)\n    if area == Area.Upper and keys == 1 then\n        position = 0\n        sound()\n        SetTimer(0, {ms = 20, repeating = true})\n    end\nend\n\nfunction OnTimer(id)\n    position = math.min(1, position + 0.02 / (0.2 * 40 ^ (GetUser1() / 100)))\n    sound()\n    if position == 1 then\n        StopTimer(0)\n    end\nend\n\nlocal knobs = {\n    function() end,\n    sound,\n    Organ.click,\n    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "SetDrawbars",
+        "GetUser2",
+        "OnNoteOn",
+        "SetTimer",
+        "OnTimer",
+        "GetUser1",
+        "StopTimer",
+        "OnStart",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
+      "id": "y-colour",
+      "file": "y-colour.lua",
+      "title": "Y colour: the mod wheel, CC 74 or the Y of an MPE finger moves each key from hollow (odd",
+      "summary": "harmonics) to bright (octaves). User 1: how far Y goes, 0 not at all, 100 all the way User 2: hollow sound, level of 2 2/3' and 1 3/5' at rest, 0 none to 100 full User 3: key click, 50 as recorded, 0 none User 4: pressure adds 16', 0 not at all to 100 full User 5: bass, 0 off to 100 full",
+      "code": "-- Y colour: the mod wheel, CC 74 or the Y of an MPE finger moves each key from hollow (odd\n-- harmonics) to bright (octaves).\n-- User 1: how far Y goes, 0 not at all, 100 all the way\n-- User 2: hollow sound, level of 2 2/3' and 1 3/5' at rest, 0 none to 100 full\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: pressure adds 16', 0 not at all to 100 full\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nLinkManuals(true)\nlocal bass = Organ.set(Area.Pedal, \"80 6000 000\")\n\nlocal function sound()\n    local way = GetUser1() / 100\n    local hollow = GetUser2() * 0.08\n    SetDrawbars(Area.Upper, {d1 = 0, d2 = 0, d3 = 8, d4 = 0, d5 = hollow, d6 = 0, d7 = hollow * 0.8, d8 = 0})\n    SetSlide(Area.Upper, {d4 = 8 * way, d5 = -hollow * way, d6 = 7 * way, d7 = -hollow * 0.8 * way, d8 = 6 * way})\nend\n\nlocal knobs = {\n    sound,\n    sound,\n    Organ.click,\n    function(value) SetPressure(Area.Upper, {d1 = value * 0.08}) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "LinkManuals",
+        "Area",
+        "GetUser1",
+        "GetUser2",
+        "SetDrawbars",
+        "SetSlide",
+        "SetPressure",
+        "OnStart",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    }
+  ],
+  "guide": "# Writing a Jays Organ script (guide for an AI assistant)\n\nJays Organ is a tonewheel organ: 91 wheels that always turn, eight drawbars for each of three keyboard areas (upper,\nlower, pedal), key click and percussion. A Lua script is the preset: it sets the drawbars and says what the five User\nknobs do. This file tells you how to work here. It holds no ranges or limits of the API: those are in `API.md` and\n`constants.lua` next to it, generated from the plugin, and always right. Read them first.\n\n## 1. What a script is, and what is in this folder\n\n- A script is one Lua 5.4 text file. Its top-level code runs once when it is loaded, then `OnStart`. After that the plugin\n  calls the hooks the script defines (global functions such as `OnControl`), and the script answers by calling commands\n  (global functions such as `SetDrawbars`). A hook that is not defined is not called.\n- Notes do not go through the script: the organ plays by itself. Pressure and Y do not either: `SetPressure` and `SetSlide`\n  say once how far they move each drawbar, and the plugin does it for every key.\n- Every new script starts from the plugin's own registration, not from what the last script left.\n- Files here: `API.md` (every command, hook, constant, library and limit), `constants.lua` (the named constants, already\n  global in every script), `examples/` (small scripts that run as they are), and the factory scripts (`jazz.lua`,\n  `morph-ab.lua`, ..., plus the library `organ.lua`). The factory scripts are read only.\n\n## 2. Where a script goes\n\n- On the Dwarf a script is a file `/data/jaypacks/scripts/jaysorgan/user-1.lua` up to `user-8.lua`. Reach it with\n  `ssh root@192.168.51.1` and `scp`; the data partition survives a plugin update.\n- Select it with the plugin's Script setting (User 1 to User 8). The factory scripts cannot be edited: to change one, or\n  an example, copy it to a user slot.\n- A script may `import \"organ\"` (a factory library, see `API.md`); it cannot read other files, and `io`, `os`, `require`\n  and `load` do not exist.\n\n## 3. The loop to follow\n\n1. Write the script to a user slot.\n2. The plugin notices the saved file within a second and reloads it, under held keys too. Nothing is restarted.\n3. Read `/data/jaypacks/scripts/jaysorgan/user-1.log` (same name as the script, `.log`). It says whether the load worked,\n   the message with the line of an error, the calls that were ignored, and every line the script wrote with `Log(...)`.\n   The plugin's Script status output shows the same in a number (1 ok, 3 compile error, 4 runtime error, 5 over the\n   budget, 6 out of memory).\n4. Fix what the log says and save again.\n\nA script that fails to load is rejected and the previous one keeps sounding, so always read the log after a save. An\nerror in a hook ends only that call; the next event runs again.\n\n## 4. Rules in short\n\n- Hooks are global functions with fixed names and argument lists (`API.md`, Hooks). Write `function OnControl(knob, value)`,\n  not a local.\n- Commands take positional arguments and, last, an optional table of named fields:\n  `SetDrawbars(Area.Upper, {d1 = 8, d3 = 8})`. A drawbar that is left out stays where it is.\n- `OnControl` is not called at the start. Read the knobs in `OnStart` with `GetUser1()` to `GetUser5()`; they give 0 to 100.\n- Give every knob a meaning in which the middle (50) is the sound you want: the knobs keep their position when another script\n  is selected.\n- Say at the top what the script is and what each knob does, one line `-- User 1: ...` for each of the five.\n- Move positions, not distances: `SetDrawbars` glides, `SetHarmonics` fades the drawbar out and in again.\n- For movement call `SetDrawbars` from `OnTimer` (every 20 to 30 ms is enough) or `OnTick` (96 ticks per quarter note).\n- A drawbar with a position below 0 is silent and waits: pressure or Y has to lift it to 0 first.\n- `LinkManuals(true)` lets the lower area follow the upper one.\n- Randomness is `math.random`; it gives the same numbers on every run. Keep state in locals at the top of the script.\n- A number field outside its range is clamped. An integer (an area, a distance, a timer id) outside its range, or not\n  whole, makes the call ignored and is written to the log. A wrong type or a missing argument is an error.\n\n## 5. Mistakes seen most\n\nEach line is a message the plugin writes to the log, and the fix.\n\n| Log says | Cause and fix |\n| --- | --- |\n| `SetDrawbars: unknown field 'd9' is ignored` | There are eight drawbars, `d1` to `d8`. |\n| `SetHarmonics: 'd4' = 12.5 is not a whole number, call ignored` | Distances are whole semitones. |\n| `SetDrawbars expects 1 argument(s) and got 0` | The area is missing: `SetDrawbars(Area.Upper, {...})`. |\n| `SetDrawbars: the last argument must be a table of fields, not number` | Positions go in braces with names. |\n| `SetDrawbars: 'd1' must be a number, not nil` | A calculation gave nil, often a misspelt local. |\n| attempt to call a nil value (global 'SetDrawbar') | A misspelt command. Names are case sensitive. |\n| the script sounds like the previous one | It was rejected at load; the log has the reason. |\n| a knob works only after it was moved | `OnStart` does not read it. |\n\n## 6. The examples\n\n| File | Shows | Uses |\n| --- | --- | --- |\n| `examples/01-smallest.lua` | the smallest script: one registration | SetDrawbars |\n| `examples/02-knobs.lua` | knobs, at the start and when they move | OnStart, OnControl, GetUser1, GetUser2, SetDrawbars, SetClick |\n| `examples/03-registration-text.lua` | registrations as nine digits for the three areas | import \"organ\" |\n| `examples/04-morph.lua` | one knob between two sounds | OnStart, OnControl, GetUser1, LinkManuals, SetDrawbars, import \"organ\" |\n| `examples/05-clock-steps.lua` | drawbars in time with the board's tempo | OnTick, SetDrawbars |\n| `examples/06-first-key.lua` | the sound depends on how many keys are down | OnNoteOn, OnNoteOff, SetDrawbars |\n| `examples/07-touch.lua` | pressure and Y for every key | SetDrawbars, SetPressure, SetSlide |\n\nStart from the example closest to the task and change it; each was run in the plugin.\n\n## 7. A prompt to start an assistant\n\nPaste this into an assistant started in this folder (or give it the files):\n\n> Read `AGENTS.md`, `API.md`, `constants.lua` and the files in `examples/`. Write a Jays Organ script for: (describe the\n> sound you want). Use only commands, hooks and constants that exist in `API.md`. Save it as `user-1.lua`, copy it to\n> `/data/jaypacks/scripts/jaysorgan/` on the Dwarf, wait two seconds, read `user-1.log` and fix every problem it names.\n> Tell me what each knob does.\n",
+  "sources": [
+    {
+      "path": "plugins/jaysorgan/JaysOrganScript.h",
+      "sha256": "6b4d66c44658ae2a6e603de8c06b107d92053c8a9927122ecf864a6e695d1d2e"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/AGENTS.md",
+      "sha256": "08eb739888b4cab28dbaef14b2ed4bcdf3fc34f6a4b0b27b357a57fae7cdca0a"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/ballad.lua",
+      "sha256": "5cfdbd412030ebc0c11bdcb8945602adf8a322fa28b9ce6de9529b8ea8b29f9d"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/bell-touch.lua",
+      "sha256": "734b3c65cf89ef36e62091b6d7752c7bbdda292a8548f6ad463fdd37a2a92da9"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/drawbar-steps.lua",
+      "sha256": "81f078671f203729a5ef113e95003863f35e620228230ba4f662d606f4a76b87"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/drawbars.lua",
+      "sha256": "f5c08e7632b002e6f93589f76de48f8a2f1f7756ac7a18b548e97ef21f15cde2"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/01-smallest.lua",
+      "sha256": "faced61a184359f300e8b4dfa992b23ea0125b87c4d2f6db78512c2d8c89c2e1"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/02-knobs.lua",
+      "sha256": "3b6a1bc42a5cf79f76811edfaf5749bf71096c48950a76c1aa16dcd1e0723dd8"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/03-registration-text.lua",
+      "sha256": "e3d5a5610d2caa30a38f5e4c4dbd1a232676a9587b20b945b4652e8e93eb9610"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/04-morph.lua",
+      "sha256": "15c1e45a8d88b0e5cafe7b8666753b19855074a4692e5cc01b3885405d92ca36"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/05-clock-steps.lua",
+      "sha256": "3dc7a76bd266355e805709e8e366b0721d77e39b136bb461a82f5fce7f7072d7"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/06-first-key.lua",
+      "sha256": "9035c560923a8e547ace16570fe559e5cc0212bfae0614cb8d7b2e9e509ae691"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/examples/07-touch.lua",
+      "sha256": "87cc23bdd29cc23942ca016e49e567441b5f3475f30bf84e06a06ddbc5e80eb7"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/four-corners.lua",
+      "sha256": "dae970ebbf8bb4b90168b70232a57db60017e963bee9472fd2aa542ea41b202f"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/full-organ.lua",
+      "sha256": "a3cb06483551910d8f923acbf7bef90eb55c8fabbabceec788287566f0bc878c"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/gospel.lua",
+      "sha256": "d755f3a3721484b1912c20b139c6c473d003c455a67c9190932f5c7632725e48"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/jazz.lua",
+      "sha256": "d6bab905cc85ffaede10020641d7b6e27dc785eb79736a779e85843b77222b5d"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/morph-ab.lua",
+      "sha256": "9827bf1853e713eb2214c7b6a1dc962d6852a73a79386b2c57a9541ae2837a40"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/morph-square.lua",
+      "sha256": "b272bcf3feae375c7b3ffe2d85c2fa2043b34c5c3bf825e618fcf1dc0af83980"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/odd-intervals.lua",
+      "sha256": "207d45f425d8e7d846ecf306f294f00936f3ef79be3296cafd146c20e6c29f26"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/organ.lua",
+      "sha256": "a1780d4c0dcf19b9fb2e983704cf80a5b1140173f5d7b2e28d901c242da1373e"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/pressure-swell.lua",
+      "sha256": "478fde943c8caca6c7451128bf9f0207ccfcf0e8fdadb8e7f9da57c2c8558a7b"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/rock.lua",
+      "sha256": "f069e9888bebcd33b244493103cdf53eddb1e38dbdd10669ca3595406ec71fed"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/slow-drift.lua",
+      "sha256": "a081ef50d029c470b46117b950cd3da50cc6607ac8cac618332748da05d9f037"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/swell-in.lua",
+      "sha256": "8fa37d129bac8ef29e44ddd1bcb46521df35d23118a02340b3944d64c5e1cbce"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/y-colour.lua",
+      "sha256": "bb35efef3ecb61bb1d604d2a038b251dd27c9a162e0e0651a875bb46936adb1a"
+    },
+    {
+      "path": "scripting/ApiDescription.cpp",
+      "sha256": "dbe66a8db60401ea5b8978640315e3ab7ba35caea79f926977bc6c39fb7982eb"
+    },
+    {
+      "path": "scripting/Binding.h",
+      "sha256": "03126c68990d4d54262c514fc619b0bee566b56f6768a8f6778f1ae4952b927e"
+    },
+    {
+      "path": "scripting/LuaRuntime.cpp",
+      "sha256": "7389c139f541b57969c671b6c1f39952734bb59b70909f96bf88e329079d681d"
+    },
+    {
+      "path": "scripting/LuaRuntime.h",
+      "sha256": "596b0a665922d9b1a13ad62baee1779bf4bbefe806f93aac0e5312271bd5a1a8"
+    },
+    {
+      "path": "scripting/ScriptHost.h",
+      "sha256": "03df29531c89c69971ce5b66f4c4699a713ba80b0f35be83c5ec26df2b6a8ebe"
+    },
+    {
+      "path": "scripting/Timers.h",
+      "sha256": "f0762a73f40b0a39580f7656700ee4547c772eb072a3a840284694b32f537d7b"
+    },
+    {
+      "path": "third_party/lua/lua.h",
+      "sha256": "3b77329f9deed929a5cbe7a7d5fc81ebbb63fd869a49e0a9302fe9240caf1930"
+    }
+  ]
+}

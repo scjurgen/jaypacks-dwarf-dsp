@@ -40,7 +40,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
 | Long device run | (all) | done | below |
-| Jays Organ | jaysorgan | step 4 of 10 done | below |
+| Jays Organ | jaysorgan | step 7 of 10 done | below |
 
 ## Active plans
 
@@ -60,8 +60,9 @@ oscillators and the key click are written in AbacDsp first.
 | 4 | AbacDsp: key click and percussion decay, tests, charts | done |
 | 5 | Port to `dsp/` | done |
 | 6 | The engine: areas, contacts, sustain pedal, percussion rule, levels | done |
-| 7 | Lua: commands, `OnControl`, factory scripts | next |
-| 8 | Blueprint, host tests, listening build on the Dwarf | |
+| 6b | MPE: pressure and Y move every drawbar per key | done |
+| 7 | Lua: commands, `OnControl`, factory scripts | done |
+| 8 | Blueprint, host tests, listening build on the Dwarf | next |
 | 9 | Device test, performance, documents, snapshot | |
 | 10 | Listening | |
 
@@ -88,6 +89,22 @@ within 4 ms) and ends within 4 ms; the level of every contact is that of the ins
 linear up to 0.7 and then bends towards 1. Measured on the Dwarf (empty graph, us per 128 frames, eight drawbars): no key 37 (1.4 %),
 10 keys held 210 (7.9 %), 10 keys struck again every 11 ms 219, with all drawbars moving 325 (12 %), 32 keys with everything
 moving at once 448 (17 %).
+
+Step 6b: every drawbar has two amounts, how far pressure (poly, channel) and Y (CC 74, mod wheel) move it, applied to each key by
+itself; with the MPE setting on, each finger has its own. Without MPE all channels are one keyboard. Measured after it
+(same conditions): no key 38, 10 keys held 228 (8.6 %), all drawbars moving 371 (14 %), pressure and Y moving on 10 MPE keys 384
+(14 %), 32 keys with everything moving 481 (18 %).
+
+Step 7 is `JaysOrganScript.h` (the bindings), `JaysOrganPedal.h` (script host, clock, knobs) and `scripts/`: the library
+`organ` (registrations as nine digits, mixing two of them), seven examples, `AGENTS.md` and sixteen factory scripts:
+
+- Typical sounds: drawbars, jazz, gospel, rock, ballad, full-organ.
+- Movement: morph-ab, morph-square, slow-drift, swell-in, drawbar-steps, odd-intervals.
+- Pressure and Y: pressure-swell, y-colour, four-corners, bell-touch.
+
+In every script the middle of a User knob is the intended sound. Four-note chords of the upper area differ by 11 dB between the
+quietest (morph-square, -23.5 dBFS) and the loudest script (gospel, -12.5 dBFS), because fewer drawbars are quieter; to judge by
+ear in step 10. The lua-editor knows the API (`lua-editor/apis/jaysorgan/`).
 
 ### Long device run
 
