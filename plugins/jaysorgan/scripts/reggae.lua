@@ -1,9 +1,9 @@
 -- Reggae: the bubble, 80 0000 008 on both manuals: heavy at the bottom, a thin top, nothing between.
--- User 1: balance, 50 both drawbars full, to the left without the 1', to the right without the 16'
--- User 2: body, up to 50 none, then 8' and 4' come in
--- User 3: key click, 50 as recorded, 0 none
--- User 4: percussion on the 2nd harmonic, up to 50 off, then louder
--- User 5: bass, 0 off to 100 full
+-- Colour: balance, 50 both drawbars full, to the left without the 1', to the right without the 16'
+-- Shape: body, up to 50 none, then 8' and 4' come in
+-- Percussion: percussion on the 2nd harmonic, up to 50 off, 75 as on the instrument, 100 6 dB more
+-- Click: key click, 0 none, 50 as recorded
+-- Bass: pedal, 0 off, 50 as intended, 100 full
 import "organ"
 
 Organ.set(Area.Upper, "80 0000 008")
@@ -19,8 +19,8 @@ local knobs = {
         local x = math.max(0, value - 50) / 50
         SetDrawbars(Area.Upper, {d3 = 8 * x, d4 = 5 * x})
     end,
+    Organ.addedPercussion,
     Organ.click,
-    function(value) SetPercussion({on = value > 50, level = 5.5 + (value - 75) * 0.24}) end,
     function(value) Organ.bass(bass, value) end,
 }
 

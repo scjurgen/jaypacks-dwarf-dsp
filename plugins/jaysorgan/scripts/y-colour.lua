@@ -1,13 +1,15 @@
 -- Y colour: the mod wheel, CC 74 or the Y of an MPE finger moves each key from hollow (odd
 -- harmonics) to bright (octaves).
--- User 1: how far Y goes, 0 not at all, 100 all the way
--- User 2: hollow sound, level of 2 2/3' and 1 3/5' at rest, 0 none to 100 full
--- User 3: key click, 50 as recorded, 0 none
--- User 4: pressure adds 16', 0 not at all to 100 full
--- User 5: bass, 0 off to 100 full
+-- Pressure adds some 16'.
+-- Colour: how far Y goes, 0 not at all, 100 all the way
+-- Shape: hollow sound, level of 2 2/3' and 1 3/5' at rest, 0 none to 100 full
+-- Percussion: percussion on the 2nd harmonic, up to 50 off, 75 as on the instrument, 100 6 dB more
+-- Click: key click, 0 none, 50 as recorded
+-- Bass: pedal, 0 off, 50 as intended, 100 full
 import "organ"
 
 LinkManuals(true)
+SetPressure(Area.Upper, {d1 = 4})
 local bass = Organ.set(Area.Pedal, "80 6000 000")
 
 local function sound()
@@ -20,8 +22,8 @@ end
 local knobs = {
     sound,
     sound,
+    Organ.addedPercussion,
     Organ.click,
-    function(value) SetPressure(Area.Upper, {d1 = value * 0.08}) end,
     function(value) Organ.bass(bass, value) end,
 }
 

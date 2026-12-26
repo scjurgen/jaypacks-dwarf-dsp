@@ -1,5 +1,5 @@
 -- Morph between two sounds
--- User 1 blends the positions of a and b. Keep the distances of both equal: only positions glide.
+-- Colour blends the positions of a and b. Keep the distances of both equal: only positions glide.
 import "organ"
 
 local a = Organ.parse("80 0000 008")

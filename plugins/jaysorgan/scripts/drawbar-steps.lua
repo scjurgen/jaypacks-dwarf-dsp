@@ -1,13 +1,13 @@
 -- Drawbar steps: a pattern moves the drawbars of the upper area in time with the board's tempo while chords are held.
--- User 1: pattern, four of them from left to right
--- User 2: length of a step, 1/4, 1/8, 1/8 triplet, 1/16 from left to right
--- User 3: depth, 0 no movement, 100 the full pattern
--- User 4: left hand, 0 off to 100 full
--- User 5: bass, 0 off to 100 full
+-- Colour: pattern, four of them from left to right
+-- Shape: length of a step, 1/4, 1/8, 1/8 triplet, 1/16 from left to right
+-- Percussion: percussion on the 2nd harmonic, up to 50 off, 75 as on the instrument, 100 6 dB more
+-- Click: key click, 0 none, 50 as recorded
+-- Bass: pedal, 0 off, 50 as intended, 100 full
 import "organ"
 
 local base = Organ.parse("80 8000 000")
-local lower = Organ.set(Area.Lower, "00 8400 000")
+Organ.set(Area.Lower, "00 8400 000")
 local bass = Organ.set(Area.Pedal, "80 6000 000")
 
 local patterns = {
@@ -24,6 +24,8 @@ for _, pattern in ipairs(patterns) do
     end
 end
 local lengths = {Ticks.Quarter, Ticks.Eighth, Ticks.EighthTriplet, Ticks.Sixteenth}
+-- how much of a pattern is heard, 0 to 1
+local c_depth = 0.5
 local step = 0
 
 local function choice(list, value)
@@ -32,7 +34,7 @@ end
 
 local function sound()
     local pattern = choice(patterns, GetUser1())
-    SetDrawbars(Area.Upper, Organ.mix(base, pattern[step % #pattern + 1], GetUser3() / 100))
+    SetDrawbars(Area.Upper, Organ.mix(base, pattern[step % #pattern + 1], c_depth))
 end
 
 function OnTick(tick)
@@ -45,8 +47,8 @@ end
 local knobs = {
     sound,
     function() end,
-    sound,
-    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,
+    Organ.addedPercussion,
+    Organ.click,
     function(value) Organ.bass(bass, value) end,
 }
 

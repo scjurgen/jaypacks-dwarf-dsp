@@ -1,7 +1,7 @@
 # Writing a Jays Organ script (guide for an AI assistant)
 
 Jays Organ is a tonewheel organ: 91 wheels that always turn, eight drawbars for each of three keyboard areas (upper,
-lower, pedal), key click and percussion. A Lua script is the preset: it sets the drawbars and says what the five User
+lower, pedal), key click and percussion. A Lua script is the preset: it sets the drawbars and says what the five
 knobs do. This file tells you how to work here. It holds no ranges or limits of the API: those are in `API.md` and
 `constants.lua` next to it, generated from the plugin, and always right. Read them first.
 
@@ -48,7 +48,11 @@ error in a hook ends only that call; the next event runs again.
 - `OnControl` is not called at the start. Read the knobs in `OnStart` with `GetUser1()` to `GetUser5()`; they give 0 to 100.
 - Give every knob a meaning in which the middle (50) is the sound you want: the knobs keep their position when another script
   is selected.
-- Say at the top what the script is and what each knob does, one line `-- User 1: ...` for each of the five.
+- The knobs are called Colour, Shape, Percussion, Click and Bass (`GetUser1()` to `GetUser5()`, knob 1 to 5 in `OnControl`). A
+  script may use them for anything, but keep to the names if you can; `organ.lua` has `Organ.percussion`, `Organ.click` and
+  `Organ.bass` for the last three.
+- Say at the top what the script is and what each knob does, one line for each of the five: `-- Colour: ...`,
+  `-- Shape: ...`, `-- Percussion: ...`, `-- Click: ...`, `-- Bass: ...`.
 - Move positions, not distances: `SetDrawbars` glides, `SetHarmonics` fades the drawbar out and in again.
 - For movement call `SetDrawbars` from `OnTimer` (every 20 to 30 ms is enough) or `OnTick` (96 ticks per quarter note).
 - A drawbar with a position below 0 is silent and waits: pressure or Y has to lift it to 0 first.
@@ -77,7 +81,7 @@ Each line is a message the plugin writes to the log, and the fix.
 | File | Shows | Uses |
 | --- | --- | --- |
 | `examples/01-smallest.lua` | the smallest script: one registration | SetDrawbars |
-| `examples/02-knobs.lua` | knobs, at the start and when they move | OnStart, OnControl, GetUser1, GetUser2, SetDrawbars, SetClick |
+| `examples/02-knobs.lua` | knobs, at the start and when they move | OnStart, OnControl, GetUser1, GetUser4, SetDrawbars, SetClick |
 | `examples/03-registration-text.lua` | registrations as nine digits for the three areas | import "organ" |
 | `examples/04-morph.lua` | one knob between two sounds | OnStart, OnControl, GetUser1, LinkManuals, SetDrawbars, import "organ" |
 | `examples/05-clock-steps.lua` | drawbars in time with the board's tempo | OnTick, SetDrawbars |

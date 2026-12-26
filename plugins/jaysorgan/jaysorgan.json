@@ -11,8 +11,8 @@
   "description": [
     "A drawbar organ played from MIDI (no audio input). One bank of tonewheels runs all the time, as in the instrument, and every key opens contacts to it: no limit on the notes held, and the load hardly grows with them. No rotary speaker and no reverb: put other plugins behind it.",
     "The keyboard has three areas: pedal below C2, lower manual from C2, upper manual from C4 (a script can move the splits and link the two manuals). Each area has eight drawbars, which a script may set to any distance in semitones. The upper manual has the percussion, on the first key of a legato phrase or on every key.",
-    "The Script setting selects the sound: seventeen factory scripts, from plain drawbars, jazz, gospel, rock and reggae over morphs between registrations to sounds that open with pressure and Y. The script decides what the five User knobs do; with all of them in the middle it sounds as intended.",
-    "MIDI: notes, sustain pedal, pitch bend of two semitones, channel or poly pressure, and CC 74 or the mod wheel as Y. Program change 0 to 7 selects the scripts User 1 to User 8. With MPE on, pressure and Y belong to the finger of each channel. MPE master (default 1) is the channel that bends and moves the whole organ, MPE lower and MPE upper (2 and 16) are the first and last channel of the fingers; other channels are ignored. MPE bend says what the pitch bend of a finger does: Off ignores it, so the key plays the note it was struck as; Snap moves the key in semitones, so a wrong note can be corrected by sliding; Snap with retrigger also starts the percussion again. Bend range is the one set in the controller (48 semitones is usual).",
+    "The Script setting selects the sound: seventeen factory scripts, from plain drawbars, jazz, gospel, rock and reggae over morphs between registrations to sounds that open with pressure and Y. Colour and Shape are the two knobs of the script: they change its sound, each script in its own way. Percussion, Click and Bass (the level of the pedal) do the same in every script. With all of them in the middle it sounds as intended. In the script Drawbars the five knobs are five groups of drawbars instead.",
+    "MIDI: notes, sustain pedal, pitch bend of two semitones, channel or poly pressure, and CC 74 or the mod wheel as Y. Program change selects the scripts in the order of the Script setting: 1 on most keyboards (0 in the message) is Drawbars, 18 to 25 are User 1 to User 8. With MPE on, pressure and Y belong to the finger of each channel. MPE master (default 1) is the channel that bends and moves the whole organ, MPE lower and MPE upper (2 and 16) are the first and last channel of the fingers; other channels are ignored. MPE bend says what the bend of a finger does, which is the pitch bend of its channel or CC 2 (upwards, 2 semitones at the default Bend range; it also works on one channel without MPE): Off ignores it, so the key plays the note it was struck as; Snap moves the key in semitones, so a wrong note can be corrected by sliding; Snap with retrigger also starts the percussion again. Bend range (default 12 semitones) must be the one set in the controller; many MPE controllers start with 48.",
     "Your own scripts are user-1.lua to user-8.lua in the scripts folder of the device (/data/jaypacks/scripts/jaysorgan/), reloaded when the file changes. Script status shows how it went (1 ok), the file <name>.log says why a script was rejected, and API.md in the bundle's scripts folder describes everything a script can do."
   ],
   "midi-in": true,
@@ -36,7 +36,7 @@
     },
     {
       "hasUI": 1,
-      "display": "User 1",
+      "display": "Colour",
       "symbol": "user1",
       "default": 50,
       "minimum": 0,
@@ -45,7 +45,7 @@
     },
     {
       "hasUI": 1,
-      "display": "User 2",
+      "display": "Shape",
       "symbol": "user2",
       "default": 50,
       "minimum": 0,
@@ -54,7 +54,7 @@
     },
     {
       "hasUI": 1,
-      "display": "User 3",
+      "display": "Percussion",
       "symbol": "user3",
       "default": 50,
       "minimum": 0,
@@ -63,7 +63,7 @@
     },
     {
       "hasUI": 1,
-      "display": "User 4",
+      "display": "Click",
       "symbol": "user4",
       "default": 50,
       "minimum": 0,
@@ -72,7 +72,7 @@
     },
     {
       "hasUI": 1,
-      "display": "User 5",
+      "display": "Bass",
       "symbol": "user5",
       "default": 50,
       "minimum": 0,
@@ -165,7 +165,7 @@
       "hasUI": 0,
       "display": "Bend range",
       "symbol": "bendRange",
-      "default": 48,
+      "default": 12,
       "minimum": 1,
       "maximum": 96,
       "unit": "semitone",

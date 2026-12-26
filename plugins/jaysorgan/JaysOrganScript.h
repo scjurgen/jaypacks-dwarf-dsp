@@ -209,11 +209,11 @@ inline constexpr std::array<EnumSpec, 2> c_enums{
      {"Ticks", "Lengths of notes in ticks of the clock (96 per quarter note).", c_tickEntries.data(), 6}}};
 
 inline constexpr std::array<GetterSpec, c_knobs> c_getters{{
-    {"GetUser1", "The knob User 1, whose meaning the script decides.", 0.0, 100.0},
-    {"GetUser2", "The knob User 2, whose meaning the script decides.", 0.0, 100.0},
-    {"GetUser3", "The knob User 3, whose meaning the script decides.", 0.0, 100.0},
-    {"GetUser4", "The knob User 4, whose meaning the script decides.", 0.0, 100.0},
-    {"GetUser5", "The knob User 5, whose meaning the script decides.", 0.0, 100.0},
+    {"GetUser1", "Knob 1, Colour on the face; the script decides what it does.", 0.0, 100.0},
+    {"GetUser2", "Knob 2, Shape on the face; the script decides what it does.", 0.0, 100.0},
+    {"GetUser3", "Knob 3, Percussion on the face; the script decides what it does.", 0.0, 100.0},
+    {"GetUser4", "Knob 4, Click on the face; the script decides what it does.", 0.0, 100.0},
+    {"GetUser5", "Knob 5, Bass on the face; the script decides what it does.", 0.0, 100.0},
 }};
 
 inline const script::BindingSet& bindings()

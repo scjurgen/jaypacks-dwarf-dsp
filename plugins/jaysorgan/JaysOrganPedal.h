@@ -45,16 +45,18 @@ inline constexpr std::array<JaysOrganScriptEntry, 25> c_jaysOrganScriptEntries{{
  * @brief The Jays Organ plugin: a tonewheel organ (JaysOrganEngine) whose sound a Lua script decides. MIDI in, one
  * audio output.
  *
- * The face has the volume and five User knobs without a meaning of their own: each script decides what they do, says so
- * in its header comment and reads them with GetUser1() to GetUser5() or is told by OnControl(knob, value).
+ * The face has the volume and five knobs: Colour, Shape, Percussion, Click and Bass (user1 to user5). What they do is
+ * up to the script, which says so in its header comment and reads them with GetUser1() to GetUser5() or is told by
+ * OnControl(knob, value); the factory scripts keep to the names, but for Drawbars.
  *
  * The script runs in the host's worker thread, a block or two behind the audio. Notes, pressure, Y and bend never pass
  * through it; it only sets where drawbars and the rest go, and the engine glides there. Commands act at the first block
  * boundary after they arrive. The clock (OnTick) and the timers run from the activation on, at the tempo of the board.
  *
- * Program change 0 to 7 selects user-1.lua to user-8.lua, as the Script port does; the last of the two wins, and the
- * script that is selected already goes on. The host is asked to set the Script port (ControlRequest,
- * lv2/PedalServices.h); on a host without that feature only the sound changes. Other programs do nothing.
+ * Program change selects a script in the order of the Script port: 0 is the first, the user scripts follow the factory
+ * scripts. The last of port and program change wins, and the script that is selected already goes on. The host is asked
+ * to set the Script port (ControlRequest, lv2/PedalServices.h); on a host without that feature only the sound changes.
+ * Programs beyond the list do nothing.
  *
  * A new script (selected, or reloaded from its file) starts from the defaults of the engine and replaces the old sound
  * in one step, under held keys too; the drawbars glide. A file that does not load changes nothing. A hook that fails
@@ -304,9 +306,6 @@ class JaysOrganPedal
     }
 
   private:
-    /// user-1 to user-8, the last entries of the list.
-    static constexpr size_t c_userScripts{8};
-
     void setKnob(const size_t index, const float percent) noexcept
     {
         m_knobs[index] = std::clamp(percent, 0.0f, 100.0f);
@@ -315,16 +314,15 @@ class JaysOrganPedal
 
     void selectByProgramChange(const size_t program) noexcept
     {
-        if (program >= c_userScripts)
+        if (program >= c_jaysOrganScriptEntries.size())
         {
             return;
         }
-        const size_t index = c_jaysOrganScriptEntries.size() - c_userScripts + program;
-        changeScript(index);
+        changeScript(program);
         if (m_scriptRequest != nullptr)
         {
             // also when it was selected already: the host's setting may show another one
-            m_scriptRequest->request(static_cast<float>(index));
+            m_scriptRequest->request(static_cast<float>(program));
         }
     }
 

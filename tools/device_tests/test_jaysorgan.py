@@ -19,7 +19,7 @@ expected values (build-tests, target jaysorgan_expected: the same pedal class). 
   - extremes: every control at its minimum and maximum and every script in turn with 8 notes held: no non-finite and no
     denormal samples,
   - no xruns but those allowed for by devicetest.judge_xruns(), no problem lines in the jack2 journal,
-then leaves the organ on the audio outputs with knob 1 = User 1, knob 2 = User 2, knob 3 = Vol (with --restore: reloads
+then leaves the organ on the audio outputs with knob 1 = Colour, knob 2 = Shape, knob 3 = Vol (with --restore: reloads
 the previous pedalboard). Raw messages go to build-dwarf/scratch/test_jaysorgan.log.
 
 Usage:
@@ -92,6 +92,7 @@ def notes_off(graph):
     modui.midi_send([(5, [CONTROL_CHANGE | channel, 123, 0]) for channel in range(3)]
                     + [(15, [CHANNEL_PRESSURE | channel, 0]) for channel in range(3)]
                     + [(25, [CONTROL_CHANGE | channel, 74, 0]) for channel in range(3)]
+                    + [(30, [CONTROL_CHANGE | channel, 2, 0]) for channel in range(3)]
                     + [(35, [PITCH_BEND | channel, 0, 64]) for channel in range(3)])
     graph.reader.poll(0.3)
 
@@ -184,7 +185,7 @@ def check_tones(graph, check, defaults, menu):
         # percussion and click are over after the settling time but for the slowest: Bell touch and Odd intervals
         settled = dict(defaults, script=index)
         if name in ("Bell touch", "Odd intervals", "Swell in"):
-            settled["user2" if name == "Swell in" else "user3"] = 0
+            settled["user1" if name == "Swell in" else "user3"] = 0
         compare(graph, check, f"{name}, two notes", settled, [(NOTE_ON, 50, 100), (NOTE_ON, 67, 100)])
     graph.set(ORGAN, single)
     graph.reader.poll(0.4)
@@ -217,7 +218,7 @@ def check_percussion(graph, check, defaults, menu):
 
 def check_mpe(graph, check, defaults, menu):
     script = menu.index("Four corners")
-    rest = dict(defaults, script=script, user4=0)
+    rest = dict(defaults, script=script)
     held = [(NOTE_ON | 1, 64, 100), (NOTE_ON | 2, 71, 100)]
     pressed = held + [(CHANNEL_PRESSURE | 1, 127), (CONTROL_CHANGE | 2, 74, 127)]
     compare(graph, check, "Four corners at rest, MPE off", rest, held)
@@ -229,6 +230,8 @@ def check_mpe(graph, check, defaults, menu):
     bend = 8192 + 8191 // 24
     compare(graph, check, "G#4 slid up to A4, bend range 24", slid,
             [(NOTE_ON | 1, 68, 100), (PITCH_BEND | 1, bend & 0x7F, bend >> 7)], frequency=True)
+    compare(graph, check, "G4 stepped up to A4 with CC 2, no MPE", dict(slid, mpe=0, bendRange=12),
+            [(NOTE_ON, 67, 100), (CONTROL_CHANGE, 2, 127)], frequency=True)
     compare(graph, check, "the same with MPE bend off: G#4", dict(slid, mpeBend=0),
             [(NOTE_ON | 1, 68, 100), (PITCH_BEND | 1, bend & 0x7F, bend >> 7)], frequency=True)
     graph.set(ORGAN, defaults)
@@ -271,15 +274,18 @@ def check_scripts(graph, check, defaults, menu):
         check.near("its script status", graph.out(ORGAN, "scriptStatus"), 1.0, 0.0)
     graph.set(ORGAN, dict(settings, script=0))
     graph.reader.poll(0.5)
-    shown = program_change(graph, 7)
-    check.record(shown == [menu.index("User 8")],
-                 f"program change 7 sets Script to User 8 in mod-ui (param_set {shown})")
+    user = menu.index("User 8")
+    shown = program_change(graph, user)
+    check.record(shown == [user], f"program change {user} sets Script to User 8 in mod-ui (param_set {shown})")
     send([(NOTE_ON, 69, 100)])
     graph.reader.poll(0.5)
     check.near("the user script sounds: rms (dB)", read_meter(graph)["rms"], levels[4], LEVEL_TOLERANCE_DB)
     notes_off(graph)
-    shown = program_change(graph, 8)
-    check.record(shown == [], f"program change 8 changes nothing (param_set {shown})")
+    shown = program_change(graph, len(menu))
+    check.record(shown == [], f"program change {len(menu)} changes nothing (param_set {shown})")
+    shown = program_change(graph, 0)
+    check.record(shown == [0], f"program change 0 sets Script to {menu[0]} (param_set {shown})")
+    program_change(graph, user)
     check.near("the edit was reloaded: four steps (dB)", levels[8] - levels[4], 12.0, 0.2)
     write_remote("SetDrawbars(Area.Upper, {d3 = \n")
     graph.reader.poll(RELOAD_WAIT)
@@ -319,7 +325,7 @@ def check_extremes(graph, check, ranges, defaults, menu):
 
 
 def check_addressing(check):
-    knobs = (("user1", "User 1", 0.0, 100.0, 50.0), ("user2", "User 2", 0.0, 100.0, 50.0),
+    knobs = (("user1", "Colour", 0.0, 100.0, 50.0), ("user2", "Shape", 0.0, 100.0, 50.0),
              ("vol", "Vol", -40.0, 12.0, 0.0))
     for i, (symbol, label, low, high, value) in enumerate(knobs):
         modui.address(f"/graph/{ORGAN}/{symbol}", f"/hmi/knob{i + 1}", label, low, high, value, 101)
@@ -405,7 +411,7 @@ def run(restore, selected):
     if len(selected) < len(STEPS):
         check.info(f"partial run, steps: {', '.join(selected)} (the full run is without --steps)")
     check.info("previous pedalboard restored" if restore
-               else "board left loaded for playing (knob 1 = User 1, knob 2 = User 2, knob 3 = Vol)")
+               else "board left loaded for playing (knob 1 = Colour, knob 2 = Shape, knob 3 = Vol)")
     return check.report(PREFIX)
 
 

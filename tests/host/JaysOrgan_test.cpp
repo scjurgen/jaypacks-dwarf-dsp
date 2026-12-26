@@ -210,7 +210,7 @@ TEST_F(JaysOrgan, AProgramChangeSelectsAUserScriptAndMovesTheScriptSettingWhereT
     for (const bool canRequest : {true, false})
     {
         Instance plugin(s_library->descriptor(), *s_bundle, c_fs, canRequest);
-        plugin.sendMidi(0, 0xC0, 0);
+        plugin.sendMidi(0, 0xC0, static_cast<uint8_t>(c_firstUserScript));
         run(plugin, 0.3);
         plugin.sendMidi(0, 0x90, 69, 100);
         run(plugin, 0.3);

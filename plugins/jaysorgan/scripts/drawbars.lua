@@ -1,9 +1,10 @@
 -- Plain manual control: the drawbars of the upper and lower area in five groups. Pedal: 16' and 8'.
--- User 1: 16' and 5 1/3', 0 off to 100 full
--- User 2: 8'
--- User 3: 4' and 2 2/3'
--- User 4: 2' and 1 3/5'
--- User 5: 1'
+-- The one script in which the names of the knobs do not count.
+-- Colour: 16' and 5 1/3', 0 off to 100 full
+-- Shape: 8'
+-- Percussion: 4' and 2 2/3'
+-- Click: 2' and 1 3/5'
+-- Bass: 1'
 LinkManuals(true)
 SetDrawbars(Area.Pedal, {d1 = 8, d3 = 5})
 

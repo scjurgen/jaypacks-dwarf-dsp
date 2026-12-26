@@ -369,6 +369,43 @@ TEST(JaysOrganFactory, EveryScriptPlaysAllAreasWithoutErrors)
     }
 }
 
+constexpr std::array<const char*, 5> c_knobNames{"Colour", "Shape", "Percussion", "Click", "Bass"};
+
+TEST(JaysOrganFactory, PercussionClickAndBassMeanTheSameInEveryScript)
+{
+    for (size_t i = 0; i < c_factoryScripts; ++i)
+    {
+        const std::string name = c_jaysOrganScriptEntries[i].name;
+        if (name == "drawbars")
+        {
+            continue; // there the knobs are the drawbars
+        }
+        const auto level = [&](const std::array<float, 3>& lastKnobs, const int note, const size_t samples)
+        {
+            Rig rig(name);
+            for (int knob = 3; knob <= 5; ++knob)
+            {
+                rig.knob(knob, lastKnobs[static_cast<size_t>(knob - 3)]);
+            }
+            rig.useFactory(i);
+            rig.midi(0x90, note, 100);
+            const auto out = rig.run(samples);
+            double sum = 0.0;
+            for (const float x : out)
+            {
+                sum += static_cast<double>(x) * static_cast<double>(x);
+            }
+            return std::sqrt(sum / static_cast<double>(samples));
+        };
+        EXPECT_EQ(level({0.0f, 0.0f, 0.0f}, 30, 4800), 0.0) << name << ": Bass at 0 silences the pedal";
+        // Gospel and Full organ have every pedal drawbar full at 50 already.
+        EXPECT_GE(level({0.0f, 0.0f, 100.0f}, 30, 9600), level({0.0f, 0.0f, 50.0f}, 30, 9600)) << name;
+        EXPECT_GT(level({0.0f, 0.0f, 50.0f}, 30, 9600), level({0.0f, 0.0f, 25.0f}, 30, 9600)) << name;
+        EXPECT_GT(level({100.0f, 0.0f, 50.0f}, 72, 4800), 1.03 * level({0.0f, 0.0f, 50.0f}, 72, 4800)) << name;
+        EXPECT_NE(level({0.0f, 100.0f, 50.0f}, 72, 480), level({0.0f, 0.0f, 50.0f}, 72, 480)) << name;
+    }
+}
+
 TEST(JaysOrganFactory, EveryKnobOfEveryScriptIsHeardAndExplained)
 {
     for (size_t i = 0; i < c_factoryScripts; ++i)
@@ -377,7 +414,9 @@ TEST(JaysOrganFactory, EveryKnobOfEveryScriptIsHeardAndExplained)
         const std::string text = readFile(scriptFolder() + "/" + name + ".lua");
         for (int knob = 1; knob <= 5; ++knob)
         {
-            EXPECT_NE(text.find("\n-- User " + std::to_string(knob) + ": "), std::string::npos) << name << " " << knob;
+            EXPECT_NE(text.find("\n-- " + std::string(c_knobNames[static_cast<size_t>(knob - 1)]) + ": "),
+                      std::string::npos)
+                << name << " " << knob;
             const auto play = [&](const float value)
             {
                 Rig rig(name);
@@ -392,7 +431,7 @@ TEST(JaysOrganFactory, EveryKnobOfEveryScriptIsHeardAndExplained)
             {
                 largest = std::max(largest, std::fabs(low[n] - high[n]));
             }
-            EXPECT_GT(largest, 0.003f) << name << " User " << knob;
+            EXPECT_GT(largest, 0.003f) << name << " " << c_knobNames[static_cast<size_t>(knob - 1)];
         }
     }
 }
@@ -532,7 +571,7 @@ struct ChangeRequestStub
     ControlRequest request;
 };
 
-TEST(JaysOrganPedal, AProgramChangeSelectsTheUserSlotAndAsksTheHostToShowIt)
+TEST(JaysOrganPedal, AProgramChangeSelectsTheScriptsInTheOrderOfTheMenuAndAsksTheHostToShowIt)
 {
     Rig rig("program");
     ChangeRequestStub host;
@@ -541,20 +580,36 @@ TEST(JaysOrganPedal, AProgramChangeSelectsTheUserSlotAndAsksTheHostToShowIt)
     {
         rig.writeUser("SetDrawbars(Area.Upper, {d1 = " + std::to_string(slot) + "})\n", slot);
     }
-    rig.useFactory(0);
+    rig.useFactory(1);
     std::vector<float> expected;
-    for (int program = 0; program < 8; ++program)
+    for (size_t program = 0; program < c_jaysOrganScriptEntries.size(); ++program)
     {
-        rig.midi(0xC3, program, 0);
+        rig.midi(0xC3, static_cast<int>(program), 0);
         rig.run(512);
-        EXPECT_EQ(rig.position(1), static_cast<float>(program + 1));
-        expected.push_back(c_firstUserScript + static_cast<float>(program));
+        expected.push_back(static_cast<float>(program));
+        if (program >= c_factoryScripts)
+        {
+            EXPECT_EQ(rig.position(1), static_cast<float>(program - c_factoryScripts + 1));
+            continue;
+        }
+        const std::string name = c_jaysOrganScriptEntries[program].name;
+        if (name == "slow-drift" || name == "drawbar-steps")
+        {
+            continue; // they move with the time
+        }
+        Rig selected("selected");
+        selected.useFactory(program);
+        selected.run(512);
+        for (size_t d = 1; d <= 8; ++d)
+        {
+            EXPECT_NEAR(rig.position(d), selected.position(d), 0.05f) << name;
+        }
     }
     EXPECT_EQ(host.values, expected);
-    rig.midi(0xC0, 8, 0);
+    rig.midi(0xC0, static_cast<int>(c_jaysOrganScriptEntries.size()), 0);
     rig.midi(0xC0, 127, 0);
     rig.run(512);
-    EXPECT_EQ(rig.position(1), 8.0f) << "not a slot";
+    EXPECT_EQ(rig.position(1), 8.0f) << "beyond the list";
     EXPECT_EQ(host.values, expected);
     rig.pedal().setScript(c_firstUserScript);
     rig.run(512);
@@ -570,13 +625,13 @@ TEST(JaysOrganPedal, WithMpeChannelsOutsideTheZoneReachNeitherTheScriptNorTheSel
     rig.pedal().setMpe(1.0f);
     rig.pedal().setMpeUpper(4.0f);
     rig.midi(0x97, 72, 100);
-    rig.midi(0xC7, 1, 0);
+    rig.midi(0xC7, 18, 0); // User 2
     rig.run(1024);
     EXPECT_EQ(rig.position(1), 1.0f);
     rig.midi(0x93, 72, 100);
     rig.run(1024);
     EXPECT_EQ(rig.position(1), 5.0f);
-    rig.midi(0xC3, 1, 0);
+    rig.midi(0xC3, 18, 0);
     rig.run(1024);
     EXPECT_EQ(rig.position(1), 8.0f);
 }

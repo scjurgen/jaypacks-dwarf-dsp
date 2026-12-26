@@ -458,6 +458,8 @@ TEST_P(GenericPlugin, MidiEventsActAtTheirSampleWhateverTheBlockSize)
     // channel voice messages of every kind on several channels, at positions that fall inside
     // and on the edges of the blocks; the output must not depend on how the blocks cut them
     const auto input = noise(48000);
+    // a program change of jaysorgan loads a factory script in the host's worker, a block or two later
+    const bool loadsByProgram = m_bundle.uri.find("/jaysorgan") != std::string::npos;
     std::vector<MidiMessage> messages;
     jp::Random random(3u);
     for (uint64_t sample = 0; sample < 40000; sample += 1 + static_cast<uint64_t>(random.uniform() * 700.0f))
@@ -467,6 +469,10 @@ TEST_P(GenericPlugin, MidiEventsActAtTheirSampleWhateverTheBlockSize)
         const auto data2 = static_cast<uint8_t>(random.uniform() * 128.0f);
         const uint8_t kinds[]{0x90, 0x80, 0xB0, 0xE0, 0xD0, 0xA0, 0xC0};
         const uint8_t kind = kinds[static_cast<size_t>(random.uniform() * 7.0f) % 7];
+        if (loadsByProgram && kind == 0xC0)
+        {
+            continue;
+        }
         const bool twoBytes = kind == 0xD0 || kind == 0xC0;
         messages.push_back(
             {sample, static_cast<uint8_t>(kind | channel), data1, twoBytes ? uint8_t{0} : data2, twoBytes ? 2u : 3u});

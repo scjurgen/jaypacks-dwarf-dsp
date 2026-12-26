@@ -7,7 +7,7 @@ and says so in its header comment, in two lines:
   -- X: what X does
   -- Y: what Y does          (or "-- X, Y: not used")
 
-Jays Organ has five of them, User 1 to User 5, with a line for each.
+Jays Organ has five knobs, Colour, Shape, Percussion, Click and Bass, with a line for each.
 
 The table in docs/plugins/<plugin>.md between <!-- xy:begin --> and <!-- xy:end --> is generated from
 plugins/<plugin>/scripts/*.lua in the order of the Script port (plugins/<plugin>/<plugin>.json); tools/test_script_headers.py
@@ -29,7 +29,7 @@ REPO_DIR = Path(__file__).resolve().parent.parent
 BEGIN = "<!-- xy:begin -->"
 END = "<!-- xy:end -->"
 PLUGINS = ("shipahoy", "dissanova", "particklelay", "jaysorgan")
-KNOBS = {"jaysorgan": tuple(f"User {i}" for i in range(1, 6))}
+KNOBS = {"jaysorgan": ("Colour", "Shape", "Percussion", "Click", "Bass")}
 
 
 def paths(plugin):
@@ -39,7 +39,7 @@ def paths(plugin):
 
 
 PAGE, SCRIPTS, BLUEPRINT = paths("shipahoy")
-LINE = re.compile(r"^--\s*(X|Y|X, Y|User [1-5]):\s*(.+?)\s*$", re.M)
+LINE = re.compile(r"^--\s*(X|Y|X, Y|Colour|Shape|Percussion|Click|Bass):\s*(.+?)\s*$", re.M)
 
 
 def knobs(blueprint):

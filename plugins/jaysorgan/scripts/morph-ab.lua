@@ -1,9 +1,9 @@
 -- Morph AB: one knob fades between two registrations, a hollow one and a bright one, on both manuals.
--- User 1: morph, 0 hollow (80 8080 000), 100 bright (00 8888 808)
--- User 2: 16' on top of both, 0 none, 50 as the registrations have it, 100 full
--- User 3: key click, 50 as recorded, 0 none
--- User 4: percussion on the 3rd harmonic, up to 50 off, then louder
--- User 5: bass, 0 off to 100 full
+-- Colour: morph, 0 hollow (80 8080 000), 100 bright (00 8888 808)
+-- Shape: 16' on top of both, 0 none, 50 as the registrations have it, 100 full
+-- Percussion: percussion on the 3rd harmonic, up to 50 off, 75 as on the instrument, 100 6 dB more
+-- Click: key click, 0 none, 50 as recorded
+-- Bass: pedal, 0 off, 50 as intended, 100 full
 import "organ"
 
 local a = Organ.parse("80 8080 000")
@@ -22,8 +22,8 @@ end
 local knobs = {
     morph,
     morph,
+    Organ.addedPercussion,
     Organ.click,
-    function(value) SetPercussion({on = value > 50, level = 5.5 + (value - 75) * 0.24}) end,
     function(value) Organ.bass(bass, value) end,
 }
 

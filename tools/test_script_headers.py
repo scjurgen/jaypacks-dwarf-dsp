@@ -72,7 +72,7 @@ class ParticklelayTest(unittest.TestCase):
 
 
 class JaysOrganTest(unittest.TestCase):
-    def test_every_factory_script_says_what_the_user_knobs_do(self):
+    def test_every_factory_script_says_what_the_knobs_do(self):
         page, scripts, blueprint = script_headers.paths("jaysorgan")
         self.assertEqual(script_headers.missing(scripts, blueprint), [])
         self.assertEqual(len(script_headers.factory_scripts(blueprint)), 17)

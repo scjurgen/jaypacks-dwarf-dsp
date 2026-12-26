@@ -28,7 +28,7 @@ enum class OrganArea : size_t
     Pedal
 };
 
-/// What the pitch bend of a finger does with MPE on.
+/// What the bend of a finger does: pitch bend of an MPE member channel, or CC 2.
 enum class OrganSlide
 {
     Off,      ///< nothing: a key plays the note it was struck as
@@ -59,6 +59,10 @@ enum class OrganSlide
  * player does who slides from a wrong note to the right one. The new contacts click and the key keeps its area. A step
  * comes when the finger is c_slideHysteresis past the middle between two semitones, so a vibrato around the middle does
  * not trill.
+ *
+ * CC 2 stands in for the bend of a finger where a controller sends no pitch bend, with the law of Morphexsynth: upwards
+ * only, 127 is 2 semitones at the range of 12. It follows OrganSlide on every channel, so without MPE and on the master
+ * channel it steps all keys of the channel together; it never turns the shaft.
  *
  * Percussion: a further contact of the upper area on a bus of its own with a decaying gain. It starts with a key only
  * if no other key of the area sounds, and all keys share the decay, as on the instrument; or with every key, each with
@@ -92,8 +96,8 @@ class JaysOrganEngine : private NoteListener
     static constexpr float c_percussionAttack{0.002f};
     static constexpr float c_drawbarSeconds{0.02f};
     static constexpr float c_bendSemitones{2.0f};
-    /// The range of the member channels in the MPE specification.
-    static constexpr int c_defaultSlideRange{48};
+    /// An octave to each side; the default of the MPE specification is 48.
+    static constexpr int c_defaultSlideRange{12};
     static constexpr float c_slideHysteresis{0.1f};
     static constexpr float c_volumeSmoothingMs{5.0f};
     static constexpr float c_knee{0.7f};
@@ -344,8 +348,8 @@ class JaysOrganEngine : private NoteListener
         m_volume.setTarget(dbToGain(decibels));
     }
 
-    /// Notes, sustain pedal (CC 64), pitch bend, pressure (poly and channel), Y (CC 74, CC 1), all sound off (CC 120)
-    /// and all notes off (CC 123).
+    /// Notes, sustain pedal (CC 64), pitch bend, pressure (poly and channel), Y (CC 74, CC 1), finger bend (CC 2), all
+    /// sound off (CC 120) and all notes off (CC 123).
     void midi(const uint8_t* msg, const uint32_t size) noexcept
     {
         const int status = size >= 2 ? msg[0] & 0xF0 : 0;
@@ -467,6 +471,9 @@ class JaysOrganEngine : private NoteListener
     static constexpr uint8_t c_ccAllNotesOff{123};
     static constexpr uint8_t c_ccModWheel{1};
     static constexpr uint8_t c_ccTimbre{74};
+    static constexpr uint8_t c_ccBreath{2};
+    /// CC 2 at 127 as a pitch bend: a sixth of the way up, as in Morphexsynth.
+    static constexpr int c_breathBendSpan{1365};
     static constexpr int c_bendCentre{8192};
     static constexpr size_t c_channels{16};
     static constexpr float c_fullPosition{static_cast<float>(Tonewheel::c_fullDrawbar)};
@@ -718,6 +725,10 @@ class JaysOrganEngine : private NoteListener
         {
             m_channels[static_cast<size_t>(channel)].slide = toUnit(value);
             updateChannel(channel);
+        }
+        else if (number == c_ccBreath)
+        {
+            slideFingers(channel, c_bendCentre + ((value & 0x7F) * c_breathBendSpan + 63) / 127);
         }
     }
 

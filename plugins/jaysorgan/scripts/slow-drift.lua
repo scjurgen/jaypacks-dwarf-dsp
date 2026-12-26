@@ -1,33 +1,36 @@
 -- Slow drift: the drawbars of the upper area wander on their own, each at its own pace, never the same twice.
--- User 1: speed, 0 stands still, 50 about 12 s per round, 100 about 3 s
--- User 2: depth, 0 none, 100 the full way of the drawbars
--- User 3: colour the drift moves around, 0 dark, 100 bright
--- User 4: left hand, 0 off to 100 full
--- User 5: bass, 0 off to 100 full
+-- Colour: colour the drift moves around, 0 dark, 100 bright
+-- Shape: speed, 0 stands still, 50 about 12 s per round, 100 about 3 s
+-- Percussion: percussion on the 3rd harmonic, up to 50 off, 75 as on the instrument, 100 6 dB more
+-- Click: key click, 0 none, 50 as recorded
+-- Bass: pedal, 0 off, 50 as intended, 100 full
 import "organ"
 
 local dark = Organ.parse("88 8300 000")
 local bright = Organ.parse("40 8788 707")
-local lower = Organ.set(Area.Lower, "00 8400 000")
+Organ.set(Area.Lower, "00 8400 000")
 local bass = Organ.set(Area.Pedal, "80 6000 000")
 
 -- one phase and one pace per drawbar; no two paces have a simple ratio
 local phase = {0.0, 0.31, 0.72, 0.13, 0.55, 0.89, 0.42, 0.64}
 local pace = {0.61, 0.83, 0.47, 1.0, 1.21, 1.37, 1.53, 1.71}
 local c_stepSeconds = 0.03
+-- how far a drawbar goes to each side, in positions
+local c_depth = 2
+
+SetPercussion({harmonic = 19})
 
 local function sound()
-    local center = Organ.mix(dark, bright, GetUser3() / 100)
-    local depth = GetUser2() * 0.08 / 2
+    local center = Organ.mix(dark, bright, GetUser1() / 100)
     local bars = {}
     for i, name in ipairs(Organ.names) do
-        bars[name] = math.max(0, math.min(8, center[name] + depth * math.sin(2 * math.pi * phase[i])))
+        bars[name] = math.max(0, math.min(8, center[name] + c_depth * math.sin(2 * math.pi * phase[i])))
     end
     SetDrawbars(Area.Upper, bars)
 end
 
 function OnTimer(id)
-    local knob = GetUser1()
+    local knob = GetUser2()
     if knob > 0 then
         local rounds = 4 ^ ((knob - 50) / 50) / 12
         for i = 1, 8 do
@@ -41,9 +44,9 @@ SetTimer(0, {ms = c_stepSeconds * 1000, repeating = true})
 
 local knobs = {
     sound,
-    sound,
-    sound,
-    function(value) SetDrawbars(Area.Lower, Organ.level(lower, value)) end,
+    function() end,
+    Organ.addedPercussion,
+    Organ.click,
     function(value) Organ.bass(bass, value) end,
 }
 

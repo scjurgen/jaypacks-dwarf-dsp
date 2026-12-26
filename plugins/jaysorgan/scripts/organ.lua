@@ -8,7 +8,12 @@
 --   Organ.set(area, text)        parses the text and sets both; returns the positions
 --   Organ.level(bars, knob)      the positions louder or softer: knob 50 as they are, 0 off, 100 all sounding ones full
 --   Organ.mix(a, b, x)           between two sets of positions, x from 0 (a) to 1 (b)
---   Organ.click(knob)            key click: 50 as recorded from an organ, 0 none, 100 four times (12 dB more)
+--   Organ.around(a, b, c, knob)  from a (knob 0) over b (50) to c (100)
+--   Organ.percussion(knob, level)  percussion of the upper area: 0 off, 50 at level (dB, 5.5 as on the instrument
+--                                if left out), 100 6 dB more
+--   Organ.addedPercussion(knob)  for sounds without percussion: off up to 50, 75 as on the instrument, 100 6 dB more
+--   Organ.click(knob, level)     key click: 50 at level (percent, 100 as recorded from an organ if left out), 0 none,
+--                                100 four times (12 dB more)
 --   Organ.brightness(knob)       brightness of the click: 50 is 3200 Hz, 25 on the knob is an octave
 --   Organ.bass(bars, knob)       the pedal with these positions at this level
 
@@ -68,8 +73,27 @@ function Organ.mix(a, b, x)
     return result
 end
 
-function Organ.click(knob)
-    SetClick({level = 100 * (knob / 50) ^ 2})
+function Organ.around(a, b, c, knob)
+    if knob <= 50 then
+        return Organ.mix(a, b, knob / 50)
+    end
+    return Organ.mix(b, c, knob / 50 - 1)
+end
+
+function Organ.percussion(knob, level)
+    if knob <= 0 then
+        SetPercussion({on = false})
+    else
+        SetPercussion({on = true, level = (level or 5.5) + 20 * math.log(knob / 50, 10)})
+    end
+end
+
+function Organ.addedPercussion(knob)
+    Organ.percussion(2 * (knob - 50))
+end
+
+function Organ.click(knob, level)
+    SetClick({level = (level or 100) * (knob / 50) ^ 2})
 end
 
 function Organ.brightness(knob)

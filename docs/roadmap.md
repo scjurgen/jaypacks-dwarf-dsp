@@ -46,7 +46,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 
 ### Jays Organ
 
-A tonewheel organ with drawbars, key click and percussion, three keyboard areas (pedal, lower, upper) and five User knobs
+A tonewheel organ with drawbars, key click and percussion, three keyboard areas (pedal, lower, upper) and five knobs
 driven by Lua (plan of 2026-12-25, `.claude/tonewheel-organ.md`). No rotary speaker and no reverb: other plugins do that.
 Decisions of the author (2026-12-25): one bank of free-running wheels shared by all keys, so drawbars sit on semitones;
 percussion on the first key of a legato phrase, with a script option for every key; two split points on one keyboard. The
@@ -102,16 +102,18 @@ Step 7 is `JaysOrganScript.h` (the bindings), `JaysOrganPedal.h` (script host, c
 - Movement: morph-ab, morph-square, slow-drift, swell-in, drawbar-steps, odd-intervals.
 - Pressure and Y: pressure-swell, y-colour, four-corners, bell-touch.
 
-In every script the middle of a User knob is the intended sound. Four-note chords of the upper area differ by 11 dB between the
+The knobs are called Colour, Shape, Percussion, Click and
+Bass (the author, 2026-12-26); the last three do the same in every script but Drawbars. The middle of a knob is the intended sound. Four-note chords of the upper area differ by 11 dB between the
 quietest (morph-square, -23.5 dBFS) and the loudest script (gospel, -12.5 dBFS), because fewer drawbars are quieter; to judge by
 ear in step 10. The lua-editor knows the API (`lua-editor/apis/jaysorgan/`).
 
-Step 8 is `jaysorgan.json` (Vol and User 1 to 5 on the face; Script, MPE and the board's tempo in the settings) and
+Step 8 is `jaysorgan.json` (Vol and the five knobs on the face; Script, MPE and the board's tempo in the settings) and
 `tests/host/JaysOrgan_test.cpp`. The percussion can mute the 1' of the upper area as on the Hammond (`SetPercussion`,
 field `mutesD8`, off by default; no factory script uses it). MPE settings (the author, 2026-12-26):
 master, lower and upper channel as in Morphexsynth, and MPE bend: the bend of a finger is ignored (Off, the default), moves its
-key in semitones (Snap, to correct a wrong note as on a LinnStrument) or also starts the percussion again. Program change 0 to 7
-selects User 1 to 8, as in Morphexsynth.
+key in semitones (Snap, to correct a wrong note as on a LinnStrument) or also starts the percussion again. CC 2 is the bend of a finger as well, as in
+Morphexsynth, also without MPE. Program change selects
+the scripts in the order of the menu, Drawbars first, User 1 to 8 after the factory scripts (Morphexsynth: only User 1 to 8).
 
 ### Long device run
 

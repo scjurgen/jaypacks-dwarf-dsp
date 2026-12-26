@@ -422,7 +422,7 @@ Page: `docs/plugins/morphexsynth.md`, patches: `docs/plugins/morphexsynth-patche
 <a href="docs/plugins/jaysorgan.md"><img src="docs/plugins/images/jaysorgan.png" width="156" alt="jaysorgan in mod-ui" align="left" hspace="12"></a>
 
 A tonewheel organ: pedal, lower and upper area on one keyboard, eight drawbars each, key click and percussion. Lua
-scripts make the sounds and decide what the five User knobs do: seventeen of them, from jazz, gospel, rock and reggae over
+scripts make the sounds and decide what Colour and Shape do: seventeen of them, from jazz, gospel, rock and reggae over
 morphs between registrations to sounds that open with the pressure and position of each finger (MPE). On
 request a finger that slides moves its note in semitones. No rotary speaker inside: `rotary` goes behind it.
 

@@ -3,6 +3,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <memory>
+#include <utility>
 #include <vector>
 
 #include "plugins/jaysorgan/JaysOrganEngine.h"
@@ -600,6 +601,7 @@ TEST(JaysOrganEngineTest, ASlidingMpeFingerMovesItsKeyInSemitones)
     Organ organ;
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.engine().setSlideRange(48);
     organ.midi(0x91, 60, 100);
     organ.midi(0x92, 67, 100);
     // Position of the finger and the wheel that sounds, in this order: the step comes 0.1 past the middle.
@@ -638,11 +640,56 @@ TEST(JaysOrganEngineTest, ABendBeforeTheNoteAndTheRangeOfTheControllerCount)
     Organ organ;
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Snap);
-    organ.engine().setSlideRange(12);
-    slide(organ, 1, 8.0); // a sixth of the way: 2 semitones of 12
+    slide(organ, 1, 8.0); // a sixth of the way: 2 semitones of the default of 12
     organ.midi(0x91, 60, 100);
     organ.render(c_settle);
     EXPECT_NEAR(organ.wheelDb(39), toDb(Tonewheel::contactGain(2, 27)), 0.1);
+    organ.engine().setSlideRange(24);
+    slide(organ, 1, 8.0);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(41), toDb(Tonewheel::contactGain(2, 29)), 0.1);
+}
+
+TEST(JaysOrganEngineTest, CcTwoStepsUpToTwoSemitonesOnAnyChannel)
+{
+    // Without MPE, on the master channel and on a member channel.
+    struct Case
+    {
+        bool isMpe;
+        int channel;
+    };
+    for (const auto& [isMpe, channel] : {Case{false, 0}, Case{false, 4}, Case{true, 0}, Case{true, 4}})
+    {
+        Organ organ;
+        organ.engine().setMpe(isMpe);
+        organ.engine().setSlideMode(OrganSlide::Snap);
+        organ.midi(0x90 | channel, 60, 100);
+        for (const auto& [value, wheel] : {std::pair{30, 37}, {45, 38}, {127, 39}, {64, 38}, {0, 37}})
+        {
+            organ.midi(0xB0 | channel, 2, value);
+            organ.render(c_settle);
+            EXPECT_NEAR(organ.wheelDb(wheel), toDb(Tonewheel::contactGain(2, wheel - 12)), 0.1)
+                << isMpe << " " << channel << " " << value;
+        }
+        organ.engine().setSlideMode(OrganSlide::Off);
+        organ.midi(0xB0 | channel, 2, 127);
+        organ.render(c_settle);
+        EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.1) << "ignored when off";
+    }
+}
+
+TEST(JaysOrganEngineTest, CcTwoWithMpeMovesOnlyItsOwnFinger)
+{
+    Organ organ;
+    organ.engine().setMpe(true);
+    organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.midi(0x91, 60, 100);
+    organ.midi(0x92, 67, 100);
+    organ.midi(0xB1, 2, 127);
+    organ.render(c_settle);
+    const auto out = organ.render(c_window);
+    EXPECT_NEAR(Organ::levelDb(out, 39), toDb(Tonewheel::contactGain(2, 27)), 0.1);
+    EXPECT_NEAR(Organ::levelDb(out, 44), toDb(Tonewheel::contactGain(2, 32)), 0.1);
 }
 
 TEST(JaysOrganEngineTest, ASlideHasNoGapAndNoJump)
@@ -651,6 +698,7 @@ TEST(JaysOrganEngineTest, ASlideHasNoGapAndNoJump)
     Organ organ;
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.engine().setSlideRange(48);
     organ.midi(0x91, 72, 100);
     const auto struck = organ.render(4800);
     slide(organ, 1, 1.0);
@@ -673,6 +721,7 @@ TEST(JaysOrganEngineTest, PercussionFollowsASlideWithoutANewStart)
         organ.registration(OrganArea::Upper, {});
         organ.engine().setMpe(true);
         organ.engine().setSlideMode(OrganSlide::Snap);
+        organ.engine().setSlideRange(48);
         organ.engine().setPercussionOn(true);
         organ.engine().setPercussionHarmonic(12);
         organ.engine().setPercussionTime(0.31f);
@@ -718,6 +767,7 @@ TEST(JaysOrganEngineTest, ASlideWithRetriggerStartsThePercussionAsAKeyStruckAnew
         organ.registration(OrganArea::Upper, {});
         organ.engine().setMpe(true);
         organ.engine().setSlideMode(OrganSlide::Retrigger);
+        organ.engine().setSlideRange(48);
         organ.engine().setPercussionOn(true);
         organ.engine().setPercussionHarmonic(12);
         organ.engine().setPercussionTime(0.31f);
@@ -751,6 +801,7 @@ TEST(JaysOrganEngineTest, ARetriggerInTheMiddleOfTheDecayDoesNotJump)
     organ.registration(OrganArea::Upper, {});
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Retrigger);
+    organ.engine().setSlideRange(48);
     organ.engine().setPercussionOn(true);
     organ.engine().setPercussionHarmonic(12);
     organ.engine().reset();
