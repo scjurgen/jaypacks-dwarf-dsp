@@ -417,6 +417,21 @@ Page: `docs/plugins/morphexsynth.md`, patches: `docs/plugins/morphexsynth-patche
 
 <br clear="left">
 
+### Jays Organ
+
+<a href="docs/plugins/jaysorgan.md"><img src="docs/plugins/images/jaysorgan.png" width="156" alt="jaysorgan in mod-ui" align="left" hspace="12"></a>
+
+A tonewheel organ: pedal, lower and upper area on one keyboard, eight drawbars each, key click and percussion. Lua
+scripts make the sounds and decide what the five User knobs do: seventeen of them, from jazz, gospel, rock and reggae over
+morphs between registrations to sounds that open with the pressure and position of each finger (MPE). On
+request a finger that slides moves its note in semitones. No rotary speaker inside: `rotary` goes behind it.
+
+Page: `docs/plugins/jaysorgan.md`, scripting: `docs/scripting.md`, charts: `documentation/JaysOrgan/`
+
+**Status:** alpha. Mac tests pass; device test, performance and listening are open.
+
+<br clear="left">
+
 ### Jays Horsekick
 
 <a href="docs/plugins/jayshorsekick.md"><img src="docs/plugins/images/jayshorsekick.png" width="156" alt="jayshorsekick in mod-ui" align="left" hspace="12"></a>
@@ -598,7 +613,7 @@ time is there from the start, planned from the measurement method and then corre
 | Path | Content |
 |---|---|
 | `dsp/` | Header-only DSP blocks, C++17, namespace `jp`, in AbacDsp's categories: `Filters/`, `NonLinear/`, `Generators/`, `Numbers/`, `Parameters/`, `Delays/`, `Diffuser/`, `Modulation/`, `Reverbs/`, `BlockProcessors/`, `Dynamics/`, `Spectral/` (phase vocoder), `Analysis/` (measurement blocks for tests and the meter); and, not from AbacDsp, `Sequencing/` (meters and the bar clock) and `Sampler/` (WAV reader, round robin voices) |
-| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysgate`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, `jayshorsekick`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
+| `plugins/<name>/` | Plugin description (`<name>.json`) and pedal class (`<Name>Pedal.h`): `shipahoy`, `dissanova`, `eigenghost`, `chronochroma`, `jayscopycat`, `jaystwin`, `jaystwinpreamp`, `jaysspringtank`, `jaystwincab`, `jaysbman`, `jayscomp`, `jaysgate`, `jaysvca`, `jayswah`, `jaysdrive`, `morphexsynth`, `midiscript`, `jaysbasement`, `khansvoice`, `jaystetrachoir`, `jayschorus`, `strangersghost`, `jplr4`, `rotormotor`, `rotorhorn`, `rotordrum`, `rotary`, `particklelay`, `jayshorsekick`, `jaysorgan`, and the test plugins `probe`, `siggen`, `meter`, `lab` |
 | `lv2/` | The LV2 adapter, the services it gives a pedal (MIDI output, worker), the plugin entry point, the denormal guard |
 | `scripting/` | The scripting core shared by plugins: sandboxed Lua runtime, command bindings, script host with hot reload (`docs/scripting.md`) |
 | `generator/` | `jpgen.py`: JSON -> `ports.h`, TTL and modgui files, face layout; `graphics.py` and `style.py`: pedal face, knob filmstrip, footswitch, screenshot, thumbnail; templates, assets (Inter font, OFL), tests |

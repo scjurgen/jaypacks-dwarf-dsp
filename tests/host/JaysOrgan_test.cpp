@@ -132,14 +132,13 @@ TEST_F(JaysOrgan, TheScriptPortListsTheScriptsOfTheBundle)
     {
         EXPECT_TRUE(fs::exists(s_bundle->dir / "scripts" / file)) << file;
     }
-    // The menu names are the file names ("Morph A-B" is morph-ab), so port and table cannot drift apart.
+    // The menu names are the file names ("Morph AB" is morph-ab), so port and table cannot drift apart.
     const std::string ttl = readFile(s_bundle->dir / "jaysorgan.ttl");
     size_t at = 0;
     for (const auto& entry : c_jaysOrganScriptEntries)
     {
         std::string label = entry.name;
         std::replace(label.begin(), label.end(), '-', ' ');
-        label = label == "morph ab" ? "morph a-b" : label;
         std::string lower = ttl;
         std::transform(lower.begin(), lower.end(), lower.begin(),
                        [](const unsigned char c) { return std::tolower(c); });
@@ -205,6 +204,23 @@ TEST_F(JaysOrgan, SelectingAScriptChangesTheSoundOfAHeldNote)
     EXPECT_EQ(plugin->output("scriptStatus"), 1.0f);
 }
 
+TEST_F(JaysOrgan, AProgramChangeSelectsAUserScriptAndMovesTheScriptSettingWhereTheHostAllows)
+{
+    writeUser("SetDrawbars(Area.Upper, {d1 = 0, d2 = 0, d3 = 0, d4 = 8})\n");
+    for (const bool canRequest : {true, false})
+    {
+        Instance plugin(s_library->descriptor(), *s_bundle, c_fs, canRequest);
+        plugin.sendMidi(0, 0xC0, 0);
+        run(plugin, 0.3);
+        plugin.sendMidi(0, 0x90, 69, 100);
+        run(plugin, 0.3);
+        const auto out = run(plugin, 1.0);
+        EXPECT_GT(levelDb(out, 2.0 * c_a4), -40.0) << canRequest;
+        EXPECT_LT(levelDb(out, c_a4), -60.0) << canRequest;
+        EXPECT_EQ(plugin.inputValue("script"), canRequest ? c_firstUserScript : 0.0f);
+    }
+}
+
 TEST_F(JaysOrgan, WithMpePressureStaysWithItsFinger)
 {
     // Pressure on the drawbar an octave up; two notes on two channels, only the first is pressed. Without MPE the whole
@@ -226,6 +242,33 @@ TEST_F(JaysOrgan, WithMpePressureStaysWithItsFinger)
     EXPECT_GT(octave[0][1], -40.0);
     EXPECT_NEAR(octave[1][0], octave[0][0], 0.5);
     EXPECT_LT(octave[1][1], octave[0][1] - 20.0);
+}
+
+TEST_F(JaysOrgan, WithMpeTheBendOfAFingerIsIgnoredOrMovesItsNoteInSemitones)
+{
+    // From G#4 one semitone up to A4 on channel 11 of a zone with master 10, bend range 24.
+    for (const float mode : {0.0f, 1.0f, 2.0f})
+    {
+        const auto plugin = instance(with(c_eightFootOnly, {{"mpe", 1.0f},
+                                                            {"mpeMaster", 10.0f},
+                                                            {"mpeLower", 11.0f},
+                                                            {"mpeUpper", 12.0f},
+                                                            {"mpeBend", mode},
+                                                            {"bendRange", 24.0f}}));
+        plugin->sendMidi(0, 0x9A, 68, 100);
+        plugin->sendMidi(0, 0x91, 81, 100); // outside the zone
+        run(*plugin, 0.3);
+        constexpr int c_bend{8192 + 8191 / 24};
+        plugin->sendMidi(0, 0xEA, c_bend & 0x7F, c_bend >> 7);
+        run(*plugin, 0.3);
+        const auto out = run(*plugin, 1.0);
+        const int note = mode == 0.0f ? 68 : 69;
+        const double frequency = mode == 0.0f ? 415.3 : c_a4;
+        const double silent = mode == 0.0f ? c_a4 : 415.3;
+        EXPECT_NEAR(levelDb(out, frequency), levelDb(held(c_eightFootOnly, note), frequency), 0.05) << mode;
+        EXPECT_LT(levelDb(out, silent), -60.0) << mode;
+        EXPECT_LT(levelDb(out, 880.0), -60.0) << mode;
+    }
 }
 
 TEST_F(JaysOrgan, TheBoardTempoDrivesTheClockOfAScript)

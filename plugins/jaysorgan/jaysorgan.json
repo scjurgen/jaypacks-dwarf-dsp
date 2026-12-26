@@ -12,7 +12,7 @@
     "A drawbar organ played from MIDI (no audio input). One bank of tonewheels runs all the time, as in the instrument, and every key opens contacts to it: no limit on the notes held, and the load hardly grows with them. No rotary speaker and no reverb: put other plugins behind it.",
     "The keyboard has three areas: pedal below C2, lower manual from C2, upper manual from C4 (a script can move the splits and link the two manuals). Each area has eight drawbars, which a script may set to any distance in semitones. The upper manual has the percussion, on the first key of a legato phrase or on every key.",
     "The Script setting selects the sound: seventeen factory scripts, from plain drawbars, jazz, gospel, rock and reggae over morphs between registrations to sounds that open with pressure and Y. The script decides what the five User knobs do; with all of them in the middle it sounds as intended.",
-    "MIDI: notes, sustain pedal, pitch bend of two semitones, channel or poly pressure, and CC 74 or the mod wheel as Y. With MPE on, pressure and Y belong to the finger of each channel, and channel 1 bends the whole organ.",
+    "MIDI: notes, sustain pedal, pitch bend of two semitones, channel or poly pressure, and CC 74 or the mod wheel as Y. Program change 0 to 7 selects the scripts User 1 to User 8. With MPE on, pressure and Y belong to the finger of each channel. MPE master (default 1) is the channel that bends and moves the whole organ, MPE lower and MPE upper (2 and 16) are the first and last channel of the fingers; other channels are ignored. MPE bend says what the pitch bend of a finger does: Off ignores it, so the key plays the note it was struck as; Snap moves the key in semitones, so a wrong note can be corrected by sliding; Snap with retrigger also starts the percussion again. Bend range is the one set in the controller (48 semitones is usual).",
     "Your own scripts are user-1.lua to user-8.lua in the scripts folder of the device (/data/jaypacks/scripts/jaysorgan/), reloaded when the file changes. Script status shows how it went (1 ok), the file <name>.log says why a script was rejected, and API.md in the bundle's scripts folder describes everything a script can do."
   ],
   "midi-in": true,
@@ -93,7 +93,7 @@
         "Ballad",
         "Reggae",
         "Full organ",
-        "Morph A-B",
+        "Morph AB",
         "Morph square",
         "Slow drift",
         "Swell in",
@@ -121,6 +121,55 @@
       "minimum": 0,
       "maximum": 1,
       "property": "toggled"
+    },
+    {
+      "hasUI": 0,
+      "display": "MPE master",
+      "symbol": "mpeMaster",
+      "default": 1,
+      "minimum": 1,
+      "maximum": 16,
+      "property": "integer"
+    },
+    {
+      "hasUI": 0,
+      "display": "MPE lower",
+      "symbol": "mpeLower",
+      "default": 2,
+      "minimum": 1,
+      "maximum": 16,
+      "property": "integer"
+    },
+    {
+      "hasUI": 0,
+      "display": "MPE upper",
+      "symbol": "mpeUpper",
+      "default": 16,
+      "minimum": 1,
+      "maximum": 16,
+      "property": "integer"
+    },
+    {
+      "hasUI": 0,
+      "display": "MPE bend",
+      "symbol": "mpeBend",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Off",
+        "Snap",
+        "Snap with retrigger"
+      ]
+    },
+    {
+      "hasUI": 0,
+      "display": "Bend range",
+      "symbol": "bendRange",
+      "default": 48,
+      "minimum": 1,
+      "maximum": 96,
+      "unit": "semitone",
+      "property": "integer"
     },
     {
       "hasUI": 0,

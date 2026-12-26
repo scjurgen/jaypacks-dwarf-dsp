@@ -48,6 +48,7 @@ jp_docs_explore(RotaryExplore Rotary/RotaryExplore.cpp)
 jp_docs_explore(JaysCopycatExplore JaysCopycat/JaysCopycatExplore.cpp)
 jp_docs_explore(ParticklelayExplore Particklelay/ParticklelayExplore.cpp)
 jp_docs_explore(ParticklelayBench Particklelay/ParticklelayBench.cpp)
+jp_docs_explore(JaysOrganExplore JaysOrgan/JaysOrganExplore.cpp)
 jp_docs_explore(JaysHorsekickExplore JaysHorsekick/JaysHorsekickExplore.cpp)
 # the pedal takes the host's transport position, whose header includes the LV2 ones
 target_include_directories(JaysHorsekickExplore SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2)

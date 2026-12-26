@@ -70,5 +70,19 @@ class ParticklelayTest(unittest.TestCase):
                          "run tools/script_headers.py update particklelay")
 
 
+
+class JaysOrganTest(unittest.TestCase):
+    def test_every_factory_script_says_what_the_user_knobs_do(self):
+        page, scripts, blueprint = script_headers.paths("jaysorgan")
+        self.assertEqual(script_headers.missing(scripts, blueprint), [])
+        self.assertEqual(len(script_headers.factory_scripts(blueprint)), 17)
+
+    def test_the_table_in_the_plugin_page_is_current(self):
+        page, scripts, blueprint = script_headers.paths("jaysorgan")
+        text = page.read_text(encoding="ascii")
+        self.assertEqual(script_headers.updated(text, script_headers.table(scripts, blueprint)), text,
+                         "run tools/script_headers.py update jaysorgan")
+
+
 if __name__ == "__main__":
     unittest.main()

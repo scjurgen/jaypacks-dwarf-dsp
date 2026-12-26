@@ -52,6 +52,10 @@ inline constexpr std::array<JaysOrganScriptEntry, 25> c_jaysOrganScriptEntries{{
  * through it; it only sets where drawbars and the rest go, and the engine glides there. Commands act at the first block
  * boundary after they arrive. The clock (OnTick) and the timers run from the activation on, at the tempo of the board.
  *
+ * Program change 0 to 7 selects user-1.lua to user-8.lua, as the Script port does; the last of the two wins, and the
+ * script that is selected already goes on. The host is asked to set the Script port (ControlRequest,
+ * lv2/PedalServices.h); on a host without that feature only the sound changes. Other programs do nothing.
+ *
  * A new script (selected, or reloaded from its file) starts from the defaults of the engine and replaces the old sound
  * in one step, under held keys too; the drawbars glide. A file that does not load changes nothing. A hook that fails
  * ends only its own call.
@@ -137,21 +141,52 @@ class JaysOrganPedal
     void setScript(const float value) noexcept
     {
         const auto last = static_cast<long>(c_jaysOrganScriptEntries.size() - 1);
-        const auto index = static_cast<size_t>(std::clamp(std::lround(value), 0L, last));
-        if (index != m_scriptIndex)
-        {
-            m_scriptIndex = index;
-            if (m_isReady)
-            {
-                selectScript();
-            }
-        }
+        changeScript(static_cast<size_t>(std::clamp(std::lround(value), 0L, last)));
     }
 
-    /// Every key follows the pressure and Y of its own MIDI channel, only channel 1 bends.
+    /// The control that a program change moves, and the way to tell the host (lv2/PedalServices.h).
+    static constexpr void (JaysOrganPedal::*c_requestedControl)(float) noexcept {&JaysOrganPedal::setScript};
+
+    void setControlRequest(ControlRequest& request) noexcept
+    {
+        m_scriptRequest = &request;
+    }
+
+    /// Every key follows the pressure, Y and (as setMpeBend() says) the pitch bend of its own MIDI channel.
     void setMpe(const float value) noexcept
     {
         m_engine.setMpe(value >= 0.5f);
+    }
+
+    /// The channels of the MPE zone, 1 to 16: the master moves all keys, lower to upper play one finger each.
+    void setMpeMaster(const float channel) noexcept
+    {
+        m_mpeMaster = static_cast<int>(std::lround(channel));
+        m_engine.setMpeZone(m_mpeMaster, m_mpeLower, m_mpeUpper);
+    }
+
+    void setMpeLower(const float channel) noexcept
+    {
+        m_mpeLower = static_cast<int>(std::lround(channel));
+        m_engine.setMpeZone(m_mpeMaster, m_mpeLower, m_mpeUpper);
+    }
+
+    void setMpeUpper(const float channel) noexcept
+    {
+        m_mpeUpper = static_cast<int>(std::lround(channel));
+        m_engine.setMpeZone(m_mpeMaster, m_mpeLower, m_mpeUpper);
+    }
+
+    /// What the pitch bend of a finger does: 0 nothing, 1 steps in semitones, 2 the same with new percussion.
+    void setMpeBend(const float mode) noexcept
+    {
+        m_engine.setSlideMode(static_cast<OrganSlide>(std::clamp(static_cast<int>(std::lround(mode)), 0, 2)));
+    }
+
+    /// Semitones of a full pitch bend on the MPE member channels, as set in the controller.
+    void setBendRange(const float semitones) noexcept
+    {
+        m_engine.setSlideRange(static_cast<int>(std::lround(semitones)));
     }
 
     /// The board's tempo, from the port with the designation time:beatsPerMinute.
@@ -212,6 +247,15 @@ class JaysOrganPedal
 
     void midi(const uint8_t* msg, const uint32_t size) noexcept
     {
+        if (size < 2 || !m_engine.accepts(msg[0] & 0x0F))
+        {
+            return;
+        }
+        if ((msg[0] & 0xF0) == 0xC0)
+        {
+            selectByProgramChange(msg[1]);
+            return;
+        }
         m_engine.midi(msg, size);
         const int status = size >= 3 ? msg[0] & 0xF0 : 0;
         const bool isOn = status == 0x90 && msg[2] > 0;
@@ -260,10 +304,40 @@ class JaysOrganPedal
     }
 
   private:
+    /// user-1 to user-8, the last entries of the list.
+    static constexpr size_t c_userScripts{8};
+
     void setKnob(const size_t index, const float percent) noexcept
     {
         m_knobs[index] = std::clamp(percent, 0.0f, 100.0f);
         m_script.setValue(index, static_cast<double>(m_knobs[index]));
+    }
+
+    void selectByProgramChange(const size_t program) noexcept
+    {
+        if (program >= c_userScripts)
+        {
+            return;
+        }
+        const size_t index = c_jaysOrganScriptEntries.size() - c_userScripts + program;
+        changeScript(index);
+        if (m_scriptRequest != nullptr)
+        {
+            // also when it was selected already: the host's setting may show another one
+            m_scriptRequest->request(static_cast<float>(index));
+        }
+    }
+
+    void changeScript(const size_t index) noexcept
+    {
+        if (index != m_scriptIndex)
+        {
+            m_scriptIndex = index;
+            if (m_isReady)
+            {
+                selectScript();
+            }
+        }
     }
 
     void selectScript() noexcept
@@ -431,6 +505,10 @@ class JaysOrganPedal
     }
 
     JaysOrganEngine m_engine;
+    ControlRequest* m_scriptRequest{nullptr};
+    int m_mpeMaster{1};
+    int m_mpeLower{2};
+    int m_mpeUpper{16};
     std::array<float, jays_organ::c_knobs> m_knobs{};
     std::array<float, jays_organ::c_knobs> m_sentKnobs{};
     size_t m_scriptIndex{0};

@@ -15,6 +15,7 @@
 #include "dsp/Parameters/ParameterSmoothing.h"
 #include "dsp/SynthHandling/SustainPedalHandler.h"
 #include "dsp/Synthesizer/MpeCurve.h"
+#include "dsp/Synthesizer/MpeZone.h"
 
 namespace jp
 {
@@ -25,6 +26,14 @@ enum class OrganArea : size_t
     Upper,
     Lower,
     Pedal
+};
+
+/// What the pitch bend of a finger does with MPE on.
+enum class OrganSlide
+{
+    Off,      ///< nothing: a key plays the note it was struck as
+    Snap,     ///< moves the key in semitones, the percussion goes on
+    Retrigger ///< moves the key in semitones, the percussion starts as with a key struck anew
 };
 
 /**
@@ -41,9 +50,15 @@ enum class OrganArea : size_t
  *
  * Expression: pressure and Y (CC 74 or the mod wheel), 0 to 1 each, move the drawbars of a single key: every drawbar
  * has an amount for each, in positions, added to its own position. Without MPE all channels are one keyboard and only
- * poly pressure is per key. With MPE a key follows its own channel, or channel 1 (the master of the lower zone) where
- * that is higher; a key whose finger is up under the sustain pedal keeps the values it had. Pitch bend turns the shaft,
- * so it cannot be per key: with MPE only that of channel 1 counts.
+ * poly pressure is per key. With MPE a key follows its own channel, or the master channel of the MPE zone where
+ * that is higher; a key whose finger is up under the sustain pedal keeps the values it had.
+ *
+ * Pitch bend: without MPE, and with it on the master channel, it turns the shaft, so everything glides by up to
+ * c_bendSemitones. The bend of a member channel would bend a single key, which on one shaft is only possible in
+ * semitones: OrganSlide says whether it is ignored (the default) or lets the key go and plays the neighbour, as a
+ * player does who slides from a wrong note to the right one. The new contacts click and the key keeps its area. A step
+ * comes when the finger is c_slideHysteresis past the middle between two semitones, so a vibrato around the middle does
+ * not trill.
  *
  * Percussion: a further contact of the upper area on a bus of its own with a decaying gain. It starts with a key only
  * if no other key of the area sounds, and all keys share the decay, as on the instrument; or with every key, each with
@@ -77,6 +92,9 @@ class JaysOrganEngine : private NoteListener
     static constexpr float c_percussionAttack{0.002f};
     static constexpr float c_drawbarSeconds{0.02f};
     static constexpr float c_bendSemitones{2.0f};
+    /// The range of the member channels in the MPE specification.
+    static constexpr int c_defaultSlideRange{48};
+    static constexpr float c_slideHysteresis{0.1f};
     static constexpr float c_volumeSmoothingMs{5.0f};
     static constexpr float c_knee{0.7f};
     /// A full drawbar at middle C with the volume at 0 dB.
@@ -162,6 +180,7 @@ class JaysOrganEngine : private NoteListener
             key.decay.reset();
         }
         m_channels = {};
+        m_slides = {};
         m_keysDown = {};
         m_sharedDecay.reset();
         for (auto& area : m_drawbars)
@@ -227,10 +246,35 @@ class JaysOrganEngine : private NoteListener
     {
         if (isMpe != m_isMpe)
         {
-            m_sustain.allNotesOff();
-            m_channels = {};
+            forgetChannels();
             m_isMpe = isMpe;
         }
+    }
+
+    /// The channels that play with MPE on, 1 to 16; others are ignored. A change releases all keys.
+    void setMpeZone(const int master, const int lower, const int upper) noexcept
+    {
+        const bool isSame = master == m_zone.masterChannel() && lower == m_zone.lowerMemberChannel() &&
+                            upper == m_zone.upperMemberChannel();
+        if (m_isMpe && !isSame)
+        {
+            forgetChannels();
+        }
+        m_zone.setMasterChannel(master);
+        m_zone.setLowerMemberChannel(lower);
+        m_zone.setUpperMemberChannel(upper);
+    }
+
+    /// For the next bend and the next key.
+    void setSlideMode(const OrganSlide mode) noexcept
+    {
+        m_slideMode = mode;
+    }
+
+    /// Semitones of a full pitch bend on an MPE member channel, as the controller is set. For the next bend.
+    void setSlideRange(const int semitones) noexcept
+    {
+        m_slideRange = semitones;
     }
 
     void setPercussionOn(const bool isOn) noexcept
@@ -306,6 +350,10 @@ class JaysOrganEngine : private NoteListener
     {
         const int status = size >= 2 ? msg[0] & 0xF0 : 0;
         const int channel = m_isMpe ? msg[0] & 0x0F : 0;
+        if (!accepts(channel))
+        {
+            return;
+        }
         if (status == 0xD0)
         {
             setPressure(channel, toUnit(msg[1]));
@@ -338,9 +386,13 @@ class JaysOrganEngine : private NoteListener
                 controller(channel, msg[1], msg[2]);
                 break;
             case 0xE0:
-                if (channel == c_masterChannel)
+                if (channel == masterChannel())
                 {
                     bend((static_cast<int>(msg[2]) << 7) | msg[1]);
+                }
+                else
+                {
+                    slideFingers(channel, (static_cast<int>(msg[2]) << 7) | msg[1]);
                 }
                 break;
             default:
@@ -386,6 +438,12 @@ class JaysOrganEngine : private NoteListener
         return note < m_lowerSplit ? OrganArea::Lower : OrganArea::Upper;
     }
 
+    /// Whether a channel (0 to 15) plays: all without MPE, those of the zone with it.
+    [[nodiscard]] bool accepts(const int channel) const noexcept
+    {
+        return !m_isMpe || m_zone.accepts(channel);
+    }
+
     /// Keys of an area that are down or held by the sustain pedal.
     [[nodiscard]] int keysDown(const OrganArea area) const noexcept
     {
@@ -410,7 +468,6 @@ class JaysOrganEngine : private NoteListener
     static constexpr uint8_t c_ccModWheel{1};
     static constexpr uint8_t c_ccTimbre{74};
     static constexpr int c_bendCentre{8192};
-    static constexpr int c_masterChannel{0};
     static constexpr size_t c_channels{16};
     static constexpr float c_fullPosition{static_cast<float>(Tonewheel::c_fullDrawbar)};
     static constexpr float c_farthestTravel{2.0f * c_fullPosition};
@@ -439,7 +496,9 @@ class JaysOrganEngine : private NoteListener
         std::array<float, c_drawbars> contacts{};
         OrganArea area{OrganArea::Upper};
         int channel{0};
+        /// The note that was struck, and the one that sounds: another one after a slide.
         int note{0};
+        int pitch{0};
         bool isDown{false};
         bool isSounding{false};
         bool isFingerUp{false};
@@ -555,9 +614,28 @@ class JaysOrganEngine : private NoteListener
         return area == static_cast<size_t>(OrganArea::Upper) && m_isPercussionOn && m_isPercussionMutingLast;
     }
 
+    /// As in the status byte, 0 to 15; without MPE every channel is the first.
+    [[nodiscard]] int masterChannel() const noexcept
+    {
+        return m_isMpe ? m_zone.masterChannel() - 1 : 0;
+    }
+
+    /// Releases the keys and everything a channel holds: the next message may come on another one.
+    void forgetChannels() noexcept
+    {
+        m_sustain.setSustain(false);
+        m_sustain.allNotesOff();
+        m_channels = {};
+        m_slides = {};
+        if (m_bank)
+        {
+            m_bank->setTuning(1.0f);
+        }
+    }
+
     [[nodiscard]] Expression wantedExpression(const Key& key) const noexcept
     {
-        const Expression& master = m_channels[c_masterChannel];
+        const Expression& master = m_channels[static_cast<size_t>(masterChannel())];
         return {std::max({key.polyPressure, key.own.pressure, master.pressure}), std::max(key.own.slide, master.slide)};
     }
 
@@ -573,8 +651,8 @@ class JaysOrganEngine : private NoteListener
         return nullptr;
     }
 
-    /// The slot of the same key if it still fades, else a free one, else one that fades: at most c_notes are down.
-    [[nodiscard]] Key& slotFor(const int channel, const int note) noexcept
+    /// The slot of the same key if it still fades, else a free one, else one that fades; nullptr if all are down.
+    [[nodiscard]] Key* slotFor(const int channel, const int note, const int pitch) noexcept
     {
         Key* best = nullptr;
         for (Key& key : m_keys)
@@ -583,16 +661,16 @@ class JaysOrganEngine : private NoteListener
             {
                 continue;
             }
-            if (key.isSounding && key.channel == channel && key.note == note)
+            if (key.isSounding && key.channel == channel && key.note == note && key.pitch == pitch)
             {
-                return key;
+                return &key;
             }
             if (best == nullptr || (best->isSounding && !key.isSounding))
             {
                 best = &key;
             }
         }
-        return *best;
+        return best;
     }
 
     /// From now on the channel belongs to other fingers; a key that the sustain pedal holds keeps its values.
@@ -653,30 +731,93 @@ class JaysOrganEngine : private NoteListener
                            });
     }
 
-    void bend(const int value) noexcept
+    [[nodiscard]] static float bendPosition(const int value) noexcept
     {
         const int span = value < c_bendCentre ? c_bendCentre : c_bendCentre - 1;
-        const float position = static_cast<float>(value - c_bendCentre) / static_cast<float>(span);
-        m_bank->setTuning(noteIntervalToRatio(position * c_bendSemitones));
+        return static_cast<float>(value - c_bendCentre) / static_cast<float>(span);
     }
 
-    void noteOn(const int channel, const int note, const int /*velocity*/) noexcept override
+    void bend(const int value) noexcept
     {
-        Key& key = slotFor(channel, note);
-        const OrganArea area = areaOf(note);
-        if (key.isSounding && (key.area != area || key.note != note))
+        m_bank->setTuning(noteIntervalToRatio(bendPosition(value) * c_bendSemitones));
+    }
+
+    [[nodiscard]] static int pitchOf(const int note, const float slide) noexcept
+    {
+        return std::clamp(note + static_cast<int>(std::lround(slide)), 0, static_cast<int>(c_notes) - 1);
+    }
+
+    /// Moves the keys whose finger is on the channel to the semitone where it is now.
+    void slideFingers(const int channel, const int value) noexcept
+    {
+        const float slide = bendPosition(value) * static_cast<float>(m_slideRange);
+        m_slides[static_cast<size_t>(channel)] = slide;
+        if (m_slideMode == OrganSlide::Off)
+        {
+            return;
+        }
+        for (Key& key : m_keys)
+        {
+            const float distance = static_cast<float>(key.note) + slide - static_cast<float>(key.pitch);
+            if (key.isDown && !key.isFingerUp && key.channel == channel &&
+                std::fabs(distance) > 0.5f + c_slideHysteresis && pitchOf(key.note, slide) != key.pitch)
+            {
+                slideKey(key, pitchOf(key.note, slide));
+            }
+        }
+    }
+
+    /// The old contacts open while those of the new pitch close, each key in a slot of its own.
+    void slideKey(Key& from, const int pitch) noexcept
+    {
+        Key* slot = slotFor(from.channel, from.note, pitch);
+        if (slot == nullptr)
+        {
+            return;
+        }
+        Key& to = *slot;
+        closeContacts(to, from.area, pitch);
+        to.channel = from.channel;
+        to.note = from.note;
+        to.isFingerUp = false;
+        to.polyPressure = from.polyPressure;
+        to.own = from.own;
+        to.expression = from.expression;
+        to.percussion = from.percussion;
+        to.percussionGain = 0.0f;
+        if (m_slideMode == OrganSlide::Retrigger && from.area == OrganArea::Upper && m_isPercussionOn)
+        {
+            if (!from.hasOwnDecay)
+            {
+                // The shared decay may start again; the key that is let go fades out from where it is.
+                from.decay = m_sharedDecay;
+                from.hasOwnDecay = true;
+            }
+            to.percussion = 0.0f;
+            startPercussion(to, m_keysDown[static_cast<size_t>(OrganArea::Upper)] == 1);
+        }
+        else if (from.percussionGain > 0.0f)
+        {
+            aimPercussion(to);
+            to.hasOwnDecay = from.hasOwnDecay;
+            to.decay = from.decay;
+        }
+        from.isDown = false;
+        m_isMoving[static_cast<size_t>(from.area)] = true;
+        strikeClick(to);
+    }
+
+    /// Gives the slot to a key that goes down: contacts that are still open wait for their moment.
+    void closeContacts(Key& key, const OrganArea area, const int pitch) noexcept
+    {
+        if (key.isSounding && (key.area != area || key.pitch != pitch))
         {
             // The slot still fades as another contact: its bus drops that within one block.
             m_isMoving[static_cast<size_t>(key.area)] = true;
             key.contacts = {};
         }
-        key.channel = channel;
-        key.note = note;
-        key.isFingerUp = false;
-        key.polyPressure = 0.0f;
-        key.own = m_channels[static_cast<size_t>(channel)];
-        key.expression = wantedExpression(key);
         key.area = area;
+        key.pitch = pitch;
         key.isDown = true;
         key.isSounding = true;
         for (float& contact : key.contacts)
@@ -686,12 +827,32 @@ class JaysOrganEngine : private NoteListener
                 contact = -m_random.uniform() * m_spreadBlocks * m_contactStep;
             }
         }
+    }
+
+    void noteOn(const int channel, const int note, const int /*velocity*/) noexcept override
+    {
+        const OrganArea area = areaOf(note);
+        const float slide = m_slideMode == OrganSlide::Off ? 0.0f : m_slides[static_cast<size_t>(channel)];
+        const int pitch = pitchOf(note, slide);
+        Key* slot = slotFor(channel, note, pitch);
+        if (slot == nullptr)
+        {
+            return; // cannot happen: the handler keeps at most c_notes keys
+        }
+        Key& key = *slot;
+        closeContacts(key, area, pitch);
+        key.channel = channel;
+        key.note = note;
+        key.isFingerUp = false;
+        key.polyPressure = 0.0f;
+        key.own = m_channels[static_cast<size_t>(channel)];
+        key.expression = wantedExpression(key);
         key.percussion = 0.0f;
         key.percussionGain = 0.0f;
         const bool isFirst = m_keysDown[static_cast<size_t>(area)]++ == 0;
         if (area == OrganArea::Upper && m_isPercussionOn)
         {
-            startPercussion(key, note, isFirst);
+            startPercussion(key, isFirst);
         }
         m_isMoving[static_cast<size_t>(area)] = true;
         strikeClick(key);
@@ -707,11 +868,17 @@ class JaysOrganEngine : private NoteListener
         }
     }
 
-    void startPercussion(Key& key, const int note, const bool isFirst) noexcept
+    /// Wheel and level of the percussion for the pitch of a key.
+    void aimPercussion(Key& key) const noexcept
     {
-        key.percussionWheel = wheelOf(OrganArea::Upper, note, m_percussionSemitones);
-        key.percussionGain = m_percussionGain * contactGain(OrganArea::Upper, static_cast<size_t>(note),
+        key.percussionWheel = wheelOf(OrganArea::Upper, key.pitch, m_percussionSemitones);
+        key.percussionGain = m_percussionGain * contactGain(OrganArea::Upper, static_cast<size_t>(key.pitch),
                                                             key.percussionWheel, nearestDrawbar(m_percussionSemitones));
+    }
+
+    void startPercussion(Key& key, const bool isFirst) noexcept
+    {
+        aimPercussion(key);
         key.hasOwnDecay = m_isPercussionOnEveryKey;
         if (key.hasOwnDecay || isFirst)
         {
@@ -833,10 +1000,10 @@ class JaysOrganEngine : private NoteListener
                 const float level = std::max(key.contacts[i], 0.0f) * gains[i];
                 if (level > 0.0f)
                 {
-                    const int wheel = wheelOf(key.area, key.note, drawbars[i].now.semitones);
+                    const int wheel = wheelOf(key.area, key.pitch, drawbars[i].now.semitones);
                     m_bank->addContact(
                         area, wheel,
-                        level * contactGain(key.area, static_cast<size_t>(key.note), wheel, drawbars[i].taper));
+                        level * contactGain(key.area, static_cast<size_t>(key.pitch), wheel, drawbars[i].taper));
                 }
             }
         }
@@ -910,6 +1077,11 @@ class JaysOrganEngine : private NoteListener
     std::array<int, c_areas> m_keysDown{};
     /// Pressure and Y per channel; without MPE only the first is used.
     std::array<Expression, c_channels> m_channels{};
+    /// Where the finger of a member channel is, in semitones from its key.
+    std::array<float, c_channels> m_slides{};
+    int m_slideRange{c_defaultSlideRange};
+    OrganSlide m_slideMode{OrganSlide::Off};
+    MpeZone m_zone;
     bool m_isMpe{false};
     std::array<std::array<Drawbar, c_drawbars>, c_areas> m_drawbars{};
     std::array<bool, c_areas> m_isMoving{};

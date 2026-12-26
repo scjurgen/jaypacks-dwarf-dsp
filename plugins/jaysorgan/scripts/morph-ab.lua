@@ -1,4 +1,4 @@
--- Morph A-B: one knob fades between two registrations, a hollow one and a bright one, on both manuals.
+-- Morph AB: one knob fades between two registrations, a hollow one and a bright one, on both manuals.
 -- User 1: morph, 0 hollow (80 8080 000), 100 bright (00 8888 808)
 -- User 2: 16' on top of both, 0 none, 50 as the registrations have it, 100 full
 -- User 3: key click, 50 as recorded, 0 none

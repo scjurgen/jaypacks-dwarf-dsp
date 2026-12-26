@@ -207,6 +207,11 @@ written over ssh, CPU per script (steps `exact`, `cv`, `cvin`, `midi`, `envelope
 came, so device and Mac agree only to about -65 dB at low cutoffs: the wah's limit is -55 dB. A frequency knob that
 jumps across the test tone makes the output louder than at any steady setting: jump ranges stay to one side of it.
 
+`tools/jp.py test-device jaysorgan` runs `tools/device_tests/test_jaysorgan.py`: level and pitch of the organ against the same
+pedal on the Mac (`jaysorgan_expected`), with notes in the three areas and with the factory scripts at rest, the percussion's
+peak, pressure, Y and slides with MPE, user scripts with reload and a broken file, every control and script at its extremes
+(steps `cpu`, `silence`, `tones`, `percussion`, `mpe`, `scripts`, `extremes`).
+
 `tools/jp.py test-device particklelay` runs `tools/device_tests/test_particklelay.py` (142 checks, about 4 minutes, on the
 `twinsplit.py` bench with Out L and Out R each on a meter): Wet 0 gives the input bit for bit; every factory script plays;
 identical particles of a user script add coherently, so the level follows 10 log10 of the taps (0.01 dB from the

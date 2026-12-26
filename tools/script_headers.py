@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
-"""What X and Y do in each factory script of a plugin, taken from the scripts' header comments.
+"""What the free knobs do in each factory script of a plugin, taken from the scripts' header comments.
 
 Ship Ahoy and Dissanova have two knobs without a meaning of their own, X and Y; the running script decides what they do
 and says so in its header comment, in two lines:
 
   -- X: what X does
   -- Y: what Y does          (or "-- X, Y: not used")
+
+Jays Organ has five of them, User 1 to User 5, with a line for each.
 
 The table in docs/plugins/<plugin>.md between <!-- xy:begin --> and <!-- xy:end --> is generated from
 plugins/<plugin>/scripts/*.lua in the order of the Script port (plugins/<plugin>/<plugin>.json); tools/test_script_headers.py
@@ -26,7 +28,8 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parent.parent
 BEGIN = "<!-- xy:begin -->"
 END = "<!-- xy:end -->"
-PLUGINS = ("shipahoy", "dissanova", "particklelay")
+PLUGINS = ("shipahoy", "dissanova", "particklelay", "jaysorgan")
+KNOBS = {"jaysorgan": tuple(f"User {i}" for i in range(1, 6))}
 
 
 def paths(plugin):
@@ -36,7 +39,12 @@ def paths(plugin):
 
 
 PAGE, SCRIPTS, BLUEPRINT = paths("shipahoy")
-LINE = re.compile(r"^--\s*(X|Y|X, Y):\s*(.+?)\s*$", re.M)
+LINE = re.compile(r"^--\s*(X|Y|X, Y|User [1-5]):\s*(.+?)\s*$", re.M)
+
+
+def knobs(blueprint):
+    """The names of the plugin's free knobs."""
+    return KNOBS.get(blueprint.stem, ("X", "Y"))
 
 
 def factory_scripts(blueprint=BLUEPRINT):
@@ -60,7 +68,7 @@ def header_lines(text):
 
 
 def missing(scripts=SCRIPTS, blueprint=BLUEPRINT):
-    """The scripts of the Script port that lack the X or the Y line, or whose file does not exist."""
+    """The scripts of the Script port that lack the line of a knob, or whose file does not exist."""
     problems = []
     for menu, stem in factory_scripts(blueprint):
         path = scripts / f"{stem}.lua"
@@ -68,17 +76,18 @@ def missing(scripts=SCRIPTS, blueprint=BLUEPRINT):
             problems.append(f"{menu}: {path.name} does not exist")
             continue
         lines = header_lines(path.read_text(encoding="ascii"))
-        for axis in ("X", "Y"):
+        for axis in knobs(blueprint):
             if axis not in lines:
                 problems.append(f"{menu}: no '-- {axis}:' line in {path.name}")
     return problems
 
 
 def table(scripts=SCRIPTS, blueprint=BLUEPRINT):
-    rows = ["| Script | X | Y |", "|---|---|---|"]
+    names = knobs(blueprint)
+    rows = ["| Script | " + " | ".join(names) + " |", "|---" * (len(names) + 1) + "|"]
     for menu, stem in factory_scripts(blueprint):
         lines = header_lines((scripts / f"{stem}.lua").read_text(encoding="ascii"))
-        rows.append(f"| {menu} (`{stem}.lua`) | {lines['X']} | {lines['Y']} |")
+        rows.append(f"| {menu} (`{stem}.lua`) | " + " | ".join(lines[name] for name in names) + " |")
     return "\n".join(rows)
 
 
@@ -104,7 +113,7 @@ def main(argv):
         fresh = updated(text, table(scripts, blueprint))
         if argv[1] == "check":
             if fresh != text:
-                print(f"{page.relative_to(REPO_DIR)}: the X and Y table is out of date (script_headers.py update {plugin})")
+                print(f"{page.relative_to(REPO_DIR)}: the table of the knobs is out of date (script_headers.py update {plugin})")
                 status = 1
         else:
             page.write_text(fresh, encoding="ascii")

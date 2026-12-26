@@ -79,6 +79,15 @@ MIDI_SCENARIOS = {
         ("12 notes, Section Brass", {"patch": 8}, 12),
         ("12 notes, Warm Bass", {"patch": 9}, 12),
     ],
+    # the bank of tonewheels runs for all keys at once, so the drawbars and what moves count more than the notes
+    "jaysorgan": [
+        ("1 note, Drawbars", {"script": 0}, 1),
+        ("10 notes, Jazz", {"script": 1}, 10),
+        ("10 notes, Full organ", {"script": 6}, 10),
+        ("20 notes, Full organ", {"script": 6}, 20),
+        ("10 notes, Slow drift (all drawbars moving)", {"script": 9}, 10),
+        ("10 notes, Drawbar steps", {"script": 11}, 10),
+    ],
     # the plugin's output goes nowhere here; the notes are held keys: the arpeggiator plays them as 16th notes at the
     # board's tempo, the chord player turns each into a chord, the quantiser and the doubler pass them
     "midiscript": [

@@ -201,6 +201,23 @@ target_compile_definitions(
     PRIVATE JP_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )
 
+# expected values for the jaysorgan device test (tools/device_tests/test_jaysorgan.py)
+add_executable(
+    jaysorgan_expected
+    ${CMAKE_CURRENT_SOURCE_DIR}/JaysOrganExpected.cpp
+)
+target_include_directories(jaysorgan_expected PRIVATE ${PROJECT_SOURCE_DIR})
+target_include_directories(
+    jaysorgan_expected
+    SYSTEM
+    PRIVATE ${PROJECT_SOURCE_DIR}/third_party/lv2
+)
+target_link_libraries(jaysorgan_expected PRIVATE jp_scripting)
+target_compile_definitions(
+    jaysorgan_expected
+    PRIVATE JP_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+)
+
 # expected values for the chronochroma device test (tools/device_tests/test_chronochroma.py)
 add_executable(
     chronochroma_expected

@@ -385,7 +385,7 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         // pressure, Y and the bend of single keys, which the stimulus never sends: tests/host/JaysOrgan_test.cpp checks
         // both
         if (m_bundle.uri.find("/jaysorgan") != std::string::npos &&
-            (port.symbol == "hostTempo" || port.symbol == "mpe"))
+            (port.symbol == "hostTempo" || port.symbol.rfind("mpe", 0) == 0 || port.symbol == "bendRange"))
         {
             continue;
         }

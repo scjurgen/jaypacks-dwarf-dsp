@@ -67,9 +67,9 @@ class Rig
     Rig(const Rig&) = delete;
     Rig& operator=(const Rig&) = delete;
 
-    void writeUser(const std::string& text)
+    void writeUser(const std::string& text, const int slot = 1)
     {
-        const fs::path path = m_folder / "user-1.lua";
+        const fs::path path = m_folder / ("user-" + std::to_string(slot) + ".lua");
         std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
         fs::last_write_time(path, fs::file_time_type::clock::now() + std::chrono::seconds(++m_edits));
     }
@@ -511,6 +511,74 @@ TEST(JaysOrganFactory, PressureSwellBringsTheHarmonicsOneAfterAnother)
     {
         EXPECT_NEAR(at(number, 1.0f), 8.0f, 1e-4f) << number;
     }
+}
+
+/// The host's side of the request to set the Script port.
+struct ChangeRequestStub
+{
+    ChangeRequestStub()
+    {
+        feature.handle = this;
+        feature.request_change = [](LV2_ControlInputPort_Change_Request_Handle handle, uint32_t, const float value)
+        {
+            static_cast<ChangeRequestStub*>(handle)->values.push_back(value);
+            return LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS;
+        };
+        request.bind(&feature, 5);
+    }
+
+    std::vector<float> values;
+    LV2_ControlInputPort_Change_Request feature{};
+    ControlRequest request;
+};
+
+TEST(JaysOrganPedal, AProgramChangeSelectsTheUserSlotAndAsksTheHostToShowIt)
+{
+    Rig rig("program");
+    ChangeRequestStub host;
+    rig.pedal().setControlRequest(host.request);
+    for (int slot = 1; slot <= 8; ++slot)
+    {
+        rig.writeUser("SetDrawbars(Area.Upper, {d1 = " + std::to_string(slot) + "})\n", slot);
+    }
+    rig.useFactory(0);
+    std::vector<float> expected;
+    for (int program = 0; program < 8; ++program)
+    {
+        rig.midi(0xC3, program, 0);
+        rig.run(512);
+        EXPECT_EQ(rig.position(1), static_cast<float>(program + 1));
+        expected.push_back(c_firstUserScript + static_cast<float>(program));
+    }
+    EXPECT_EQ(host.values, expected);
+    rig.midi(0xC0, 8, 0);
+    rig.midi(0xC0, 127, 0);
+    rig.run(512);
+    EXPECT_EQ(rig.position(1), 8.0f) << "not a slot";
+    EXPECT_EQ(host.values, expected);
+    rig.pedal().setScript(c_firstUserScript);
+    rig.run(512);
+    EXPECT_EQ(rig.position(1), 1.0f) << "the Script setting wins over the program change before it";
+}
+
+TEST(JaysOrganPedal, WithMpeChannelsOutsideTheZoneReachNeitherTheScriptNorTheSelection)
+{
+    Rig rig("outside");
+    rig.useUser("SetDrawbars(Area.Upper, {d1 = 1})\n"
+                "function OnNoteOn(area, note, keys) SetDrawbars(Area.Upper, {d1 = 5}) end\n");
+    rig.writeUser("SetDrawbars(Area.Upper, {d1 = 8})\n", 2);
+    rig.pedal().setMpe(1.0f);
+    rig.pedal().setMpeUpper(4.0f);
+    rig.midi(0x97, 72, 100);
+    rig.midi(0xC7, 1, 0);
+    rig.run(1024);
+    EXPECT_EQ(rig.position(1), 1.0f);
+    rig.midi(0x93, 72, 100);
+    rig.run(1024);
+    EXPECT_EQ(rig.position(1), 5.0f);
+    rig.midi(0xC3, 1, 0);
+    rig.run(1024);
+    EXPECT_EQ(rig.position(1), 8.0f);
 }
 
 }

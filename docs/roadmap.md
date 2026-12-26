@@ -108,7 +108,10 @@ ear in step 10. The lua-editor knows the API (`lua-editor/apis/jaysorgan/`).
 
 Step 8 is `jaysorgan.json` (Vol and User 1 to 5 on the face; Script, MPE and the board's tempo in the settings) and
 `tests/host/JaysOrgan_test.cpp`. The percussion can mute the 1' of the upper area as on the Hammond (`SetPercussion`,
-field `mutesD8`, off by default; no factory script uses it).
+field `mutesD8`, off by default; no factory script uses it). MPE settings (the author, 2026-12-26):
+master, lower and upper channel as in Morphexsynth, and MPE bend: the bend of a finger is ignored (Off, the default), moves its
+key in semitones (Snap, to correct a wrong note as on a LinnStrument) or also starts the percussion again. Program change 0 to 7
+selects User 1 to 8, as in Morphexsynth.
 
 ### Long device run
 
@@ -709,7 +712,7 @@ played at 44.1 or 96 kHz instead of 48 kHz differ from the ideal 500 Hz sine by 
   could be spread in a controlled range, for example +-30 degrees, taking the voices in turn (or the notes of one pitch in
   turn), so that repeated notes of one pitch differ slightly and add up less coherently, the way a sampler's round robin does;
   the range would be a setting (0 degrees is the behaviour of step 2).
-- Lua scripting examples and AI guide: done for the scripted plugins of Ship Ahoy, MIDI Script and Morphexsynth and for Particklelay (`plugins/<name>/scripts/examples/`, seven each,
+- Lua scripting examples and AI guide: done for the scripted plugins of Ship Ahoy, MIDI Script and Morphexsynth and for Particklelay and Jays Organ (`plugins/<name>/scripts/examples/`, seven each,
   and `AGENTS.md`, shipped in the bundles; checked by `lua-editor/tests/test_examples.py` and by a unit test per plugin).
   Open: one example per plugin tried and listened to on the Dwarf, and the practical test of the guide (an assistant
   given `AGENTS.md`, `API.md` and the examples writes a small script per plugin, `<name>.log` clean).
