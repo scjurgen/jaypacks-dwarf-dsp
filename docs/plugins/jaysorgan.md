@@ -39,7 +39,7 @@ Status: alpha (0.1.0). The sound has not been judged by ear yet.
 | Notes | play; the area is decided when the key goes down |
 | Sustain pedal (CC 64) | holds |
 | Program change | selects a script, in the order of the table below: 1 is Drawbars, 17 Bell touch, 18 to 25 are User 1 to User 8 |
-| Pitch bend | without MPE, and on the master channel with it: bends the whole organ, up to 2 semitones |
+| Pitch bend | bends the whole organ smoothly or steps in semitones: Bend mode, see below |
 | CC 2 | the bend of a finger for a controller without pitch bend per key, see below |
 | Channel or poly pressure | what the script gives to pressure |
 | CC 74 or mod wheel (CC 1) | Y: what the script gives to it |
@@ -48,20 +48,25 @@ Without MPE all MIDI channels are one keyboard. With the MPE setting on, every k
 MPE master is the channel that bends and moves all keys; MPE lower and MPE upper are the first and the last channel of
 the fingers. Notes on other channels are ignored. The defaults (1, 2, 16) are the lower zone of the MPE specification.
 
-**The bend of a finger.** All keys share the wheels, so a single key cannot glide. MPE bend chooses what happens instead:
+**Pitch bend.** All keys share the wheels, so a single key cannot glide. Bend mode chooses what happens, with a pitch wheel as well as
+with MPE:
 
-| MPE bend | What a sliding finger does |
-|---|---|
-| Off (default) | nothing: the key plays the note it was struck as, vibrato and sliding are harmless |
-| Snap | moves its key in semitones: a little past the middle between two tones the key lets go and plays the neighbour, with a click; the percussion goes on |
-| Snap with retrigger | the same, and the percussion starts as if the key were struck anew: on the first key of a phrase, or with every key, as the script has it |
+| Bend mode | Keyboard with a pitch wheel (MPE off) | Finger of an MPE controller |
+|---|---|---|
+| Off (default) | the whole organ glides | nothing: the key plays the note it was struck as, vibrato and sliding are harmless |
+| Snap | all held keys step in semitones | its key steps in semitones |
+| Snap with retrigger | the same, and the percussion starts as if the keys were struck anew: on the first key of a phrase, or with every key, as the script has it | the same for its key |
 
-With Snap a wrong note can be corrected by sliding to the right one, as LinnStrument players do. Bend range must then be the
-per-note bend range set in the controller: the default here is an octave (12), that of the MPE specification, with which many
-controllers start, is 48.
+A step comes a little past the middle between two tones: the key lets go and plays the neighbour, with a click; in Snap the
+percussion goes on. So a wrong note can be corrected by sliding to the right one, as LinnStrument players do. With MPE the
+master channel always glides the whole organ.
+
+Bend range (0 to 24 semitones to each side, default 12, as in Morphexsynth) holds for all of this; at 0 nothing bends. The smooth
+bend goes up by an octave at most, the limit of the tonewheels. For MPE set the controller to the same range: the
+specification starts with 48, which is more than the organ takes.
 
 **CC 2** stands in for the bend of a finger, as in Morphexsynth: upwards only, 127 is 2 semitones at Bend range 12 (4 at 24). It
-follows MPE bend, so with Off it does nothing. It needs no MPE: when all notes come on one channel it steps all held
+follows Bend mode, so with Off it does nothing. It needs no MPE: when all notes come on one channel it steps all held
 keys together; with MPE on it moves the keys of its own channel only. Where pitch bend and CC 2 meet, the last one wins.
 
 ## The factory scripts
@@ -139,8 +144,8 @@ small scripts that run as they are. The sandbox, the budgets and the logs are th
 | Script | the 17 factory scripts, User 1 to 8 | Drawbars | Settings |
 | MPE | off, on | off | Settings; a change releases all keys |
 | MPE master, lower, upper | channels 1 to 16 | 1, 2, 16 | Settings; the channels that play with MPE on; a change releases all keys |
-| MPE bend | Off, Snap, Snap with retrigger | Off | Settings; what the bend of a finger (pitch bend of its channel, or CC 2) does |
-| Bend range | 1 to 96 semitones | 12 | Settings; for Snap, as set in the controller |
+| Bend mode | Off, Snap, Snap with retrigger | Off | Settings; what pitch bend and CC 2 do |
+| Bend range | 0 to 24 semitones | 12 | Settings; a full bend to each side, in every Bend mode; 0: no bend |
 | Board tempo | input | | the tempo of the board, for `OnTick` |
 | Script status | output | | 1 ok, 2 file missing, 3 compile error, 4 runtime error, 5 over the budget, 6 out of memory |
 | Dropped | output | | events and commands lost because a queue was full |

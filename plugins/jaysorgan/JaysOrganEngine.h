@@ -28,10 +28,10 @@ enum class OrganArea : size_t
     Pedal
 };
 
-/// What the bend of a finger does: pitch bend of an MPE member channel, or CC 2.
+/// What pitch bend (without MPE: of any channel, with MPE: of a member channel) and CC 2 do.
 enum class OrganSlide
 {
-    Off,      ///< nothing: a key plays the note it was struck as
+    Off,      ///< a key plays the note it was struck as; without MPE pitch bend glides the whole organ
     Snap,     ///< moves the key in semitones, the percussion goes on
     Retrigger ///< moves the key in semitones, the percussion starts as with a key struck anew
 };
@@ -53,12 +53,13 @@ enum class OrganSlide
  * poly pressure is per key. With MPE a key follows its own channel, or the master channel of the MPE zone where
  * that is higher; a key whose finger is up under the sustain pedal keeps the values it had.
  *
- * Pitch bend: without MPE, and with it on the master channel, it turns the shaft, so everything glides by up to
- * c_bendSemitones. The bend of a member channel would bend a single key, which on one shaft is only possible in
- * semitones: OrganSlide says whether it is ignored (the default) or lets the key go and plays the neighbour, as a
- * player does who slides from a wrong note to the right one. The new contacts click and the key keeps its area. A step
- * comes when the finger is c_slideHysteresis past the middle between two semitones, so a vibrato around the middle does
- * not trill.
+ * Pitch bend: on one shaft a single key cannot glide, so OrganSlide chooses. Off: the bend turns the shaft and
+ * everything glides; with MPE only the master channel does that and the bend of a finger is ignored. Snap and
+ * Retrigger: the keys of the channel (without MPE all of them) step in semitones. A key lets go and plays the
+ * neighbour, as a player does who slides from a wrong note to the right one. The new contacts click and the key keeps
+ * its area. A step comes when the finger or wheel is c_slideHysteresis past the middle between two semitones, so a
+ * vibrato around the middle does not trill. The master channel always turns the shaft. One range holds for all of it
+ * (setBendRange()), but the shaft turns at most at double speed, the limit of TonewheelBank.
  *
  * CC 2 stands in for the bend of a finger where a controller sends no pitch bend, with the law of Morphexsynth: upwards
  * only, 127 is 2 semitones at the range of 12. It follows OrganSlide on every channel, so without MPE and on the master
@@ -95,9 +96,11 @@ class JaysOrganEngine : private NoteListener
     static constexpr float c_contactSpread{0.003f};
     static constexpr float c_percussionAttack{0.002f};
     static constexpr float c_drawbarSeconds{0.02f};
-    static constexpr float c_bendSemitones{2.0f};
-    /// An octave to each side; the default of the MPE specification is 48.
-    static constexpr int c_defaultSlideRange{12};
+    /// The shaft glides up by an octave at most.
+    static constexpr float c_highestGlide{12.0f};
+    /// As in Morphexsynth; the default of the MPE specification for a finger is 48.
+    static constexpr int c_defaultBendRange{12};
+    static constexpr int c_widestBendRange{24};
     static constexpr float c_slideHysteresis{0.1f};
     static constexpr float c_volumeSmoothingMs{5.0f};
     static constexpr float c_knee{0.7f};
@@ -273,12 +276,16 @@ class JaysOrganEngine : private NoteListener
     void setSlideMode(const OrganSlide mode) noexcept
     {
         m_slideMode = mode;
+        if (mode != OrganSlide::Off && !m_isMpe && m_bank)
+        {
+            m_bank->setTuning(1.0f); // from now on the wheel steps
+        }
     }
 
-    /// Semitones of a full pitch bend on an MPE member channel, as the controller is set. For the next bend.
-    void setSlideRange(const int semitones) noexcept
+    /// Semitones of a full pitch bend to each side, 0 (no bend) to c_widestBendRange. For the next bend.
+    void setBendRange(const int semitones) noexcept
     {
-        m_slideRange = semitones;
+        m_bendRange = std::clamp(semitones, 0, c_widestBendRange);
     }
 
     void setPercussionOn(const bool isOn) noexcept
@@ -390,14 +397,7 @@ class JaysOrganEngine : private NoteListener
                 controller(channel, msg[1], msg[2]);
                 break;
             case 0xE0:
-                if (channel == masterChannel())
-                {
-                    bend((static_cast<int>(msg[2]) << 7) | msg[1]);
-                }
-                else
-                {
-                    slideFingers(channel, (static_cast<int>(msg[2]) << 7) | msg[1]);
-                }
+                pitchBend(channel, (static_cast<int>(msg[2]) << 7) | msg[1]);
                 break;
             default:
                 break;
@@ -748,9 +748,23 @@ class JaysOrganEngine : private NoteListener
         return static_cast<float>(value - c_bendCentre) / static_cast<float>(span);
     }
 
+    void pitchBend(const int channel, const int value) noexcept
+    {
+        const bool isMaster = m_isMpe && channel == masterChannel();
+        if (isMaster || (!m_isMpe && m_slideMode == OrganSlide::Off))
+        {
+            bend(value);
+        }
+        if (!isMaster)
+        {
+            slideFingers(channel, value);
+        }
+    }
+
     void bend(const int value) noexcept
     {
-        m_bank->setTuning(noteIntervalToRatio(bendPosition(value) * c_bendSemitones));
+        m_bank->setTuning(
+            noteIntervalToRatio(std::min(bendPosition(value) * static_cast<float>(m_bendRange), c_highestGlide)));
     }
 
     [[nodiscard]] static int pitchOf(const int note, const float slide) noexcept
@@ -761,7 +775,7 @@ class JaysOrganEngine : private NoteListener
     /// Moves the keys whose finger is on the channel to the semitone where it is now.
     void slideFingers(const int channel, const int value) noexcept
     {
-        const float slide = bendPosition(value) * static_cast<float>(m_slideRange);
+        const float slide = bendPosition(value) * static_cast<float>(m_bendRange);
         m_slides[static_cast<size_t>(channel)] = slide;
         if (m_slideMode == OrganSlide::Off)
         {
@@ -1090,7 +1104,7 @@ class JaysOrganEngine : private NoteListener
     std::array<Expression, c_channels> m_channels{};
     /// Where the finger of a member channel is, in semitones from its key.
     std::array<float, c_channels> m_slides{};
-    int m_slideRange{c_defaultSlideRange};
+    int m_bendRange{c_defaultBendRange};
     OrganSlide m_slideMode{OrganSlide::Off};
     MpeZone m_zone;
     bool m_isMpe{false};

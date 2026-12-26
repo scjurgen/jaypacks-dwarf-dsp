@@ -337,6 +337,7 @@ TEST(JaysOrganEngineTest, PitchBendMovesEveryWheelByTwoSemitones)
     for (const auto& [lsb, msb, semitones] : c_cases)
     {
         Organ organ;
+        organ.engine().setBendRange(2);
         organ.on(60);
         organ.midi(0xE0, lsb, msb);
         organ.render(c_settle);
@@ -580,7 +581,7 @@ TEST(JaysOrganEngineTest, MpeMasterMovesAllKeysAndAloneGlides)
     organ.engine().setDrawbarExpression(OrganArea::Upper, 0, 0.0f, 6.0f);
     organ.engine().reset();
     organ.midi(0x91, 60, 100);
-    organ.midi(0xE1, 8192 % 128 + 80, 64); // 0.47 semitones of 48: too little for a step, and no glide
+    organ.midi(0xE1, 8192 % 128 + 80, 64); // far too little for a step, and no glide
     organ.midi(0xB0, 1, 127);
     organ.render(2 * c_settle);
     EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.05);
@@ -589,10 +590,10 @@ TEST(JaysOrganEngineTest, MpeMasterMovesAllKeysAndAloneGlides)
     EXPECT_LT(organ.wheelDb(37), -30.0);
 }
 
-/// A pitch bend of so many semitones with the range of 48.
+/// A pitch bend of so many semitones with the range of 24.
 void slide(Organ& organ, const int channel, const double semitones)
 {
-    const int value = 8192 + static_cast<int>(std::lround(semitones / 48.0 * (semitones < 0.0 ? 8192.0 : 8191.0)));
+    const int value = 8192 + static_cast<int>(std::lround(semitones / 24.0 * (semitones < 0.0 ? 8192.0 : 8191.0)));
     organ.midi(0xE0 | channel, value & 0x7F, value >> 7);
 }
 
@@ -601,7 +602,7 @@ TEST(JaysOrganEngineTest, ASlidingMpeFingerMovesItsKeyInSemitones)
     Organ organ;
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Snap);
-    organ.engine().setSlideRange(48);
+    organ.engine().setBendRange(24);
     organ.midi(0x91, 60, 100);
     organ.midi(0x92, 67, 100);
     // Position of the finger and the wheel that sounds, in this order: the step comes 0.1 past the middle.
@@ -640,14 +641,54 @@ TEST(JaysOrganEngineTest, ABendBeforeTheNoteAndTheRangeOfTheControllerCount)
     Organ organ;
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Snap);
-    slide(organ, 1, 8.0); // a sixth of the way: 2 semitones of the default of 12
+    slide(organ, 1, 4.0); // a sixth of the way: 2 semitones of the default of 12
     organ.midi(0x91, 60, 100);
     organ.render(c_settle);
     EXPECT_NEAR(organ.wheelDb(39), toDb(Tonewheel::contactGain(2, 27)), 0.1);
-    organ.engine().setSlideRange(24);
-    slide(organ, 1, 8.0);
+    organ.engine().setBendRange(24);
+    slide(organ, 1, 4.0);
     organ.render(c_settle);
     EXPECT_NEAR(organ.wheelDb(41), toDb(Tonewheel::contactGain(2, 29)), 0.1);
+}
+
+TEST(JaysOrganEngineTest, WithoutMpeThePitchWheelStepsAllKeys)
+{
+    Organ organ;
+    organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.engine().setBendRange(24);
+    organ.midi(0x90, 60, 100);
+    organ.midi(0x90, 67, 100);
+    for (const int steps : {2, -12, 0})
+    {
+        slide(organ, 0, steps);
+        organ.render(c_settle);
+        const auto out = organ.render(c_window);
+        for (const int wheel : {37 + steps, 44 + steps})
+        {
+            EXPECT_NEAR(Organ::levelDb(out, wheel), toDb(Tonewheel::contactGain(2, wheel - 12)), 0.1) << steps;
+        }
+    }
+}
+
+TEST(JaysOrganEngineTest, TheBendModeCanChangeWhileTheWheelIsUp)
+{
+    Organ organ;
+    organ.midi(0xE0, 127, 127); // Off: glides
+    organ.midi(0x90, 60, 100);
+    organ.render(c_settle);
+    EXPECT_LT(organ.wheelDb(37), -30.0);
+    organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.1) << "the shaft is back at its speed";
+    organ.midi(0xE0, 0, 64);
+    organ.engine().setSlideMode(OrganSlide::Off);
+    organ.midi(0xE0, 127, 127);
+    organ.midi(0xE0, 0, 64);
+    organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.midi(0x80, 60, 0);
+    organ.midi(0x90, 60, 100);
+    organ.render(c_settle);
+    EXPECT_NEAR(organ.wheelDb(37), 0.0, 0.1) << "no bend is left over";
 }
 
 TEST(JaysOrganEngineTest, CcTwoStepsUpToTwoSemitonesOnAnyChannel)
@@ -698,7 +739,7 @@ TEST(JaysOrganEngineTest, ASlideHasNoGapAndNoJump)
     Organ organ;
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Snap);
-    organ.engine().setSlideRange(48);
+    organ.engine().setBendRange(24);
     organ.midi(0x91, 72, 100);
     const auto struck = organ.render(4800);
     slide(organ, 1, 1.0);
@@ -721,7 +762,7 @@ TEST(JaysOrganEngineTest, PercussionFollowsASlideWithoutANewStart)
         organ.registration(OrganArea::Upper, {});
         organ.engine().setMpe(true);
         organ.engine().setSlideMode(OrganSlide::Snap);
-        organ.engine().setSlideRange(48);
+        organ.engine().setBendRange(24);
         organ.engine().setPercussionOn(true);
         organ.engine().setPercussionHarmonic(12);
         organ.engine().setPercussionTime(0.31f);
@@ -767,7 +808,7 @@ TEST(JaysOrganEngineTest, ASlideWithRetriggerStartsThePercussionAsAKeyStruckAnew
         organ.registration(OrganArea::Upper, {});
         organ.engine().setMpe(true);
         organ.engine().setSlideMode(OrganSlide::Retrigger);
-        organ.engine().setSlideRange(48);
+        organ.engine().setBendRange(24);
         organ.engine().setPercussionOn(true);
         organ.engine().setPercussionHarmonic(12);
         organ.engine().setPercussionTime(0.31f);
@@ -801,7 +842,7 @@ TEST(JaysOrganEngineTest, ARetriggerInTheMiddleOfTheDecayDoesNotJump)
     organ.registration(OrganArea::Upper, {});
     organ.engine().setMpe(true);
     organ.engine().setSlideMode(OrganSlide::Retrigger);
-    organ.engine().setSlideRange(48);
+    organ.engine().setBendRange(24);
     organ.engine().setPercussionOn(true);
     organ.engine().setPercussionHarmonic(12);
     organ.engine().reset();
@@ -843,17 +884,30 @@ TEST(JaysOrganEngineTest, OnlyTheChannelsOfTheMpeZonePlay)
     EXPECT_LT(organ.wheelDb(37), -30.0);
 }
 
-TEST(JaysOrganEngineTest, WithoutMpeTheBendGlidesOnEveryChannel)
+TEST(JaysOrganEngineTest, WithoutMpeTheBendGlidesOnEveryChannelOverTheBendRange)
 {
-    Organ organ;
-    organ.midi(0x91, 60, 100);
-    organ.midi(0xE1, 0, 96); // half of the way up: 1 semitone of 2
-    organ.render(c_settle);
-    const auto out = organ.render(c_window);
-    const double frequency = Tonewheel::frequency(37) * std::pow(2.0, 1.0 / 12.0);
-    EXPECT_NEAR(toDb(std::abs(toneAmplitude(out, frequency, static_cast<double>(c_rate))) /
-                     static_cast<double>(JaysOrganEngine::c_outputGain)),
-                0.0, 0.1);
+    // Range, bend and the semitones it gives: up by an octave at most.
+    struct Case
+    {
+        int range;
+        double bend;
+        double semitones;
+    };
+    for (const auto& [range, bend, semitones] : {Case{12, 0.5, 6.0}, Case{2, 0.25, 0.5}, Case{24, -1.0, -24.0},
+                                                 Case{24, 0.25, 6.0}, Case{24, 1.0, 12.0}, Case{0, 1.0, 0.0}})
+    {
+        Organ organ;
+        organ.engine().setBendRange(range);
+        organ.midi(0x91, 60, 100);
+        slide(organ, 1, 24.0 * bend);
+        organ.render(c_settle);
+        const auto out = organ.render(c_window);
+        const double frequency = Tonewheel::frequency(37) * std::pow(2.0, semitones / 12.0);
+        EXPECT_NEAR(toDb(std::abs(toneAmplitude(out, frequency, static_cast<double>(c_rate))) /
+                         static_cast<double>(JaysOrganEngine::c_outputGain)),
+                    0.0, 0.1)
+            << range << " " << bend;
+    }
 }
 
 TEST(JaysOrganEngineTest, ASustainedMpeKeyKeepsItsValuesWhenTheChannelIsUsedAgain)

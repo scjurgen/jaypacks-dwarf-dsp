@@ -230,9 +230,11 @@ def check_mpe(graph, check, defaults, menu):
     bend = 8192 + 8191 // 24
     compare(graph, check, "G#4 slid up to A4, bend range 24", slid,
             [(NOTE_ON | 1, 68, 100), (PITCH_BEND | 1, bend & 0x7F, bend >> 7)], frequency=True)
+    compare(graph, check, "G#4 up to A4 with the pitch wheel, no MPE", dict(slid, mpe=0),
+            [(NOTE_ON, 68, 100), (PITCH_BEND, bend & 0x7F, bend >> 7)], frequency=True)
     compare(graph, check, "G4 stepped up to A4 with CC 2, no MPE", dict(slid, mpe=0, bendRange=12),
             [(NOTE_ON, 67, 100), (CONTROL_CHANGE, 2, 127)], frequency=True)
-    compare(graph, check, "the same with MPE bend off: G#4", dict(slid, mpeBend=0),
+    compare(graph, check, "an MPE finger with Bend mode off: G#4", dict(slid, mpeBend=0),
             [(NOTE_ON | 1, 68, 100), (PITCH_BEND | 1, bend & 0x7F, bend >> 7)], frequency=True)
     graph.set(ORGAN, defaults)
 

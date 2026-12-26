@@ -179,16 +179,17 @@ class JaysOrganPedal
         m_engine.setMpeZone(m_mpeMaster, m_mpeLower, m_mpeUpper);
     }
 
-    /// What the pitch bend of a finger does: 0 nothing, 1 steps in semitones, 2 the same with new percussion.
+    /// What pitch bend does (OrganSlide): 0 glides, for an MPE finger nothing, 1 steps in semitones, 2 the same with
+    /// new percussion.
     void setMpeBend(const float mode) noexcept
     {
         m_engine.setSlideMode(static_cast<OrganSlide>(std::clamp(static_cast<int>(std::lround(mode)), 0, 2)));
     }
 
-    /// Semitones of a full pitch bend on the MPE member channels, as set in the controller.
+    /// Semitones of a full pitch bend to each side, 0 to 24.
     void setBendRange(const float semitones) noexcept
     {
-        m_engine.setSlideRange(static_cast<int>(std::lround(semitones)));
+        m_engine.setBendRange(static_cast<int>(std::lround(semitones)));
     }
 
     /// The board's tempo, from the port with the designation time:beatsPerMinute.
