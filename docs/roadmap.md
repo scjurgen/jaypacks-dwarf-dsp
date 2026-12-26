@@ -113,7 +113,7 @@ field `mutesD8`, off by default; no factory script uses it). MPE settings (the a
 master, lower and upper channel as in Morphexsynth. Bend mode, for a pitch wheel as well as for MPE: Off (the default; the wheel
 glides the whole organ, the bend of an MPE finger is ignored), Snap (the held keys step in semitones, to correct a wrong note
 as on a LinnStrument) or Snap with retrigger (the percussion too). CC 2 is a bend as well, as in Morphexsynth. One Bend
-range for all, 0 to 24, default 12. Program change selects the scripts in the order of the menu, Drawbars
+range for all, 0 to 24, default 12. Notes above 114 are silent (found by the author while listening: they repeat the octave below). Program change selects the scripts in the order of the menu, Drawbars
 first, User 1 to 8 after the factory scripts (Morphexsynth: only User 1 to 8).
 
 Step 9 (2026-12-26): the device test passes; in mod-ui's DSP load the organ costs 2.5 points without a note, 7 to 9 with 10 notes

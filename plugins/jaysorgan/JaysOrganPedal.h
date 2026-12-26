@@ -261,8 +261,9 @@ class JaysOrganPedal
         }
         m_engine.midi(msg, size);
         const int status = size >= 3 ? msg[0] & 0xF0 : 0;
-        const bool isOn = status == 0x90 && msg[2] > 0;
-        const bool isOff = status == 0x80 || (status == 0x90 && msg[2] == 0);
+        const bool isPlayed = size >= 3 && (msg[1] & 0x7F) <= JaysOrganEngine::c_highestNote;
+        const bool isOn = isPlayed && status == 0x90 && msg[2] > 0;
+        const bool isOff = isPlayed && (status == 0x80 || (status == 0x90 && msg[2] == 0));
         if ((isOn && m_script.wantsHook(jays_organ::c_noteOnHook)) ||
             (isOff && m_script.wantsHook(jays_organ::c_noteOffHook)))
         {

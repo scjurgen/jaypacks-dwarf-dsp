@@ -305,7 +305,7 @@ TEST(JaysOrganEngineTest, AllNotesOffAndAllSoundOffEndEverything)
             organ.on(note);
         }
         organ.render(c_settle);
-        EXPECT_EQ(organ.engine().activeKeys(), 128u);
+        EXPECT_EQ(organ.engine().activeKeys(), static_cast<size_t>(JaysOrganEngine::c_highestNote + 1));
         organ.midi(0xB0, controller, 0);
         organ.render(c_settle);
         EXPECT_EQ(peak(organ.render(480)), 0.0f) << controller;
@@ -649,6 +649,36 @@ TEST(JaysOrganEngineTest, ABendBeforeTheNoteAndTheRangeOfTheControllerCount)
     slide(organ, 1, 4.0);
     organ.render(c_settle);
     EXPECT_NEAR(organ.wheelDb(41), toDb(Tonewheel::contactGain(2, 29)), 0.1);
+}
+
+TEST(JaysOrganEngineTest, NotesAboveTheHighestWheelAreSilent)
+{
+    for (const int note : {114, 115, 127})
+    {
+        Organ organ;
+        organ.midi(0x90, note, 100);
+        organ.render(c_settle);
+        const bool isPlayable = note <= JaysOrganEngine::c_highestNote;
+        EXPECT_EQ(peak(organ.render(c_window)) > 0.0f, isPlayable) << note;
+        EXPECT_EQ(organ.engine().keysDown(OrganArea::Upper), isPlayable ? 1 : 0) << note;
+        organ.midi(0x80, note, 0);
+        EXPECT_EQ(organ.engine().keysDown(OrganArea::Upper), 0) << note;
+    }
+}
+
+TEST(JaysOrganEngineTest, ASlideStopsAtTheHighestWheel)
+{
+    Organ organ;
+    organ.engine().setSlideMode(OrganSlide::Snap);
+    organ.midi(0x90, 110, 100);
+    organ.midi(0xE0, 127, 127); // an octave up, only 4 semitones are left
+    organ.render(c_settle);
+    const auto out = organ.render(c_window);
+    EXPECT_NEAR(Organ::levelDb(out, 91), toDb(Tonewheel::contactGain(2, 79)), 0.1);
+    EXPECT_LT(Organ::levelDb(out, 87), -30.0) << "the wheel it was struck on";
+    organ.midi(0xE0, 0, 64);
+    organ.render(c_settle);
+    EXPECT_NEAR(Organ::levelDb(organ.render(c_window), 87), toDb(Tonewheel::contactGain(2, 75)), 0.1);
 }
 
 TEST(JaysOrganEngineTest, WithoutMpeThePitchWheelStepsAllKeys)

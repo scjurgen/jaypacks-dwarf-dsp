@@ -36,7 +36,7 @@ Status: alpha (0.1.0). The sound has not been judged by ear yet.
 
 | MIDI | What it does |
 |---|---|
-| Notes | play; the area is decided when the key goes down |
+| Notes | play up to note 114 (F#8), the highest wheel on the 8' drawbar; higher notes are silent, they would only repeat the octave below. The area is decided when the key goes down |
 | Sustain pedal (CC 64) | holds |
 | Program change | selects a script, in the order of the table below: 1 is Drawbars, 17 Bell touch, 18 to 25 are User 1 to User 8 |
 | Pitch bend | bends the whole organ smoothly or steps in semitones: Bend mode, see below |
@@ -57,7 +57,7 @@ with MPE:
 | Snap | all held keys step in semitones | its key steps in semitones |
 | Snap with retrigger | the same, and the percussion starts as if the keys were struck anew: on the first key of a phrase, or with every key, as the script has it | the same for its key |
 
-A step comes a little past the middle between two tones: the key lets go and plays the neighbour, with a click; in Snap the
+Steps go no higher than note 114. A step comes a little past the middle between two tones: the key lets go and plays the neighbour, with a click; in Snap the
 percussion goes on. So a wrong note can be corrected by sliding to the right one, as LinnStrument players do. With MPE the
 master channel always glides the whole organ.
 

@@ -40,7 +40,7 @@ enum class OrganSlide
  * @brief The sound of Jays Organ, without ports and script: MIDI in, one channel out.
  *
  * Areas: two split points divide one keyboard into pedal, lower and upper. A key belongs to the area it was struck in
- * until it is released.
+ * until it is released. Notes above c_highestNote are ignored: foldback would only repeat the octave below.
  *
  * Contacts: every area has eight drawbars, each a distance in semitones and a position of 0 to 8. A key closes one
  * contact per drawbar, each at its own moment within c_contactSpread, over c_contactSeconds; it opens them together,
@@ -90,6 +90,8 @@ class JaysOrganEngine : private NoteListener
     static constexpr size_t c_areas{3};
     static constexpr size_t c_drawbars{8};
     static constexpr size_t c_blockSize{16};
+    /// The key whose 8' is the highest wheel; a key slides no further either.
+    static constexpr int c_highestNote{114};
     static constexpr int c_defaultPedalSplit{36};
     static constexpr int c_defaultLowerSplit{60};
     static constexpr float c_contactSeconds{0.004f};
@@ -361,7 +363,8 @@ class JaysOrganEngine : private NoteListener
     {
         const int status = size >= 2 ? msg[0] & 0xF0 : 0;
         const int channel = m_isMpe ? msg[0] & 0x0F : 0;
-        if (!accepts(channel))
+        const bool isNote = status == 0x80 || status == 0x90;
+        if (!accepts(channel) || (isNote && (msg[1] & 0x7F) > c_highestNote))
         {
             return;
         }
@@ -538,6 +541,7 @@ class JaysOrganEngine : private NoteListener
 
     [[nodiscard]] static int wheelOf(const OrganArea area, const int note, const int semitones) noexcept
     {
+        static_assert(c_highestNote - c_noteOfKeyZero + 12 == static_cast<int>(Tonewheel::c_wheels));
         const int key = note - c_noteOfKeyZero;
         if (area != OrganArea::Pedal)
         {
@@ -769,7 +773,7 @@ class JaysOrganEngine : private NoteListener
 
     [[nodiscard]] static int pitchOf(const int note, const float slide) noexcept
     {
-        return std::clamp(note + static_cast<int>(std::lround(slide)), 0, static_cast<int>(c_notes) - 1);
+        return std::clamp(note + static_cast<int>(std::lround(slide)), 0, c_highestNote);
     }
 
     /// Moves the keys whose finger is on the channel to the semitone where it is now.
