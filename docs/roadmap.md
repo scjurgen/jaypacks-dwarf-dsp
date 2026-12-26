@@ -40,7 +40,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
 | Long device run | (all) | done | below |
-| Jays Organ | jaysorgan | step 7 of 10 done | below |
+| Jays Organ | jaysorgan | step 8 of 10 done | below |
 
 ## Active plans
 
@@ -62,8 +62,8 @@ oscillators and the key click are written in AbacDsp first.
 | 6 | The engine: areas, contacts, sustain pedal, percussion rule, levels | done |
 | 6b | MPE: pressure and Y move every drawbar per key | done |
 | 7 | Lua: commands, `OnControl`, factory scripts | done |
-| 8 | Blueprint, host tests, listening build on the Dwarf | next |
-| 9 | Device test, performance, documents, snapshot | |
+| 8 | Blueprint, host tests, listening build on the Dwarf | done |
+| 9 | Device test, performance, documents, snapshot | next |
 | 10 | Listening | |
 
 Measured in step 1 (Dwarf, empty graph, us per 128 frames, one block is 2667 us): 96 wheels into three manuals 115 (4.3 %),
@@ -96,15 +96,19 @@ itself; with the MPE setting on, each finger has its own. Without MPE all channe
 (14 %), 32 keys with everything moving 481 (18 %).
 
 Step 7 is `JaysOrganScript.h` (the bindings), `JaysOrganPedal.h` (script host, clock, knobs) and `scripts/`: the library
-`organ` (registrations as nine digits, mixing two of them), seven examples, `AGENTS.md` and sixteen factory scripts:
+`organ` (registrations as nine digits, mixing two of them), seven examples, `AGENTS.md` and seventeen factory scripts:
 
-- Typical sounds: drawbars, jazz, gospel, rock, ballad, full-organ.
+- Typical sounds: drawbars, jazz, gospel, rock, ballad, reggae (80 0000 008, the author), full-organ.
 - Movement: morph-ab, morph-square, slow-drift, swell-in, drawbar-steps, odd-intervals.
 - Pressure and Y: pressure-swell, y-colour, four-corners, bell-touch.
 
 In every script the middle of a User knob is the intended sound. Four-note chords of the upper area differ by 11 dB between the
 quietest (morph-square, -23.5 dBFS) and the loudest script (gospel, -12.5 dBFS), because fewer drawbars are quieter; to judge by
 ear in step 10. The lua-editor knows the API (`lua-editor/apis/jaysorgan/`).
+
+Step 8 is `jaysorgan.json` (Vol and User 1 to 5 on the face; Script, MPE and the board's tempo in the settings) and
+`tests/host/JaysOrgan_test.cpp`. The percussion can mute the 1' of the upper area as on the Hammond (`SetPercussion`,
+field `mutesD8`, off by default; no factory script uses it).
 
 ### Long device run
 

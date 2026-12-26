@@ -26,8 +26,8 @@ namespace fs = std::filesystem;
 namespace
 {
 constexpr float c_rate{48000.0f};
-constexpr size_t c_factoryScripts{16};
-constexpr float c_firstUserScript{16.0f};
+constexpr size_t c_factoryScripts{17};
+constexpr float c_firstUserScript{17.0f};
 
 const std::string& scriptFolder()
 {
@@ -262,6 +262,9 @@ TEST(JaysOrganScript, PercussionAndClickAreHeard)
     EXPECT_EQ(first[1], 0.0f);
     const auto every = play("every", "SetPercussion({on = true, ms = 20, everyKey = true}) SetClick({level = 0})");
     EXPECT_GT(every[1], 0.02f);
+    const auto muted = play("muted", "SetDrawbars(Area.Upper, {d8 = 8}) SetClick({level = 0})\n"
+                                     "SetPercussion({on = true, ms = 20, level = -40, mutesD8 = true})");
+    EXPECT_LT(muted[1], 0.001f);
     const auto plain = play("plain", "SetDrawbars(Area.Upper, {d8 = 1}) SetClick({level = 0})");
     const auto click = play("click", "SetDrawbars(Area.Upper, {d8 = 1}) SetClick({level = 1000})");
     EXPECT_GT(click[0], 1.5f * plain[0]);
@@ -465,6 +468,23 @@ TEST(JaysOrganFactory, RegistrationsAreReadAsNineDigits)
     EXPECT_EQ(rig.position(8), 8.0f);
     EXPECT_EQ(rig.position(7, OrganArea::Lower), 6.0f);
     EXPECT_EQ(rig.drawbar(OrganArea::Lower, 7).semitones, 28);
+}
+
+TEST(JaysOrganFactory, ReggaeIsTheBubbleWithItsKnobsInTheMiddle)
+{
+    size_t index = 0;
+    while (std::string(c_jaysOrganScriptEntries[index].name) != "reggae")
+    {
+        ++index;
+    }
+    Rig rig("reggae");
+    rig.useFactory(index);
+    constexpr std::array<float, 8> c_bubble{8.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 8.0f};
+    for (size_t d = 1; d <= 8; ++d)
+    {
+        EXPECT_EQ(rig.position(d), c_bubble[d - 1]) << d;
+        EXPECT_EQ(rig.position(d, OrganArea::Lower), c_bubble[d - 1]) << d;
+    }
 }
 
 TEST(JaysOrganFactory, PressureSwellBringsTheHarmonicsOneAfterAnother)

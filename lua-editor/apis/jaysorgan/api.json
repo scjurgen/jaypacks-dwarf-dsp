@@ -408,6 +408,12 @@
           "kind": "flag",
           "default": false,
           "doc": "true: every key starts it; false: only a key struck while no other key of the upper area sounds"
+        },
+        {
+          "name": "mutesD8",
+          "kind": "flag",
+          "default": false,
+          "doc": "true: while the percussion is on, drawbar 8 of the upper area (1') is silent, as on the Hammond; the lower area keeps its own"
         }
       ]
     },
@@ -1099,6 +1105,27 @@
       ]
     },
     {
+      "id": "reggae",
+      "file": "reggae.lua",
+      "title": "Reggae: the bubble, 80 0000 008 on both manuals: heavy at the bottom, a thin top, nothing between",
+      "summary": "User 1: balance, 50 both drawbars full, to the left without the 1', to the right without the 16' User 2: body, up to 50 none, then 8' and 4' come in User 3: key click, 50 as recorded, 0 none User 4: percussion on the 2nd harmonic, up to 50 off, then louder User 5: bass, 0 off to 100 full",
+      "code": "-- Reggae: the bubble, 80 0000 008 on both manuals: heavy at the bottom, a thin top, nothing between.\n-- User 1: balance, 50 both drawbars full, to the left without the 1', to the right without the 16'\n-- User 2: body, up to 50 none, then 8' and 4' come in\n-- User 3: key click, 50 as recorded, 0 none\n-- User 4: percussion on the 2nd harmonic, up to 50 off, then louder\n-- User 5: bass, 0 off to 100 full\nimport \"organ\"\n\nOrgan.set(Area.Upper, \"80 0000 008\")\nLinkManuals(true)\nSetPercussion({harmonic = 12, ms = 100})\nlocal bass = Organ.set(Area.Pedal, \"80 5000 000\")\n\nlocal knobs = {\n    function(value)\n        SetDrawbars(Area.Upper, {d1 = math.min(8, (100 - value) * 0.16), d8 = math.min(8, value * 0.16)})\n    end,\n    function(value)\n        local x = math.max(0, value - 50) / 50\n        SetDrawbars(Area.Upper, {d3 = 8 * x, d4 = 5 * x})\n    end,\n    Organ.click,\n    function(value) SetPercussion({on = value > 50, level = 5.5 + (value - 75) * 0.24}) end,\n    function(value) Organ.bass(bass, value) end,\n}\n\nfunction OnStart()\n    for knob, value in ipairs({GetUser1(), GetUser2(), GetUser3(), GetUser4(), GetUser5()}) do\n        knobs[knob](value)\n    end\nend\n\nfunction OnControl(knob, value)\n    knobs[knob](value)\nend\n",
+      "uses": [
+        "Organ",
+        "Area",
+        "LinkManuals",
+        "SetPercussion",
+        "SetDrawbars",
+        "OnStart",
+        "GetUser1",
+        "GetUser2",
+        "GetUser3",
+        "GetUser4",
+        "GetUser5",
+        "OnControl"
+      ]
+    },
+    {
       "id": "rock",
       "file": "rock.lua",
       "title": "Rock: 77 8600 000 with a hard click, for an overdriven amplifier behind it",
@@ -1191,7 +1218,7 @@
   "sources": [
     {
       "path": "plugins/jaysorgan/JaysOrganScript.h",
-      "sha256": "6b4d66c44658ae2a6e603de8c06b107d92053c8a9927122ecf864a6e695d1d2e"
+      "sha256": "2cbb6b6f6dc44a2cee5d692051be31d01e81fdbb92160cf61f8aa515a7e7c9f7"
     },
     {
       "path": "plugins/jaysorgan/scripts/AGENTS.md",
@@ -1276,6 +1303,10 @@
     {
       "path": "plugins/jaysorgan/scripts/pressure-swell.lua",
       "sha256": "478fde943c8caca6c7451128bf9f0207ccfcf0e8fdadb8e7f9da57c2c8558a7b"
+    },
+    {
+      "path": "plugins/jaysorgan/scripts/reggae.lua",
+      "sha256": "49293958f092422c10d78a4f3d62237a526ff2503fbddbb02a080986c2d68a83"
     },
     {
       "path": "plugins/jaysorgan/scripts/rock.lua",

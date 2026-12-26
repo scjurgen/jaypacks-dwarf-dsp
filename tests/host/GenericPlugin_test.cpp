@@ -381,6 +381,14 @@ TEST_P(GenericPlugin, EveryControlReachesThePlugin)
         {
             continue;
         }
+        // jaysorgan's board tempo acts on scripts with a clock, which the default one (Drawbars) has not, and MPE on
+        // pressure, Y and the bend of single keys, which the stimulus never sends: tests/host/JaysOrgan_test.cpp checks
+        // both
+        if (m_bundle.uri.find("/jaysorgan") != std::string::npos &&
+            (port.symbol == "hostTempo" || port.symbol == "mpe"))
+        {
+            continue;
+        }
         const bool useMinimum = port.defaultValue - port.minimum > port.maximum - port.defaultValue;
         Instance instance(m_library->descriptor(), m_bundle, 48000.0);
         instance.setControl(port.symbol, useMinimum ? port.minimum : port.maximum);

@@ -1,0 +1,156 @@
+{
+  "name": "jaysorgan",
+  "displayname": "Jays Organ",
+  "status": "alpha",
+  "plugintype": "InstrumentPlugin",
+  "color": "Synth",
+  "major": 0,
+  "minor": 1,
+  "micro": 0,
+  "shortdescription": "Tonewheel organ with three keyboard areas, drawbars, key click and percussion, steered by Lua scripts",
+  "description": [
+    "A drawbar organ played from MIDI (no audio input). One bank of tonewheels runs all the time, as in the instrument, and every key opens contacts to it: no limit on the notes held, and the load hardly grows with them. No rotary speaker and no reverb: put other plugins behind it.",
+    "The keyboard has three areas: pedal below C2, lower manual from C2, upper manual from C4 (a script can move the splits and link the two manuals). Each area has eight drawbars, which a script may set to any distance in semitones. The upper manual has the percussion, on the first key of a legato phrase or on every key.",
+    "The Script setting selects the sound: seventeen factory scripts, from plain drawbars, jazz, gospel, rock and reggae over morphs between registrations to sounds that open with pressure and Y. The script decides what the five User knobs do; with all of them in the middle it sounds as intended.",
+    "MIDI: notes, sustain pedal, pitch bend of two semitones, channel or poly pressure, and CC 74 or the mod wheel as Y. With MPE on, pressure and Y belong to the finger of each channel, and channel 1 bends the whole organ.",
+    "Your own scripts are user-1.lua to user-8.lua in the scripts folder of the device (/data/jaypacks/scripts/jaysorgan/), reloaded when the file changes. Script status shows how it went (1 ok), the file <name>.log says why a script was rejected, and API.md in the bundle's scripts folder describes everything a script can do."
+  ],
+  "midi-in": true,
+  "worker": true,
+  "audio-ports-in": [],
+  "audio-ports-out": [
+    {
+      "name": "Out",
+      "symbol": "out"
+    }
+  ],
+  "ports-control": [
+    {
+      "hasUI": 1,
+      "display": "Vol",
+      "symbol": "vol",
+      "default": 0,
+      "minimum": -40,
+      "maximum": 12,
+      "unit": "db"
+    },
+    {
+      "hasUI": 1,
+      "display": "User 1",
+      "symbol": "user1",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "User 2",
+      "symbol": "user2",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "User 3",
+      "symbol": "user3",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "User 4",
+      "symbol": "user4",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 1,
+      "display": "User 5",
+      "symbol": "user5",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc"
+    },
+    {
+      "hasUI": 0,
+      "display": "Script",
+      "symbol": "script",
+      "default": 0,
+      "property": "enumeration",
+      "listitems": [
+        "Drawbars",
+        "Jazz",
+        "Gospel",
+        "Rock",
+        "Ballad",
+        "Reggae",
+        "Full organ",
+        "Morph A-B",
+        "Morph square",
+        "Slow drift",
+        "Swell in",
+        "Drawbar steps",
+        "Odd intervals",
+        "Pressure swell",
+        "Y colour",
+        "Four corners",
+        "Bell touch",
+        "User 1",
+        "User 2",
+        "User 3",
+        "User 4",
+        "User 5",
+        "User 6",
+        "User 7",
+        "User 8"
+      ]
+    },
+    {
+      "hasUI": 0,
+      "display": "MPE",
+      "symbol": "mpe",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "property": "toggled"
+    },
+    {
+      "hasUI": 0,
+      "display": "Board tempo",
+      "symbol": "hostTempo",
+      "default": 120,
+      "minimum": 20,
+      "maximum": 300,
+      "unit": "bpm",
+      "designation": "beatsPerMinute"
+    }
+  ],
+  "ports-control-out": [
+    {
+      "display": "Script status",
+      "symbol": "scriptStatus",
+      "minimum": 0,
+      "maximum": 6,
+      "property": "integer"
+    },
+    {
+      "display": "Dropped",
+      "symbol": "dropped",
+      "minimum": 0,
+      "maximum": 16777216,
+      "property": "integer"
+    }
+  ],
+  "CPP": {
+    "CLASS_NAME": "jp::JaysOrganPedal",
+    "INCLUDE": "plugins/jaysorgan/JaysOrganPedal.h"
+  }
+}

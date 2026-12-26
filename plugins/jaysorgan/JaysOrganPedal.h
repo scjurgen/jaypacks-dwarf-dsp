@@ -25,30 +25,19 @@ struct JaysOrganScriptEntry
     const char* name;
 };
 
-inline constexpr std::array<JaysOrganScriptEntry, 24> c_jaysOrganScriptEntries{{
-    {script::Origin::Factory, "drawbars"},
-    {script::Origin::Factory, "jazz"},
-    {script::Origin::Factory, "gospel"},
-    {script::Origin::Factory, "rock"},
-    {script::Origin::Factory, "ballad"},
-    {script::Origin::Factory, "full-organ"},
-    {script::Origin::Factory, "morph-ab"},
-    {script::Origin::Factory, "morph-square"},
-    {script::Origin::Factory, "slow-drift"},
-    {script::Origin::Factory, "swell-in"},
-    {script::Origin::Factory, "drawbar-steps"},
-    {script::Origin::Factory, "odd-intervals"},
-    {script::Origin::Factory, "pressure-swell"},
-    {script::Origin::Factory, "y-colour"},
-    {script::Origin::Factory, "four-corners"},
-    {script::Origin::Factory, "bell-touch"},
-    {script::Origin::User, "user-1"},
-    {script::Origin::User, "user-2"},
-    {script::Origin::User, "user-3"},
-    {script::Origin::User, "user-4"},
-    {script::Origin::User, "user-5"},
-    {script::Origin::User, "user-6"},
-    {script::Origin::User, "user-7"},
+inline constexpr std::array<JaysOrganScriptEntry, 25> c_jaysOrganScriptEntries{{
+    {script::Origin::Factory, "drawbars"},      {script::Origin::Factory, "jazz"},
+    {script::Origin::Factory, "gospel"},        {script::Origin::Factory, "rock"},
+    {script::Origin::Factory, "ballad"},        {script::Origin::Factory, "reggae"},
+    {script::Origin::Factory, "full-organ"},    {script::Origin::Factory, "morph-ab"},
+    {script::Origin::Factory, "morph-square"},  {script::Origin::Factory, "slow-drift"},
+    {script::Origin::Factory, "swell-in"},      {script::Origin::Factory, "drawbar-steps"},
+    {script::Origin::Factory, "odd-intervals"}, {script::Origin::Factory, "pressure-swell"},
+    {script::Origin::Factory, "y-colour"},      {script::Origin::Factory, "four-corners"},
+    {script::Origin::Factory, "bell-touch"},    {script::Origin::User, "user-1"},
+    {script::Origin::User, "user-2"},           {script::Origin::User, "user-3"},
+    {script::Origin::User, "user-4"},           {script::Origin::User, "user-5"},
+    {script::Origin::User, "user-6"},           {script::Origin::User, "user-7"},
     {script::Origin::User, "user-8"},
 }};
 
@@ -388,6 +377,10 @@ class JaysOrganPedal
         if (isGiven[4])
         {
             m_engine.setPercussionOnEveryKey(value[4] != 0.0f);
+        }
+        if (isGiven[5])
+        {
+            m_engine.setPercussionMutesLast(value[5] != 0.0f);
         }
     }
 

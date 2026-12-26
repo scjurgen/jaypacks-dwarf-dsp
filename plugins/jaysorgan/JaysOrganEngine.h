@@ -120,6 +120,7 @@ class JaysOrganEngine : private NoteListener
         setPercussionLevel(c_defaultPercussionDb);
         setPercussionTime(PercussionDecay::c_fastSeconds);
         setPercussionOnEveryKey(false);
+        setPercussionMutesLast(false);
         setClickLevel(c_defaultClick);
         setClickLength(KeyClick::c_defaultSeconds);
         setClickBrightness(KeyClick::c_defaultBrightness);
@@ -171,6 +172,10 @@ class JaysOrganEngine : private NoteListener
                 drawbar.fade = 1.0f;
                 drawbar.taper = nearestDrawbar(drawbar.now.semitones);
             }
+        }
+        if (isLastMuted(static_cast<size_t>(OrganArea::Upper)))
+        {
+            m_drawbars[static_cast<size_t>(OrganArea::Upper)].back().fade = 0.0f;
         }
         m_volume.snapTo(m_volume.getTarget());
         m_isMoving = {};
@@ -231,6 +236,7 @@ class JaysOrganEngine : private NoteListener
     void setPercussionOn(const bool isOn) noexcept
     {
         m_isPercussionOn = isOn;
+        m_isMoving[static_cast<size_t>(OrganArea::Upper)] = true;
     }
 
     /// Distance from the key, 12 for the 2nd and 19 for the 3rd harmonic.
@@ -254,6 +260,15 @@ class JaysOrganEngine : private NoteListener
     void setPercussionOnEveryKey(const bool isEveryKey) noexcept
     {
         m_isPercussionOnEveryKey = isEveryKey;
+    }
+
+    /// While the percussion is on, the last drawbar of the upper area (1') is silent, whatever its position and
+    /// expression; it fades as the drawbars do. So on the Hammond, whose percussion is triggered by the contacts of
+    /// that drawbar (service manual, "Percussion On-Off Tablet", d).
+    void setPercussionMutesLast(const bool isMuting) noexcept
+    {
+        m_isPercussionMutingLast = isMuting;
+        m_isMoving[static_cast<size_t>(OrganArea::Upper)] = true;
     }
 
     /// Strike against a full drawbar, 0 for no click.
@@ -535,6 +550,11 @@ class JaysOrganEngine : private NoteListener
                             drawbar.slide * expression.slide);
     }
 
+    [[nodiscard]] bool isLastMuted(const size_t area) const noexcept
+    {
+        return area == static_cast<size_t>(OrganArea::Upper) && m_isPercussionOn && m_isPercussionMutingLast;
+    }
+
     [[nodiscard]] Expression wantedExpression(const Key& key) const noexcept
     {
         const Expression& master = m_channels[c_masterChannel];
@@ -711,6 +731,11 @@ class JaysOrganEngine : private NoteListener
             const float gain = gainFor(drawbar.wanted, key.expression);
             power += gain * gain;
         }
+        if (isLastMuted(static_cast<size_t>(area)))
+        {
+            const float gain = gainFor(m_drawbars[static_cast<size_t>(area)].back().wanted, key.expression);
+            power = std::max(power - gain * gain, 0.0f);
+        }
         if (area == OrganArea::Upper && m_isPercussionOn)
         {
             power += m_percussionGain * m_percussionGain;
@@ -741,11 +766,12 @@ class JaysOrganEngine : private NoteListener
                 isMoving = true;
                 continue;
             }
-            drawbar.fade = approach(drawbar.fade, 1.0f, m_drawbarStep);
+            const float fade = isLastMuted(area) && &drawbar == &m_drawbars[area].back() ? 0.0f : 1.0f;
+            drawbar.fade = approach(drawbar.fade, fade, m_drawbarStep);
             now.position = approach(now.position, wanted.position, step);
             now.pressure = approach(now.pressure, wanted.pressure, step);
             now.slide = approach(now.slide, wanted.slide, step);
-            isMoving |= drawbar.fade != 1.0f || now.position != wanted.position || now.pressure != wanted.pressure ||
+            isMoving |= drawbar.fade != fade || now.position != wanted.position || now.pressure != wanted.pressure ||
                         now.slide != wanted.slide;
         }
         return isMoving;
@@ -900,6 +926,7 @@ class JaysOrganEngine : private NoteListener
     int m_lowerSplit{c_defaultLowerSplit};
     bool m_isPercussionOn{false};
     bool m_isPercussionOnEveryKey{false};
+    bool m_isPercussionMutingLast{false};
     bool m_isPercussionOpen{false};
     int m_percussionSemitones{c_defaultPercussionHarmonic};
     float m_percussionGain{dbToGain(c_defaultPercussionDb)};

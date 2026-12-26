@@ -424,6 +424,51 @@ TEST(JaysOrganEngineTest, ALateKeyJoinsTheSharedDecay)
     EXPECT_NEAR(Organ::levelDb(out, 56), toDb(Tonewheel::contactGain(3, 32)) + 5.5 + law, 1.5);
 }
 
+TEST(JaysOrganEngineTest, PercussionCanMuteTheLastDrawbarOfTheUpperArea)
+{
+    // Level of the 1' (3 octaves up) of a held key long after the percussion (2nd harmonic) has gone.
+    const auto topOf = [](const int note, const bool isOn, const bool isMuting, const float slide)
+    {
+        Organ organ;
+        for (const auto area : {OrganArea::Upper, OrganArea::Lower})
+        {
+            organ.registration(area, {{-12, 8.0f}});
+            organ.engine().setDrawbar(area, 7, 36, 8.0f);
+            organ.engine().setDrawbarExpression(area, 7, 0.0f, slide);
+        }
+        organ.engine().setPercussionMutesLast(isMuting);
+        organ.engine().reset();
+        organ.engine().setPercussionOn(isOn);
+        organ.midi(0xB0, 74, 127);
+        organ.on(note);
+        organ.render(48000);
+        return Organ::levelDb(organ.render(9600), note + 36 - 60 + 37);
+    };
+    const double upper = topOf(60, false, true, 0.0f);
+    EXPECT_GT(upper, -40.0);
+    EXPECT_NEAR(topOf(60, true, false, 0.0f), upper, 0.05);
+    EXPECT_LT(topOf(60, true, true, 0.0f), upper - 40.0);
+    EXPECT_LT(topOf(60, true, true, 8.0f), upper - 40.0);
+    EXPECT_NEAR(topOf(48, true, true, 0.0f), topOf(48, false, false, 0.0f), 0.05);
+}
+
+TEST(JaysOrganEngineTest, TheMutedDrawbarComesBackUnderAHeldKey)
+{
+    Organ organ;
+    organ.registration(OrganArea::Upper, {});
+    organ.engine().setDrawbar(OrganArea::Upper, 7, 36, 8.0f);
+    organ.engine().setClickLevel(0.0f);
+    organ.engine().setPercussionMutesLast(true);
+    organ.engine().setPercussionOn(true);
+    organ.engine().reset();
+    organ.on(60);
+    organ.render(48000);
+    EXPECT_EQ(peak(organ.render(4800)), 0.0f);
+    organ.engine().setPercussionOn(false);
+    organ.render(2400);
+    EXPECT_GT(peak(organ.render(4800)), 0.02f);
+}
+
 TEST(JaysOrganEngineTest, OtherAreasHaveNoPercussion)
 {
     Organ organ;

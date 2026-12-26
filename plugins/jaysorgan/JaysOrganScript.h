@@ -39,7 +39,7 @@ struct JaysOrganCommand
         Harmonics,  ///< distances in semitones
         Pressure,   ///< positions that pressure adds
         Slide,      ///< positions that Y adds
-        Percussion, ///< value: on, harmonic, level, time, every key
+        Percussion, ///< value: on, harmonic, level, time, every key, mutes the last drawbar
         Click,      ///< value: level, length, brightness
         Splits,     ///< value: pedal, lower
         Link        ///< value: on
@@ -104,7 +104,7 @@ inline constexpr std::array<ValueSpec, 8> c_amountFields{{
     {"d8", ValueKind::Number, -16.0, 16.0, 0.0, "drawbar 8"},
 }};
 
-inline constexpr std::array<ValueSpec, 5> c_percussionFields{{
+inline constexpr std::array<ValueSpec, 6> c_percussionFields{{
     {"on", ValueKind::Flag, 0.0, 1.0, 0.0, "percussion on or off"},
     {"harmonic", ValueKind::Integer, -48.0, 48.0, 12.0, "semitones from the key: 12 the 2nd, 19 the 3rd harmonic"},
     {"level", ValueKind::Number, -40.0, 12.0, 5.5, "dB against a full drawbar"},
@@ -112,6 +112,9 @@ inline constexpr std::array<ValueSpec, 5> c_percussionFields{{
      "decay: the time to 1/e, -60 dB after 3 times as long; 100 is fast, 310 slow"},
     {"everyKey", ValueKind::Flag, 0.0, 1.0, 0.0,
      "true: every key starts it; false: only a key struck while no other key of the upper area sounds"},
+    {"mutesD8", ValueKind::Flag, 0.0, 1.0, 0.0,
+     "true: while the percussion is on, drawbar 8 of the upper area (1') is silent, as on the Hammond; the lower area "
+     "keeps its own"},
 }};
 
 inline constexpr std::array<ValueSpec, 3> c_clickFields{{
@@ -155,7 +158,7 @@ inline constexpr std::array<CommandSpec, 10> c_commands{{
     {"SetPercussion",
      "Sets the percussion of the upper area, from the next key on. A field left out keeps its value (the default below "
      "is that of a new script).",
-     nullptr, 0, c_percussionFields.data(), 5},
+     nullptr, 0, c_percussionFields.data(), 6},
     {"SetClick", "Sets the key click. A field left out keeps its value (the default below is that of a new script).",
      nullptr, 0, c_clickFields.data(), 3},
     {"SetSplits", "Divides the keyboard into pedal, lower and upper area. Keys that are down keep their area.",
