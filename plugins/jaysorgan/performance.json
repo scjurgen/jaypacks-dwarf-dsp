@@ -1,0 +1,64 @@
+{
+  "plugin": "jaysorgan",
+  "version": "0.1.0",
+  "date": "2026-12-26",
+  "commit": "7cd1430+changes",
+  "device": {
+    "firmware": "MOD OS v1.13.5.3315",
+    "jack": "48000 Hz, 128 frames"
+  },
+  "source": "MIDI notes from the ALSA sequencer (see the settings)",
+  "cycles": 3,
+  "window_s": 6.0,
+  "cpu_points": [
+    {
+      "settings": "idle (no note)",
+      "median": 2.47,
+      "min": 2.18,
+      "max": 2.52
+    },
+    {
+      "settings": "1 note, Drawbars",
+      "median": 6.18,
+      "min": 6.05,
+      "max": 6.78
+    },
+    {
+      "settings": "10 notes, Jazz",
+      "median": 7.13,
+      "min": 6.8,
+      "max": 7.23
+    },
+    {
+      "settings": "10 notes, Full organ",
+      "median": 7.88,
+      "min": 7.77,
+      "max": 8.42
+    },
+    {
+      "settings": "20 notes, Full organ",
+      "median": 8.13,
+      "min": 8.05,
+      "max": 8.27
+    },
+    {
+      "settings": "10 notes, Slow drift (all drawbars moving)",
+      "median": 8.25,
+      "min": 8.08,
+      "max": 8.55
+    },
+    {
+      "settings": "10 notes, Drawbar steps",
+      "median": 8.58,
+      "min": 8.35,
+      "max": 8.67
+    }
+  ],
+  "memory_kb": {
+    "allocated": 120.2,
+    "peak": 120.8,
+    "counted": "2026-12-26",
+    "binary": 423
+  },
+  "xruns": 0
+}

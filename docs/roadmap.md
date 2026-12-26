@@ -40,7 +40,7 @@ step of the plan Jays Twin). How a plugin is made from idea to device: `docs/plu
 | Jays Horsekick | jayshorsekick | in progress | below |
 | Effect input switches | the reverbs and delays | built, tested and measured on the Mac and the Dwarf; listening open | below |
 | Long device run | (all) | done | below |
-| Jays Organ | jaysorgan | step 8 of 10 done | below |
+| Jays Organ | jaysorgan | step 9 of 10 done, listening open | below |
 
 ## Active plans
 
@@ -63,8 +63,8 @@ oscillators and the key click are written in AbacDsp first.
 | 6b | MPE: pressure and Y move every drawbar per key | done |
 | 7 | Lua: commands, `OnControl`, factory scripts | done |
 | 8 | Blueprint, host tests, listening build on the Dwarf | done |
-| 9 | Device test, performance, documents, snapshot | next |
-| 10 | Listening | |
+| 9 | Device test, performance, documents, snapshot | done |
+| 10 | Listening | next |
 
 Measured in step 1 (Dwarf, empty graph, us per 128 frames, one block is 2667 us): 96 wheels into three manuals 115 (4.3 %),
 with a fourth output for the percussion 135; with silent wheels skipped 51 for 32 sounding wheels and 18 for none. Voices of eight
@@ -102,8 +102,8 @@ Step 7 is `JaysOrganScript.h` (the bindings), `JaysOrganPedal.h` (script host, c
 - Movement: morph-ab, morph-square, slow-drift, swell-in, drawbar-steps, odd-intervals.
 - Pressure and Y: pressure-swell, y-colour, four-corners, bell-touch.
 
-The knobs are called Colour, Shape, Percussion, Click and
-Bass (the author, 2026-12-26); the last three do the same in every script but Drawbars. The middle of a knob is the intended sound. Four-note chords of the upper area differ by 11 dB between the
+The knobs are called Colour, Shape, Percussion, Click and Bass (the author, 2026-12-26); the last three do the same in every
+script but Drawbars. The middle of a knob is the intended sound. Four-note chords of the upper area differ by 11 dB between the
 quietest (morph-square, -23.5 dBFS) and the loudest script (gospel, -12.5 dBFS), because fewer drawbars are quieter; to judge by
 ear in step 10. The lua-editor knows the API (`lua-editor/apis/jaysorgan/`).
 
@@ -111,9 +111,13 @@ Step 8 is `jaysorgan.json` (Vol and the five knobs on the face; Script, MPE and 
 `tests/host/JaysOrgan_test.cpp`. The percussion can mute the 1' of the upper area as on the Hammond (`SetPercussion`,
 field `mutesD8`, off by default; no factory script uses it). MPE settings (the author, 2026-12-26):
 master, lower and upper channel as in Morphexsynth, and MPE bend: the bend of a finger is ignored (Off, the default), moves its
-key in semitones (Snap, to correct a wrong note as on a LinnStrument) or also starts the percussion again. CC 2 is the bend of a finger as well, as in
-Morphexsynth, also without MPE. Program change selects
-the scripts in the order of the menu, Drawbars first, User 1 to 8 after the factory scripts (Morphexsynth: only User 1 to 8).
+key in semitones (Snap, to correct a wrong note as on a LinnStrument) or also starts the percussion again. CC 2 is the bend
+of a finger as well, as in Morphexsynth, also without MPE. Program change selects the scripts in the order of the menu, Drawbars
+first, User 1 to 8 after the factory scripts (Morphexsynth: only User 1 to 8).
+
+Step 9 (2026-12-26): the device test passes; in mod-ui's DSP load the organ costs 2.5 points without a note, 7 to 9 with 10 notes
+and 8 with 20 (`docs/plugins/jaysorgan.md`). For step 10: with every drawbar full one low key already reaches the soft
+limit and three fill it (`documentation/JaysOrgan/`), so the default level is to be judged too.
 
 ### Long device run
 

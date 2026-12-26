@@ -6,7 +6,7 @@
 //   jaysorgan_expected SAMPLE_RATE SETTLE WINDOW [key=value...]
 //     The MIDI messages come at sample 0; after SETTLE seconds the output is analysed over WINDOW seconds (peak and RMS
 //     in dB, zero-crossing frequency). Keys: the pedal's ports by symbol (vol, user1 to user5, script, mpe, mpeMaster,
-//     mpeLower, mpeUpper, mpeBend, bendRange) and
+//     mpeLower, mpeUpper, mpeBend, bendRange, hostTempo) and
 //       userdir=FOLDER                 the folder with user-1.lua to user-8.lua
 //       midi=STATUS:DATA1:DATA2[,...]  the messages, decimal
 
@@ -42,7 +42,7 @@ bool setPort(jp::JaysOrganPedal& pedal, const std::string& symbol, const float v
         void (jp::JaysOrganPedal::*set)(float);
     };
     using Pedal = jp::JaysOrganPedal;
-    constexpr std::array<Port, 13> c_ports{{{"vol", &Pedal::setVol},
+    constexpr std::array<Port, 14> c_ports{{{"vol", &Pedal::setVol},
                                             {"user1", &Pedal::setUser1},
                                             {"user2", &Pedal::setUser2},
                                             {"user3", &Pedal::setUser3},
@@ -54,7 +54,8 @@ bool setPort(jp::JaysOrganPedal& pedal, const std::string& symbol, const float v
                                             {"mpeLower", &Pedal::setMpeLower},
                                             {"mpeUpper", &Pedal::setMpeUpper},
                                             {"mpeBend", &Pedal::setMpeBend},
-                                            {"bendRange", &Pedal::setBendRange}}};
+                                            {"bendRange", &Pedal::setBendRange},
+                                            {"hostTempo", &Pedal::setHostTempo}}};
     const auto port = std::find_if(c_ports.begin(), c_ports.end(), [&](const Port& p) { return symbol == p.symbol; });
     if (port == c_ports.end())
     {

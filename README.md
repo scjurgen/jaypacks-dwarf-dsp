@@ -428,7 +428,7 @@ request a finger that slides moves its note in semitones. No rotary speaker insi
 
 Page: `docs/plugins/jaysorgan.md`, scripting: `docs/scripting.md`, charts: `documentation/JaysOrgan/`
 
-**Status:** alpha. Mac tests pass; device test, performance and listening are open.
+**Status:** alpha. Mac tests pass, device test passes (`tools/jp.py test-device jaysorgan`), performance measured; the sound is not judged by ear yet.
 
 <br clear="left">
 
@@ -517,6 +517,7 @@ counted on the Mac by its memory probe, `docs/testing.md`): the device cannot sh
 | `jaysdrive` | 0.1.0 | 20 % (defaults) | 5.5 kB | 42 kB |
 | `jaysgate` | 0.1.0 | 1 % (defaults) | 0.3 kB | 10 kB |
 | `jayshorsekick` | 0.1.0 | 5 % (running, BD, 12/8 at 300 bpm) | 1592 kB | 30 kB |
+| `jaysorgan` | 0.1.0 | 9 % (10 notes, Drawbar steps) | 120 kB | 423 kB |
 | `jaysspringtank` | 0.2.0 | 28 % (defaults, three springs) | 626 kB | 86 kB |
 | `jaystetrachoir` | 0.1.0 | 27 % (preset Four Voices) | 4774 kB | 98 kB |
 | `jaystwin` | 0.5.0 | 44 % (defaults, three springs) | 1106 kB | 114 kB |

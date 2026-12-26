@@ -148,6 +148,19 @@ small scripts that run as they are. The sandbox, the budgets and the logs are th
 ## Performance on the Dwarf
 
 <!-- perf:begin -->
+| Settings | CPU (points of mod-ui's DSP load) | Range over the cycles |
+|---|---|---|
+| idle (no note) | 2.5 | 2.2 to 2.5 |
+| 1 note, Drawbars | 6.2 | 6.0 to 6.8 |
+| 10 notes, Jazz | 7.1 | 6.8 to 7.2 |
+| 10 notes, Full organ | 7.9 | 7.8 to 8.4 |
+| 20 notes, Full organ | 8.1 | 8.1 to 8.3 |
+| 10 notes, Slow drift (all drawbars moving) | 8.2 | 8.1 to 8.6 |
+| 10 notes, Drawbar steps | 8.6 | 8.3 to 8.7 |
+
+Memory: the plugin allocates 120 kB when it is created (at 48 kHz, peak 121 kB, nothing while it runs; counted by its memory probe on 2026-12-26); the binary is 423 kB. Xruns while processing: 0.
+
+Measured 2026-12-26 with tools/jp.py perf: plugin 0.1.0, commit 7cd1430+changes, MOD OS v1.13.5.3315, jackd 48000 Hz, 128 frames; input MIDI notes from the ALSA sequencer (see the settings); median of 3 cycles of 6 s with and without the plugin.
 <!-- perf:end -->
 
 ## Tests
